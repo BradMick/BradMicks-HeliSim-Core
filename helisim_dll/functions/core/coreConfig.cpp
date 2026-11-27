@@ -29,6 +29,7 @@ void coreConfig(Heli& heli, const Config& config) {
     heli.useSystems = getNumber(config, "useSystems") > 0;
 
     environmentVariables(heli);
+    stateVariables(heli);
 
     //The other groups' variables follow here as they are ported, in fn_coreConfig's order
 }

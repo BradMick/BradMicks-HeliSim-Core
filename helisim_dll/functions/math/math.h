@@ -20,11 +20,17 @@ inline Vec3 operator-(const Vec3& a, const Vec3& b) { return {a.x - b.x, a.y - b
 inline Vec3 operator*(const Vec3& a, double s)      { return {a.x * s, a.y * s, a.z * s}; }
 
 inline double vectorMagnitude(const Vec3& a) { return std::sqrt((a.x * a.x) + (a.y * a.y) + (a.z * a.z)); }
+inline double vectorDotProduct(const Vec3& a, const Vec3& b) { return (a.x * b.x) + (a.y * b.y) + (a.z * b.z); }
+inline Vec3 vectorCrossProduct(const Vec3& a, const Vec3& b) {
+    return {(a.y * b.z) - (a.z * b.y), (a.z * b.x) - (a.x * b.z), (a.x * b.y) - (a.y * b.x)};
+}
 
 //The SQF's angles are degrees
 inline double rad(double degrees) { return degrees * (std::numbers::pi / 180.0); }
 inline double deg(double radians) { return radians * (180.0 / std::numbers::pi); }
+inline double sinDeg(double degrees)       { return std::sin(rad(degrees)); }
 inline double cosDeg(double degrees)       { return std::cos(rad(degrees)); }
+inline double asinDeg(double x)            { return deg(std::asin(x)); }
 inline double atan2Deg(double y, double x) { return deg(std::atan2(y, x)); }
 
 /* ----------------------------------------------------------------------------

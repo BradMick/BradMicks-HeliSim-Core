@@ -23,6 +23,13 @@ void coreUpdate(Heli& heli, double deltaTime) {
     //Environment
     environment(heli);
 
+    //State
+    stateVelocities(heli);
+    stateAccelerations(heli);
+    stateAltitude(heli);
+
+    stateAeroValues(heli);
+
     //The other modules follow here as they are ported, in fn_coreUpdate's order
 }
 

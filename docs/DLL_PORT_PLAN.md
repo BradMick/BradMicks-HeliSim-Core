@@ -18,7 +18,11 @@ Status: IN PROGRESS.
   `environmentWetBulb`, `environmentVariables` - with `utilSmooth` and `mathLinearInterp`. Against
   the rig (`python/dev/engine.py`): 19 scenarios, 7,848 values, identical to the last digit; gust
   strength within 0.3%, the scatter of two random streams.
-- Work items 1 and 2 done; 3 under way. Next in it: the rest of the state group.
+- The state group: `stateVariables`, `stateVelocities`, `stateAccelerations`, `stateAltitude`,
+  `stateOnGround`, `stateAeroValues`. `stateRtrRpm` waits for the transmission it reads. The rig has
+  no state functions, so the check is the SQF written again in Python - 60 frames, 3,720 values, the
+  same to 5e-16 - and 23 cases worked by hand.
+- Work items 1 and 2 done; 3 under way. Next in it: mass.
 
 ## 1. What it is
 
@@ -153,7 +157,7 @@ The rig checks the port. It reads a pack's config on import - set `BMKHS_CONFIG`
    pack. DONE - and against HEMTT's parse of all seven packs.
 3. The flying path, in `fn_coreUpdate`'s order: environment, state, mass, engine, transmission,
    simple rotor, fuselage, wings. Each checked against the SQF before the next. Done so far: the
-   frame time and the environment.
+   frame time, the environment and the state group.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -168,6 +172,10 @@ The rig checks the port. It reads a pack's config on import - set `BMKHS_CONFIG`
   item 3; not yet sourced.
 - Names are matched without regard to case, as Arma is understood to. Not yet sourced.
 - The path given to `coreConfig` is read in the system's code page.
+- `fn_stateVelocities` turns the wind into model space by heading alone and drops its vertical part.
+  Arma's wind is level; DCS's is not. Ported as it is - to settle with the DCS entry.
+- The suspension is not ported. `Suspension` holds only what the state group reads, started as an
+  aircraft with no wheels.
 - Nothing outside the DLL can set `Sim`, `Mission` or `Settings` yet. The entries do that - item 4
   on. Until then the checks set them directly.
 - `BMKHS_FM_DEBUG`, `BMKHS_FORCES_DEBUG` (`core.hpp`) and `NET_STATE_VARS` (`netState.hpp`) are SQF

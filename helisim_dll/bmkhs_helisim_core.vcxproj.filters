@@ -19,6 +19,9 @@
     <Filter Include="functions\state">
       <UniqueIdentifier>{C825A3BA-4F06-4095-BAB5-97D1BA630D53}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\suspension">
+      <UniqueIdentifier>{B3C1BE9C-B2BF-4FC2-9779-41600D71120A}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\util">
       <UniqueIdentifier>{0407D90D-14CC-4DB5-983B-961B13C59360}</UniqueIdentifier>
     </Filter>
@@ -39,6 +42,9 @@
     </ClInclude>
     <ClInclude Include="functions\state\state.h">
       <Filter>functions\state</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\suspension\suspension.h">
+      <Filter>functions\suspension</Filter>
     </ClInclude>
     <ClInclude Include="functions\util\util.h">
       <Filter>functions\util</Filter>
@@ -111,7 +117,25 @@
     <ClCompile Include="functions\environment\environmentWind.cpp">
       <Filter>functions\environment</Filter>
     </ClCompile>
+    <ClCompile Include="functions\state\stateAccelerations.cpp">
+      <Filter>functions\state</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\state\stateAeroValues.cpp">
+      <Filter>functions\state</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\state\stateAltitude.cpp">
+      <Filter>functions\state</Filter>
+    </ClCompile>
     <ClCompile Include="functions\state\stateDeltaTime.cpp">
+      <Filter>functions\state</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\state\stateOnGround.cpp">
+      <Filter>functions\state</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\state\stateVariables.cpp">
+      <Filter>functions\state</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\state\stateVelocities.cpp">
       <Filter>functions\state</Filter>
     </ClCompile>
     <ClCompile Include="functions\util\utilConfigError.cpp">

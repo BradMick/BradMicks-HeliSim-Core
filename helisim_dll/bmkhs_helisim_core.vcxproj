@@ -90,6 +90,7 @@
     <ClInclude Include="functions\environment\environment.h" />
     <ClInclude Include="functions\math\math.h" />
     <ClInclude Include="functions\state\state.h" />
+    <ClInclude Include="functions\suspension\suspension.h" />
     <ClInclude Include="functions\util\util.h" />
   </ItemGroup>
   <ItemGroup>
@@ -115,7 +116,13 @@
     <ClCompile Include="functions\environment\environmentWeather.cpp" />
     <ClCompile Include="functions\environment\environmentWetBulb.cpp" />
     <ClCompile Include="functions\environment\environmentWind.cpp" />
+    <ClCompile Include="functions\state\stateAccelerations.cpp" />
+    <ClCompile Include="functions\state\stateAeroValues.cpp" />
+    <ClCompile Include="functions\state\stateAltitude.cpp" />
     <ClCompile Include="functions\state\stateDeltaTime.cpp" />
+    <ClCompile Include="functions\state\stateOnGround.cpp" />
+    <ClCompile Include="functions\state\stateVariables.cpp" />
+    <ClCompile Include="functions\state\stateVelocities.cpp" />
     <ClCompile Include="functions\util\utilConfigError.cpp" />
     <ClCompile Include="functions\util\utilSmooth.cpp" />
   </ItemGroup>

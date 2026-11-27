@@ -4,6 +4,7 @@
 #include "functions/environment/environment.h"
 #include "functions/math/math.h"
 #include "functions/state/state.h"
+#include "functions/suspension/suspension.h"
 
 #include <string>
 #include <vector>
@@ -17,6 +18,13 @@ struct Sim {
     Vec3 posASL;                    //getPosASL, m
     double terrainHeightASL = 0.0;  //getTerrainHeightASL under it, m
     Vec3 velocity;                  //velocity - world space, m/s
+    Vec3 velocityModelSpace;        //velocityModelSpace, m/s
+    Vec3 angularVelocityModelSpace; //angularVelocityModelSpace, rad/s
+    double direction = 0.0;         //direction - heading, deg clockwise from north
+    Vec3 vectorDir;                 //vectorDir - its forward axis in world space
+    Vec3 vectorUp;                  //vectorUp - its up axis in world space
+    Vec3 pos;                       //getPos - z is its height above the ground under it, m
+    bool isTouchingGround = false;  //isTouchingGround
 
     //The air, where the sim has its own, as DCS does. Core's environment is not solved then.
     bool airGiven = false;
@@ -54,6 +62,7 @@ struct Heli {
     Sim sim;
     State state;
     Environment environment;
+    Suspension suspension;
 
     std::vector<std::string> configErrors;      //each once, in the order found
     std::string configErrorsText;               //the same, one to a line - what coreConfigErrors hands out
