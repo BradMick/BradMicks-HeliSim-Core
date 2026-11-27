@@ -22,6 +22,8 @@ Status: IN PROGRESS.
   `stateOnGround`, `stateAeroValues`. `stateRtrRpm` waits for the transmission it reads. The rig has
   no state functions, so the check is the SQF written again in Python - 60 frames, 3,720 values, the
   same to 5e-16 - and 23 cases worked by hand.
+- The axes, `functions/frame/`: one matrix a game, one transform, and `frameMotion` to hand a
+  helicopter's motion to the model (3.8). 28 checks, Eagle Dynamics' own example among them.
 - Work items 1 and 2 done; 3 under way. Next in it: mass.
 
 ## 1. What it is
@@ -44,6 +46,9 @@ what it is checked against.
   SQF and the DLL cannot diverge.
 - The C++ is in namespace `bmkhs`.
 - One C++ file per function, as the SQF has them - separated, for readability.
+- One source of truth for the axes. Core's are the model's own, as they are now, and do not
+  change. Every game's values are turned into them by one central matrix transform, under the hood:
+  a pack never converts an axis.
 - Each stage is committed as a save point once it has passed cleanly - it builds without error, or
   the user has flown and tested it - so a good change is never lost in with a bad one.
 - The simple rotor only. The BET rotor is not ported.
@@ -96,7 +101,8 @@ calls a command:
   aircraft in Arma.
 - `Settings` - Core's CBA settings, started at their defaults.
 
-They must be in place before `coreConfig`: `environmentVariables` solves the air once there.
+They must be in place before `coreConfig`: `environmentVariables` solves the air once there. A
+helicopter's motion comes in through `frameMotion` (3.8), never set axis by axis.
 
 ### 3.4 Declarations
 
@@ -149,6 +155,32 @@ instead - `Sim.airGiven`, as the DCS entry will set it:
 
 The rig checks the port. It reads a pack's config on import - set `BMKHS_CONFIG` to an AH-64D
 `bmkhs_config` folder.
+
+### 3.8 The axes - one place
+
+Core's axes: the aircraft's are x right, y forward, z up; the world's are x east, y north, z up.
+They are the SQF's and every pack's.
+
+`functions/frame/` is the only place an axis is converted:
+
+- `frameMatrix` - the one table. A matrix for each game: Core's axes written in that game's.
+- `frameToCore`, `frameFromCore` - apply it. Every value in from a game and every force and moment
+  back out goes through them. A rotation - an angular velocity or a moment - is also multiplied by
+  the matrix's determinant, so a game whose axes are the mirror image of Core's has every rotation
+  reversed without anyone writing the reversal.
+- `frameMotion` - hands a helicopter's motion to the model. The game gives position, velocity,
+  angular velocity and its forward and up axes in its own world axes. The heading and the motion
+  along and about the aircraft's axes are worked out there, one way for every game.
+
+| Game | Aircraft | World | From |
+|---|---|---|---|
+| Arma | x right, y forward, z up | x east, y north, z up | Core's own |
+| DCS | x forward, y up, z right | x north, y up, z east | EFM API header; Eagle Dynamics, scripting engine "Basic terms and types" |
+| Unity | x right, y up, z forward | x east, y up, z north, as a scene is read | `Vector3.right`, `up`, `forward` |
+
+To check in each sim before its entry is trusted: that a positive rotation follows the right hand
+in Arma and DCS and the left in Unity, as the transform takes it; that DCS's EFM API world is the
+scripting engine's; and whether Unity's angular velocity is in world axes.
 
 ## 4. Work, in order
 

@@ -25,6 +25,33 @@ inline Vec3 vectorCrossProduct(const Vec3& a, const Vec3& b) {
     return {(a.y * b.z) - (a.z * b.y), (a.z * b.x) - (a.x * b.z), (a.x * b.y) - (a.y * b.x)};
 }
 
+//Three rows of three. Times a vector, each row gives one component of the answer.
+struct Matrix3 {
+    double m[3][3];
+};
+
+constexpr Vec3 operator*(const Matrix3& a, const Vec3& v) {
+    return {
+        (a.m[0][0] * v.x) + (a.m[0][1] * v.y) + (a.m[0][2] * v.z),
+        (a.m[1][0] * v.x) + (a.m[1][1] * v.y) + (a.m[1][2] * v.z),
+        (a.m[2][0] * v.x) + (a.m[2][1] * v.y) + (a.m[2][2] * v.z)
+    };
+}
+
+constexpr Matrix3 transpose(const Matrix3& a) {
+    return {{
+        {a.m[0][0], a.m[1][0], a.m[2][0]},
+        {a.m[0][1], a.m[1][1], a.m[2][1]},
+        {a.m[0][2], a.m[1][2], a.m[2][2]}
+    }};
+}
+
+constexpr double determinant(const Matrix3& a) {
+    return (a.m[0][0] * ((a.m[1][1] * a.m[2][2]) - (a.m[1][2] * a.m[2][1])))
+         - (a.m[0][1] * ((a.m[1][0] * a.m[2][2]) - (a.m[1][2] * a.m[2][0])))
+         + (a.m[0][2] * ((a.m[1][0] * a.m[2][1]) - (a.m[1][1] * a.m[2][0])));
+}
+
 //The SQF's angles are degrees
 inline double rad(double degrees) { return degrees * (std::numbers::pi / 180.0); }
 inline double deg(double radians) { return radians * (180.0 / std::numbers::pi); }

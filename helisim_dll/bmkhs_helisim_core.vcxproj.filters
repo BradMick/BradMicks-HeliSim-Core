@@ -13,6 +13,9 @@
     <Filter Include="functions\environment">
       <UniqueIdentifier>{E125681C-BD27-4633-8CD3-A75B3131DAF8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\frame">
+      <UniqueIdentifier>{E0AA734A-FEDC-4084-8E9B-DF0B5A2D5520}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\math">
       <UniqueIdentifier>{4F7308E7-410F-4859-A32C-C330FD14A4AB}</UniqueIdentifier>
     </Filter>
@@ -36,6 +39,9 @@
     </ClInclude>
     <ClInclude Include="functions\environment\environment.h">
       <Filter>functions\environment</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\frame\frame.h">
+      <Filter>functions\frame</Filter>
     </ClInclude>
     <ClInclude Include="functions\math\math.h">
       <Filter>functions\math</Filter>
@@ -116,6 +122,18 @@
     </ClCompile>
     <ClCompile Include="functions\environment\environmentWind.cpp">
       <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\frame\frameFromCore.cpp">
+      <Filter>functions\frame</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\frame\frameMatrix.cpp">
+      <Filter>functions\frame</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\frame\frameMotion.cpp">
+      <Filter>functions\frame</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\frame\frameToCore.cpp">
+      <Filter>functions\frame</Filter>
     </ClCompile>
     <ClCompile Include="functions\state\stateAccelerations.cpp">
       <Filter>functions\state</Filter>
