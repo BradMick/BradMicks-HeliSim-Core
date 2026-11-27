@@ -1,0 +1,31 @@
+/* ----------------------------------------------------------------------------
+Function: coreUpdate
+
+Description:
+    Updates all of the modules core functions. Runs the whole frame for one
+    helicopter. Does nothing until the helicopter is initialised and configured.
+
+Parameters:
+    heli      - The helicopter [Heli]
+    deltaTime - Frame time, s. The caller's, as the DLL reads no sim's clock [Number]
+
+Returns:
+    Nothing
+---------------------------------------------------------------------------- */
+#include "bmkhs_helisim_core.h"
+#include "functions/core/core.h"
+
+namespace bmkhs {
+
+void coreUpdate(Heli& heli, double deltaTime) {
+    //The modules follow here as they are ported, in fn_coreUpdate's order
+}
+
+}
+
+void coreUpdate(int heli, double deltaTime) {
+    bmkhs::Heli& helicopter = bmkhs::coreHeli(heli);
+    if (!helicopter.initialised || !helicopter.configured) return;
+
+    bmkhs::coreUpdate(helicopter, deltaTime);
+}

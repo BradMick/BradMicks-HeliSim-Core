@@ -18,6 +18,16 @@ An aircraft mod built on Core commits its own copy of the Core headers it
 includes, so it builds without Core checked out beside it. See "Building your mod
 against Core's headers" in `docs/AIRCRAFT_GUIDE.md`.
 
+### The DLL
+
+`helisim_dll/` is Core as a C++ library, `bmkhs_helisim_core.dll`, for Arma 3, DCS and Unity.
+It is a port in progress and holds no flight model yet - see `docs/DLL_PORT_PLAN.md`.
+
+    msbuild helisim_dll\bmkhs_helisim_core.sln /p:Configuration=Release /p:Platform=x64
+
+Needs Visual Studio with the v143 C++ toolset. Produces
+`helisim_dll/x64/Release/bmkhs_helisim_core.dll`.
+
 ## Documentation
 
 | file | is |
@@ -25,6 +35,7 @@ against Core's headers" in `docs/AIRCRAFT_GUIDE.md`.
 | `docs/AIRCRAFT_GUIDE.md` | step by step: taking an aircraft from nothing to full systems, including how your mod builds against Core's headers |
 | `addons/helisim/components.hpp` | field reference for components |
 | `addons/helisim/controls.hpp` | field reference for switches, buttons and levers |
+| `docs/DLL_PORT_PLAN.md` | the C++ port: what is decided, the order of work, and where it stands |
 
 Start with the guide. The two `.hpp` files are the authority on what each field
 means, and they sit beside the code so they stay honest.

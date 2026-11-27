@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="functions">
+      <UniqueIdentifier>{6E1A4C1E-0B5D-4E0B-9C55-2B7E7B0E8A11}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\config">
+      <UniqueIdentifier>{3AAA8741-D28C-488E-92F6-D0EC78661D35}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\core">
+      <UniqueIdentifier>{C9B3D8B4-2A44-4E63-8F0A-51E7C2D4F6A2}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\util">
+      <UniqueIdentifier>{0407D90D-14CC-4DB5-983B-961B13C59360}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="bmkhs_helisim_core.h" />
+    <ClInclude Include="functions\config\config.h">
+      <Filter>functions\config</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\core\core.h">
+      <Filter>functions\core</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\util\util.h">
+      <Filter>functions\util</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="functions\config\configClass.cpp">
+      <Filter>functions\config</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\config\configParse.cpp">
+      <Filter>functions\config</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\config\configPreprocess.cpp">
+      <Filter>functions\config</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\config\configProperty.cpp">
+      <Filter>functions\config</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\config\configRead.cpp">
+      <Filter>functions\config</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\coreConfig.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\coreConfigErrors.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\coreHeli.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\coreInit.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\coreUpdate.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\util\utilConfigError.cpp">
+      <Filter>functions\util</Filter>
+    </ClCompile>
+  </ItemGroup>
+</Project>

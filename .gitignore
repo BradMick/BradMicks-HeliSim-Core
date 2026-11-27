@@ -29,6 +29,11 @@ buildTools/
 .hemttout/
 releases/
 
+# HeliSim DLL build output
+helisim_dll/.vs/
+helisim_dll/x64/
+*.vcxproj.user
+
 # NaturalDocs generated output (the hand-written docs/*.md are tracked)
 docs/html/
 naturaldocs/Working Data
