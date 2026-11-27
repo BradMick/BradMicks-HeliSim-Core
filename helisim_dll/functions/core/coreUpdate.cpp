@@ -18,7 +18,12 @@ Returns:
 namespace bmkhs {
 
 void coreUpdate(Heli& heli, double deltaTime) {
-    //The modules follow here as they are ported, in fn_coreUpdate's order
+    stateDeltaTime(heli, deltaTime);
+
+    //Environment
+    environment(heli);
+
+    //The other modules follow here as they are ported, in fn_coreUpdate's order
 }
 
 }

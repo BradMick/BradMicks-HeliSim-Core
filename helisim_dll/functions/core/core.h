@@ -1,6 +1,10 @@
 #ifndef BMKHS_HELISIM_DLL_CORE_H
 #define BMKHS_HELISIM_DLL_CORE_H
 
+#include "functions/environment/environment.h"
+#include "functions/math/math.h"
+#include "functions/state/state.h"
+
 #include <string>
 #include <vector>
 
@@ -8,17 +12,56 @@ namespace bmkhs {
 
 struct Config;
 
+//What the caller's sim says of one helicopter. Each is named for the command the SQF reads it with.
+struct Sim {
+    Vec3 posASL;                    //getPosASL, m
+    double terrainHeightASL = 0.0;  //getTerrainHeightASL under it, m
+    Vec3 velocity;                  //velocity - world space, m/s
+
+    //The air, where the sim has its own, as DCS does. Core's environment is not solved then.
+    bool airGiven = false;
+    double airTemperature = 0.0;    //deg C
+    double airPressure = 0.0;       //hPa
+    double airDensity = 0.0;        //kg/m3
+    Vec3 airWind;                   //world space, m/s, its gusts already in it
+};
+
+//What the caller's sim says of the mission - the same for every helicopter
+struct Mission {
+    double missionTime = 0.0;       //CBA_missionTime, s
+    double dayTime = 12.0;          //dayTime, hours
+    double sunrise = -1.0;          //BIS_fnc_sunriseSunsetTime, hours. No sunrise or sunset is no daily cycle
+    double sunset = -1.0;
+    double overcast = 0.0;          //0..1
+    double rain = 0.0;              //0..1
+    double fog = 0.0;               //0..1
+    double gusts = 0.0;             //0..1
+    Vec3 wind;                      //wind - world space, m/s
+};
+
+//Core's settings. coreSettings starts them where the SQF's are by default.
+struct Settings {
+    int helisimEnvironment = 0;     //the environment setting, as core.hpp numbers them
+    bool windDisabled = false;
+};
+
 //One helicopter - what the SQF keeps as variables on the aircraft
 struct Heli {
     bool initialised = false;
     bool configured  = false;
     bool useSystems  = false;
 
+    Sim sim;
+    State state;
+    Environment environment;
+
     std::vector<std::string> configErrors;      //each once, in the order found
     std::string configErrorsText;               //the same, one to a line - what coreConfigErrors hands out
 };
 
 Heli& coreHeli(int heli);
+Mission& coreMission();
+Settings& coreSettings();
 
 void coreInit(Heli& heli);
 void coreConfig(Heli& heli, const Config& config);

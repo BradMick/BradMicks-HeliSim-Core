@@ -13,7 +13,12 @@ Status: IN PROGRESS.
 - Work item 2, the declaration reader, built in `functions/config/`. Read against HEMTT's own
   parse of all seven packs - 663 classes, 13,456 values, no difference. `coreConfig` reads a pack's
   file through it; `useSystems` is the first value taken from one.
-- Work items 1 and 2 done. Next: item 3, the flying path.
+- Work item 3 begun, in `fn_coreUpdate`'s order: the frame time (`stateDeltaTime`) and the
+  environment, whole - `environment`, `environmentWeather`, `environmentGusts`,
+  `environmentWetBulb`, `environmentVariables` - with `utilSmooth` and `mathLinearInterp`. Against
+  the rig (`python/dev/engine.py`): 19 scenarios, 7,848 values, identical to the last digit; gust
+  strength within 0.3%, the scatter of two random streams.
+- Work items 1 and 2 done; 3 under way. Next in it: the rest of the state group.
 
 ## 1. What it is
 
@@ -43,6 +48,8 @@ what it is checked against.
 - Force output takes an optional delta time: with it the force is multiplied by the frame time,
   as Core does before Arma's `addForce`; without it the force is plain, for DCS and Unity.
 - Rigid bodies are handled differently in DCS and Unity than in Arma.
+- In DCS the aircraft flies on DCS's own air. The environment module is ported whole all the same:
+  Arma and Unity need it.
 - The source is top-level `helisim_dll/`. Under `addons/` HEMTT (1.18.3) takes the folder for an
   addon: it stops on the missing prefix, then reads each `.cpp` as a config and stops there.
 - First aircraft: the AH-6J in DCS, on the OH-6A pack's data to begin with.
@@ -75,6 +82,17 @@ The header a pack includes is `helisim_dll/bmkhs_helisim_core.h`.
 The SQF reads Arma and pushes forces itself (`addForce`, 12 calls outside the BET rotor). The DLL
 cannot, with three callers. Every caller passes the aircraft's state in and takes forces out; in
 Arma a thin SQF layer does it.
+
+What a caller's sim says comes in as three things, and the ported code reads them where the SQF
+calls a command:
+
+- `Sim`, one to a helicopter - its position, velocity and the like, each named for the command the
+  SQF reads it with (`posASL` for `getPosASL`).
+- `Mission`, one for all - the clock, sky and wind, as those commands are the same for every
+  aircraft in Arma.
+- `Settings` - Core's CBA settings, started at their defaults.
+
+They must be in place before `coreConfig`: `environmentVariables` solves the air once there.
 
 ### 3.4 Declarations
 
@@ -115,13 +133,27 @@ and nowhere else.
 - The headers are included in `.cpp` files only, after the standard ones. Their names are short -
   `MAIN`, `TAIL`, `LEFT`, `RIGHT`, `TOP` - and would rename anything that followed.
 
+### 3.7 The air
+
+`environment` is the SQF's, whole. Where the sim has its own air, `environmentGiven` takes that
+instead - `Sim.airGiven`, as the DCS entry will set it:
+
+- Temperature, pressure and density are the sim's, unchanged. Pressure altitude is the height the
+  standard atmosphere has that pressure at.
+- Dry - no humidity comes with it. No gust is added and the wind is not eased: the sim's wind has
+  its gusts in it.
+
+The rig checks the port. It reads a pack's config on import - set `BMKHS_CONFIG` to an AH-64D
+`bmkhs_config` folder.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
 2. Declaration reader - `class BMKHS_HeliSim` from the `.hpp` files. Checked by loading the OH-6A
    pack. DONE - and against HEMTT's parse of all seven packs.
 3. The flying path, in `fn_coreUpdate`'s order: environment, state, mass, engine, transmission,
-   simple rotor, fuselage, wings. Each checked against the SQF before the next.
+   simple rotor, fuselage, wings. Each checked against the SQF before the next. Done so far: the
+   frame time and the environment.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -136,6 +168,8 @@ and nowhere else.
   item 3; not yet sourced.
 - Names are matched without regard to case, as Arma is understood to. Not yet sourced.
 - The path given to `coreConfig` is read in the system's code page.
+- Nothing outside the DLL can set `Sim`, `Mission` or `Settings` yet. The entries do that - item 4
+  on. Until then the checks set them directly.
 - `BMKHS_FM_DEBUG`, `BMKHS_FORCES_DEBUG` (`core.hpp`) and `NET_STATE_VARS` (`netState.hpp`) are SQF
   expressions, not constants. Left as they are; the C++ does not use them.
 - The header changes of 3.6 are checked with HEMTT and a C++ compile. Not yet run in Arma.

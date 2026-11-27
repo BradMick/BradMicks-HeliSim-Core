@@ -10,6 +10,15 @@
     <Filter Include="functions\core">
       <UniqueIdentifier>{C9B3D8B4-2A44-4E63-8F0A-51E7C2D4F6A2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\environment">
+      <UniqueIdentifier>{E125681C-BD27-4633-8CD3-A75B3131DAF8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\math">
+      <UniqueIdentifier>{4F7308E7-410F-4859-A32C-C330FD14A4AB}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\state">
+      <UniqueIdentifier>{C825A3BA-4F06-4095-BAB5-97D1BA630D53}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\util">
       <UniqueIdentifier>{0407D90D-14CC-4DB5-983B-961B13C59360}</UniqueIdentifier>
     </Filter>
@@ -21,6 +30,15 @@
     </ClInclude>
     <ClInclude Include="functions\core\core.h">
       <Filter>functions\core</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\environment\environment.h">
+      <Filter>functions\environment</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\math\math.h">
+      <Filter>functions\math</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\state\state.h">
+      <Filter>functions\state</Filter>
     </ClInclude>
     <ClInclude Include="functions\util\util.h">
       <Filter>functions\util</Filter>
@@ -54,10 +72,52 @@
     <ClCompile Include="functions\core\coreInit.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
+    <ClCompile Include="functions\core\coreMission.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\coreSettings.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
     <ClCompile Include="functions\core\coreUpdate.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
+    <ClCompile Include="functions\environment\environment.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\environment\environmentDewPoint.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\environment\environmentGiven.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\environment\environmentGusts.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\environment\environmentPressure.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\environment\environmentSaturation.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\environment\environmentVariables.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\environment\environmentWeather.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\environment\environmentWetBulb.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\environment\environmentWind.cpp">
+      <Filter>functions\environment</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\state\stateDeltaTime.cpp">
+      <Filter>functions\state</Filter>
+    </ClCompile>
     <ClCompile Include="functions\util\utilConfigError.cpp">
+      <Filter>functions\util</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\util\utilSmooth.cpp">
       <Filter>functions\util</Filter>
     </ClCompile>
   </ItemGroup>

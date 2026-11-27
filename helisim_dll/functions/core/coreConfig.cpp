@@ -28,7 +28,9 @@ void coreConfig(Heli& heli, const Config& config) {
     //Systems gate - all or nothing
     heli.useSystems = getNumber(config, "useSystems") > 0;
 
-    //Each group's variables follow here as it is ported, in fn_coreConfig's order
+    environmentVariables(heli);
+
+    //The other groups' variables follow here as they are ported, in fn_coreConfig's order
 }
 
 }
