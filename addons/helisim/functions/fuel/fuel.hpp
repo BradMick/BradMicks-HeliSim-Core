@@ -18,8 +18,8 @@
 
 // FUEL CHECK reserve margins, in hours before dry tanks. Regulatory minimums rather than
 // aircraft figures, so they are Core's: the check is a service the aircraft opts into.
-#define FUEL_CHECK_VFR_RESERVE_HR   (20/60)     // 20 min day VFR
-#define FUEL_CHECK_IFR_RESERVE_HR   (30/60)     // 30 min IFR
+#define FUEL_CHECK_VFR_RESERVE_HR   (20.0/60.0) // 20 min day VFR
+#define FUEL_CHECK_IFR_RESERVE_HR   (30.0/60.0) // 30 min IFR
 // Hours in the day, for the Zulu wrap
 #define FUEL_HOURS_PER_DAY          24
 

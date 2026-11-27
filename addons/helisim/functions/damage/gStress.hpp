@@ -3,13 +3,13 @@
 #define BMKHS_HELISIM_GSTRESS_HPP
 
 //Each limit passed adds (g - limit) / divisor per second
-#define GSTRESS_LIMITS          [3.5, 4.0, 4.5, 5.0, 6.0]
-#define GSTRESS_DIVISORS        [40.0, 30.0, 20.0, 10.0, 5.0]
+#define GSTRESS_LIMITS_VALUES   3.5, 4.0, 4.5, 5.0, 6.0
+#define GSTRESS_DIVISORS_VALUES 40.0, 30.0, 20.0, 10.0, 5.0
 #define GSTRESS_G_CAP           7.0
 
 //Rate multiplier by fatigue - the steps replace each other
-#define GSTRESS_PROGRESS_STEPS  [0.25, 0.50, 0.75]
-#define GSTRESS_PROGRESS_MULT   [1.5, 2.0, 3.0]
+#define GSTRESS_PROGRESS_STEPS_VALUES 0.25, 0.50, 0.75
+#define GSTRESS_PROGRESS_MULT_VALUES  1.5, 2.0, 3.0
 
 //Failure chance per unit of fatigue gained
 #define GSTRESS_EVENT_SCALE     4.0
@@ -35,8 +35,8 @@
 #define GSTRESS_REPAIR_MARK     0.001
 
 //Wing names (lower case) each lost part takes with it - end plates sit on the horizontal tail
-#define GSTRESS_WINGS_STABILATOR ["stabilator", "horizontalstabilizer", "leftverticalfin", "rightverticalfin"]
-#define GSTRESS_WINGS_FIN        ["verticalfin"]
+#define GSTRESS_WINGS_STABILATOR_VALUES "stabilator", "horizontalstabilizer", "leftverticalfin", "rightverticalfin"
+#define GSTRESS_WINGS_FIN_VALUES        "verticalfin"
 
 //Fatigue at which the tail structure fails
 #define GSTRESS_STAB_FAIL       0.60
@@ -47,5 +47,22 @@
 #define GSTRESS_CG_BOOM         3.00
 #define GSTRESS_CG_FIN          0.10
 #define GSTRESS_CG_STAB         0.05
+
+//The lists above, as each language writes one - an SQF array, or a C++ initialiser for the DLL
+#ifdef __cplusplus
+#define GSTRESS_LIMITS           {GSTRESS_LIMITS_VALUES}
+#define GSTRESS_DIVISORS         {GSTRESS_DIVISORS_VALUES}
+#define GSTRESS_PROGRESS_STEPS   {GSTRESS_PROGRESS_STEPS_VALUES}
+#define GSTRESS_PROGRESS_MULT    {GSTRESS_PROGRESS_MULT_VALUES}
+#define GSTRESS_WINGS_STABILATOR {GSTRESS_WINGS_STABILATOR_VALUES}
+#define GSTRESS_WINGS_FIN        {GSTRESS_WINGS_FIN_VALUES}
+#else
+#define GSTRESS_LIMITS           [GSTRESS_LIMITS_VALUES]
+#define GSTRESS_DIVISORS         [GSTRESS_DIVISORS_VALUES]
+#define GSTRESS_PROGRESS_STEPS   [GSTRESS_PROGRESS_STEPS_VALUES]
+#define GSTRESS_PROGRESS_MULT    [GSTRESS_PROGRESS_MULT_VALUES]
+#define GSTRESS_WINGS_STABILATOR [GSTRESS_WINGS_STABILATOR_VALUES]
+#define GSTRESS_WINGS_FIN        [GSTRESS_WINGS_FIN_VALUES]
+#endif
 
 #endif
