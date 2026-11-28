@@ -27,7 +27,12 @@ Status: IN PROGRESS.
 - Mass, as the sim gives it: `massGiven`, for DCS, which owns the aircraft's mass (3.5). Core's own
   totalling, `fn_massUpdate`, is not ported: it reads the fuel and damage groups, and Arma's crew,
   magazines and pylons. `massUpdate` says so to a sim that does not give the mass.
-- Work items 1 and 2 done; 3 under way. Next in it: the engine.
+- The engine, first part: `engineVariables`' load of each engine's config, and the four stages -
+  `gasTurbineCompressor`, `gasTurbineCombustor`, `gasTurbineCompressorTurbine`,
+  `turboShaftPowerTurbine`. Against the rig on the AH-64D's T700 and the OH-6A's T63: 78,453
+  values, the same to 4e-15. Still to come: the starter, the governor, `turboShaftEngine`,
+  `engineUpdate`, and the engines' running state.
+- Work items 1 and 2 done; 3 under way. Next in it: the rest of the engine.
 
 ## 1. What it is
 
@@ -195,7 +200,8 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
    pack. DONE - and against HEMTT's parse of all seven packs.
 3. The flying path, in `fn_coreUpdate`'s order: environment, state, mass, engine, transmission,
    simple rotor, fuselage, wings. Each checked against the SQF before the next. Done so far: the
-   frame time, the environment, the state group, and the mass as a sim gives it.
+   frame time, the environment, the state group, the mass as a sim gives it, and the engine's
+   config and four stages.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -212,6 +218,8 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 - The path given to `coreConfig` is read in the system's code page.
 - `fn_stateVelocities` turns the wind into model space by heading alone and drops its vertical part.
   Arma's wind is level; DCS's is not. Ported as it is - to settle with the DCS entry.
+- The engine count is the pack's `numEngines`. The SQF counts the engine hitpoints first, where an
+  airframe has them; that comes with the damage group. Every pack declares `numEngines`.
 - The suspension is not ported. `Suspension` holds only what the state group reads, started as an
   aircraft with no wheels.
 - Nothing outside the DLL can set `Sim`, `Mission` or `Settings` yet. The entries do that - item 4

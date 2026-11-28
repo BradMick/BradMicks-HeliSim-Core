@@ -87,6 +87,7 @@
     <ClInclude Include="bmkhs_helisim_core.h" />
     <ClInclude Include="functions\config\config.h" />
     <ClInclude Include="functions\core\core.h" />
+    <ClInclude Include="functions\engine\engine.h" />
     <ClInclude Include="functions\environment\environment.h" />
     <ClInclude Include="functions\frame\frame.h" />
     <ClInclude Include="functions\mass\mass.h" />
@@ -108,6 +109,11 @@
     <ClCompile Include="functions\core\coreMission.cpp" />
     <ClCompile Include="functions\core\coreSettings.cpp" />
     <ClCompile Include="functions\core\coreUpdate.cpp" />
+    <ClCompile Include="functions\engine\engineVariables.cpp" />
+    <ClCompile Include="functions\engine\gasTurbine\gasTurbineCombustor.cpp" />
+    <ClCompile Include="functions\engine\gasTurbine\gasTurbineCompressor.cpp" />
+    <ClCompile Include="functions\engine\gasTurbine\gasTurbineCompressorTurbine.cpp" />
+    <ClCompile Include="functions\engine\turboShaftEngine\turboShaftPowerTurbine.cpp" />
     <ClCompile Include="functions\environment\environment.cpp" />
     <ClCompile Include="functions\environment\environmentDewPoint.cpp" />
     <ClCompile Include="functions\environment\environmentGiven.cpp" />

@@ -10,6 +10,15 @@
     <Filter Include="functions\core">
       <UniqueIdentifier>{C9B3D8B4-2A44-4E63-8F0A-51E7C2D4F6A2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\engine">
+      <UniqueIdentifier>{5A2F1537-EA37-449B-AC4F-717FA739C481}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\engine\gasTurbine">
+      <UniqueIdentifier>{7A6BDD71-18FF-4123-96AD-F913269326E5}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\engine\turboShaftEngine">
+      <UniqueIdentifier>{6C65739D-FA71-486B-BC9E-0B2F8105C311}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\environment">
       <UniqueIdentifier>{E125681C-BD27-4633-8CD3-A75B3131DAF8}</UniqueIdentifier>
     </Filter>
@@ -39,6 +48,9 @@
     </ClInclude>
     <ClInclude Include="functions\core\core.h">
       <Filter>functions\core</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\engine\engine.h">
+      <Filter>functions\engine</Filter>
     </ClInclude>
     <ClInclude Include="functions\environment\environment.h">
       <Filter>functions\environment</Filter>
@@ -98,6 +110,21 @@
     </ClCompile>
     <ClCompile Include="functions\core\coreUpdate.cpp">
       <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\engine\engineVariables.cpp">
+      <Filter>functions\engine</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\engine\gasTurbine\gasTurbineCombustor.cpp">
+      <Filter>functions\engine\gasTurbine</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\engine\gasTurbine\gasTurbineCompressor.cpp">
+      <Filter>functions\engine\gasTurbine</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\engine\gasTurbine\gasTurbineCompressorTurbine.cpp">
+      <Filter>functions\engine\gasTurbine</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\engine\turboShaftEngine\turboShaftPowerTurbine.cpp">
+      <Filter>functions\engine\turboShaftEngine</Filter>
     </ClCompile>
     <ClCompile Include="functions\environment\environment.cpp">
       <Filter>functions\environment</Filter>

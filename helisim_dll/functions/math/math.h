@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <type_traits>
 
 namespace bmkhs {
 
@@ -75,18 +76,23 @@ Parameters:
 Returns:
     The row at the key
 ---------------------------------------------------------------------------- */
-template <std::size_t N, std::size_t M>
-std::array<double, N> mathLinearInterp(const std::array<std::array<double, N>, M>& arr, double key) {
-    std::size_t upper = 0;
-    while (upper < M && !(arr[upper][0] > key)) ++upper;
-    if (upper == 0) return arr[0];
-    if (upper == M) return arr[M - 1];
+//Rows is any run of equal rows - a fixed table or one read from a pack. A table with no rows gives a row of zeroes.
+template <typename Rows>
+auto mathLinearInterp(const Rows& arr, double key) {
+    using Row = std::remove_cvref_t<decltype(arr[0])>;
+    const std::size_t count = arr.size();
+    if (count == 0) return Row{};
 
-    const std::array<double, N>& lowerRow = arr[upper - 1];
-    const std::array<double, N>& upperRow = arr[upper];
-    std::array<double, N> out{};
+    std::size_t upper = 0;
+    while (upper < count && !(arr[upper][0] > key)) ++upper;
+    if (upper == 0) return Row(arr[0]);
+    if (upper == count) return Row(arr[count - 1]);
+
+    const Row& lowerRow = arr[upper - 1];
+    const Row& upperRow = arr[upper];
+    Row out{};
     out[0] = key;
-    for (std::size_t i = 1; i < N; ++i) {
+    for (std::size_t i = 1; i < out.size(); ++i) {
         out[i] = lowerRow[i] + (upperRow[i] - lowerRow[i]) / (upperRow[0] - lowerRow[0]) * (key - lowerRow[0]);
     }
     return out;

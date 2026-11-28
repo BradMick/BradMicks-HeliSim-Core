@@ -1,6 +1,7 @@
 #ifndef BMKHS_HELISIM_DLL_CORE_H
 #define BMKHS_HELISIM_DLL_CORE_H
 
+#include "functions/engine/engine.h"
 #include "functions/environment/environment.h"
 #include "functions/mass/mass.h"
 #include "functions/math/math.h"
@@ -70,6 +71,9 @@ struct Heli {
     Environment environment;
     Mass mass;
     Suspension suspension;
+
+    std::vector<Engine> engines;
+    double engDesignRpm = 0.0;                  //power turbine rpm at 100% Np - the shaft reference
 
     std::vector<std::string> configErrors;      //each once, in the order found
     std::string configErrorsText;               //the same, one to a line - what coreConfigErrors hands out

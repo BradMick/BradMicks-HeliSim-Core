@@ -1,7 +1,9 @@
 #ifndef BMKHS_HELISIM_DLL_CONFIG_H
 #define BMKHS_HELISIM_DLL_CONFIG_H
 
+#include <array>
 #include <cctype>
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -91,6 +93,43 @@ inline bool isArray(const Config& config, std::string_view name) {
 
 inline bool isClass(const Config& config, std::string_view name) {
     return configClass(config, name) != nullptr;
+}
+
+//config >> "name", to read on from: the class, or an empty one where it is not declared - so what is
+//read from it is 0, "" and an empty array, as from SQF's configNull
+inline const Config& configPath(const Config& config, std::string_view name) {
+    static const Config null;
+    const Config* found = configClass(config, name);
+    return found ? *found : null;
+}
+
+//An array's numbers. An entry that is not a number reads as 0.
+inline std::vector<double> configNumbers(const ConfigArray& array) {
+    std::vector<double> numbers;
+    numbers.reserve(array.size());
+    for (const ConfigValue& entry : array) {
+        const double* number = std::get_if<double>(&entry.value);
+        numbers.push_back(number ? *number : 0.0);
+    }
+    return numbers;
+}
+
+//An array of rows of numbers, each N wide - a table. A short row is filled out with 0.
+template <std::size_t N>
+std::vector<std::array<double, N>> configRows(const ConfigArray& array) {
+    std::vector<std::array<double, N>> rows;
+    rows.reserve(array.size());
+    for (const ConfigValue& entry : array) {
+        std::array<double, N> row{};
+        if (const ConfigArray* cells = std::get_if<ConfigArray>(&entry.value)) {
+            for (std::size_t i = 0; i < N && i < cells->size(); ++i) {
+                const double* number = std::get_if<double>(&(*cells)[i].value);
+                row[i] = number ? *number : 0.0;
+            }
+        }
+        rows.push_back(row);
+    }
+    return rows;
 }
 
 }
