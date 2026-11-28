@@ -89,6 +89,7 @@
     <ClInclude Include="functions\core\core.h" />
     <ClInclude Include="functions\environment\environment.h" />
     <ClInclude Include="functions\frame\frame.h" />
+    <ClInclude Include="functions\mass\mass.h" />
     <ClInclude Include="functions\math\math.h" />
     <ClInclude Include="functions\state\state.h" />
     <ClInclude Include="functions\suspension\suspension.h" />
@@ -121,6 +122,8 @@
     <ClCompile Include="functions\frame\frameMatrix.cpp" />
     <ClCompile Include="functions\frame\frameMotion.cpp" />
     <ClCompile Include="functions\frame\frameToCore.cpp" />
+    <ClCompile Include="functions\mass\massGiven.cpp" />
+    <ClCompile Include="functions\mass\massUpdate.cpp" />
     <ClCompile Include="functions\state\stateAccelerations.cpp" />
     <ClCompile Include="functions\state\stateAeroValues.cpp" />
     <ClCompile Include="functions\state\stateAltitude.cpp" />

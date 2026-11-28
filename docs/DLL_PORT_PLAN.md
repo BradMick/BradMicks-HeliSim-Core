@@ -24,7 +24,10 @@ Status: IN PROGRESS.
   same to 5e-16 - and 23 cases worked by hand.
 - The axes, `functions/frame/`: one matrix a game, one transform, and `frameMotion` to hand a
   helicopter's motion to the model (3.8). 28 checks, Eagle Dynamics' own example among them.
-- Work items 1 and 2 done; 3 under way. Next in it: mass.
+- Mass, as the sim gives it: `massGiven`, for DCS, which owns the aircraft's mass (3.5). Core's own
+  totalling, `fn_massUpdate`, is not ported: it reads the fuel and damage groups, and Arma's crew,
+  magazines and pylons. `massUpdate` says so to a sim that does not give the mass.
+- Work items 1 and 2 done; 3 under way. Next in it: the engine.
 
 ## 1. What it is
 
@@ -121,14 +124,17 @@ declared gives 0, "" and an empty array, as the SQF relies on.
   `delete`, `[] +=`, an `#include` of an Arma path. No pack's declarations use them.
 - Declarations are read once, in `coreConfig`. Nothing is looked up per frame.
 
-### 3.5 Mass and centre of mass - proposed, not yet agreed
+### 3.5 Mass and centre of mass
 
 `fn_massUpdate` totals the load from the declarations and that part is the same everywhere. Only
 the last step differs:
 
 - Core-owned (Arma; Unity if wanted): Core works out mass and centre of mass and the caller sets them.
-- Host-owned (DCS): the sim reports mass, centre of mass and inertia, Core flies on those, and fuel
+- Host-owned (DCS): the sim reports mass and centre of mass, Core flies on those, and fuel
   burned goes back as a change in mass.
+
+Host-owned is built: `massGiven`, with `Sim.massGiven` as the DCS entry will set it. Core-owned
+waits for the fuel and damage groups it reads.
 
 ### 3.6 Constants - one copy, in Core's headers
 
@@ -189,7 +195,7 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
    pack. DONE - and against HEMTT's parse of all seven packs.
 3. The flying path, in `fn_coreUpdate`'s order: environment, state, mass, engine, transmission,
    simple rotor, fuselage, wings. Each checked against the SQF before the next. Done so far: the
-   frame time, the environment and the state group.
+   frame time, the environment, the state group, and the mass as a sim gives it.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.

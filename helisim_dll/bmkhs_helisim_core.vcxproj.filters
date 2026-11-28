@@ -16,6 +16,9 @@
     <Filter Include="functions\frame">
       <UniqueIdentifier>{E0AA734A-FEDC-4084-8E9B-DF0B5A2D5520}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\mass">
+      <UniqueIdentifier>{D0E7C365-BCF1-42FB-99E5-A8BB7A1BD99D}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\math">
       <UniqueIdentifier>{4F7308E7-410F-4859-A32C-C330FD14A4AB}</UniqueIdentifier>
     </Filter>
@@ -42,6 +45,9 @@
     </ClInclude>
     <ClInclude Include="functions\frame\frame.h">
       <Filter>functions\frame</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\mass\mass.h">
+      <Filter>functions\mass</Filter>
     </ClInclude>
     <ClInclude Include="functions\math\math.h">
       <Filter>functions\math</Filter>
@@ -134,6 +140,12 @@
     </ClCompile>
     <ClCompile Include="functions\frame\frameToCore.cpp">
       <Filter>functions\frame</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\mass\massGiven.cpp">
+      <Filter>functions\mass</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\mass\massUpdate.cpp">
+      <Filter>functions\mass</Filter>
     </ClCompile>
     <ClCompile Include="functions\state\stateAccelerations.cpp">
       <Filter>functions\state</Filter>

@@ -2,6 +2,7 @@
 #define BMKHS_HELISIM_DLL_CORE_H
 
 #include "functions/environment/environment.h"
+#include "functions/mass/mass.h"
 #include "functions/math/math.h"
 #include "functions/state/state.h"
 #include "functions/suspension/suspension.h"
@@ -32,6 +33,11 @@ struct Sim {
     double airPressure = 0.0;       //hPa
     double airDensity = 0.0;        //kg/m3
     Vec3 airWind;                   //world space, m/s, its gusts already in it
+
+    Vec3 centerOfMass;              //getCenterOfMass - in the aircraft's axes, m
+    //The mass, where the sim owns it, as DCS does. Core's own totalling is not run then.
+    bool massGiven = false;
+    double mass = 0.0;              //getMass, kg
 };
 
 //What the caller's sim says of the mission - the same for every helicopter
@@ -62,6 +68,7 @@ struct Heli {
     Sim sim;
     State state;
     Environment environment;
+    Mass mass;
     Suspension suspension;
 
     std::vector<std::string> configErrors;      //each once, in the order found
