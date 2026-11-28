@@ -2,14 +2,12 @@
 Function: engineVariables
 
 Description:
-    Loads the per-engine configuration. Core loops over numEngines, so an
-    aircraft declares as many engines as it has.
+    Loads the per-engine configuration and initialises engine state. Core loops
+    over numEngines, so an aircraft declares as many engines as it has.
 
     Each engine becomes one Engine, its fields named for the config's own
     properties, so a knob is found the same way in a pack, here and wherever
-    it is used.
-
-    The engines' running state is seeded with turboShaftEngine, which carries it.
+    it is used. What it carries frame to frame is its EngineRuntime.
 
 Parameters:
     heli   - The helicopter [Heli]
@@ -19,6 +17,7 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
+#include "functions/util/util.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -190,8 +189,43 @@ void engineVariables(Heli& heli, const Config& config) {
 
     heli.engines = std::move(engines);
 
+    //A gate reads the controls and systems, which are not in the DLL yet - say so, once, for a pack that declares one.
+    for (const Engine& engine : heli.engines) {
+        if (!engine.starterGates.empty() || !engine.governorGates.empty()) {
+            utilConfigError(heli, "[BMKHS] ENGINE: " + engine.name + " declares a starter or governor gate[]. The controls"
+                " and systems that feed a gate are not in the DLL yet, so it does not hold.");
+        }
+    }
+
+    //Everything starts OFF, with or without modelled systems - cold and dark, the levers OFF. They are
+    //seeded once: a second config leaves the levers, the engine states and the start switches where they are.
+    const std::vector<EngineRuntime> before = std::move(heli.engineRuntime);
+    heli.engineRuntime.assign(heli.engines.size(), EngineRuntime{});
+    for (std::size_t i = 0; i < heli.engines.size(); ++i) {
+        const Engine& engine   = heli.engines[i];
+        EngineRuntime& runtime = heli.engineRuntime[i];
+
+        if (heli.engineInitialised && i < before.size()) {
+            runtime.engPowerLeverState = before[i].engPowerLeverState;
+            runtime.engState           = before[i].engState;
+            runtime.engStartSwVal      = before[i].engStartSwVal;
+        }
+
+        //Governor PID - one per engine, from that engine's own gains.
+        const auto gain = [&engine](std::size_t k) { return (k < engine.pid.size()) ? engine.pid[k] : 0.0; };
+        runtime.pid_engine = pidCreate(gain(0), gain(1), gain(2), gain(3));
+
+        //TGT is state, so it starts at ambient.
+        runtime.engTgt = heli.environment.fat;
+        //Fuel the TGT and Ng limiters allow; wide open until one is near its limit.
+        runtime.engLimFuel = engine.fuelFly;
+    }
+    heli.engineInitialised = true;
+
     //The shaft reference the transmission and Nr read.
     if (!heli.engines.empty()) heli.engDesignRpm = heli.engines[0].designRpm;
+
+    heli.isSingleEng = false;
 }
 
 }

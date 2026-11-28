@@ -2,6 +2,7 @@
 #define BMKHS_HELISIM_DLL_ENGINE_H
 
 #include "functions/config/config.h"
+#include "functions/pid/pid.h"
 
 #include <array>
 #include <string>
@@ -98,6 +99,57 @@ struct Engine {
     double starterPower = 0.0;          //the starter's power limit, in spool units
 };
 
+//Where an engine's power lever is
+enum class EngPowerLeverState { off, idle, fly };
+//What an engine is doing
+enum class EngState { off, starting, on };
+
+//What one engine carries frame to frame - its slot in each of the SQF's bmkhs_eng* arrays.
+//engineVariables seeds it. The damage ladder's own state comes with the damage group.
+struct EngineRuntime {
+    //Everything starts OFF, cold and dark
+    EngPowerLeverState engPowerLeverState = EngPowerLeverState::off;
+    EngState engState = EngState::off;
+    //The start switch, bmkhs_eng<n>StartSwVal: above 0 START, below 0 IGNITION OVERRIDE.
+    //An aircraft declaring no controls reads 0.
+    double engStartSwVal = 0.0;
+
+    Pid pid_engine;                     //governor PID, from that engine's own gains
+
+    bool engineOverspeed = false;       //latched by either hard trip, cleared by a repair
+    bool engFailed = false;             //damage ladder latch, cleared by a repair
+    double engOilHealth = 1.0;
+    double engClutchSlip = 1.0;         //the fraction of torque passed; 1 is sound
+    bool engFuelAvail = true;           //fuel at the pump
+
+    //Outputs
+    double engFuelFlow = 0.0;           //kg/s
+    double engPctNg = 0.0;
+    double engNp = 0.0;                 //state with its own torque balance, not read off the rotor
+    double engPctNp = 0.0;
+    bool engClutch = false;             //the freewheel - true while the turbine is driving the rotor
+    double engFreewheelGrip = 0.0;      //how much of the time it has been gripping, 0 to 1
+    double engPctTq = 0.0;
+    double engTgt = 0.0;                //deg C. State, so it starts at ambient.
+    double engOilPsi = 0.0;
+    double engOutputTq = 0.0;           //Nm
+    double engResidualHeat = 1.0;       //latched on the OFF -> IDLE/FLY transition; 1.0 is a purged hot section
+    EngPowerLeverState engPrevLever = EngPowerLeverState::off;
+    double engLeverSched = 0.0;         //the lever's tracked position, as a fuel schedule. Travels up, snaps down.
+    double engNpRef = -1.0;             //Np when the governor took over at FLY; negative until it does
+    double engLimFuel = 0.0;            //fuel the TGT and Ng limiters allow; wide open until one is near its limit
+    double engNgPrev = 0.0;
+    double engNgRate = 0.0;             //Ng's rate of change, filtered, per s
+    double engMinFuel = 0.0;            //minimum flow that holds Ng at idle; zero until Ng falls under it
+};
+
+//What the governor asks for
+struct Governor {
+    double fuelCmd = 0.0;               //commanded fuel, normalised
+    double engineLoadShareTq = 0.0;     //this engine's share of rotor demand, Nm
+    double orifice = 0.0;               //the orifice as the governor has set it
+};
+
 //What the compressor makes of the air, stations 2 -> 3
 struct Compressor {
     double nc = 0.0;                    //corrected Ng
@@ -128,12 +180,16 @@ struct PowerTurbine {
 };
 
 void engineVariables(Heli& heli, const Config& config);
+Governor engineGovernor(Heli& heli, int index, const Engine& engine, double ng, double nc, double np, double tgt,
+    EngPowerLeverState lever, double fat, double deltaTime);
 
+double gasTurbineStarter(Heli& heli, int index, const Engine& engine, double ng);
 Compressor gasTurbineCompressor(const Engine& engine, double ng, double fat, double pAmb, double velFwd);
 double gasTurbineCombustor(const Engine& engine, double t3, double mDot, double fuelCmd, bool running);
 CompressorTurbine gasTurbineCompressorTurbine(const Engine& engine, double ng, double tgt, double t4, double p3,
     double mDot, double compPower, double ctExpansion, double starterTq, double residualHeat, double fat,
     double velY, bool running, bool spooling, double deltaTime);
+void turboShaftEngine(Heli& heli, int index, const Engine& engine);
 PowerTurbine turboShaftPowerTurbine(const Engine& engine, double t45, double p45, double p2, double mDot,
     bool running, double np, double nrFrac, double deltaTime);
 

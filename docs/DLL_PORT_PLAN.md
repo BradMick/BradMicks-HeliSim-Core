@@ -30,9 +30,15 @@ Status: IN PROGRESS.
 - The engine, first part: `engineVariables`' load of each engine's config, and the four stages -
   `gasTurbineCompressor`, `gasTurbineCombustor`, `gasTurbineCompressorTurbine`,
   `turboShaftPowerTurbine`. Against the rig on the AH-64D's T700 and the OH-6A's T63: 78,453
-  values, the same to 4e-15. Still to come: the starter, the governor, `turboShaftEngine`,
-  `engineUpdate`, and the engines' running state.
-- Work items 1 and 2 done; 3 under way. Next in it: the rest of the engine.
+  values, the same to 4e-15.
+- The engine, second part: the `pid` group (`pidCreate`, `pidRun`, `pidReset`), `gasTurbineStarter`,
+  `engineGovernor`, `turboShaftEngine`, and each engine's running state, seeded by `engineVariables`
+  (3.9). With them `utilGateOpen`, `systemCircuit` and `linearConversion`. Against the rig on the
+  same two aircraft, free running - ten runs from a cold start through idle, fly, load, limiters,
+  a trip, an overrunning rotor and shutdown, 88,604 frames - and the governor, starter and PID
+  alone on drawn states: 3,360,809 values, the same to 4e-14. The rig is older than the SQF in two
+  lines; see 5.
+- Work items 1 and 2 done; 3 under way. Next in it: `engineUpdate`, then the transmission.
 
 ## 1. What it is
 
@@ -193,6 +199,18 @@ To check in each sim before its entry is trusted: that a positive rotation follo
 in Arma and DCS and the left in Unity, as the transform takes it; that DCS's EFM API world is the
 scripting engine's; and whether Unity's angular velocity is in world axes.
 
+### 3.9 The engine
+
+- `Engine` is one engine as its pack declares it, and is not written after `engineVariables`.
+- `EngineRuntime` is what that engine carries frame to frame - its slot in each of the SQF's
+  `bmkhs_eng*` arrays, under the same names: `engPctNg`, `engNp`, `engTgt`, `pid_engine`.
+- The lever and the state are `EngPowerLeverState` (off, idle, fly) and `EngState` (off, starting,
+  on), where the SQF has text.
+- The start switch is `EngineRuntime.engStartSwVal`, the SQF's `bmkhs_eng<n>StartSwVal`.
+- A `gate[]` is read by `utilGateOpen`, for the starter and the governor both. A `{circuit,
+  threshold}` entry reads `systemCircuit`, which is ported; nothing feeds a circuit until the
+  systems are. An empty gate holds.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
@@ -200,8 +218,8 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
    pack. DONE - and against HEMTT's parse of all seven packs.
 3. The flying path, in `fn_coreUpdate`'s order: environment, state, mass, engine, transmission,
    simple rotor, fuselage, wings. Each checked against the SQF before the next. Done so far: the
-   frame time, the environment, the state group, the mass as a sim gives it, and the engine's
-   config and four stages.
+   frame time, the environment, the state group, the mass as a sim gives it, and the engine but
+   for `engineUpdate` - its config, PID, starter, governor, four stages and `turboShaftEngine`.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -220,6 +238,31 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   Arma's wind is level; DCS's is not. Ported as it is - to settle with the DCS entry.
 - The engine count is the pack's `numEngines`. The SQF counts the engine hitpoints first, where an
   airframe has them; that comes with the damage group. Every pack declares `numEngines`.
+- The OH-6A pack's governor `pid[]` ends in 0.0750 - the integral's clamp as it was before 1.6.
+  Since `63528e7` the fourth value is the limit in output units, and the AH-64D's became 3.0
+  (0.075 x ki 40). Read by 1.6 as it stands, the T63's integral sits on its limit and governed Np
+  holds 1.1 to 1.3% low in the check's runs; at 3.0 it holds 1.0000. The AH-1G pack has the same
+  value. For the AH-6J's declarations: 3.0.
+- A gate entry can also name a variable on the aircraft - `"bmkhs_ignitionOn"`, a control's
+  `bmkhs_<variableName>On`. The DLL keeps typed fields and reads nothing by name yet, so such an
+  entry does not hold, as a variable never set does not in the SQF. `engineVariables` says so for
+  an engine that declares a gate. How a name reaches a field is to settle with the controls and
+  systems.
+- What the engine reads of groups not ported yet are fields on `Heli`, started as those groups
+  seed them: `collectiveOutput`, `fmcAltHoldCollOut`, `xmsnOutputRpm`, `reqEngTorque`,
+  `sysCircuits`. Nothing writes them yet. Each moves in with its group.
+- `engineFuelAvail` and `engineDamage` wait for the fuel and damage groups; `engFuelAvail`,
+  `engFailed`, `engOilHealth` and `engClutchSlip` stay as seeded until then. The damage ladder's
+  own state is not seeded.
+- The temporary `GOVDIAG` and `GTDIAG` log lines are not carried over, nor `_state`, which only
+  they read.
+- The rig is older than the SQF in two lines: its `pid_create` keeps the fourth value as the clamp
+  (the SQF divides it by ki since `63528e7`), and its torque gauge has no freewheel grip
+  (`8b00be6`). The check writes both as the SQF has them before comparing. The rig itself is
+  unchanged.
+- `BIS_fnc_clamp` with its limits the wrong way round - a negative ki or limit - and
+  `linearConversion` between two equal ends: what Arma gives is not sourced. No pack declares
+  either.
 - The suspension is not ported. `Suspension` holds only what the state group reads, started as an
   aircraft with no wheels.
 - Nothing outside the DLL can set `Sim`, `Mission` or `Settings` yet. The entries do that - item 4

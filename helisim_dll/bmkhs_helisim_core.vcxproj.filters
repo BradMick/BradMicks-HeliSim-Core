@@ -31,11 +31,17 @@
     <Filter Include="functions\math">
       <UniqueIdentifier>{4F7308E7-410F-4859-A32C-C330FD14A4AB}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\pid">
+      <UniqueIdentifier>{8E0F4F46-274C-422B-995A-0FCE969F6F48}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\state">
       <UniqueIdentifier>{C825A3BA-4F06-4095-BAB5-97D1BA630D53}</UniqueIdentifier>
     </Filter>
     <Filter Include="functions\suspension">
       <UniqueIdentifier>{B3C1BE9C-B2BF-4FC2-9779-41600D71120A}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\systems">
+      <UniqueIdentifier>{41648FAD-E7C6-4474-9125-DB8B2B8823A0}</UniqueIdentifier>
     </Filter>
     <Filter Include="functions\util">
       <UniqueIdentifier>{0407D90D-14CC-4DB5-983B-961B13C59360}</UniqueIdentifier>
@@ -64,11 +70,17 @@
     <ClInclude Include="functions\math\math.h">
       <Filter>functions\math</Filter>
     </ClInclude>
+    <ClInclude Include="functions\pid\pid.h">
+      <Filter>functions\pid</Filter>
+    </ClInclude>
     <ClInclude Include="functions\state\state.h">
       <Filter>functions\state</Filter>
     </ClInclude>
     <ClInclude Include="functions\suspension\suspension.h">
       <Filter>functions\suspension</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\systems\systems.h">
+      <Filter>functions\systems</Filter>
     </ClInclude>
     <ClInclude Include="functions\util\util.h">
       <Filter>functions\util</Filter>
@@ -111,6 +123,9 @@
     <ClCompile Include="functions\core\coreUpdate.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
+    <ClCompile Include="functions\engine\engineGovernor.cpp">
+      <Filter>functions\engine</Filter>
+    </ClCompile>
     <ClCompile Include="functions\engine\engineVariables.cpp">
       <Filter>functions\engine</Filter>
     </ClCompile>
@@ -122,6 +137,12 @@
     </ClCompile>
     <ClCompile Include="functions\engine\gasTurbine\gasTurbineCompressorTurbine.cpp">
       <Filter>functions\engine\gasTurbine</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\engine\gasTurbine\gasTurbineStarter.cpp">
+      <Filter>functions\engine\gasTurbine</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\engine\turboShaftEngine\turboShaftEngine.cpp">
+      <Filter>functions\engine\turboShaftEngine</Filter>
     </ClCompile>
     <ClCompile Include="functions\engine\turboShaftEngine\turboShaftPowerTurbine.cpp">
       <Filter>functions\engine\turboShaftEngine</Filter>
@@ -174,6 +195,15 @@
     <ClCompile Include="functions\mass\massUpdate.cpp">
       <Filter>functions\mass</Filter>
     </ClCompile>
+    <ClCompile Include="functions\pid\pidCreate.cpp">
+      <Filter>functions\pid</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\pid\pidReset.cpp">
+      <Filter>functions\pid</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\pid\pidRun.cpp">
+      <Filter>functions\pid</Filter>
+    </ClCompile>
     <ClCompile Include="functions\state\stateAccelerations.cpp">
       <Filter>functions\state</Filter>
     </ClCompile>
@@ -195,7 +225,13 @@
     <ClCompile Include="functions\state\stateVelocities.cpp">
       <Filter>functions\state</Filter>
     </ClCompile>
+    <ClCompile Include="functions\systems\systemCircuit.cpp">
+      <Filter>functions\systems</Filter>
+    </ClCompile>
     <ClCompile Include="functions\util\utilConfigError.cpp">
+      <Filter>functions\util</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\util\utilGateOpen.cpp">
       <Filter>functions\util</Filter>
     </ClCompile>
     <ClCompile Include="functions\util\utilSmooth.cpp">

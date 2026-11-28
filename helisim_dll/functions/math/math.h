@@ -1,6 +1,7 @@
 #ifndef BMKHS_HELISIM_DLL_MATH_H
 #define BMKHS_HELISIM_DLL_MATH_H
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -60,6 +61,13 @@ inline double sinDeg(double degrees)       { return std::sin(rad(degrees)); }
 inline double cosDeg(double degrees)       { return std::cos(rad(degrees)); }
 inline double asinDeg(double x)            { return deg(std::asin(x)); }
 inline double atan2Deg(double y, double x) { return deg(std::atan2(y, x)); }
+
+//Arma's linearConversion: where value is between minFrom and maxFrom, taken to the same place between
+//minTo and maxTo. clip holds the answer between those two.
+inline double linearConversion(double minFrom, double maxFrom, double value, double minTo, double maxTo, bool clip) {
+    const double out = minTo + ((value - minFrom) * (maxTo - minTo) / (maxFrom - minFrom));
+    return clip ? std::min(std::max(out, std::min(minTo, maxTo)), std::max(minTo, maxTo)) : out;
+}
 
 /* ----------------------------------------------------------------------------
 Function: mathLinearInterp

@@ -92,8 +92,10 @@
     <ClInclude Include="functions\frame\frame.h" />
     <ClInclude Include="functions\mass\mass.h" />
     <ClInclude Include="functions\math\math.h" />
+    <ClInclude Include="functions\pid\pid.h" />
     <ClInclude Include="functions\state\state.h" />
     <ClInclude Include="functions\suspension\suspension.h" />
+    <ClInclude Include="functions\systems\systems.h" />
     <ClInclude Include="functions\util\util.h" />
   </ItemGroup>
   <ItemGroup>
@@ -109,10 +111,13 @@
     <ClCompile Include="functions\core\coreMission.cpp" />
     <ClCompile Include="functions\core\coreSettings.cpp" />
     <ClCompile Include="functions\core\coreUpdate.cpp" />
+    <ClCompile Include="functions\engine\engineGovernor.cpp" />
     <ClCompile Include="functions\engine\engineVariables.cpp" />
     <ClCompile Include="functions\engine\gasTurbine\gasTurbineCombustor.cpp" />
     <ClCompile Include="functions\engine\gasTurbine\gasTurbineCompressor.cpp" />
     <ClCompile Include="functions\engine\gasTurbine\gasTurbineCompressorTurbine.cpp" />
+    <ClCompile Include="functions\engine\gasTurbine\gasTurbineStarter.cpp" />
+    <ClCompile Include="functions\engine\turboShaftEngine\turboShaftEngine.cpp" />
     <ClCompile Include="functions\engine\turboShaftEngine\turboShaftPowerTurbine.cpp" />
     <ClCompile Include="functions\environment\environment.cpp" />
     <ClCompile Include="functions\environment\environmentDewPoint.cpp" />
@@ -130,6 +135,9 @@
     <ClCompile Include="functions\frame\frameToCore.cpp" />
     <ClCompile Include="functions\mass\massGiven.cpp" />
     <ClCompile Include="functions\mass\massUpdate.cpp" />
+    <ClCompile Include="functions\pid\pidCreate.cpp" />
+    <ClCompile Include="functions\pid\pidReset.cpp" />
+    <ClCompile Include="functions\pid\pidRun.cpp" />
     <ClCompile Include="functions\state\stateAccelerations.cpp" />
     <ClCompile Include="functions\state\stateAeroValues.cpp" />
     <ClCompile Include="functions\state\stateAltitude.cpp" />
@@ -137,7 +145,9 @@
     <ClCompile Include="functions\state\stateOnGround.cpp" />
     <ClCompile Include="functions\state\stateVariables.cpp" />
     <ClCompile Include="functions\state\stateVelocities.cpp" />
+    <ClCompile Include="functions\systems\systemCircuit.cpp" />
     <ClCompile Include="functions\util\utilConfigError.cpp" />
+    <ClCompile Include="functions\util\utilGateOpen.cpp" />
     <ClCompile Include="functions\util\utilSmooth.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

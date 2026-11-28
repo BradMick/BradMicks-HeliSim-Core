@@ -9,6 +9,7 @@
 #include "functions/suspension/suspension.h"
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace bmkhs {
@@ -74,6 +75,16 @@ struct Heli {
 
     std::vector<Engine> engines;
     double engDesignRpm = 0.0;                  //power turbine rpm at 100% Np - the shaft reference
+    bool engineInitialised = false;             //the levers and engine states are seeded once
+    std::vector<EngineRuntime> engineRuntime;   //one to an engine, in step with engines
+    bool isSingleEng = false;                   //one engine's torque is below 51% of another's
+
+    //What the engine reads of groups not ported yet, each started as that group's variables seed it
+    double collectiveOutput = 0.0;              //input - the collective, 0 to 1
+    double fmcAltHoldCollOut = 0.0;             //fmc - what altitude hold adds to it
+    double xmsnOutputRpm = 0.0;                 //transmission - its speed at the engines' shaft, rpm
+    std::vector<double> reqEngTorque{0.0, 0.0}; //rotor - what each rotor asks of the engines, Nm
+    std::unordered_map<std::string, double> sysCircuits;    //systems - what each circuit is carrying
 
     std::vector<std::string> configErrors;      //each once, in the order found
     std::string configErrorsText;               //the same, one to a line - what coreConfigErrors hands out
