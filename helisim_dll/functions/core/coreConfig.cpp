@@ -32,6 +32,8 @@ void coreConfig(Heli& heli, const Config& config) {
     stateVariables(heli);
     systemsVariables(heli);
     engineVariables(heli, config);
+    transmissionVariables(heli);
+    simpleRotorVariables(heli, config);
 
     //The other groups' variables follow here as they are ported, in fn_coreConfig's order
 }

@@ -87,15 +87,18 @@
     <ClInclude Include="bmkhs_helisim_core.h" />
     <ClInclude Include="functions\config\config.h" />
     <ClInclude Include="functions\core\core.h" />
+    <ClInclude Include="functions\damage\damage.h" />
     <ClInclude Include="functions\engine\engine.h" />
     <ClInclude Include="functions\environment\environment.h" />
     <ClInclude Include="functions\frame\frame.h" />
     <ClInclude Include="functions\mass\mass.h" />
     <ClInclude Include="functions\math\math.h" />
     <ClInclude Include="functions\pid\pid.h" />
+    <ClInclude Include="functions\simpleRotor\simpleRotor.h" />
     <ClInclude Include="functions\state\state.h" />
     <ClInclude Include="functions\suspension\suspension.h" />
     <ClInclude Include="functions\systems\systems.h" />
+    <ClInclude Include="functions\transmission\transmission.h" />
     <ClInclude Include="functions\util\util.h" />
   </ItemGroup>
   <ItemGroup>
@@ -111,6 +114,7 @@
     <ClCompile Include="functions\core\coreMission.cpp" />
     <ClCompile Include="functions\core\coreSettings.cpp" />
     <ClCompile Include="functions\core\coreUpdate.cpp" />
+    <ClCompile Include="functions\damage\damageGet.cpp" />
     <ClCompile Include="functions\engine\engineGovernor.cpp" />
     <ClCompile Include="functions\engine\engineUpdate.cpp" />
     <ClCompile Include="functions\engine\engineVariables.cpp" />
@@ -136,18 +140,25 @@
     <ClCompile Include="functions\frame\frameToCore.cpp" />
     <ClCompile Include="functions\mass\massGiven.cpp" />
     <ClCompile Include="functions\mass\massUpdate.cpp" />
+    <ClCompile Include="functions\math\mathBuildInterpGrid.cpp" />
+    <ClCompile Include="functions\math\mathLinearInterp2D.cpp" />
     <ClCompile Include="functions\pid\pidCreate.cpp" />
     <ClCompile Include="functions\pid\pidReset.cpp" />
     <ClCompile Include="functions\pid\pidRun.cpp" />
+    <ClCompile Include="functions\simpleRotor\simpleRotorTorque.cpp" />
+    <ClCompile Include="functions\simpleRotor\simpleRotorVariables.cpp" />
     <ClCompile Include="functions\state\stateAccelerations.cpp" />
     <ClCompile Include="functions\state\stateAeroValues.cpp" />
     <ClCompile Include="functions\state\stateAltitude.cpp" />
     <ClCompile Include="functions\state\stateDeltaTime.cpp" />
     <ClCompile Include="functions\state\stateOnGround.cpp" />
+    <ClCompile Include="functions\state\stateRtrRpm.cpp" />
     <ClCompile Include="functions\state\stateVariables.cpp" />
     <ClCompile Include="functions\state\stateVelocities.cpp" />
     <ClCompile Include="functions\systems\systemCircuit.cpp" />
     <ClCompile Include="functions\systems\systemsVariables.cpp" />
+    <ClCompile Include="functions\transmission\transmissionUpdate.cpp" />
+    <ClCompile Include="functions\transmission\transmissionVariables.cpp" />
     <ClCompile Include="functions\util\utilConfigError.cpp" />
     <ClCompile Include="functions\util\utilGateOpen.cpp" />
     <ClCompile Include="functions\util\utilSmooth.cpp" />

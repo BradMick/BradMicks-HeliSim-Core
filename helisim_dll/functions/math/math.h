@@ -1,14 +1,20 @@
 #ifndef BMKHS_HELISIM_DLL_MATH_H
 #define BMKHS_HELISIM_DLL_MATH_H
 
+#include "functions/config/config.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <string>
 #include <type_traits>
+#include <vector>
 
 namespace bmkhs {
+
+struct Heli;
 
 //Three components. Model space is x right, y forward, z up; world space is x east, y north, z up.
 struct Vec3 {
@@ -105,6 +111,19 @@ auto mathLinearInterp(const Rows& arr, double key) {
     }
     return out;
 }
+
+inline bool mathIsNan(double val) { return std::isnan(val); }
+inline bool mathIsInf(double val) { return !std::isfinite(val); }
+
+//A table that varies along two axes, as mathBuildInterpGrid leaves it: the column axis, and the data
+//rows with the header stripped - each its row key, then one value a column. No rows is an invalid grid.
+struct InterpGrid {
+    std::vector<double> colKeys;
+    std::vector<std::vector<double>> rows;
+};
+
+InterpGrid mathBuildInterpGrid(Heli& heli, const ConfigArray& arr, const std::string& name);
+double mathLinearInterp2D(const InterpGrid& grid, double rowKey, double colKey);
 
 }
 

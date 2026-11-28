@@ -5,11 +5,14 @@
 #include "functions/environment/environment.h"
 #include "functions/mass/mass.h"
 #include "functions/math/math.h"
+#include "functions/simpleRotor/simpleRotor.h"
 #include "functions/state/state.h"
 #include "functions/suspension/suspension.h"
 #include "functions/systems/systems.h"
+#include "functions/transmission/transmission.h"
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace bmkhs {
@@ -29,6 +32,8 @@ struct Sim {
     Vec3 pos;                       //getPos - z is its height above the ground under it, m
     bool isTouchingGround = false;  //isTouchingGround
     bool isEngineOn = false;        //isEngineOn - without systems, what wakes the aircraft and its engines
+    //getHitPointDamage, by hitpoint. One the sim does not name reads -1.
+    std::unordered_map<std::string, double> hitPointDamage;
 
     //The air, where the sim has its own, as DCS does. Core's environment is not solved then.
     bool airGiven = false;
@@ -82,12 +87,26 @@ struct Heli {
 
     Systems systems;
 
-    //What the engine reads of groups not ported yet, each started as that group's variables seed it
+    //Transmission
+    double xmsnOutputRpm = 0.0;                 //its speed at the engines' shaft, rpm
+    double xmsnDeltaRpm = 0.0;                  //what the last frame added to it, rpm
+
+    //Simple rotors - simpleRotorVariables loads and seeds these
+    std::vector<SimpleRotor> simpleRotors;
+    std::vector<SimpleRotorRuntime> simpleRotorRuntime;     //one to a rotor, in step with simpleRotors
+    int controlScheme = 0;                      //how the controls reach the rotors, as rotor.hpp numbers them
+    std::vector<double> nrLimits;               //Nr - {normal low, normal high, high rotor, maximum}
+    double fitGrossMass = 0.0;                  //kg the rotor tables were fitted at; 0 when not declared
+    std::vector<double> cyclicFade;             //{scale at the floor, collective at the floor, collective at full}, or empty
+    double drivetrainDrag = 0.0;                //constant torque, as a fraction of each engine's 100% torque
+
+    //Damage - a role's hitpoints, as DamagePoints declares them. Empty until the damage group is ported.
+    std::unordered_map<std::string, std::vector<std::string>> damagePoints;
+
+    //What is read of groups not ported yet, each started as that group's variables seed it
     double collectiveOutput = 0.0;              //input - the collective, 0 to 1
     double fmcAltHoldCollOut = 0.0;             //fmc - what altitude hold adds to it
-    double rotorBrakeVal = 0.0;                 //controls - the rotor brake: 0 off, above 0 set
-    double xmsnOutputRpm = 0.0;                 //transmission - its speed at the engines' shaft, rpm
-    std::vector<double> reqEngTorque{0.0, 0.0}; //rotor - what each rotor asks of the engines, Nm
+    double rotorBrakeVal = 0.0;                 //controls - the rotor brake: 0 off, 1 BRAKE, 2 LOCK
 
     std::vector<std::string> configErrors;      //each once, in the order found
     std::string configErrorsText;               //the same, one to a line - what coreConfigErrors hands out

@@ -36,6 +36,12 @@ void coreUpdate(Heli& heli, double deltaTime) {
     //Engines
     engineUpdate(heli);
 
+    //Transmission
+    transmissionUpdate(heli);
+
+    //Nr, from the RPM the transmission just published
+    stateRtrRpm(heli);
+
     //The other modules follow here as they are ported, in fn_coreUpdate's order
 }
 

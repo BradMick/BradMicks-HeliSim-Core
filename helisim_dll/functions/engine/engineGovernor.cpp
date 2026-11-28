@@ -152,7 +152,7 @@ Governor engineGovernor(Heli& heli, int index, const Engine& engine, double ng, 
     //reqEngTorque is indexed by ROTOR, so it is summed. Shared by capacity, and only among
     //engines at FLY - one at idle drives nothing and takes no share of the load.
     double rotorTq = 0.0;
-    for (const double tq : heli.reqEngTorque) rotorTq += tq;
+    for (const SimpleRotorRuntime& rotor : heli.simpleRotorRuntime) rotorTq += rotor.reqEngTorque;
 
     double totalEngineTq = 0.0;
     for (std::size_t i = 0; i < heli.engines.size(); ++i) {

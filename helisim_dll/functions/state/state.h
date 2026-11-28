@@ -56,6 +56,7 @@ void stateAccelerations(Heli& heli);
 void stateAltitude(Heli& heli);
 bool stateOnGround(const Heli& heli);
 void stateAeroValues(Heli& heli);
+double stateRtrRpm(Heli& heli);
 
 }
 

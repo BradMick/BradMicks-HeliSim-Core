@@ -1,0 +1,154 @@
+/* ----------------------------------------------------------------------------
+Function: simpleRotorVariables
+
+Description:
+    Loads the simple rotor configuration and initialises rotor state.
+
+    Each rotor becomes one SimpleRotor, its fields named for the config's own
+    properties, so a knob is found the same way in a pack, here and wherever
+    it is used. What it carries frame to frame is its SimpleRotorRuntime.
+
+Parameters:
+    heli   - The helicopter [Heli]
+    config - The aircraft's class BMKHS_HeliSim [Config]
+
+Returns:
+    Nothing
+---------------------------------------------------------------------------- */
+#include "functions/core/core.h"
+#include "functions/util/util.h"
+
+#include <algorithm>
+#include <cstdio>
+#include <initializer_list>
+
+#include "functions/core/core.hpp"
+#include "functions/rotor/rotor.hpp"
+
+namespace bmkhs {
+
+//Where a name is in a list, without regard to case; -1 when it is not there
+static int findName(std::initializer_list<const char*> names, const std::string& name) {
+    int index = 0;
+    for (const char* candidate : names) {
+        if (configSameName(candidate, name)) return index;
+        ++index;
+    }
+    return -1;
+}
+
+void simpleRotorVariables(Heli& heli, const Config& config) {
+    const int numSimpleRotors = static_cast<int>(getNumber(config, "numSimpleRotors"));
+    std::vector<SimpleRotor> rotors;
+
+    for (int i = 1; i <= numSimpleRotors; ++i) {
+        char className[20];
+        std::snprintf(className, sizeof(className), "SimpleRotor%02d", i);
+        const Config& r = configPath(configPath(config, "SimpleRotors"), className);
+
+        SimpleRotor rotor;
+
+        //type and direction are named in the config, so nothing downstream assumes rotor 0 is
+        //the main one or that every main turns the same way.
+        rotor.type       = std::max(findName({"main", "tail", "propeller", "proprotor"}, getText(r, "type")), MAIN);
+        rotor.dir        = configSameName(getText(r, "direction"), "cw") ? CW : CCW;
+        rotor.damageRole = getText(r, "damageRole");
+        //Where the rotor sits in the control scheme - declared, not inferred. -1 when not declared.
+        rotor.position   = findName({"front", "rear", "left", "right", "top", "bottom"}, getText(r, "position"));
+
+        rotor.numBlades           = getNumber(r, "numBlades");
+        rotor.mastLength          = getNumber(r, "mastLength");
+        rotor.gearRatio           = getNumber(r, "gearRatio");
+        rotor.torqueTau           = getNumber(r, "torqueTau");
+        rotor.bladeRadius         = getNumber(r, "bladeRadius");
+        rotor.bladeChord          = getNumber(r, "bladeChord");
+        rotor.bladeMass           = getNumber(r, "bladeMass");
+        rotor.pitchFlapMin        = getNumber(r, "pitchFlapMin");
+        rotor.pitchFlapMid        = getNumber(r, "pitchFlapMid");
+        rotor.pitchFlapMax        = getNumber(r, "pitchFlapMax");
+        rotor.rollFlapMin         = getNumber(r, "rollFlapMin");
+        rotor.rollFlapMid         = getNumber(r, "rollFlapMid");
+        rotor.rollFlapMax         = getNumber(r, "rollFlapMax");
+        rotor.coneAngle           = getNumber(r, "coneAngle");
+        rotor.rollLiftCoef        = getNumber(r, "rollLiftCoef");
+        rotor.pitchLiftCoef       = getNumber(r, "pitchLiftCoef");
+        rotor.gndEffValue         = getNumber(r, "gndEffValue");
+        rotor.reacTqScalar        = getNumber(r, "reacTqScalar");
+        rotor.autoTorque          = getNumber(r, "autoTorque");
+        rotor.tandemPitchLiftCoef = getNumber(r, "tandemPitchLiftCoef");
+        rotor.tandemYawLiftCoef   = getNumber(r, "tandemYawLiftCoef");
+        rotor.lctTime             = getNumber(r, "lctTime");
+
+        const std::vector<double> pivot    = configNumbers(getArray(r, "pivot"));
+        const std::vector<double> rotation = configNumbers(getArray(r, "rotation"));
+        const auto entry = [](const std::vector<double>& values, std::size_t k) { return (k < values.size()) ? values[k] : 0.0; };
+        rotor.pivot      = Vec3{entry(pivot, 0), entry(pivot, 1), entry(pivot, 2)};
+        rotor.rotation   = {entry(rotation, 0), entry(rotation, 1), entry(rotation, 2)};
+        rotor.controlMap = getArray(r, "controlMap");
+
+        //Never-exceed speed, kts - optional, 180 when not declared; held in m/s
+        rotor.vne = (isNumber(r, "vne") ? getNumber(r, "vne") : 180) * KNOTS_TO_MPS;
+
+        //Authored grids, header row and all - the builder validates them and reports by name.
+        const std::string named = "simple rotor " + std::to_string(i - 1) + " ";
+        rotor.liftCoefTable = mathBuildInterpGrid(heli, getArray(r, "liftCoefTable"), named + "liftCoefTable");
+        rotor.dragCoefTable = mathBuildInterpGrid(heli, getArray(r, "dragCoefTable"), named + "dragCoefTable");
+
+        //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is
+        //the actuator's full travel, so lctTime sets its rate.
+        const ConfigArray& lct = getArray(r, "lctSchedule");
+        if (!lct.empty()) {
+            rotor.lctSchedule = mathBuildInterpGrid(heli, lct, named + "lctSchedule");
+            bool any = false;
+            double highest = 0.0;
+            double lowest  = 0.0;
+            for (std::size_t row = 1; row < lct.size(); ++row) {
+                const ConfigArray* cells = std::get_if<ConfigArray>(&lct[row].value);
+                for (std::size_t cell = 1; cells && cell < cells->size(); ++cell) {
+                    const double* value = std::get_if<double>(&(*cells)[cell].value);
+                    if (!value) continue;
+                    highest = any ? std::max(highest, *value) : *value;
+                    lowest  = any ? std::min(lowest, *value) : *value;
+                    any = true;
+                }
+            }
+            rotor.lctStroke = highest - lowest;
+        }
+
+        rotors.push_back(std::move(rotor));
+    }
+
+    heli.simpleRotors = std::move(rotors);
+    //How the controls reach the rotors - conventional when not declared
+    heli.controlScheme = std::max(findName({"conventional", "tandem", "coaxial", "tiltrotor", "compound"},
+        getText(config, "controlScheme")), CONVENTIONAL);
+    //{normal low, normal high, high rotor, maximum}
+    heli.nrLimits = configNumbers(getArray(config, "nrLimits"));
+    //Gross mass the rotor tables were fitted at, kg - 0 when not declared, and lift takes no weight adjustment
+    heli.fitGrossMass = getNumber(config, "fitGrossMass");
+    //Cyclic lift coefficients against collective - {scale at the floor, collective at the floor, collective at full}.
+    //Empty when not declared, and they do not fade. Wheels declared without it is a config error.
+    heli.cyclicFade = configNumbers(getArray(config, "cyclicFade"));
+    if (heli.cyclicFade.size() != 3) {
+        if (isClass(config, "Wheels")) {
+            utilConfigError(heli, "[BMKHS] ROTOR CONFIG ERROR: Wheels declared but cyclicFade[] {scale at floor, collective"
+                " at floor, collective at full} is missing. Cyclic authority does not fade.");
+        }
+        heli.cyclicFade.clear();
+    }
+    //Drivetrain drag - constant torque, as a fraction of each engine's 100% torque. 0 when not declared
+    heli.drivetrainDrag = getNumber(config, "drivetrainDrag");
+
+    //Live state - seeded because the torque filter and the transmission read these before
+    //anything has written them.
+    heli.simpleRotorRuntime.assign(heli.simpleRotors.size(), SimpleRotorRuntime{});
+    for (std::size_t i = 0; i < heli.simpleRotors.size(); ++i) {
+        //Per main rotor blade: failure mode and track error
+        const SimpleRotor& rotor = heli.simpleRotors[i];
+        if (rotor.type == MAIN) {
+            heli.simpleRotorRuntime[i].bladeState.assign(static_cast<std::size_t>(std::max(rotor.numBlades, 0.0)), BladeState{});
+        }
+    }
+}
+
+}

@@ -10,6 +10,9 @@
     <Filter Include="functions\core">
       <UniqueIdentifier>{C9B3D8B4-2A44-4E63-8F0A-51E7C2D4F6A2}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\damage">
+      <UniqueIdentifier>{41F88533-8E78-4D7C-8AEC-03DB2172BCCC}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\engine">
       <UniqueIdentifier>{5A2F1537-EA37-449B-AC4F-717FA739C481}</UniqueIdentifier>
     </Filter>
@@ -34,6 +37,9 @@
     <Filter Include="functions\pid">
       <UniqueIdentifier>{8E0F4F46-274C-422B-995A-0FCE969F6F48}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\simpleRotor">
+      <UniqueIdentifier>{14120E91-6450-4B00-9B13-EAD231EA1B7A}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\state">
       <UniqueIdentifier>{C825A3BA-4F06-4095-BAB5-97D1BA630D53}</UniqueIdentifier>
     </Filter>
@@ -42,6 +48,9 @@
     </Filter>
     <Filter Include="functions\systems">
       <UniqueIdentifier>{41648FAD-E7C6-4474-9125-DB8B2B8823A0}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\transmission">
+      <UniqueIdentifier>{5DE1E206-41FB-4399-8CC0-3725EC3BC5EC}</UniqueIdentifier>
     </Filter>
     <Filter Include="functions\util">
       <UniqueIdentifier>{0407D90D-14CC-4DB5-983B-961B13C59360}</UniqueIdentifier>
@@ -54,6 +63,9 @@
     </ClInclude>
     <ClInclude Include="functions\core\core.h">
       <Filter>functions\core</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\damage\damage.h">
+      <Filter>functions\damage</Filter>
     </ClInclude>
     <ClInclude Include="functions\engine\engine.h">
       <Filter>functions\engine</Filter>
@@ -73,6 +85,9 @@
     <ClInclude Include="functions\pid\pid.h">
       <Filter>functions\pid</Filter>
     </ClInclude>
+    <ClInclude Include="functions\simpleRotor\simpleRotor.h">
+      <Filter>functions\simpleRotor</Filter>
+    </ClInclude>
     <ClInclude Include="functions\state\state.h">
       <Filter>functions\state</Filter>
     </ClInclude>
@@ -81,6 +96,9 @@
     </ClInclude>
     <ClInclude Include="functions\systems\systems.h">
       <Filter>functions\systems</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\transmission\transmission.h">
+      <Filter>functions\transmission</Filter>
     </ClInclude>
     <ClInclude Include="functions\util\util.h">
       <Filter>functions\util</Filter>
@@ -122,6 +140,9 @@
     </ClCompile>
     <ClCompile Include="functions\core\coreUpdate.cpp">
       <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\damage\damageGet.cpp">
+      <Filter>functions\damage</Filter>
     </ClCompile>
     <ClCompile Include="functions\engine\engineGovernor.cpp">
       <Filter>functions\engine</Filter>
@@ -198,6 +219,12 @@
     <ClCompile Include="functions\mass\massUpdate.cpp">
       <Filter>functions\mass</Filter>
     </ClCompile>
+    <ClCompile Include="functions\math\mathBuildInterpGrid.cpp">
+      <Filter>functions\math</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\math\mathLinearInterp2D.cpp">
+      <Filter>functions\math</Filter>
+    </ClCompile>
     <ClCompile Include="functions\pid\pidCreate.cpp">
       <Filter>functions\pid</Filter>
     </ClCompile>
@@ -206,6 +233,12 @@
     </ClCompile>
     <ClCompile Include="functions\pid\pidRun.cpp">
       <Filter>functions\pid</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\simpleRotor\simpleRotorTorque.cpp">
+      <Filter>functions\simpleRotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\simpleRotor\simpleRotorVariables.cpp">
+      <Filter>functions\simpleRotor</Filter>
     </ClCompile>
     <ClCompile Include="functions\state\stateAccelerations.cpp">
       <Filter>functions\state</Filter>
@@ -222,6 +255,9 @@
     <ClCompile Include="functions\state\stateOnGround.cpp">
       <Filter>functions\state</Filter>
     </ClCompile>
+    <ClCompile Include="functions\state\stateRtrRpm.cpp">
+      <Filter>functions\state</Filter>
+    </ClCompile>
     <ClCompile Include="functions\state\stateVariables.cpp">
       <Filter>functions\state</Filter>
     </ClCompile>
@@ -233,6 +269,12 @@
     </ClCompile>
     <ClCompile Include="functions\systems\systemsVariables.cpp">
       <Filter>functions\systems</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\transmission\transmissionUpdate.cpp">
+      <Filter>functions\transmission</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\transmission\transmissionVariables.cpp">
+      <Filter>functions\transmission</Filter>
     </ClCompile>
     <ClCompile Include="functions\util\utilConfigError.cpp">
       <Filter>functions\util</Filter>

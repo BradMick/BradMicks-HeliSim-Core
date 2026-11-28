@@ -46,8 +46,17 @@ Status: IN PROGRESS.
   on each - switches and levers, aborts, air lost, the brake latch, a failed engine, a dry tank,
   low oil, an engine type Core has no model for, the wake, the idle clock and going back to
   sleep - 61,066 frames, 2,870,120 values, the same to 8e-14.
-- Work items 1 and 2 done; 3 under way. The engine is whole but for the fuel and damage it waits
-  on. Next: the simple rotor's declarations, with the transmission and `stateRtrRpm` that read them.
+- The drivetrain: `simpleRotorVariables` and `simpleRotorTorque`, `transmissionVariables` and
+  `transmissionUpdate`, `stateRtrRpm`, with `mathBuildInterpGrid`, `mathLinearInterp2D` and
+  `damageGet` (3.10). `coreUpdate` now runs engines, transmission and Nr. The rotors' declarations
+  on all seven packs, and their lift and drag tables read at 42,000 keys in and beyond both axes:
+  identical to the rig. Rotor torque and the transmission alone on drawn states, and engines,
+  transmission and Nr running together on the AH-64D and the OH-6A - eight runs each, a
+  locked-rotor start, the brake, an engine out, an autorotation, drivetrain drag, the main rotor
+  gone - 83,790 frames. 4,628,842 values, the same to 3e-12, and 32 cases worked by hand.
+- Work items 1 and 2 done; 3 under way. Engines turn rotors; the rotors make no force yet. Next:
+  the simple rotor itself - `simpleRotor`, `simpleRotorControl`, `simpleRotorGetLiftCoefDelta`,
+  `simpleRotorUpdate` - and with it the first forces out.
 
 ## 1. What it is
 
@@ -231,6 +240,22 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   hydraulic pressure, the rotor brake's start latch, engine bleed and the circuits.
   `systemsVariables` seeds that much; the rest comes with the systems.
 
+### 3.10 The rotors' declarations and the drivetrain
+
+- `SimpleRotor` is one rotor as its pack declares it; `SimpleRotorRuntime` is what it carries
+  frame to frame - `reqEngTorque`, `rtrMoi`, `rtrThrust` and the rest of the SQF's per-rotor
+  arrays - as `Engine` and `EngineRuntime` are for an engine.
+- A rotor's type, direction and position, and the aircraft's control scheme, are the numbers
+  `rotor.hpp` gives them, read through its own names (`MAIN`, `TAIL`, `CW`).
+- A lift, drag or LCT table is validated once, by `mathBuildInterpGrid`, into an `InterpGrid`. A
+  malformed one is a line in the helicopter's config errors, naming the table, where the SQF
+  writes to the log; it reads as 0 after that.
+- `mathLinearInterp2D` reads a grid as the SQF does - the rows, then the columns, each as
+  `mathLinearInterp` reads a table - but works out only the two columns either side of the key.
+- `damageGet` reads a role's hitpoints from `Heli.damagePoints` and their damage from
+  `Sim.hitPointDamage`, the SQF's `getHitPointDamage`. No role is declared until the damage group
+  is ported, so everything reads undamaged.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
@@ -238,8 +263,9 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
    pack. DONE - and against HEMTT's parse of all seven packs.
 3. The flying path, in `fn_coreUpdate`'s order: environment, state, mass, engine, transmission,
    simple rotor, fuselage, wings. Each checked against the SQF before the next. Done so far: the
-   frame time, the environment, the state group, the mass as a sim gives it, and the engine - its
-   config, PID, starter, governor, four stages, `turboShaftEngine` and `engineUpdate`.
+   frame time, the environment, the state group, the mass as a sim gives it, the engine - its
+   config, PID, starter, governor, four stages, `turboShaftEngine` and `engineUpdate` - and the
+   drivetrain: the rotors' declarations and torque, the transmission and Nr.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -268,9 +294,19 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   entry does not hold, as a variable never set does not in the SQF. `engineVariables` says so for
   an engine that declares a gate. How a name reaches a field is to settle with the controls and
   systems.
-- What the engine reads of groups not ported yet are fields on `Heli`, started as those groups
-  seed them: `collectiveOutput`, `fmcAltHoldCollOut`, `rotorBrakeVal`, `xmsnOutputRpm`,
-  `reqEngTorque`. Nothing writes them yet. Each moves in with its group.
+- What is read of groups not ported yet are fields on `Heli`, started as those groups seed them:
+  `collectiveOutput`, `fmcAltHoldCollOut`, `rotorBrakeVal`. Nothing writes them yet. Each moves
+  in with its group.
+- A rotor's `controlMap[]` is kept as declared until `simpleRotorControl`, which reads it, is
+  ported.
+- How DCS's own damage reaches `Sim.hitPointDamage` and the roles a pack declares is the DCS
+  entry's and the damage group's to say.
+- Slowing under drivetrain drag, `transmissionUpdate` can step a frame below 0 rpm before it is
+  held at 0. The SQF's, ported as it is.
+- The rig's transmission has no rotor brake. Those lines are checked against the SQF written again
+  in Python, and by hand.
+- A row key in a grid's error line is written with `%g`. How Arma's `format` writes a number is
+  not sourced.
 - `engineFuelAvail` and `engineDamage` wait for the fuel and damage groups; `engineUpdate` marks
   where each runs. `engFuelAvail`, `engFailed`, `engOilHealth` and `engClutchSlip` stay as seeded
   until then, so no engine starves and no fuel is drawn. The damage ladder's own state is not

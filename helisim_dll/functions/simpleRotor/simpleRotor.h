@@ -1,0 +1,85 @@
+#ifndef BMKHS_HELISIM_DLL_SIMPLE_ROTOR_H
+#define BMKHS_HELISIM_DLL_SIMPLE_ROTOR_H
+
+#include "functions/config/config.h"
+#include "functions/math/math.h"
+
+#include <array>
+#include <string>
+#include <vector>
+
+namespace bmkhs {
+
+struct Heli;
+
+//One rotor as its pack declares it. Each field carries the config's own property name.
+struct SimpleRotor {
+    //type and direction are named in the config, so nothing downstream assumes rotor 0 is
+    //the main one or that every main turns the same way.
+    int type = 0;                       //what the rotor is, as rotor.hpp numbers them; main when not declared
+    int dir = 0;                        //CCW or CW, seen from above
+    std::string damageRole;
+    int position = -1;                  //where it sits in the control scheme, as rotor.hpp numbers them; -1 not declared
+
+    double numBlades = 0.0;
+    double mastLength = 0.0;            //m
+    double gearRatio = 0.0;             //rotor to engine shaft
+    double torqueTau = 0.0;             //s
+    double bladeRadius = 0.0;           //m
+    double bladeChord = 0.0;            //m
+    double bladeMass = 0.0;             //kg, one blade
+    double pitchFlapMin = 0.0;          //deg
+    double pitchFlapMid = 0.0;
+    double pitchFlapMax = 0.0;
+    double rollFlapMin = 0.0;
+    double rollFlapMid = 0.0;
+    double rollFlapMax = 0.0;
+    double coneAngle = 0.0;             //deg at full collective
+    double rollLiftCoef = 0.0;
+    double pitchLiftCoef = 0.0;
+    double gndEffValue = 0.0;
+    double reacTqScalar = 0.0;
+    double autoTorque = 0.0;
+    double tandemPitchLiftCoef = 0.0;
+    double tandemYawLiftCoef = 0.0;
+    double lctTime = 0.0;               //s
+
+    Vec3 pivot;                         //hub position, m
+    std::array<double, 3> rotation{};   //disc orientation, {pitch, roll, yaw} in deg
+    ConfigArray controlMap;             //as declared - simpleRotorControl reads it
+
+    double vne = 0.0;                   //never-exceed speed, m/s; 180 kts when not declared
+
+    //Rows are the control axis that loads this rotor, columns the airspeeds, m/s
+    InterpGrid liftCoefTable;
+    InterpGrid dragCoefTable;
+
+    //LCT schedule - tandem only, optional
+    InterpGrid lctSchedule;
+    double lctStroke = 0.0;             //the actuator's full travel
+};
+
+//One main rotor blade's damage
+struct BladeState {
+    int failureMode = 0;
+    double trackError = 0.0;
+};
+
+//What one rotor carries frame to frame - its slot in each of the SQF's per-rotor arrays.
+//simpleRotorVariables seeds it.
+struct SimpleRotorRuntime {
+    double reqEngTorque = 0.0;          //what it asks of the engines, at their shaft, Nm
+    double rtrThrust = 0.0;
+    double rtrMoi = 0.0;                //kg m2 at the rotor
+    double rtrAzimuth = 0.0;
+    double rtrImbalance = 0.0;
+    std::vector<BladeState> bladeState; //per blade, main rotors only
+};
+
+void simpleRotorVariables(Heli& heli, const Config& config);
+void simpleRotorTorque(Heli& heli, int rotorIndex, double rotorTorque, double gearRatio, double numBlades,
+    double bladeMass, double bladeRadius, double torqueTau, double deltaTime, bool destroyed);
+
+}
+
+#endif
