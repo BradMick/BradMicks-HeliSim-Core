@@ -152,6 +152,10 @@
   solves each against the aircraft's max range chart at `fitGrossMass` - the mean across the
   chart's FATs - and never moves the 0 ft row; `check` flies the pack as declared (AIRCRAFT_GUIDE,
   "Fitting the main rotor tables", step 7).
+- **Fit records: the OH-6A's and the UH-60's altitude rows are stand-ins.** Neither has a max
+  range chart to solve against yet, so their packs' front drag rows above 0 ft are the 0 ft row
+  raised as the AH-64D's fitted rows rise over its own (+20.4, +27.4, +37.5, +53.3 %). Recorded in
+  `python/dev/fits/oh6a.txt` and `uh60.txt` with the speeds the rig gives.
 - **Cyclic authority fades with collective.** A pack declares `cyclicFade[]` - {scale at the
   floor, collective at the floor, collective at full} - and Core scales the cyclic lift
   coefficients by it, so full authority at taxi power does not lift a wheel while an autorotation

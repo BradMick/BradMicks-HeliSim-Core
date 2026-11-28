@@ -167,3 +167,21 @@ Hovers:
     10659 kg ( 23500 lb)  target 115.0%  rig 115.0% at 0.847 
 
 Fit OK: every point within 0.5%.
+
+
+==============================================================================
+UH-60M front drag altitude rows (fuselageFront dragCoefTable, 2,000 - 8,000 ft) - NOT a fit, a stand-in
+
+Set:      2026-11-28
+
+No max range chart for this aircraft has been run through drag_trim.py. The rows above 0 ft are
+the 0 ft row (0.365, the sea level fit above) raised as the AH-64D's fitted rows rise over its own
+0 ft row (ah64d.txt: 1.247, 1.502, 1.589, 1.715, 1.912 = +20.4, +27.4, +37.5, +53.3 %):
+
+    0 ft 0.365    2,000 ft 0.440    4,000 ft 0.465    6,000 ft 0.502    8,000 ft 0.560
+
+airframe.py sweep, 8165 kg, --bc 0 0 0 --cg 0.028 1.787 0.300, 20 C, speed at the sea level max range torque (81%):
+    0 ft 139.8 kt   2,000 ft 136.4   4,000 ft 134.7   6,000 ft 132.3   8,000 ft 125.5
+    (flat rows gave 139.8 / 138.8 / 137.7 / 135.7 / 132.2)
+The AH-64D's chart falls 125 / 123 / 122 / 117 / 112 kt over the same heights.
+Replace with a drag_trim.py solve when the aircraft's max range chart is in hand.
