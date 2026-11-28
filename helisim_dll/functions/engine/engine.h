@@ -110,16 +110,18 @@ struct EngineRuntime {
     //Everything starts OFF, cold and dark
     EngPowerLeverState engPowerLeverState = EngPowerLeverState::off;
     EngState engState = EngState::off;
-    //The start switch, bmkhs_eng<n>StartSwVal: above 0 START, below 0 IGNITION OVERRIDE.
-    //An aircraft declaring no controls reads 0.
-    double engStartSwVal = 0.0;
+    //The cockpit's switches, levels the engine reads. An aircraft declaring no controls reads 0.
+    double engStartSwVal = 0.0;         //bmkhs_eng<n>StartSwVal: above 0 START, below 0 IGNITION OVERRIDE
+    double engPwrLvrVal = 0.0;          //bmkhs_eng<n>PwrLvrVal: 1 and up FLY, above 0 IDLE, else OFF
 
     Pid pid_engine;                     //governor PID, from that engine's own gains
 
     bool engineOverspeed = false;       //latched by either hard trip, cleared by a repair
     bool engFailed = false;             //damage ladder latch, cleared by a repair
     double engOilHealth = 1.0;
+    bool engOilPsiLow = false;          //oil below its minimum, running with the lever out of OFF - latched
     double engClutchSlip = 1.0;         //the fraction of torque passed; 1 is sound
+    double engIdleSince = -1.0;         //without systems: the mission time Ng reached idle, -1 until it has
     bool engFuelAvail = true;           //fuel at the pump
 
     //Outputs
@@ -180,6 +182,7 @@ struct PowerTurbine {
 };
 
 void engineVariables(Heli& heli, const Config& config);
+void engineUpdate(Heli& heli);
 Governor engineGovernor(Heli& heli, int index, const Engine& engine, double ng, double nc, double np, double tgt,
     EngPowerLeverState lever, double fat, double deltaTime);
 

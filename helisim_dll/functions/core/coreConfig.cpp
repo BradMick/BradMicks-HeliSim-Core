@@ -30,6 +30,7 @@ void coreConfig(Heli& heli, const Config& config) {
 
     environmentVariables(heli);
     stateVariables(heli);
+    systemsVariables(heli);
     engineVariables(heli, config);
 
     //The other groups' variables follow here as they are ported, in fn_coreConfig's order

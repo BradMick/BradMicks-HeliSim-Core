@@ -7,9 +7,9 @@
 #include "functions/math/math.h"
 #include "functions/state/state.h"
 #include "functions/suspension/suspension.h"
+#include "functions/systems/systems.h"
 
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 namespace bmkhs {
@@ -28,6 +28,7 @@ struct Sim {
     Vec3 vectorUp;                  //vectorUp - its up axis in world space
     Vec3 pos;                       //getPos - z is its height above the ground under it, m
     bool isTouchingGround = false;  //isTouchingGround
+    bool isEngineOn = false;        //isEngineOn - without systems, what wakes the aircraft and its engines
 
     //The air, where the sim has its own, as DCS does. Core's environment is not solved then.
     bool airGiven = false;
@@ -79,12 +80,14 @@ struct Heli {
     std::vector<EngineRuntime> engineRuntime;   //one to an engine, in step with engines
     bool isSingleEng = false;                   //one engine's torque is below 51% of another's
 
+    Systems systems;
+
     //What the engine reads of groups not ported yet, each started as that group's variables seed it
     double collectiveOutput = 0.0;              //input - the collective, 0 to 1
     double fmcAltHoldCollOut = 0.0;             //fmc - what altitude hold adds to it
+    double rotorBrakeVal = 0.0;                 //controls - the rotor brake: 0 off, above 0 set
     double xmsnOutputRpm = 0.0;                 //transmission - its speed at the engines' shaft, rpm
     std::vector<double> reqEngTorque{0.0, 0.0}; //rotor - what each rotor asks of the engines, Nm
-    std::unordered_map<std::string, double> sysCircuits;    //systems - what each circuit is carrying
 
     std::vector<std::string> configErrors;      //each once, in the order found
     std::string configErrorsText;               //the same, one to a line - what coreConfigErrors hands out

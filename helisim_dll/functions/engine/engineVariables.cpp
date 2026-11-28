@@ -198,7 +198,7 @@ void engineVariables(Heli& heli, const Config& config) {
     }
 
     //Everything starts OFF, with or without modelled systems - cold and dark, the levers OFF. They are
-    //seeded once: a second config leaves the levers, the engine states and the start switches where they are.
+    //seeded once: a second config leaves the levers, the engine states and the cockpit's switches where they are.
     const std::vector<EngineRuntime> before = std::move(heli.engineRuntime);
     heli.engineRuntime.assign(heli.engines.size(), EngineRuntime{});
     for (std::size_t i = 0; i < heli.engines.size(); ++i) {
@@ -209,6 +209,7 @@ void engineVariables(Heli& heli, const Config& config) {
             runtime.engPowerLeverState = before[i].engPowerLeverState;
             runtime.engState           = before[i].engState;
             runtime.engStartSwVal      = before[i].engStartSwVal;
+            runtime.engPwrLvrVal       = before[i].engPwrLvrVal;
         }
 
         //Governor PID - one per engine, from that engine's own gains.

@@ -112,6 +112,7 @@
     <ClCompile Include="functions\core\coreSettings.cpp" />
     <ClCompile Include="functions\core\coreUpdate.cpp" />
     <ClCompile Include="functions\engine\engineGovernor.cpp" />
+    <ClCompile Include="functions\engine\engineUpdate.cpp" />
     <ClCompile Include="functions\engine\engineVariables.cpp" />
     <ClCompile Include="functions\engine\gasTurbine\gasTurbineCombustor.cpp" />
     <ClCompile Include="functions\engine\gasTurbine\gasTurbineCompressor.cpp" />
@@ -146,6 +147,7 @@
     <ClCompile Include="functions\state\stateVariables.cpp" />
     <ClCompile Include="functions\state\stateVelocities.cpp" />
     <ClCompile Include="functions\systems\systemCircuit.cpp" />
+    <ClCompile Include="functions\systems\systemsVariables.cpp" />
     <ClCompile Include="functions\util\utilConfigError.cpp" />
     <ClCompile Include="functions\util\utilGateOpen.cpp" />
     <ClCompile Include="functions\util\utilSmooth.cpp" />

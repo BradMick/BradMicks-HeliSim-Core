@@ -38,7 +38,16 @@ Status: IN PROGRESS.
   a trip, an overrunning rotor and shutdown, 88,604 frames - and the governor, starter and PID
   alone on drawn states: 3,360,809 values, the same to 4e-14. The rig is older than the SQF in two
   lines; see 5.
-- Work items 1 and 2 done; 3 under way. Next in it: `engineUpdate`, then the transmission.
+- The engine, third part: `engineUpdate`, with systems and without, and the part of
+  `systemsVariables` it reads. `coreUpdate` now runs the engines. The rig has the with-systems
+  path only, and not all of it, so the reference is the SQF written again in Python around the
+  rig's own engine frame. Beside the rig's `engine_controller` where the two cover the same
+  ground: 10,987 frames, 791,064 values, identical. The C++ against it on both aircraft, nine runs
+  on each - switches and levers, aborts, air lost, the brake latch, a failed engine, a dry tank,
+  low oil, an engine type Core has no model for, the wake, the idle clock and going back to
+  sleep - 61,066 frames, 2,870,120 values, the same to 8e-14.
+- Work items 1 and 2 done; 3 under way. The engine is whole but for the fuel and damage it waits
+  on. Next: the simple rotor's declarations, with the transmission and `stateRtrRpm` that read them.
 
 ## 1. What it is
 
@@ -206,10 +215,21 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   `bmkhs_eng*` arrays, under the same names: `engPctNg`, `engNp`, `engTgt`, `pid_engine`.
 - The lever and the state are `EngPowerLeverState` (off, idle, fly) and `EngState` (off, starting,
   on), where the SQF has text.
-- The start switch is `EngineRuntime.engStartSwVal`, the SQF's `bmkhs_eng<n>StartSwVal`.
+- The cockpit's switches are levels on `EngineRuntime`: `engStartSwVal` and `engPwrLvrVal`, the
+  SQF's `bmkhs_eng<n>StartSwVal` and `bmkhs_eng<n>PwrLvrVal`.
 - A `gate[]` is read by `utilGateOpen`, for the starter and the governor both. A `{circuit,
   threshold}` entry reads `systemCircuit`, which is ported; nothing feeds a circuit until the
   systems are. An empty gate holds.
+- `engineUpdate` decides on the states and levers as the frame found them, as the SQF does: its
+  arrays are copied on every write, so a start taken this frame is not seen until the next.
+- Without systems the signal is `Sim.isEngineOn`, the SQF's `isEngineOn`: the aircraft wakes, each
+  engine starts at IDLE and goes to FLY once Ng has held at idle. The OH-6A pack is this path.
+- Arma's own engine and rotor stay with the Arma entry: `engineOn`, the get-out handler that
+  keeps an engine running, and the rotor lock (`shiftLocked`). The Arma entry gives `isEngineOn`
+  after them.
+- `Systems` holds what the engine reads and writes of the systems - the buses, bleed air,
+  hydraulic pressure, the rotor brake's start latch, engine bleed and the circuits.
+  `systemsVariables` seeds that much; the rest comes with the systems.
 
 ## 4. Work, in order
 
@@ -218,8 +238,8 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
    pack. DONE - and against HEMTT's parse of all seven packs.
 3. The flying path, in `fn_coreUpdate`'s order: environment, state, mass, engine, transmission,
    simple rotor, fuselage, wings. Each checked against the SQF before the next. Done so far: the
-   frame time, the environment, the state group, the mass as a sim gives it, and the engine but
-   for `engineUpdate` - its config, PID, starter, governor, four stages and `turboShaftEngine`.
+   frame time, the environment, the state group, the mass as a sim gives it, and the engine - its
+   config, PID, starter, governor, four stages, `turboShaftEngine` and `engineUpdate`.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -249,11 +269,18 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   an engine that declares a gate. How a name reaches a field is to settle with the controls and
   systems.
 - What the engine reads of groups not ported yet are fields on `Heli`, started as those groups
-  seed them: `collectiveOutput`, `fmcAltHoldCollOut`, `xmsnOutputRpm`, `reqEngTorque`,
-  `sysCircuits`. Nothing writes them yet. Each moves in with its group.
-- `engineFuelAvail` and `engineDamage` wait for the fuel and damage groups; `engFuelAvail`,
-  `engFailed`, `engOilHealth` and `engClutchSlip` stay as seeded until then. The damage ladder's
-  own state is not seeded.
+  seed them: `collectiveOutput`, `fmcAltHoldCollOut`, `rotorBrakeVal`, `xmsnOutputRpm`,
+  `reqEngTorque`. Nothing writes them yet. Each moves in with its group.
+- `engineFuelAvail` and `engineDamage` wait for the fuel and damage groups; `engineUpdate` marks
+  where each runs. `engFuelAvail`, `engFailed`, `engOilHealth` and `engClutchSlip` stay as seeded
+  until then, so no engine starves and no fuel is drawn. The damage ladder's own state is not
+  seeded.
+- Without systems `engineUpdate` moves each power lever's control as it moves the lever
+  (`controlSet`), so the cockpit lever travels. That waits for the controls.
+- What `Sim.isEngineOn` is in DCS - the pilot's start, a cockpit switch, the throttle - is the DCS
+  entry's to say.
+- With systems and none ported, bleed air is seeded off and no gate holds, so a pack with
+  `useSystems = 1` does not start in the DLL yet.
 - The temporary `GOVDIAG` and `GTDIAG` log lines are not carried over, nor `_state`, which only
   they read.
 - The rig is older than the SQF in two lines: its `pid_create` keeps the fourth value as the clamp

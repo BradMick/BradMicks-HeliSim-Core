@@ -126,6 +126,9 @@
     <ClCompile Include="functions\engine\engineGovernor.cpp">
       <Filter>functions\engine</Filter>
     </ClCompile>
+    <ClCompile Include="functions\engine\engineUpdate.cpp">
+      <Filter>functions\engine</Filter>
+    </ClCompile>
     <ClCompile Include="functions\engine\engineVariables.cpp">
       <Filter>functions\engine</Filter>
     </ClCompile>
@@ -226,6 +229,9 @@
       <Filter>functions\state</Filter>
     </ClCompile>
     <ClCompile Include="functions\systems\systemCircuit.cpp">
+      <Filter>functions\systems</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\systems\systemsVariables.cpp">
       <Filter>functions\systems</Filter>
     </ClCompile>
     <ClCompile Include="functions\util\utilConfigError.cpp">

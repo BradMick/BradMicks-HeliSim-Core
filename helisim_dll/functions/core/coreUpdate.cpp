@@ -33,6 +33,9 @@ void coreUpdate(Heli& heli, double deltaTime) {
     //Mass and Balance
     massUpdate(heli);
 
+    //Engines
+    engineUpdate(heli);
+
     //The other modules follow here as they are ported, in fn_coreUpdate's order
 }
 

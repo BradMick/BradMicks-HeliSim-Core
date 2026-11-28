@@ -22,8 +22,8 @@ namespace bmkhs {
 double systemCircuit(const Heli& heli, const std::string& circuit) {
     if (circuit.empty()) return 0.0;
 
-    const auto fed = heli.sysCircuits.find(circuit);
-    return (fed != heli.sysCircuits.end()) ? fed->second : 0.0;
+    const auto fed = heli.systems.sysCircuits.find(circuit);
+    return (fed != heli.systems.sysCircuits.end()) ? fed->second : 0.0;
 }
 
 }
