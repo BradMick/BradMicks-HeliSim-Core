@@ -45,6 +45,7 @@ if (((crew _heli) findIf {isPlayer _x}) < 0
     && {!(_heli getVariable "bmkhs_battBusOn")}) exitWith {
     //The frame clock keeps running: the wheels need the frame time, and the first frame awake does not see the whole wait
     [_heli] call bmkhs_fnc_stateDeltaTime;
+    if (_heli getVariable "bmkhs_hasArmaWheels") then { [_heli, true] call bmkhs_fnc_suspensionArmaWheels };
     //The wheels hold a parked aircraft
     [_heli] call bmkhs_fnc_suspensionUpdate;
 };
@@ -101,6 +102,8 @@ if (isAutoHoverOn _heli) then {
 
 //Wheels - after the flight model's forces, before the state goes out
 [_heli] call bmkhs_fnc_suspensionUpdate;
+//Arma's wheels: ground taxi
+if (_heli getVariable "bmkhs_hasArmaWheels") then { [_heli, false] call bmkhs_fnc_suspensionArmaWheels };
 [_heli] call bmkhs_fnc_damageEffects;
 
 //The running state, packed, for everyone else - after the flight model, so it is all one frame

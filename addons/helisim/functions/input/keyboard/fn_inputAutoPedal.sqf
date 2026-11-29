@@ -125,8 +125,8 @@ if (_wheels) then {
             _frac = _frac max ((_compression select _forEachIndex) / (_x get "sag"));
         };
     } forEach _wheelList;
-    //Arma's wheels have no strut to read - on the ground is full weight
-    if (_heli getVariable "bmkhs_hasArmaWheels") then { _frac = [0.0, 1.0] select _onGround };
+    //Arma's wheels: the weight share
+    if (_heli getVariable "bmkhs_hasArmaWheels") then { _frac = _heli getVariable "bmkhs_wheelWeightShare" };
     _frac      = _frac min 1.0;
     _authority = 1.0 - (1.0 - AUTOPEDAL_TAXI_AUTHORITY) * _frac;
 };

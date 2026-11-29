@@ -16,11 +16,22 @@
   switch: true while the wheel `weightOnWheels` names is compressed, or any wheel if none is named.
   Aircraft without wheels keep the `isTouchingGround` / radar altitude test.
   `bmkhs_wheelCompression` rides in the net state, so the answer holds on the crew's machines.
-- **Arma's wheels.** An aircraft whose wheels Arma runs declares `class Wheels` with
-  `hasArmaWheels = 1`, its `brakeControl` and no wheels. Core runs no suspension for it; auto taxi,
-  the taxi pedal regime and the roll hold run as on Core's wheels, with weight on the gear taken
-  from the `isTouchingGround` / radar altitude test. The taxi rows and `cyclicFade[]` are required
-  as with any `class Wheels`.
+- **Arma's wheels.** An aircraft whose wheels Arma runs - its model cannot have its land contacts
+  taken out - declares `class Wheels` with `hasArmaWheels = 1`, its `brakeControl`, `muRoll`,
+  `muBrake` and `muSide`. Core runs no suspension for it; auto taxi, the taxi pedal regime and the
+  roll hold run as on Core's wheels. The taxi rows and `cyclicFade[]` are required as with any
+  `class Wheels`. The wheels it declares are only drawn, with the FM debug, so their positions can
+  be checked against the model - each on its stroke by the share of the weight on the gear.
+- **Arma's wheels taxi.** Arma's ground contact holds a helicopter like a block - the H-60 would not
+  move until the rotor lifted nearly all its weight - so on the ground Core moves it itself: each
+  frame it writes the horizontal velocity the forces give, Core's own and the slope's, against
+  rolling, braked and side friction on the weight left on the gear. It rolls, stops, brakes and
+  runs down a slope by the friction rows, and holds on its brake. Height, pitch, roll and turning
+  stay Arma's. Auto pedal's and auto taxi's weight on the gear is that share of the weight, where it
+  was all or nothing. Missing friction rows are a WHEELS CONFIG ERROR. New:
+  `bmkhs_fnc_suspensionArmaWheels`, `bmkhs_wheelGroundVel`, `bmkhs_wheelWeightShare`; an RPT line
+  `SUSP,ARMA` a frame on the ground with the flight log. The force rows (`bmkhs_dbgForces`) are
+  always kept on such an aircraft.
 - **Struts hold roll at any frame rate.** At a low frame rate the strut's spring was eased for
   stability on every wheel alike, which took the main gear's roll stiffness below the weight's own
   tipping moment: at about 19 fps the AH-64D fell 7-8 degrees onto one main, and lower still it

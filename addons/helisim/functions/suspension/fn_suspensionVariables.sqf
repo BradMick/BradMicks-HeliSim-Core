@@ -4,7 +4,7 @@ Function: bmkhs_fnc_suspensionVariables
 Description:
     Loads class Wheels - every wheel the aircraft declares, or none - and seeds
     the suspension's state. Fits the static load split and the wheel plane once.
-    With hasArmaWheels the wheels are Arma's: Core runs none.
+    With hasArmaWheels the wheels are Arma's and Core only draws them.
 
 Parameters:
     _heli   - The helicopter [Object]
@@ -31,10 +31,12 @@ private _settings = createHashMap;
     ["muRoll", "muBrake", "muSide", "muCastorFree", "muCastorLocked", "castorTrail", "castorPinAngle"];
 _settings set ["brakeControl",   getText (_cfg >> "brakeControl")];
 _settings set ["weightOnWheels", getText (_cfg >> "weightOnWheels")];
-//Arma runs these wheels - Core runs none, and what goes with wheels still applies
+//Arma runs the wheels
 private _armaWheels = getNumber (_cfg >> "hasArmaWheels") > 0;
-if (_armaWheels && {("true" configClasses _cfg) isNotEqualTo []}) then {
-    "[BMKHS] WHEELS CONFIG ERROR: hasArmaWheels is set and class Wheels declares wheels. Arma runs the wheels; Core's are off." call bmkhs_fnc_utilConfigError;
+//Arma's wheels taxi on these
+if (_armaWheels && {(["muRoll", "muBrake", "muSide"] findIf {!isNumber (_cfg >> _x)}) >= 0}) then {
+    "[BMKHS] WHEELS CONFIG ERROR: hasArmaWheels is set and muRoll, muBrake or muSide is missing. The ground stays Arma's; the aircraft will not taxi." call bmkhs_fnc_utilConfigError;
+    _settings set ["muSide", 0.0];
 };
 
 if ((_settings get "brakeControl") isNotEqualTo "" && {!((_settings get "brakeControl") in _ctrlIndex)}) then {
@@ -86,7 +88,7 @@ private _wheels = [];
     };
 
     _wheels pushBack _wheel;
-} forEach ([("true" configClasses _cfg), []] select _armaWheels);
+} forEach ("true" configClasses _cfg);
 
 //The static load split and the wheel plane, about the wheels' centroid
 private _loadFit = [];
@@ -152,3 +154,7 @@ _heli setVariable ["bmkhs_suspLoadSteady",      -1.0];
 _heli setVariable ["bmkhs_suspLoadUntil",       0.0];
 _heli setVariable ["bmkhs_suspSleepMass",       0.0];
 _heli setVariable ["bmkhs_suspHeldLogged",      -10.0];
+
+//Arma's wheels: ground velocity ([] off the ground), weight share
+_heli setVariable ["bmkhs_wheelGroundVel",      []];
+_heli setVariable ["bmkhs_wheelWeightShare",    0.0];

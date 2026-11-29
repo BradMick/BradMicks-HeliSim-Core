@@ -279,6 +279,7 @@ class CfgFunctions
         };
         class suspension {
             file = "\bmkhs_helisim\functions\suspension";
+            class suspensionArmaWheels {R;};
             class suspensionCastor {R;};
             class suspensionDebug {R;};
             class suspensionPlace {R;};
