@@ -1,0 +1,65 @@
+/* ----------------------------------------------------------------------------
+Function: fuselageVariables
+
+Description:
+    Loads the fuselage panel configuration: the top, side and front sets.
+
+    Each set is found by its name rather than by position.
+
+Parameters:
+    heli   - The helicopter [Heli]
+    config - The aircraft's class BMKHS_HeliSim [Config]
+
+Returns:
+    Nothing
+---------------------------------------------------------------------------- */
+#include "functions/core/core.h"
+
+#include <algorithm>
+
+namespace bmkhs {
+
+const FuselagePanelSet* fuselagePanelSet(const Heli& heli, const std::string& name) {
+    for (const FuselagePanelSet& set : heli.fuselagePanels) {
+        if (set.name == name) return &set;
+    }
+    return nullptr;
+}
+
+void fuselageVariables(Heli& heli, const Config& config) {
+    std::vector<FuselagePanelSet> panelSets;
+
+    //Panels are Object Builder positions; the model frame is offset from those by boundingCenter.
+    const Vec3 modelOffset = heli.sim.boundingCenter;
+
+    for (const std::unique_ptr<Config>& p : configPath(config, "FuselagePanels").classes) {
+        FuselagePanelSet set;
+        set.name   = getText(*p, "name");
+        set.facing = getText(*p, "facing");
+        std::transform(set.facing.begin(), set.facing.end(), set.facing.begin(),
+            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        set.dragCoefTable = configRows<2>(getArray(*p, "dragCoefTable"));
+        for (const ConfigValue& panel : getArray(*p, "panels")) {
+            const ConfigArray* corners = std::get_if<ConfigArray>(&panel.value);
+            std::array<Vec3, 4> quad{};
+            for (std::size_t k = 0; corners && k < 4 && k < corners->size(); ++k) {
+                const ConfigArray* corner = std::get_if<ConfigArray>(&(*corners)[k].value);
+                const std::vector<double> xyz = corner ? configNumbers(*corner) : std::vector<double>{};
+                const Vec3 position{xyz.size() > 0 ? xyz[0] : 0.0, xyz.size() > 1 ? xyz[1] : 0.0, xyz.size() > 2 ? xyz[2] : 0.0};
+                quad[k] = position - modelOffset;
+            }
+            set.panels.push_back(quad);
+        }
+
+        //Keyed by what the set IS, so nothing downstream assumes set 0 is the top. A name declared again takes its place.
+        const auto declared = std::find_if(panelSets.begin(), panelSets.end(),
+            [&set](const FuselagePanelSet& other) { return other.name == set.name; });
+        if (declared != panelSets.end()) *declared = std::move(set);
+        else panelSets.push_back(std::move(set));
+    }
+
+    heli.fuselageAirfoil = getText(config, "fuselageAirfoil");
+    heli.fuselagePanels  = std::move(panelSets);
+}
+
+}

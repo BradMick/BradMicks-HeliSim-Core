@@ -29,9 +29,11 @@ void coreConfig(Heli& heli, const Config& config) {
     heli.useSystems = getNumber(config, "useSystems") > 0;
 
     environmentVariables(heli);
+    airfoilVariables(heli, config);
     stateVariables(heli);
     systemsVariables(heli);
     engineVariables(heli, config);
+    fuselageVariables(heli, config);
     transmissionVariables(heli);
     simpleRotorVariables(heli, config);
 

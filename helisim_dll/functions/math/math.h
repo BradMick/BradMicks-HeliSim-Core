@@ -32,6 +32,21 @@ inline double vectorDotProduct(const Vec3& a, const Vec3& b) { return (a.x * b.x
 inline Vec3 vectorCrossProduct(const Vec3& a, const Vec3& b) {
     return {(a.y * b.z) - (a.z * b.y), (a.z * b.x) - (a.x * b.z), (a.x * b.y) - (a.y * b.x)};
 }
+//A vector of no length stays one
+inline Vec3 vectorNormalized(const Vec3& a) {
+    const double magnitude = vectorMagnitude(a);
+    return (magnitude == 0.0) ? Vec3{} : a * (1.0 / magnitude);
+}
+
+//mathGetArea: the area of a four point polygon
+inline double mathGetArea(const Vec3& A, const Vec3& B, const Vec3& C, const Vec3& D) {
+    const double AB = vectorMagnitude(B - A);
+    const double BC = vectorMagnitude(B - C);
+    const double CD = vectorMagnitude(C - D);
+    const double DA = vectorMagnitude(A - D);
+    const double s  = (AB + BC + CD + DA) * 0.5;
+    return std::sqrt((s - AB) * (s - BC) * (s - CD) * (s - DA));
+}
 
 //Three rows of three. Times a vector, each row gives one component of the answer.
 struct Matrix3 {

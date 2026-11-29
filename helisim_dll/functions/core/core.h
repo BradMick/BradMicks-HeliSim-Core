@@ -1,8 +1,10 @@
 #ifndef BMKHS_HELISIM_DLL_CORE_H
 #define BMKHS_HELISIM_DLL_CORE_H
 
+#include "functions/airfoil/airfoil.h"
 #include "functions/engine/engine.h"
 #include "functions/environment/environment.h"
+#include "functions/fuselage/fuselage.h"
 #include "functions/mass/mass.h"
 #include "functions/math/math.h"
 #include "functions/simpleRotor/simpleRotor.h"
@@ -43,6 +45,7 @@ struct Sim {
     Vec3 airWind;                   //world space, m/s, its gusts already in it
 
     Vec3 centerOfMass;              //getCenterOfMass - in the aircraft's axes, m
+    Vec3 boundingCenter;            //boundingCenter - what the model's own positions are offset by, m
     //The mass, where the sim owns it, as DCS does. Core's own totalling is not run then.
     bool massGiven = false;
     double mass = 0.0;              //getMass, kg
@@ -105,6 +108,11 @@ struct Heli {
     double fitGrossMass = 0.0;                  //kg the rotor tables were fitted at; 0 when not declared
     std::vector<double> cyclicFade;             //{scale at the floor, collective at the floor, collective at full}, or empty
     double drivetrainDrag = 0.0;                //constant torque, as a fraction of each engine's 100% torque
+
+    //Airfoils and the fuselage's panels - airfoilVariables and fuselageVariables load these
+    std::vector<Airfoil> airfoils;              //in the order declared, each found by its name
+    std::string fuselageAirfoil;                //the section the fuselage's top and side panels fly on
+    std::vector<FuselagePanelSet> fuselagePanels;
 
     //Damage - a role's hitpoints, as DamagePoints declares them, and the parts that have come off.
     //Empty until the damage group is ported.

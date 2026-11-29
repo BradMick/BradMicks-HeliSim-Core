@@ -85,12 +85,14 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="bmkhs_helisim_core.h" />
+    <ClInclude Include="functions\airfoil\airfoil.h" />
     <ClInclude Include="functions\config\config.h" />
     <ClInclude Include="functions\core\core.h" />
     <ClInclude Include="functions\damage\damage.h" />
     <ClInclude Include="functions\engine\engine.h" />
     <ClInclude Include="functions\environment\environment.h" />
     <ClInclude Include="functions\frame\frame.h" />
+    <ClInclude Include="functions\fuselage\fuselage.h" />
     <ClInclude Include="functions\mass\mass.h" />
     <ClInclude Include="functions\math\math.h" />
     <ClInclude Include="functions\pid\pid.h" />
@@ -102,6 +104,8 @@
     <ClInclude Include="functions\util\util.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="functions\airfoil\airfoilGet.cpp" />
+    <ClCompile Include="functions\airfoil\airfoilVariables.cpp" />
     <ClCompile Include="functions\config\configClass.cpp" />
     <ClCompile Include="functions\config\configParse.cpp" />
     <ClCompile Include="functions\config\configPreprocess.cpp" />
@@ -140,6 +144,11 @@
     <ClCompile Include="functions\frame\frameMatrix.cpp" />
     <ClCompile Include="functions\frame\frameMotion.cpp" />
     <ClCompile Include="functions\frame\frameToCore.cpp" />
+    <ClCompile Include="functions\fuselage\fuselageFront.cpp" />
+    <ClCompile Include="functions\fuselage\fuselageSide.cpp" />
+    <ClCompile Include="functions\fuselage\fuselageTop.cpp" />
+    <ClCompile Include="functions\fuselage\fuselageUpdate.cpp" />
+    <ClCompile Include="functions\fuselage\fuselageVariables.cpp" />
     <ClCompile Include="functions\mass\massGiven.cpp" />
     <ClCompile Include="functions\mass\massUpdate.cpp" />
     <ClCompile Include="functions\math\mathBuildInterpGrid.cpp" />

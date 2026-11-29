@@ -65,8 +65,15 @@ Status: IN PROGRESS.
   ring, past VNE, in ground effect, failed and separated blades, a destroyed rotor, the LCT -
   every force and where it acts, identical; and the whole frame, engines, transmission, Nr and
   rotors on each other, 58,746 frames to 3e-12. 4,219,541 values, and 18 cases worked by hand.
-- Work items 1 and 2 done; 3 under way. The rotors fly; the fuselage and wings are next, and the
-  airfoils they read.
+- The airfoils and the fuselage: `airfoilVariables`, `airfoilGet`, `fuselageVariables`,
+  `fuselageUpdate`, `fuselageFront`, `fuselageTop`, `fuselageSide`, with `mathGetArea`. On all
+  seven packs: the sections and panel sets as loaded, and the panels' forces on 21,000 drawn
+  states - the hover to past VNE, rolling, pitching and yawing, sea level to 16,000 ft. The rig's
+  `airframe.py` has the fuselage at no rotation rate, summed, so the reference is the three
+  functions written again in Python; beside `airframe.py` on the 7,252 states with no rotation,
+  the same to 1e-15. 273,741 values, the same to 1e-15, and 18 cases worked by hand.
+- Work items 1 and 2 done; 3 under way. Rotors and fuselage fly; the wings are what is left of the
+  flying path.
 
 ## 1. What it is
 
@@ -281,6 +288,17 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 - How a caller takes them - the call, and the turn into its own axes through `frameFromCore` - is
   built with the first entry, item 4.
 
+### 3.12 Airfoils and the fuselage
+
+- A section is found by its name, exactly as written, in `Heli.airfoils`. `airfoilGet` says a name
+  that is not declared once, with the names that are, and hands back an empty table.
+- A fuselage panel set is found by its name too - `fuselageFront`, `fuselageTop`, `fuselageSide`.
+  A set a pack does not declare makes no force.
+- A panel's corners are the model's own positions less `Sim.boundingCenter`, the SQF's
+  `boundingCenter`, taken once in `fuselageVariables`. It must be in `Sim` before `coreConfig`.
+- The front panels' drag is applied at `Sim.centerOfMass`, as the SQF applies it at
+  `getCenterOfMass`.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
@@ -290,8 +308,8 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
    simple rotor, fuselage, wings. Each checked against the SQF before the next. Done so far: the
    frame time, the environment, the state group, the mass as a sim gives it, the engine - its
    config, PID, starter, governor, four stages, `turboShaftEngine` and `engineUpdate` - the
-   drivetrain - the rotors' declarations and torque, the transmission and Nr - and the simple
-   rotor, with its forces.
+   drivetrain - the rotors' declarations and torque, the transmission and Nr - the simple
+   rotor, with its forces, and the airfoils and fuselage.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -302,8 +320,13 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 - `heli` is a number the caller passes, as the SQF is passed `_heli`. To confirm.
 - A pack with variants picks its declarations by vehicle class in Arma - the H-60's seat macros,
   the Bo 105's `BO105_SWOOPER`. The reader takes one file, and no defines from the caller yet.
-- `"true" configClasses` in the SQF: whether Arma lists the classes a class inherits. Needed for
-  item 3; not yet sourced.
+- `"true" configClasses` in the SQF: whether Arma lists the classes a class inherits. Not yet
+  sourced. `fuselageVariables` takes the classes `FuselagePanels` itself declares, in the order
+  written; no pack inherits one.
+- `Sim.boundingCenter` is Arma's. A DCS model has its own origin, so what a pack's panel and
+  rotor positions are measured from in DCS is the AH-6J pack's to settle.
+- The rig's fuselage has no rotation-rate terms, and its `get_area` holds a negative product at 0
+  where the SQF takes its root. Checked against the SQF written again in Python.
 - Names are matched without regard to case, as Arma is understood to. Not yet sourced.
 - The path given to `coreConfig` is read in the system's code page.
 - `fn_stateVelocities` turns the wind into model space by heading alone and drops its vertical part.

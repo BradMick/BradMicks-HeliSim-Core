@@ -4,6 +4,9 @@
     <Filter Include="functions">
       <UniqueIdentifier>{6E1A4C1E-0B5D-4E0B-9C55-2B7E7B0E8A11}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\airfoil">
+      <UniqueIdentifier>{F147D48D-6924-4F80-84B9-3A2ED40F1341}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\config">
       <UniqueIdentifier>{3AAA8741-D28C-488E-92F6-D0EC78661D35}</UniqueIdentifier>
     </Filter>
@@ -27,6 +30,9 @@
     </Filter>
     <Filter Include="functions\frame">
       <UniqueIdentifier>{E0AA734A-FEDC-4084-8E9B-DF0B5A2D5520}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\fuselage">
+      <UniqueIdentifier>{F642EDA2-1BA5-420C-B5F3-3FB873B3FFC6}</UniqueIdentifier>
     </Filter>
     <Filter Include="functions\mass">
       <UniqueIdentifier>{D0E7C365-BCF1-42FB-99E5-A8BB7A1BD99D}</UniqueIdentifier>
@@ -58,6 +64,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="bmkhs_helisim_core.h" />
+    <ClInclude Include="functions\airfoil\airfoil.h">
+      <Filter>functions\airfoil</Filter>
+    </ClInclude>
     <ClInclude Include="functions\config\config.h">
       <Filter>functions\config</Filter>
     </ClInclude>
@@ -75,6 +84,9 @@
     </ClInclude>
     <ClInclude Include="functions\frame\frame.h">
       <Filter>functions\frame</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\fuselage\fuselage.h">
+      <Filter>functions\fuselage</Filter>
     </ClInclude>
     <ClInclude Include="functions\mass\mass.h">
       <Filter>functions\mass</Filter>
@@ -105,6 +117,12 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="functions\airfoil\airfoilGet.cpp">
+      <Filter>functions\airfoil</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\airfoil\airfoilVariables.cpp">
+      <Filter>functions\airfoil</Filter>
+    </ClCompile>
     <ClCompile Include="functions\config\configClass.cpp">
       <Filter>functions\config</Filter>
     </ClCompile>
@@ -218,6 +236,21 @@
     </ClCompile>
     <ClCompile Include="functions\frame\frameToCore.cpp">
       <Filter>functions\frame</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\fuselage\fuselageFront.cpp">
+      <Filter>functions\fuselage</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\fuselage\fuselageSide.cpp">
+      <Filter>functions\fuselage</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\fuselage\fuselageTop.cpp">
+      <Filter>functions\fuselage</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\fuselage\fuselageUpdate.cpp">
+      <Filter>functions\fuselage</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\fuselage\fuselageVariables.cpp">
+      <Filter>functions\fuselage</Filter>
     </ClCompile>
     <ClCompile Include="functions\mass\massGiven.cpp">
       <Filter>functions\mass</Filter>

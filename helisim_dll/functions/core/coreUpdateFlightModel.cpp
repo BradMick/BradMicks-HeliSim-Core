@@ -20,7 +20,10 @@ namespace bmkhs {
 void coreUpdateFlightModel(Heli& heli) {
     simpleRotorUpdate(heli);
 
-    //Fuselage and wings follow here as they are ported
+    //Fuselage
+    fuselageUpdate(heli);
+
+    //Wings follow here as they are ported
 }
 
 }
