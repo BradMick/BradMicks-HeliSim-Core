@@ -115,6 +115,41 @@ auto mathLinearInterp(const Rows& arr, double key) {
 inline bool mathIsNan(double val) { return std::isnan(val); }
 inline bool mathIsInf(double val) { return !std::isfinite(val); }
 
+//mathLinearInterpFromCenter: a control either side of its centre, each side to its own end
+inline double mathLinearInterpFromCenter(double inMin, double inMax, double input, double outMin, double outMid, double outMax) {
+    return (input < 0) ? linearConversion(inMin, 0, input, outMin, outMid, true)
+                       : linearConversion(0, inMax, input, outMid, outMax, true);
+}
+
+//mathVectorRotate: a vector turned by pitch, roll and yaw, deg
+inline Vec3 mathVectorRotate(const Vec3& inVec, double p, double r, double y) {
+    const double sinP = sinDeg(p);
+    const double sinY = sinDeg(y);
+    const double sinR = sinDeg(r);
+    const double cosP = cosDeg(p);
+    const double cosY = cosDeg(y);
+    const double cosR = cosDeg(r);
+    const Matrix3 rotMat{{
+        { cosR * cosY + sinR * sinP * sinY, -cosR * sinY + sinR * sinP * cosY,  sinR * cosP},
+        { cosP * sinY,                       cosP * cosY,                      -sinP       },
+        {-sinR * cosY + cosR * sinP * sinY,  sinR * sinY + cosR * sinP * cosY,  cosR * cosP}
+    }};
+    return rotMat * inVec;
+}
+
+//mathVectorRotateAroundAxis: Rodrigues' rotation formula - inVec turned about axis by angle, deg
+inline Vec3 mathVectorRotateAroundAxis(const Vec3& inVec, const Vec3& axis, double angle) {
+    const double sin = sinDeg(angle);
+    const double cos = cosDeg(angle);
+    const double dot = vectorDotProduct(inVec, axis);
+    const Vec3 cross = vectorCrossProduct(inVec, axis);
+    return {
+        inVec.x * cos + cross.x * sin + axis.x * dot * (1 - cos),
+        inVec.y * cos + cross.y * sin + axis.y * dot * (1 - cos),
+        inVec.z * cos + cross.z * sin + axis.z * dot * (1 - cos)
+    };
+}
+
 //A table that varies along two axes, as mathBuildInterpGrid leaves it: the column axis, and the data
 //rows with the header stripped - each its row key, then one value a column. No rows is an invalid grid.
 struct InterpGrid {

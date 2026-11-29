@@ -54,9 +54,19 @@ Status: IN PROGRESS.
   transmission and Nr running together on the AH-64D and the OH-6A - eight runs each, a
   locked-rotor start, the brake, an engine out, an autorotation, drivetrain drag, the main rotor
   gone - 83,790 frames. 4,628,842 values, the same to 3e-12, and 32 cases worked by hand.
-- Work items 1 and 2 done; 3 under way. Engines turn rotors; the rotors make no force yet. Next:
-  the simple rotor itself - `simpleRotor`, `simpleRotorControl`, `simpleRotorGetLiftCoefDelta`,
-  `simpleRotorUpdate` - and with it the first forces out.
+- The simple rotor: `simpleRotor`, `simpleRotorControl`, `simpleRotorGetLiftCoefDelta`,
+  `simpleRotorUpdate` and `coreUpdateFlightModel`, with `mathVectorRotate`,
+  `mathVectorRotateAroundAxis` and `mathLinearInterpFromCenter`. The first forces: `addForce`
+  keeps them on the helicopter (3.11). The rig's `airframe.py` is the force path out of ground
+  effect and undamaged, summed to one force and one moment, so the reference is `fn_simpleRotor`
+  written again whole in Python; beside `airframe.py` where both cover the same ground, 5,365
+  cases, the same to 2e-12. The C++ against it on the AH-64D, the OH-6A and the tandem MH-47G: one
+  rotor alone on 12,000 drawn states - the hover, forward flight, sideways, the descent into vortex
+  ring, past VNE, in ground effect, failed and separated blades, a destroyed rotor, the LCT -
+  every force and where it acts, identical; and the whole frame, engines, transmission, Nr and
+  rotors on each other, 58,746 frames to 3e-12. 4,219,541 values, and 18 cases worked by hand.
+- Work items 1 and 2 done; 3 under way. The rotors fly; the fuselage and wings are next, and the
+  airfoils they read.
 
 ## 1. What it is
 
@@ -255,6 +265,21 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 - `damageGet` reads a role's hitpoints from `Heli.damagePoints` and their damage from
   `Sim.hitPointDamage`, the SQF's `getHitPointDamage`. No role is declared until the damage group
   is ported, so everything reads undamaged.
+- The LCT actuator's position, which the SQF keeps on the rotor's own hashmap, is
+  `SimpleRotorRuntime.lctPos`.
+
+### 3.11 Forces
+
+- Where the SQF calls Arma's `addForce`, the C++ calls `addForce(heli, force, position)`. It keeps
+  the force on the helicopter, `Heli.forces`, for the caller to take and apply - the DLL calls no
+  sim (3.3). `coreUpdate` empties the list at the start of each frame.
+- A force is in newtons, in the aircraft's axes, at a position in the aircraft's axes - what the
+  SQF hands `addForce` before `vectorModelToWorld`.
+- The frame time is not on it. The SQF multiplies each force by `_deltaTime` first, as Arma's
+  `addForce` wants; the DLL puts it on where a sim wants it, as the forces are handed out. DCS and
+  Unity take them plain.
+- How a caller takes them - the call, and the turn into its own axes through `frameFromCore` - is
+  built with the first entry, item 4.
 
 ## 4. Work, in order
 
@@ -264,8 +289,9 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 3. The flying path, in `fn_coreUpdate`'s order: environment, state, mass, engine, transmission,
    simple rotor, fuselage, wings. Each checked against the SQF before the next. Done so far: the
    frame time, the environment, the state group, the mass as a sim gives it, the engine - its
-   config, PID, starter, governor, four stages, `turboShaftEngine` and `engineUpdate` - and the
-   drivetrain: the rotors' declarations and torque, the transmission and Nr.
+   config, PID, starter, governor, four stages, `turboShaftEngine` and `engineUpdate` - the
+   drivetrain - the rotors' declarations and torque, the transmission and Nr - and the simple
+   rotor, with its forces.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -295,10 +321,16 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   an engine that declares a gate. How a name reaches a field is to settle with the controls and
   systems.
 - What is read of groups not ported yet are fields on `Heli`, started as those groups seed them:
-  `collectiveOutput`, `fmcAltHoldCollOut`, `rotorBrakeVal`. Nothing writes them yet. Each moves
-  in with its group.
-- A rotor's `controlMap[]` is kept as declared until `simpleRotorControl`, which reads it, is
-  ported.
+  `collectiveOutput`, `fltCtrlPitchOut`, `fltCtrlRollOut`, `fltCtrlYawOut`, `fltCtrlCollOut`,
+  `fmcAltHoldCollOut`, `rotorBrakeVal`. Nothing writes them yet. Each moves in with its group.
+- The forces have no way out of the DLL yet (3.11).
+- `rotorEffects`, the rotor's sounds and shake, is the sim's and is not ported. Nor are the debug
+  lines and the force log, `BMKHS_FM_DEBUG` and `BMKHS_FORCES_DEBUG`.
+- The DLL has no `bmkhs_rotorModel` setting; the blade element rotor is not in it.
+  `coreUpdateFlightModel` runs the simple rotor, and `environment` takes the wind and gust as the
+  SQF does for the simple rotor.
+- The rig's rotor has no cyclic fade, ground effect, failed blades or LCT actuator. Those are
+  checked against the SQF written again in Python.
 - How DCS's own damage reaches `Sim.hitPointDamage` and the roles a pack declares is the DCS
   entry's and the damage group's to say.
 - Slowing under drivetrain drag, `transmissionUpdate` can step a frame below 0 rpm before it is

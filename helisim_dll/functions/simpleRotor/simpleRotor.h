@@ -5,6 +5,7 @@
 #include "functions/math/math.h"
 
 #include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -46,7 +47,8 @@ struct SimpleRotor {
 
     Vec3 pivot;                         //hub position, m
     std::array<double, 3> rotation{};   //disc orientation, {pitch, roll, yaw} in deg
-    ConfigArray controlMap;             //as declared - simpleRotorControl reads it
+    //Optional - shapes the control's response between the table's rows, {control, table key}
+    std::vector<std::array<double, 2>> controlMap;
 
     double vne = 0.0;                   //never-exceed speed, m/s; 180 kts when not declared
 
@@ -61,7 +63,7 @@ struct SimpleRotor {
 
 //One main rotor blade's damage
 struct BladeState {
-    int failureMode = 0;
+    int failureMode = 0;                //as gStress.hpp numbers them; BLADE_OK is sound
     double trackError = 0.0;
 };
 
@@ -71,12 +73,35 @@ struct SimpleRotorRuntime {
     double reqEngTorque = 0.0;          //what it asks of the engines, at their shaft, Nm
     double rtrThrust = 0.0;
     double rtrMoi = 0.0;                //kg m2 at the rotor
-    double rtrAzimuth = 0.0;
-    double rtrImbalance = 0.0;
+    double rtrAzimuth = 0.0;            //deg
+    double rtrImbalance = 0.0;          //N
     std::vector<BladeState> bladeState; //per blade, main rotors only
+    std::optional<double> lctPos;       //where the LCT actuator is, deg; none until its first frame
+};
+
+//What the controls ask of one rotor
+struct SimpleRotorControls {
+    double pitchOutput = 0.0;
+    double rollOutput = 0.0;
+    double collOutput = 0.0;
+    //Tandem only - the rotor applies these through tandemPitchLiftCoef and tandemYawLiftCoef.
+    double tandemPitchOutput = 0.0;
+    double tandemYawOutput = 0.0;
+    double lctOutput = 0.0;             //LCT, deg of longitudinal cyclic - the tandem's
+};
+
+//One blade's lift coefficient change from the controls
+struct LiftCoefDelta {
+    double rollLiftCoef = 0.0;
+    double pitchLiftCoef = 0.0;
 };
 
 void simpleRotorVariables(Heli& heli, const Config& config);
+void simpleRotorUpdate(Heli& heli);
+void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool destroyed);
+SimpleRotorControls simpleRotorControl(Heli& heli, int rotorIndex, const SimpleRotor& rotor);
+LiftCoefDelta simpleRotorGetLiftCoefDelta(const Heli& heli, const SimpleRotor& rotor, double psi,
+    const SimpleRotorControls& controls, double liftCoef, double cyclicScale);
 void simpleRotorTorque(Heli& heli, int rotorIndex, double rotorTorque, double gearRatio, double numBlades,
     double bladeMass, double bladeRadius, double torqueTau, double deltaTime, bool destroyed);
 

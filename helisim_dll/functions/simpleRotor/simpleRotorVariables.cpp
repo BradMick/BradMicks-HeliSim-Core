@@ -84,7 +84,7 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
         const auto entry = [](const std::vector<double>& values, std::size_t k) { return (k < values.size()) ? values[k] : 0.0; };
         rotor.pivot      = Vec3{entry(pivot, 0), entry(pivot, 1), entry(pivot, 2)};
         rotor.rotation   = {entry(rotation, 0), entry(rotation, 1), entry(rotation, 2)};
-        rotor.controlMap = getArray(r, "controlMap");
+        rotor.controlMap = configRows<2>(getArray(r, "controlMap"));
 
         //Never-exceed speed, kts - optional, 180 when not declared; held in m/s
         rotor.vne = (isNumber(r, "vne") ? getNumber(r, "vne") : 180) * KNOTS_TO_MPS;

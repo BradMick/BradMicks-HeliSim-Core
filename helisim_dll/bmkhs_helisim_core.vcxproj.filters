@@ -120,6 +120,9 @@
     <ClCompile Include="functions\config\configRead.cpp">
       <Filter>functions\config</Filter>
     </ClCompile>
+    <ClCompile Include="functions\core\addForce.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
     <ClCompile Include="functions\core\coreConfig.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
@@ -139,6 +142,9 @@
       <Filter>functions\core</Filter>
     </ClCompile>
     <ClCompile Include="functions\core\coreUpdate.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\coreUpdateFlightModel.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
     <ClCompile Include="functions\damage\damageGet.cpp">
@@ -234,7 +240,19 @@
     <ClCompile Include="functions\pid\pidRun.cpp">
       <Filter>functions\pid</Filter>
     </ClCompile>
+    <ClCompile Include="functions\simpleRotor\simpleRotor.cpp">
+      <Filter>functions\simpleRotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\simpleRotor\simpleRotorControl.cpp">
+      <Filter>functions\simpleRotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\simpleRotor\simpleRotorGetLiftCoefDelta.cpp">
+      <Filter>functions\simpleRotor</Filter>
+    </ClCompile>
     <ClCompile Include="functions\simpleRotor\simpleRotorTorque.cpp">
+      <Filter>functions\simpleRotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\simpleRotor\simpleRotorUpdate.cpp">
       <Filter>functions\simpleRotor</Filter>
     </ClCompile>
     <ClCompile Include="functions\simpleRotor\simpleRotorVariables.cpp">

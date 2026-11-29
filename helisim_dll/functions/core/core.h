@@ -67,6 +67,12 @@ struct Settings {
     bool windDisabled = false;
 };
 
+//A force on the aircraft - what the SQF hands Arma's addForce, before the frame time is put on
+struct Force {
+    Vec3 force;                     //in the aircraft's axes, N
+    Vec3 position;                  //where it acts, in the aircraft's axes, m
+};
+
 //One helicopter - what the SQF keeps as variables on the aircraft
 struct Heli {
     bool initialised = false;
@@ -100,13 +106,22 @@ struct Heli {
     std::vector<double> cyclicFade;             //{scale at the floor, collective at the floor, collective at full}, or empty
     double drivetrainDrag = 0.0;                //constant torque, as a fraction of each engine's 100% torque
 
-    //Damage - a role's hitpoints, as DamagePoints declares them. Empty until the damage group is ported.
+    //Damage - a role's hitpoints, as DamagePoints declares them, and the parts that have come off.
+    //Empty until the damage group is ported.
     std::unordered_map<std::string, std::vector<std::string>> damagePoints;
+    std::vector<std::string> partsLost;
 
     //What is read of groups not ported yet, each started as that group's variables seed it
     double collectiveOutput = 0.0;              //input - the collective, 0 to 1
-    double fmcAltHoldCollOut = 0.0;             //fmc - what altitude hold adds to it
+    double fltCtrlPitchOut = 0.0;               //input - what reaches the rotors: pitch, -1 to 1
+    double fltCtrlRollOut = 0.0;                //input - roll, -1 to 1
+    double fltCtrlYawOut = 0.0;                 //input - yaw, -1 to 1
+    double fltCtrlCollOut = 0.0;                //input - collective
+    double fmcAltHoldCollOut = 0.0;             //fmc - what altitude hold adds to the collective
     double rotorBrakeVal = 0.0;                 //controls - the rotor brake: 0 off, 1 BRAKE, 2 LOCK
+
+    //The forces this frame made, for the caller to apply. coreUpdate empties it at the start of each frame.
+    std::vector<Force> forces;
 
     std::vector<std::string> configErrors;      //each once, in the order found
     std::string configErrorsText;               //the same, one to a line - what coreConfigErrors hands out
@@ -119,6 +134,9 @@ Settings& coreSettings();
 void coreInit(Heli& heli);
 void coreConfig(Heli& heli, const Config& config);
 void coreUpdate(Heli& heli, double deltaTime);
+void coreUpdateFlightModel(Heli& heli);
+
+void addForce(Heli& heli, const Vec3& force, const Vec3& position);
 
 }
 

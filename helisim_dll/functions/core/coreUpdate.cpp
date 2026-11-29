@@ -18,6 +18,9 @@ Returns:
 namespace bmkhs {
 
 void coreUpdate(Heli& heli, double deltaTime) {
+    //Last frame's forces have been taken
+    heli.forces.clear();
+
     stateDeltaTime(heli, deltaTime);
 
     //Environment
@@ -41,6 +44,9 @@ void coreUpdate(Heli& heli, double deltaTime) {
 
     //Nr, from the RPM the transmission just published
     stateRtrRpm(heli);
+
+    //Flight Model
+    coreUpdateFlightModel(heli);
 
     //The other modules follow here as they are ported, in fn_coreUpdate's order
 }

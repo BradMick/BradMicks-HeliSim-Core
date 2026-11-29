@@ -107,6 +107,7 @@
     <ClCompile Include="functions\config\configPreprocess.cpp" />
     <ClCompile Include="functions\config\configProperty.cpp" />
     <ClCompile Include="functions\config\configRead.cpp" />
+    <ClCompile Include="functions\core\addForce.cpp" />
     <ClCompile Include="functions\core\coreConfig.cpp" />
     <ClCompile Include="functions\core\coreConfigErrors.cpp" />
     <ClCompile Include="functions\core\coreHeli.cpp" />
@@ -114,6 +115,7 @@
     <ClCompile Include="functions\core\coreMission.cpp" />
     <ClCompile Include="functions\core\coreSettings.cpp" />
     <ClCompile Include="functions\core\coreUpdate.cpp" />
+    <ClCompile Include="functions\core\coreUpdateFlightModel.cpp" />
     <ClCompile Include="functions\damage\damageGet.cpp" />
     <ClCompile Include="functions\engine\engineGovernor.cpp" />
     <ClCompile Include="functions\engine\engineUpdate.cpp" />
@@ -145,7 +147,11 @@
     <ClCompile Include="functions\pid\pidCreate.cpp" />
     <ClCompile Include="functions\pid\pidReset.cpp" />
     <ClCompile Include="functions\pid\pidRun.cpp" />
+    <ClCompile Include="functions\simpleRotor\simpleRotor.cpp" />
+    <ClCompile Include="functions\simpleRotor\simpleRotorControl.cpp" />
+    <ClCompile Include="functions\simpleRotor\simpleRotorGetLiftCoefDelta.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotorTorque.cpp" />
+    <ClCompile Include="functions\simpleRotor\simpleRotorUpdate.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotorVariables.cpp" />
     <ClCompile Include="functions\state\stateAccelerations.cpp" />
     <ClCompile Include="functions\state\stateAeroValues.cpp" />
