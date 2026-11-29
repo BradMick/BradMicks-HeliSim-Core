@@ -64,7 +64,7 @@ private _cols = [
     "sasAv", "attAv", "altAv", "hdgAv", "fdAv",
     "attOn", "attSub", "altOn", "altSub", "hdgOn", "hdgSub", "ftInt",
     "apOn", "apMode", "apHdgSet", "apHdg", "apPos",
-    "rcPitchOn", "rcPitchRef", "rcPitchCmd", "rcRollOn", "rcRollRef", "rcRollCmd", "rcYawOn", "rcYawCmd",
+    "rcPitchOn", "rcPitchRest", "rcPitchRef", "rcPitchCmd", "rcRollOn", "rcRollRest", "rcRollRef", "rcRollCmd", "rcYawOn", "rcYawCmd",
     "atMode", "atSpdKts", "atCyc", "atRoll",
     "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
     "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "forces"
@@ -185,10 +185,10 @@ private _row = [
     str ((bmkhs_autoPedal && {bmkhs_pedalScheme != "hotas"}) call _b), _heli getVariable ["bmkhs_autoPedalRegime", ""],
     str ((_heli getVariable ["bmkhs_autoPedalHdgSet", false]) call _b),
     (_heli getVariable ["bmkhs_autoPedalHdg", 0]) toFixed 1, (_heli getVariable ["bmkhs_autoPedalPos", 0]) call _f,
-    //Keyboard rate command: has the axis, the attitude it holds (deg), the rate it asks for (deg/s, + nose down / left)
-    str ((_heli getVariable "bmkhs_rateCommandPitchOn") call _b), (_heli getVariable "bmkhs_rateCommandPitchRef") toFixed 2,
+    //Rate command: on, resting, attitude held (deg), rate asked (deg/s)
+    str ((_heli getVariable "bmkhs_rateCommandPitchOn") call _b), str ((_heli getVariable "bmkhs_rateCommandPitchRest") call _b), (_heli getVariable "bmkhs_rateCommandPitchRef") toFixed 2,
     (_heli getVariable "bmkhs_rateCommandPitchRate") toFixed 2,
-    str ((_heli getVariable "bmkhs_rateCommandRollOn") call _b), (_heli getVariable "bmkhs_rateCommandRollRef") toFixed 2,
+    str ((_heli getVariable "bmkhs_rateCommandRollOn") call _b), str ((_heli getVariable "bmkhs_rateCommandRollRest") call _b), (_heli getVariable "bmkhs_rateCommandRollRef") toFixed 2,
     (_heli getVariable "bmkhs_rateCommandRollRate") toFixed 2,
     str ((_heli getVariable "bmkhs_rateCommandYawOn") call _b), (_heli getVariable "bmkhs_rateCommandYawRate") toFixed 2,
     //Auto taxi: regime (off / taxi / takeoff / climb), the taxi speed it holds (kt, + forward), its cyclic, its roll cyclic (+ left)

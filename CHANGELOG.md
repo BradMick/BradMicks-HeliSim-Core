@@ -119,6 +119,19 @@
   at zero, so the cyclic goes into a turn as the aircraft leans out of it: `pidAutoTaxiRoll[]`
   {kp, ki, kd, limit}, cyclic per deg/s, required the same way. A roll key on the ground is
   unchanged.
+- **Keyboard and mouse hand the cyclic to the holds and the flight director.** The rate command
+  held the attitude it was released at with the pilot's own cyclic, at full authority, against
+  whatever the FMC was doing: the attitude hold's position, velocity and airspeed sub-modes and
+  the flight director's IAS, HDG, NAV and HVR could not move the aircraft, and its cyclic read to
+  them as a pilot flying through - on the H-60 the director's pitch reset about twice a second
+  and the nose bobbed with it. Now a cyclic key or the mouse in use is the pilot holding force
+  trim: the holds and the director stand aside and the rate command flies, as before. Released
+  and settled, it lets go of force trim - the holds take the attitude, velocity, position and
+  speed the aircraft was left at as their references, the director goes back to its selected
+  targets - and the rate command rests on every axis the FMC has, its cyclic on its trim. With
+  no hold and no director on an axis, and with force trim off, nothing changes. New:
+  `bmkhs_rateCommandPitchRest`, `bmkhs_rateCommandRollRest`; flight log columns `rcPitchRest`,
+  `rcRollRest`.
 - **Sticky keys are the keyboard's only.** Sticky pitch, roll and yaw apply only while the keyboard
   has that axis, and each turns the rate command off on its axis. A keyboard or mouse axis takes
   no force trim.

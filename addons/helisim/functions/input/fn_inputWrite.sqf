@@ -31,8 +31,8 @@ private _tailFrozen = _frozen
 //The rate command, per axis: the mouse's, and the keyboard's unless sticky has it
 private _ratePitch  = _piloted && {!_frozen} && {bmkhs_pitchScheme == "mouse" || {bmkhs_pitchScheme == "kb" && {!bmkhs_keyboardStickyPitch}}};
 private _rateRoll   = _piloted && {!_frozen} && {bmkhs_rollScheme  == "mouse" || {bmkhs_rollScheme  == "kb" && {!bmkhs_keyboardStickyRoll}}};
-if (!_ratePitch) then { _heli setVariable ["bmkhs_rateCommandPitchOn", false] };
-if (!_rateRoll)  then { _heli setVariable ["bmkhs_rateCommandRollOn",  false] };
+if (!_ratePitch) then { _heli setVariable ["bmkhs_rateCommandPitchOn", false]; _heli setVariable ["bmkhs_rateCommandPitchRest", false] };
+if (!_rateRoll)  then { _heli setVariable ["bmkhs_rateCommandRollOn",  false]; _heli setVariable ["bmkhs_rateCommandRollRest",  false] };
 
 //Frozen controls stay where they were
 if (_frozen) exitWith {};
@@ -82,6 +82,33 @@ if (_piloted) then {
         _heli setVariable ["bmkhs_autoTaxiRegime", ["off", "climb"] select _climb];
     };
     /////////////////////////////////////////////////////////////////////////////////////////////
+    // Rate Command and the FMC ////////////////////////////////////////////////////////////////
+    /////////////////////////////////////////////////////////////////////////////////////////////
+    //The FMC has an axis: force trim on, and the attitude hold or a director mode on it
+    private _fmcPitch = (_heli getVariable "bmkhs_fmcAttHoldAvail")
+        && {(_heli getVariable "bmkhs_attHoldActive")
+            || {!_onGround && {(((_heli getVariable "bmkhs_fmc") getOrDefault ["AttitudeHold", createHashMap]) getOrDefault ["alwaysOn", 0]) == 1}}};
+    private _fmcRoll  = _fmcPitch;
+    _fmcPitch = (_heli getVariable "bmkhs_trimOn") && {_heli getVariable "bmkhs_fmcPitchOn"}
+        && {_fmcPitch || {(["ias", "hvr"] findIf {_heli getVariable ["bmkhs_fd_" + _x, false]}) >= 0}};
+    _fmcRoll  = (_heli getVariable "bmkhs_trimOn") && {_heli getVariable "bmkhs_fmcRollOn"}
+        && {_fmcRoll  || {(["hdg", "nav", "hvr"] findIf {_heli getVariable ["bmkhs_fd_" + _x, false]}) >= 0}};
+    //Cyclic in use holds force trim; released and settled, it lets go
+    private _cyclicInUse = (_ratePitch && {abs _cyclicFwdAft >= RATECMD_DEADBAND}) || {_rateRoll && {abs _cyclicLeftRight >= RATECMD_DEADBAND}};
+    if ((_ratePitch || _rateRoll) && {_fmcPitch || _fmcRoll}) then {
+        if (_cyclicInUse) then {
+            if !(_heli getVariable "bmkhs_forceTrimInterupted") then { [_heli] call bmkhs_fnc_trimForceHold };
+        } else {
+            if ((_heli getVariable "bmkhs_forceTrimInterupted")
+                && {!_ratePitch || {(_heli getVariable "bmkhs_rateCommandPitchSettled") > RATECMD_TRIM_TIME}}
+                && {!_rateRoll  || {(_heli getVariable "bmkhs_rateCommandRollSettled")  > RATECMD_TRIM_TIME}}) then {
+                [_heli] call bmkhs_fnc_trimForceRelease;
+            };
+        };
+    };
+    _heli setVariable ["bmkhs_rateCommandPitchRest", _ratePitch && {_fmcPitch} && {!_cyclicInUse} && {!(_heli getVariable "bmkhs_forceTrimInterupted")}];
+    _heli setVariable ["bmkhs_rateCommandRollRest",  _rateRoll  && {_fmcRoll}  && {!_cyclicInUse} && {!(_heli getVariable "bmkhs_forceTrimInterupted")}];
+    /////////////////////////////////////////////////////////////////////////////////////////////
     // Rate Command        /////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////////////////////
     if (_ratePitch || _rateRoll) then {
@@ -90,8 +117,27 @@ if (_piloted) then {
         (_heli getVariable "bmkhs_angVelModelSpace") params ["_pitchRate", "_rollRate"];
         //Climbing out, the forward key's share of its rate grows with height; the rest holds the level-flight attitude
         private _share = [1.0, (_radAltFt / AUTOTAXI_BLEND_FT) ^ 2] select _climb;
-        if (_ratePitch) then { _cyclicFwdAft    = [_heli, _deltaTime, "Pitch", _cyclicFwdAft,    bmkhs_pitchScheme == "kb", deg _pitchRate, _pitch, _onGround, _share, _heli getVariable "bmkhs_autoAttLevelPitch"] call bmkhs_fnc_inputRateCommand };
-        if (_rateRoll)  then { _cyclicLeftRight = [_heli, _deltaTime, "Roll",  _cyclicLeftRight, bmkhs_rollScheme  == "kb", deg _rollRate,  _bank,  _onGround] call bmkhs_fnc_inputRateCommand };
+        //Resting: cyclic on its trim, the attitude held follows the aircraft
+        if (_ratePitch) then {
+            if (_heli getVariable "bmkhs_rateCommandPitchRest") then {
+                _cyclicFwdAft = 0.0;
+                _heli setVariable ["bmkhs_rateCommandPitchRef",  _pitch];
+                _heli setVariable ["bmkhs_rateCommandPitchRate", 0.0];
+                [_heli getVariable "bmkhs_pid_rateCommandPitch"] call bmkhs_fnc_pidReset;
+            } else {
+                _cyclicFwdAft = [_heli, _deltaTime, "Pitch", _cyclicFwdAft, bmkhs_pitchScheme == "kb", deg _pitchRate, _pitch, _onGround, _share, _heli getVariable "bmkhs_autoAttLevelPitch"] call bmkhs_fnc_inputRateCommand;
+            };
+        };
+        if (_rateRoll) then {
+            if (_heli getVariable "bmkhs_rateCommandRollRest") then {
+                _cyclicLeftRight = 0.0;
+                _heli setVariable ["bmkhs_rateCommandRollRef",  _bank];
+                _heli setVariable ["bmkhs_rateCommandRollRate", 0.0];
+                [_heli getVariable "bmkhs_pid_rateCommandRoll"] call bmkhs_fnc_pidReset;
+            } else {
+                _cyclicLeftRight = [_heli, _deltaTime, "Roll", _cyclicLeftRight, bmkhs_rollScheme == "kb", deg _rollRate, _bank, _onGround] call bmkhs_fnc_inputRateCommand;
+            };
+        };
     };
     /////////////////////////////////////////////////////////////////////////////////////////////
     // Flight Ctrl Lockout  /////////////////////////////////////////////////////////////////////

@@ -63,6 +63,9 @@ _heli setVariable ["bmkhs_flightControlLockOut", false];
 _heli setVariable ["bmkhs_kbHeliCollectiveRaiseOut", 0.0];
 _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 0.0];
 
+//Rate command resting: the FMC has the axis
+_heli setVariable ["bmkhs_rateCommandPitchRest", false];
+_heli setVariable ["bmkhs_rateCommandRollRest",  false];
 //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains
 {
     _heli setVariable ["bmkhs_rateCommand" + _x + "Ref",  0.0];
