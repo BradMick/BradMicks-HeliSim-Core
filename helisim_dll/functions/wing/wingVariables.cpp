@@ -1,0 +1,66 @@
+/* ----------------------------------------------------------------------------
+Function: wingVariables
+
+Description:
+    Loads the per-wing configuration: every class in Wings, so an aircraft
+    declares as many lifting surfaces as it has - wings, fins, stabilators - or
+    none at all.
+
+    The stabilator's schedule, heliSimStabTable, is read here too: the SQF
+    reads it from the config each frame, and the DLL reads declarations once.
+
+Parameters:
+    heli   - The helicopter [Heli]
+    config - The aircraft's class BMKHS_HeliSim [Config]
+
+Returns:
+    Nothing
+---------------------------------------------------------------------------- */
+#include "functions/core/core.h"
+
+#include <algorithm>
+
+namespace bmkhs {
+
+void wingVariables(Heli& heli, const Config& config) {
+    std::vector<Wing> wings;
+
+    //Panels are Object Builder positions; the model frame is offset from those by boundingCenter.
+    const Vec3 modelOffset = heli.sim.boundingCenter;
+
+    for (const std::unique_ptr<Config>& w : configPath(config, "Wings").classes) {
+        Wing wing;
+        wing.numElements  = getNumber(*w, "numElements");
+        wing.chordLinePos = getNumber(*w, "chordLinePos");
+        wing.name         = getText(*w, "name");
+        wing.facing       = getText(*w, "facing");
+        wing.airfoil      = getText(*w, "airfoil");
+        std::transform(wing.facing.begin(), wing.facing.end(), wing.facing.begin(),
+            [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        for (const ConfigValue& panel : getArray(*w, "panels")) {
+            const ConfigArray* corners = std::get_if<ConfigArray>(&panel.value);
+            std::array<Vec3, 4> quad{};
+            for (std::size_t k = 0; corners && k < 4 && k < corners->size(); ++k) {
+                const ConfigArray* corner = std::get_if<ConfigArray>(&(*corners)[k].value);
+                const std::vector<double> xyz = corner ? configNumbers(*corner) : std::vector<double>{};
+                const Vec3 position{xyz.size() > 0 ? xyz[0] : 0.0, xyz.size() > 1 ? xyz[1] : 0.0, xyz.size() > 2 ? xyz[2] : 0.0};
+                quad[k] = position - modelOffset;
+            }
+            wing.panels.push_back(quad);
+        }
+
+        //The surface NAMES itself, so a table or a readout says "vertical fin" rather than wing 3.
+        if (wing.name.empty()) wing.name = "wing " + std::to_string(wings.size() + 1);
+
+        //Section resolved once at init, not per element per frame.
+        wing.airfoilTable = airfoilGet(heli, wing.airfoil, wing.name);
+
+        wings.push_back(std::move(wing));
+    }
+
+    heli.wings = std::move(wings);
+    heli.heliSimStabTable   = configRows<15>(getArray(config, "heliSimStabTable"));
+    heli.stabilatorPosition = 0.0;
+}
+
+}

@@ -34,6 +34,7 @@ void coreConfig(Heli& heli, const Config& config) {
     systemsVariables(heli);
     engineVariables(heli, config);
     fuselageVariables(heli, config);
+    wingVariables(heli, config);
     transmissionVariables(heli);
     simpleRotorVariables(heli, config);
 

@@ -12,6 +12,7 @@
 #include "functions/suspension/suspension.h"
 #include "functions/systems/systems.h"
 #include "functions/transmission/transmission.h"
+#include "functions/wing/wing.h"
 
 #include <string>
 #include <unordered_map>
@@ -113,6 +114,12 @@ struct Heli {
     std::vector<Airfoil> airfoils;              //in the order declared, each found by its name
     std::string fuselageAirfoil;                //the section the fuselage's top and side panels fly on
     std::vector<FuselagePanelSet> fuselagePanels;
+
+    //Wings - wingVariables loads and seeds these
+    std::vector<Wing> wings;                    //every lifting surface: wings, fins, the stabilator
+    //Stabilator incidence, deg: a row a collective, then a value for each of fourteen airspeeds, 30 to 180 kts
+    std::vector<std::array<double, 15>> heliSimStabTable;
+    double stabilatorPosition = 0.0;            //deg
 
     //Damage - a role's hitpoints, as DamagePoints declares them, and the parts that have come off.
     //Empty until the damage group is ported.

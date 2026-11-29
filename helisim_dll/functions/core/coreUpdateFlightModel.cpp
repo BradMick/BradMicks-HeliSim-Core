@@ -23,7 +23,8 @@ void coreUpdateFlightModel(Heli& heli) {
     //Fuselage
     fuselageUpdate(heli);
 
-    //Wings follow here as they are ported
+    //Wings
+    wingUpdate(heli);
 }
 
 }

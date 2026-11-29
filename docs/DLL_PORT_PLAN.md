@@ -72,8 +72,15 @@ Status: IN PROGRESS.
   `airframe.py` has the fuselage at no rotation rate, summed, so the reference is the three
   functions written again in Python; beside `airframe.py` on the 7,252 states with no rotation,
   the same to 1e-15. 273,741 values, the same to 1e-15, and 18 cases worked by hand.
-- Work items 1 and 2 done; 3 under way. Rotors and fuselage fly; the wings are what is left of the
-  flying path.
+- The wings: `wingVariables`, `wingUpdate` and `wing`, the stabilator's schedule with them. On
+  all seven packs: every surface as loaded, and their forces on 21,000 drawn states, the
+  stabilator travelling, damaged and without its DC bus. The rig's `airframe.py` has the wings at
+  no rotation rate with the stabilator settled, so the reference is `fn_wing` written again in
+  Python; beside `airframe.py` on 5,054 such states, the same to 1e-15. 253,548 values, the same
+  to 2e-15, and 12 cases worked by hand.
+- Work items 1, 2 and 3 done: the flying path is in the DLL, from the air to the wings, and
+  `coreUpdate` runs it in `fn_coreUpdate`'s order. What it waits on from the rest of Core is in 5.
+  Next is item 4, the DCS entry and the AH-6J pack.
 
 ## 1. What it is
 
@@ -288,7 +295,7 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 - How a caller takes them - the call, and the turn into its own axes through `frameFromCore` - is
   built with the first entry, item 4.
 
-### 3.12 Airfoils and the fuselage
+### 3.12 Airfoils, the fuselage and the wings
 
 - A section is found by its name, exactly as written, in `Heli.airfoils`. `airfoilGet` says a name
   that is not declared once, with the names that are, and hands back an empty table.
@@ -298,6 +305,10 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   `boundingCenter`, taken once in `fuselageVariables`. It must be in `Sim` before `coreConfig`.
 - The front panels' drag is applied at `Sim.centerOfMass`, as the SQF applies it at
   `getCenterOfMass`.
+- A wing is every class in `Wings`, its panels' corners less `Sim.boundingCenter` and its section
+  resolved once. A surface named `stabilator` follows `heliSimStabTable`; the DLL reads that table
+  once, in `wingVariables`, where the SQF reads it from the config each frame.
+- The stabilator's position is `Heli.stabilatorPosition`. Animating it is the sim's.
 
 ## 4. Work, in order
 
@@ -309,7 +320,8 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
    frame time, the environment, the state group, the mass as a sim gives it, the engine - its
    config, PID, starter, governor, four stages, `turboShaftEngine` and `engineUpdate` - the
    drivetrain - the rotors' declarations and torque, the transmission and Nr - the simple
-   rotor, with its forces, and the airfoils and fuselage.
+   rotor, with its forces, the airfoils, the fuselage and the wings. DONE, but for what it waits
+   on from item 7: the controls and inputs, fuel, damage and Core's own mass.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -327,6 +339,18 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   rotor positions are measured from in DCS is the AH-6J pack's to settle.
 - The rig's fuselage has no rotation-rate terms, and its `get_area` holds a negative product at 0
   where the SQF takes its root. Checked against the SQF written again in Python.
+- To ask: which way the drag of a wing element and of a top or side fuselage panel acts.
+  `fn_wing.sqf` 169, `fn_fuselageTop.sqf` 82 and `fn_fuselageSide.sqf` 82 give it the direction
+  of the relative wind turned round, and the relative wind is already the aircraft's velocity
+  turned round (115, 46, 47) - so it acts along the flight path, not against it. The airfoil
+  tables' CD is positive. On the AH-64D level at 60 m/s the rig's own `airframe.py` gives each
+  wing 120 N forward, the stabilator 61 N and the fin 45 N, against 16,405 N aft from the front
+  panels, whose table is fitted with this in place. Ported as it is; the DLL does what the SQF
+  does.
+- The AH-64D's `heliSimStabTable[]` rows hold fifteen airspeed values; `fn_wing` reads fourteen.
+  The last is never read, in the SQF or the DLL.
+- The rig's wings have no rotation-rate terms and take the stabilator as arrived. Checked against
+  the SQF written again in Python.
 - Names are matched without regard to case, as Arma is understood to. Not yet sourced.
 - The path given to `coreConfig` is read in the system's code page.
 - `fn_stateVelocities` turns the wind into model space by heading alone and drops its vertical part.

@@ -61,6 +61,9 @@
     <Filter Include="functions\util">
       <UniqueIdentifier>{0407D90D-14CC-4DB5-983B-961B13C59360}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\wing">
+      <UniqueIdentifier>{82577271-3BFA-4266-BA97-B4F4205A6113}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="bmkhs_helisim_core.h" />
@@ -114,6 +117,9 @@
     </ClInclude>
     <ClInclude Include="functions\util\util.h">
       <Filter>functions\util</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\wing\wing.h">
+      <Filter>functions\wing</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -335,6 +341,15 @@
     </ClCompile>
     <ClCompile Include="functions\util\utilSmooth.cpp">
       <Filter>functions\util</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\wing\wing.cpp">
+      <Filter>functions\wing</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\wing\wingUpdate.cpp">
+      <Filter>functions\wing</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\wing\wingVariables.cpp">
+      <Filter>functions\wing</Filter>
     </ClCompile>
   </ItemGroup>
 </Project>

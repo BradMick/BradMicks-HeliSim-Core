@@ -81,6 +81,7 @@ inline double deg(double radians) { return radians * (180.0 / std::numbers::pi);
 inline double sinDeg(double degrees)       { return std::sin(rad(degrees)); }
 inline double cosDeg(double degrees)       { return std::cos(rad(degrees)); }
 inline double asinDeg(double x)            { return deg(std::asin(x)); }
+inline double acosDeg(double x)            { return deg(std::acos(x)); }
 inline double atan2Deg(double y, double x) { return deg(std::atan2(y, x)); }
 
 //Arma's linearConversion: where value is between minFrom and maxFrom, taken to the same place between
