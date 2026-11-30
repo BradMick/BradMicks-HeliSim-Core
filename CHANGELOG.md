@@ -97,6 +97,7 @@
   (`RATECMD_*`, `core.hpp`).
 - **Auto pitch and auto roll are gone**, with their settings and the pack rows only they read
   (`pidAutoAttPitch[]`, `pidAutoAttRoll[]`, `autoAttRollLimit`). The rate command replaces them.
+  `autoAttLevelPitch` is now `autoTaxiPitchFloor` - only auto taxi reads it. **Rename it in the pack.**
 - **The rate command trims itself.** Once the aircraft has settled with the key or mouse released,
   the cyclic the rate command is holding is moved into the force trim and its stick centres. A
   crew member taking the controls - on a stick, or on keys - starts from the same control position
@@ -119,8 +120,8 @@
   on its gear, and it put in full cyclic and tipped the aircraft. On the wheels the forward key now
   holds 6 kt of taxi speed, the back key 6 kt backward, and released the aircraft is brought to a
   stop; parking brake set, the cyclic is neutral. Above 40% torque the aircraft is taking off (taxi
-  again under 35%): no key leaves the cyclic neutral, the forward key holds the level-flight
-  attitude (`autoAttLevelPitch`) so it cannot nose over, and the back key is aft cyclic. Aft cyclic
+  again under 35%): no key leaves the cyclic neutral, the forward key holds the pitch
+  floor (`autoTaxiPitchFloor`) so it cannot nose over, and the back key is aft cyclic. Aft cyclic
   backs off as the squat strut unloads. Lifting off with the forward key held is a rolling takeoff:
   up to 50 ft the key blends from that hold into the rate command's nose-down rate, by the square
   of the height, so the key does not change meaning in one step. The setting is

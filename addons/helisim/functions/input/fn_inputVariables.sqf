@@ -85,6 +85,7 @@ _heli setVariable ["bmkhs_rateCommandRollRest",  false];
 _heli setVariable ["bmkhs_autoTaxiRegime",     "off"];   //off | taxi | takeoff | climb
 _heli setVariable ["bmkhs_autoTaxiSpd",        0.0];     //taxi speed held, m/s + forward
 _heli setVariable ["bmkhs_autoTaxiOut",        0.0];     //its cyclic
+_heli setVariable ["bmkhs_autoTaxiPitchFloor", getNumber (_config >> "autoTaxiPitchFloor")];   //deg
 private _taxiGains = getArray (_config >> "pidAutoTaxi");
 if (count _taxiGains != 4) then {
     if (isClass (_config >> "Wheels")) then {

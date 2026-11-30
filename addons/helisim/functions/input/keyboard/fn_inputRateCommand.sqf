@@ -15,8 +15,8 @@ Parameters:
     _measured  - Measured rate in the control's sense: + nose down, + roll left, + yaw right, deg/s [Number].
     _attitude  - Pitch (+ nose up), bank (+ right) or minus the heading, deg [Number].
     _onGround  - Weight on the ground [Bool].
-    _share     - Share of its rate the forward key asks for; the rest holds _level. Under 1 climbing out of a rolling takeoff [Number].
-    _level     - The attitude the rest holds, deg [Number].
+    _share     - Share of its rate the forward key asks for; the rest holds _pitchFloor. Under 1 climbing out of a rolling takeoff [Number].
+    _pitchFloor - The auto taxi pitch floor the rest holds, deg [Number].
 
 Returns:
     The control, in its own sense [Number].
@@ -26,7 +26,7 @@ Author:
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
-params ["_heli", "_deltaTime", "_axis", "_key", "_isKeyboard", "_measured", "_attitude", "_onGround", ["_share", 1.0], ["_level", 0.0]];
+params ["_heli", "_deltaTime", "_axis", "_key", "_isKeyboard", "_measured", "_attitude", "_onGround", ["_share", 1.0], ["_pitchFloor", 0.0]];
 
 private _pid  = _heli getVariable ("bmkhs_pid_rateCommand" + _axis);
 private _ref  = _heli getVariable ("bmkhs_rateCommand" + _axis + "Ref");
@@ -49,9 +49,9 @@ private _command = 0.0;
 if (_key != 0) then {
     //A key's tap is slow, its hold quick. The mouse has no tap - its travel is the rate.
     _command = _key * ([_rateHold, RATECMD_RATE_TAP] select (_isKeyboard && {_held <= RATECMD_TAP_TIME}));
-    //Climbing out of a rolling takeoff the forward key is still partly the hold on the level-flight attitude
+    //Climbing out of a rolling takeoff the forward key is still partly the hold on the pitch floor
     if (_share < 1.0 && {_key > 0.0}) then {
-        _command = _share * _command + (1.0 - _share) * RATECMD_HOLD_GAIN * ([_attitude - _level] call CBA_fnc_simplifyAngle180);
+        _command = _share * _command + (1.0 - _share) * RATECMD_HOLD_GAIN * ([_attitude - _pitchFloor] call CBA_fnc_simplifyAngle180);
     };
 } else {
     //Hold where the rotation will have stopped - forward and left both lower the attitude

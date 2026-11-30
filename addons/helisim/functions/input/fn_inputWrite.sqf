@@ -115,7 +115,7 @@ if (_piloted) then {
         (_heli call BIS_fnc_getPitchBank) params ["_pitch", "_bank"];
         //Body rates: + nose down, + roll left - the cyclic's own sense
         (_heli getVariable "bmkhs_angVelModelSpace") params ["_pitchRate", "_rollRate"];
-        //Climbing out, the forward key's share of its rate grows with height; the rest holds the level-flight attitude
+        //Climbing out, the forward key's share of its rate grows with height; the rest holds the auto taxi pitch floor
         private _share = [1.0, (_radAltFt / AUTOTAXI_BLEND_FT) ^ 2] select _climb;
         //Resting: cyclic on its trim, the attitude held follows the aircraft
         if (_ratePitch) then {
@@ -125,7 +125,7 @@ if (_piloted) then {
                 _heli setVariable ["bmkhs_rateCommandPitchRate", 0.0];
                 [_heli getVariable "bmkhs_pid_rateCommandPitch"] call bmkhs_fnc_pidReset;
             } else {
-                _cyclicFwdAft = [_heli, _deltaTime, "Pitch", _cyclicFwdAft, bmkhs_pitchScheme == "kb", deg _pitchRate, _pitch, _onGround, _share, _heli getVariable "bmkhs_autoAttLevelPitch"] call bmkhs_fnc_inputRateCommand;
+                _cyclicFwdAft = [_heli, _deltaTime, "Pitch", _cyclicFwdAft, bmkhs_pitchScheme == "kb", deg _pitchRate, _pitch, _onGround, _share, _heli getVariable "bmkhs_autoTaxiPitchFloor"] call bmkhs_fnc_inputRateCommand;
             };
         };
         if (_rateRoll) then {

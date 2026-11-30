@@ -8,8 +8,8 @@ Description:
     Two regimes, on the highest engine torque, with a gap so the boundary cannot chatter:
         TAXI    - the forward key holds AUTOTAXI_SPD forward, the back key the same backward,
                   neither brings the aircraft to a stop. Parking brake set, the cyclic is neutral.
-        TAKEOFF - neither key, the cyclic is neutral. The forward key holds the level-flight
-                  attitude (autoAttLevelPitch), so a held key cannot nose the aircraft over.
+        TAKEOFF - neither key, the cyclic is neutral. The forward key holds the pitch floor
+                  (autoTaxiPitchFloor), so a held key cannot nose the aircraft over.
                   The back key is aft cyclic.
 
     Aft cyclic is limited by the weight on the squat strut - it backs off as the gear unloads.
@@ -79,10 +79,10 @@ if (_regime == "taxi" && !_brake) then {
 };
 if (_regime == "takeoff") then {
     if (_dir > 0.0) then {
-        //The rate command's hold, on the level-flight attitude. + nose down is the cyclic's sense.
+        //The rate command's hold, on the pitch floor. + nose down is the cyclic's sense.
         private _pitch     = (_heli call BIS_fnc_getPitchBank) select 0;
         private _pitchRate = deg ((_heli getVariable "bmkhs_angVelModelSpace") select 0);
-        private _rate      = RATECMD_HOLD_GAIN * (_pitch - (_heli getVariable "bmkhs_autoAttLevelPitch"));
+        private _rate      = RATECMD_HOLD_GAIN * (_pitch - (_heli getVariable "bmkhs_autoTaxiPitchFloor"));
         _cyclic = [((_heli getVariable "bmkhs_pid_rateCommandPitch") get "kp") * (_rate - _pitchRate), -1.0, 1.0] call BIS_fnc_clamp;
     };
     if (_dir < 0.0) then { _cyclic = -1.0 };
