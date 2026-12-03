@@ -803,8 +803,8 @@ full-pedal authority decides it: full left at many times hover torque puts trim 
 however the map is shaped. `python/dev/forces.py` (the rig) solves hover trim at every collective
 for a pack's config.
 
-No map: the control is the key, as before. Cone angle, autorotation and control mixing read
-the control itself, not the mapped key.
+No map: the control is the key, as before. Autorotation and control mixing read the control
+itself, not the mapped key.
 
 **Inflow is read along the thrust.** The descent and VRS law takes the rotor's axial speed in
 the direction it is actually pushing. A main rotor always pushes up its mast; a tail rotor
@@ -814,20 +814,28 @@ the blades angle of attack: it comes off the collective the lift table is read a
 pulls collective to get the lift back. The descent and VRS factor acts only in descent. A tail
 rotor takes both through the factor.
 
-**The disc tilts as one.** Cyclic tilts the whole disc and every blade's lift with it. Flap back
-comes from the rotor's own state, with nothing to declare: the disc tilts aft with speed and
-sideways with coning (a counter-clockwise rotor left, a clockwise one right), taking blade pitch
-as collective times 10 deg for every rotor. Each blade's own inflow, read along its lift in the
-tilted, coned disc, changes its lift - the forward blade lifts more than the aft - and the pilot
-holds forward cyclic against it. A tandem's `lctSchedule[]` is longitudinal cyclic on that disc,
-deg, - forward, + aft; the masts stay where `rotation[]` puts them.
+**The blades flap.** The four positions are views of one spinning disc. Each frame Core solves the
+disc's coning and its fore-aft and side tilt where each blade's lift moment about its flap hinge
+meets its spin pull - the blade uniform outboard of the hinge, from `bladeMass`, `bladeRadius` and
+`hingeOffsetRatio` (flap hinge offset over radius, e / R). Each blade reads its own airspeed - the
+forward-going side faster - and its own airflow through the disc as an angle on the blade, 0.1 of
+lift coefficient per degree (`BLADE_LIFT_SLOPE`); the downwash is heavier at the back of the disc by
+the wake angle (Padfield eq 3.143-3.145). The lift table stays the average over the four positions;
+the flapping shares it out. Each blade's lift tilts with its flap and its own airflow, so the disc
+blows back with speed, leans with coning toward the advancing side - a counter-clockwise rotor right,
+a clockwise one left - and the rotor carries a side force of its own. Main rotors only: a tail rotor
+does not flap.
 
-**Cyclic authority fades with collective.** `cyclicFade[]` (aircraft level, beside `nrLimits[]`)
-is {scale at the floor, collective at or below which the floor applies, collective at or above
-which authority is full}. Core scales `rollLiftCoef` and `pitchLiftCoef` by it, linear between
-the two collectives, so full authority at taxi power does not lift a wheel. The floor is the
-authority left in an autorotation. Required on an aircraft that declares `class Wheels` - without
-it Core reports a config error and does not fade. Optional otherwise.
+**Cyclic is blade pitch.** `lonCyclicMin` / `Mid` / `Max` and `latCyclicMin` / `Mid` / `Max` are blade
+pitch in deg from the centred stick - the aircraft's cyclic travel. Core puts the pitch change a
+quarter turn ahead of where the blade rises, as a swashplate does, so the stick tilts the disc the
+way it points. The roll and pitch moments come from that tilt: the lift tilted with the disc, and
+what the hinge offset passes to the hub. Authority falls away with thrust on its own. A tandem's
+`lctSchedule[]` is longitudinal cyclic, deg, - forward, + aft; the masts stay where `rotation[]`
+puts them.
+
+**The airframe takes the rotor's whole torque.** The blade drag that turns the rotor reacts on the
+airframe in full.
 
 ### Fitting the main rotor tables
 
@@ -1993,7 +2001,6 @@ machines, and what it means. Inputs are the config field references
 | `bmkhs_nrLimits` | array of 4 numbers, fraction | local | From config `nrLimits[]`: {normal low, normal high, high rotor, maximum} (e.g. {0.96, 1.05, 1.06, 1.10}). Core only stores it (set in `simpleRotor/fn_simpleRotorVariables.sqf`). |
 | `bmkhs_drivetrainDrag` | number, fraction | local | From config `drivetrainDrag` (aircraft level, beside `nrLimits[]`; 0 when not declared): constant drivetrain drag torque - gearboxes, shafting, accessories - as a fraction of each engine's 100% torque. Added to the rotor load in `transmission/fn_transmissionUpdate.sqf`; it only resists, so a stopped drivetrain stays stopped. |
 | `bmkhs_fitGrossMass` | number, kg | local | From config `fitGrossMass` (aircraft level, beside `nrLimits[]`; 0 when not declared): the gross mass the main rotor tables were fitted at - the mid gross weight of the fit. Core adjusts a lifting rotor's lift for gross weight from it, so torque moves with weight in forward flight: the collective lost to air coming down through the disc is multiplied by the square root of gross mass over this; above it lift falls by `ROTOR_WEIGHT_LIFT_LOSS` for each unit of excess and below it rises by `ROTOR_WEIGHT_LIFT_GAIN` for each unit short, brought in from the hover over `VEL_ETL`. The hover and the fitted weight are untouched. Not declared, lift takes no weight adjustment (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
-| `bmkhs_cyclicFade` | array of 3 numbers | local | From config `cyclicFade[]` (aircraft level, beside `nrLimits[]`; empty when not declared): {scale at the floor, collective at the floor, collective at full}. Core scales each rotor's `rollLiftCoef` and `pitchLiftCoef` by it from `bmkhs_collectiveOutput`, linear between the two collectives and clamped. Required with `class Wheels` - a config error without it. Not declared, the coefficients do not fade (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
 | `bmkhs_reqEngTorque` | array of numbers, per rotor, Nm at the engine shaft | 10 Hz | Rotor torque demand referred to the engine shaft, filtered. Sum it for total load. Seeded as 2 slots (set in `simpleRotor/fn_simpleRotorTorque.sqf`, or `rotor/fn_rotor.sqf` with the BET model). |
 | `bmkhs_rtrThrust` | array of numbers, per rotor, N | net on change | Rotor thrust. Only written by the BET rotor model (`bmkhs_rotorModel` = 1). With the Simple model (default) it stays 0 (set in `rotor/fn_rotor.sqf`). |
 

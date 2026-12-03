@@ -1,5 +1,5 @@
 """The simple rotors' forces and moments, outside Arma, and the control mixing they call for.
-A 1:1 port of fn_simpleRotor's force path.
+The force path is airframe.simple_rotor, the 1:1 port of fn_simpleRotor.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/forces.py --cg X Y Z [--gwt KG]
@@ -11,8 +11,7 @@ What it answers: at each collective, in a hover out of ground effect at 100% Nr,
 cyclic that null the pitch, roll and yaw moments. Those trims, less their value at the bottom of
 the collective, are the control mixing a pack declares in ControlMixing (helisim_flightControls).
 
-Not ported: fuselage and wings (no forces in a hover), ground effect and the induced
-velocity terms (all inert at zero airspeed, zero vertical speed, out of ground effect).
+Not ported: fuselage and wings (no forces in a hover), ground effect.
 
 If this file and the SQF ever disagree, the SQF is right and this file is the bug.
 """
@@ -98,82 +97,11 @@ def simple_rotor_control(r, pitch, roll, yaw, coll, kts=0.0, paFt=0.0):
     return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 
 
-def simple_rotor_get_lift_coef_delta(r, psi, ctl, liftCoef):
-    """fn_simpleRotorGetLiftCoefDelta - one blade's lift coefficient change, mixed for the control
-    scheme into a roll and a pitch part."""
-    pitchOutput, rollOutput, collOutput, tandemPitch, tandemYaw, lct = ctl
-    scheme = control_scheme()
-    if scheme == CONVENTIONAL:
-        return rollOutput * _cos(psi) * r['rollLiftCoef'], pitchOutput * _sin(psi) * r['pitchLiftCoef']
-    if scheme == TANDEM:
-        roll = rollOutput * _cos(psi) * r['rollLiftCoef']
-        pitch = (pitchOutput * _sin(psi) * r['pitchLiftCoef']) + (tandemPitch * r.get('tandemPitchLiftCoef', 0.0))
-        yaw = tandemYaw * _cos(psi) * r.get('tandemYawLiftCoef', 0.0)
-        return roll + yaw, pitch
-    return 0.0, 0.0
-
-
 def simple_rotor_forces(r, ctl, rho, xmsnRpm, com):
-    """One rotor's total force and moment about com, model space, N and Nm - the sum of the
-    four blades' lift and drag vectors fn_simpleRotor hands to addForce, without the frame's dt.
-    Hover: zero velocity, out of ground effect."""
-    pitchOutput, rollOutput, collOutput, tandemPitch, tandemYaw, lct = ctl
-    rotorType = E.rotor_type(r['type'])
-    torqueSign = -1.0 if r['direction'].lower() == 'cw' else 1.0
-
-    #LCT is longitudinal cyclic - - forward, as rotation[]
-    flapLon = math_linear_interp_from_center(-1, 1, pitchOutput, r['pitchFlapMin'], r['pitchFlapMid'], r['pitchFlapMax']) - lct
-    flapLat = math_linear_interp_from_center(-1, 1, rollOutput, r['rollFlapMin'], r['rollFlapMid'], r['rollFlapMax'])
-    flapLat += math_linear_interp_from_center(-1, 1, tandemYaw, r['rollFlapMin'], r['rollFlapMid'], r['rollFlapMax'])
-    p, rr, y = r['rotation']
-    fVec = math_vector_rotate([0.0, 1.0, 0.0], p, rr, y)
-    rVec = math_vector_rotate([1.0, 0.0, 0.0], p, rr, y)
-    uVec = math_vector_rotate([0.0, 0.0, 1.0], p, rr, y)
-    pos = _add(r['pivot'], _mul(uVec, r['mastLength']))
-
-    rpm = xmsnRpm / r['gearRatio']
-    omega = 0.0 if rpm == 0.0 else (2.0 * math.pi) * (rpm / 60.0)
-    bladeArea = r['bladeRadius'] * r['bladeChord']
-    bladeRad75 = r['bladeRadius'] * 0.75
-    bladeVel75 = omega * bladeRad75
-    collCone = collOutput * r['coneAngle']
-    q = 0.5 * rho * bladeArea * (bladeVel75 * bladeVel75)
-    bladeScalar = r['numBlades'] / 4
-    liftGrid = E.math_build_interp_grid(r['liftCoefTable'])
-    dragGrid = E.math_build_interp_grid(r['dragCoefTable'])
-    tableKey = E.simple_rotor_table_key(r, collOutput)
-
-    rot = math_vector_rotate_around_axis
-    discUVec = rot(uVec, rVec, flapLon)
-    discFVec = rot(fVec, rVec, flapLon)
-    discUVec = rot(discUVec, discFVec, flapLat)
-    discRVec = rot(rVec, discFVec, flapLat)
-
-    F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
-    for i in range(4):
-        psi = i * 90.0
-        locRVec = rot(discRVec, discUVec, psi)
-        locFVec = rot(discFVec, discUVec, psi)
-        bladeFlap = collCone
-        bladeOffset = math_vector_rotate_around_axis(_mul(locRVec, r['bladeRadius']), locFVec, bladeFlap)
-        bladeThrustPos = _add(pos, _mul(bladeOffset, 0.75))
-
-        liftCoef = E.math_linear_interp_2d(liftGrid, tableKey, 0.0)
-        bladeLift = liftCoef * q * bladeScalar
-        liftCoefDelta = sum(simple_rotor_get_lift_coef_delta(r, psi, ctl, liftCoef))
-        bladeLiftDelta = liftCoefDelta * q * bladeScalar
-        dragCoef = E.math_linear_interp_2d(dragGrid, tableKey, 0.0)
-        bladeDrag = dragCoef * q * bladeScalar
-
-        #viScalar 1 on every blade (no airspeed or vertical speed), gndEffScalar 1 (out of ground effect)
-        bladeLift = bladeLift + bladeLiftDelta
-        liftVec = rot(_mul(discUVec, bladeLift), locFVec, bladeFlap)
-        dragVec = _mul(locFVec, -bladeDrag * torqueSign * r['reacTqScalar'])
-
-        arm = _sub(bladeThrustPos, com)
-        for v in (liftVec, dragVec):
-            F = _add(F, v)
-            M = _add(M, _cross(arm, v))
+    """One rotor's total force and moment about com, model space, N and Nm, without the frame's dt -
+    airframe.simple_rotor at zero velocity: a hover out of ground effect."""
+    import airframe as AF  # airframe imports this file
+    F, M, _ = AF.simple_rotor(r, ctl, [0.0, 0.0, 0.0], rho, xmsnRpm, com)
     return F, M
 
 

@@ -224,6 +224,7 @@ class CfgFunctions
         };
         class util {
             file = "\bmkhs_helisim\functions\util";
+            class utilAddForce {R;};
             class utilConfigError {R;};
             class utilSmooth {R;};
             class utilNotify {R;};
@@ -267,7 +268,6 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\simpleRotor";
             class simpleRotor {R;};
             class simpleRotorControl {R;};
-            class simpleRotorGetLiftCoefDelta {R;};
             class simpleRotorTorque {R;};
             class simpleRotorUpdate {R;};
             class simpleRotorVariables {R;};

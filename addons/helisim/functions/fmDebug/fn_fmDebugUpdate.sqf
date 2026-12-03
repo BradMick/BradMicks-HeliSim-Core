@@ -164,11 +164,8 @@ _txt = _txt + "<t color='#88ff88'>" + (["component", 14] call _pad)
 private _totF = [0, 0, 0];
 
 {
-    //Force and arm exactly as the contributor handed them to addForce. The moment
-    //is PhysX's to work out from those two - deriving it here would be a second
-    //opinion, and a readout that disagrees with the aircraft is worse than none.
-    //The rotor reaction is the exception: it is a real addTorque, so it prints as
-    //a moment because that is what it is.
+    //Force and arm exactly as the contributor handed them to bmkhs_fnc_utilAddForce, which applies that moment.
+    //A row with a couple carries a moment of its own.
     _x params ["_name", "_force", "_arm", ["_couple", []], ["_w", 0]];
 
     //Undo the weighting to get the centroid back.

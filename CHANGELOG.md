@@ -149,6 +149,11 @@
   no force trim.
 
 ### Flight model
+- **Forces act at the center of mass; their moments go in through `addTorque`.** New
+  `bmkhs_fnc_utilAddForce` takes a force and the point it acts at, applies the force at the center
+  of mass and the moment it makes about it as a torque - Core works out every moment itself, rather
+  than leaving it to Arma from the point. The simple rotor and every aero surface use it; the
+  suspension still applies its own forces at the wheels.
 - **One flight model.** The "Aircraft Realism Settings" selection is gone, and Casual with it.
   Every aircraft flies what Realistic was: a canted tail rotor keeps its cant, the disc flaps back
   with speed, blade inflow counts, control mixing applies, and the centre of mass is worked out
@@ -186,6 +191,32 @@
   "Fitting the main rotor tables"). The force on every surface has changed.
 
 ### Rotor
+- **The main rotor's blades flap.** Each frame Core solves the disc's coning and its fore-aft and
+  side tilt where each blade's lift moment about its flap hinge meets its spin pull - the four
+  positions are views of one spinning disc. Each blade reads its own airspeed (the forward-going
+  side faster) and its own airflow as an angle on the blade, 0.1 of lift coefficient per degree,
+  with the downwash heavier at the back of the disc (Padfield eq 3.143-3.145). The lift table stays
+  the average; the flapping shares it out. Lift tilts with the flap and the blade's own airflow, so
+  the disc blows back with speed, leans with coning toward the advancing side, and the rotor makes
+  its own side force. A tail rotor does not flap.
+- **Coning leans the disc toward the advancing side.** A counter-clockwise rotor leans right, a
+  clockwise one left (Padfield, *Helicopter Flight Dynamics* 4.2: "tilt to starboard for anticlockwise
+  rotors"). It leaned the other way, and that lean carried most of the main rotor's side force.
+- **Cyclic is blade pitch.** `lonCyclicMin` / `Mid` / `Max` and `latCyclicMin` / `Mid` / `Max`, deg,
+  are the cyclic travel. The pitch change goes in a quarter turn ahead of where the blade rises, and
+  the roll and pitch moments come from the disc's tilt - the lift tilted with it, and what the
+  hinge offset (`hingeOffsetRatio`, e / R) passes to the hub. Authority falls with thrust on its
+  own. On the AH-64D's real travel the stick has about a third of the moment it had.
+- **The airframe takes the rotor's whole torque.** The yaw reaction was half the main rotor's and a
+  quarter of the tail rotor's; the tail rotor now pushes twice as hard and takes more pedal.
+- **Pack config: `helisim_simpleRotor.hpp`.** Per rotor, new: `hingeOffsetRatio`, `lonCyclicMin` /
+  `Mid` / `Max`, `latCyclicMin` / `Mid` / `Max`. No longer read, and come out: `pitchFlapMin` / `Mid` /
+  `Max`, `rollFlapMin` / `Mid` / `Max`, `coneAngle`, `rollLiftCoef`, `pitchLiftCoef`, `reacTqScalar`,
+  `tandemYawLiftCoef`; aircraft level `cyclicFade[]`, with its config error. A tandem's pedal is
+  lateral cyclic through `latCyclic`. **Every pack needs these rows and a refit** of its main and
+  tail rotor tables.
+- Removed: `bmkhs_fnc_simpleRotorGetLiftCoefDelta`, `bmkhs_cyclicFade`. The rotor hashmap keeps the
+  disc's flap as `flapAngles`.
 - **Torque follows gross weight in forward flight.** A pack names the weight its main rotor tables
   were fitted at, `fitGrossMass` (kg), and Core adjusts a lifting rotor's lift from it: the
   collective lost to air coming down through the disc scales with the square root of gross weight

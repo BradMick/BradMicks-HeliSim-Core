@@ -15,7 +15,7 @@ private _yawInput               = _heli getVariable "bmkhs_fltCtrlYawOut";
 
 private _collInput              = _heli getVariable "bmkhs_fltCtrlCollOut";
 private _collOutput 			= 0.0;
-//Tandem only - the rotor applies these through tandemPitchLiftCoef and tandemYawLiftCoef.
+//Tandem only - tandemPitchLiftCoef applies the first, the lateral cyclic the second.
 private _tandemPitchOutput      = 0.0;
 private _tandemYawOutput        = 0.0;
 //LCT, deg of longitudinal cyclic - the tandem's

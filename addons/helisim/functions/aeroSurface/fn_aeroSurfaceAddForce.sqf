@@ -73,6 +73,6 @@ private _debugLineScale = 1.0 / 30.0;
         _heli setVariable ["bmkhs_dbgForces", _acc];
     };
 
-    _heli addForce [_heli vectorModelToWorld _liftVector, _e];
-    _heli addForce [_heli vectorModelToWorld _dragVector, _e];
+    [_heli, _liftVector, _e] call bmkhs_fnc_utilAddForce;
+    [_heli, _dragVector, _e] call bmkhs_fnc_utilAddForce;
 } forEach _elements;
