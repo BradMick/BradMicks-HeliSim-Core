@@ -1,4 +1,3 @@
-#include "\bmkhs_helisim\functions\core\core.hpp"
 #include "\bmkhs_helisim\functions\systems\systems.hpp"
 
 params ["_heli", "_wingIndex", "_wing"];
@@ -6,31 +5,13 @@ params ["_heli", "_wingIndex", "_wing"];
 if (!local _heli) exitWith {};
 
 //Keys are the config's own property names - see helisim_wings.hpp.
-private _numElements    = _wing get "numElements";
-private _chordLinePos   = _wing get "chordLinePos";
-private _airfoilTable   = _wing get "airfoilTable";
-private _panels         = _wing get "panels";
+private _elements       = _wing get "elements";
 private _isStab         = (_wing get "name") == "stabilator";
-private _facing         = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, 1.0], [0.0, 0.0, -1.0]]
-                          select (["right", "left", "forward", "backward", "up", "down"] find (_wing get "facing"));
 
 private _cfg           = configOf _heli;
 private _sfmPlusConfig = _cfg >> "BMKHS_HeliSim";
 
 private _deltaTime      = _heli getVariable "bmkhs_deltaTime";
-private _rho            = _heli getVariable "bmkhs_rho";
-private _heliCom        = getCenterOfMass _heli;
-
-private _debugLineScale = 1.0 / 30.0;
-
-//Wing coords
-//  + A-------------+-------------B
-//    |             |             |
-//    F-------------E-------------G
-//    |             |             |
-//  - D-------------+-------------C
-
-private _stabTheta = 0.0;
 
 if (_isStab) then {
     private _stabDamage = [_heli, "stabilator"] call bmkhs_fnc_damageGet;
@@ -65,131 +46,26 @@ if (_isStab) then {
     };
 
     _heli animate ["Hstab", _theta];
-    _stabTheta = _theta;
-};
 
-{
-    _x params ["_A_wingRootLeadingEdge", "_B_wingTipLeadingEdge", "_C_wingTipTrailingEdge", "_D_wingRootTrailingEdge"];
+    private _panels = (_wing get "panels") apply {
+        _x params ["_a_wingRootLeadingEdge", "_b_wingTipLeadingEdge", "_c_wingTipTrailingEdge", "_d_wingRootTrailingEdge"];
 
-    if (_isStab) then {
         private _vectorRight = [1.0, 0.0, 0.0];
 
         // Trailing edges rotate about the leading edge
-        private _stabRoot       = _A_wingRootLeadingEdge vectorDiff _D_wingRootTrailingEdge;
-        _stabRoot               = [_stabRoot, _vectorRight, _stabTheta] call bmkhs_fnc_mathVectorRotateAroundAxis;
-        _D_wingRootTrailingEdge = _A_wingRootLeadingEdge vectorDiff _stabRoot;
+        private _stabRoot       = _a_wingRootLeadingEdge vectorDiff _d_wingRootTrailingEdge;
+        _stabRoot               = [_stabRoot, _vectorRight, _theta] call bmkhs_fnc_mathVectorRotateAroundAxis;
+        _d_wingRootTrailingEdge = _a_wingRootLeadingEdge vectorDiff _stabRoot;
 
-        private _stabTip        = _B_wingTipLeadingEdge vectorDiff _C_wingTipTrailingEdge;
-        _stabTip                = [_stabTip, _vectorRight, _stabTheta] call bmkhs_fnc_mathVectorRotateAroundAxis;
-        _C_wingTipTrailingEdge  = _B_wingTipLeadingEdge vectorDiff _stabTip;
+        private _stabTip        = _b_wingTipLeadingEdge vectorDiff _c_wingTipTrailingEdge;
+        _stabTip                = [_stabTip, _vectorRight, _theta] call bmkhs_fnc_mathVectorRotateAroundAxis;
+        _c_wingTipTrailingEdge  = _b_wingTipLeadingEdge vectorDiff _stabTip;
+
+        [_a_wingRootLeadingEdge, _b_wingTipLeadingEdge, _c_wingTipTrailingEdge, _d_wingRootTrailingEdge]
     };
 
-    for "_j" from 0 to (_numElements - 1) do {
-        private _a = _A_wingRootLeadingEdge  vectorAdd ((_B_wingTipLeadingEdge  vectorDiff _A_wingRootLeadingEdge)  vectorMultiply (_j / _numElements));
-        private _b = _A_wingRootLeadingEdge  vectorAdd ((_B_wingTipLeadingEdge  vectorDiff _A_wingRootLeadingEdge)  vectorMultiply ((_j + 1) / _numElements));
-        private _c = _D_wingRootTrailingEdge vectorAdd ((_C_wingTipTrailingEdge vectorDiff _D_wingRootTrailingEdge) vectorMultiply ((_j + 1) / _numElements));
-        private _d = _D_wingRootTrailingEdge vectorAdd ((_C_wingTipTrailingEdge vectorDiff _D_wingRootTrailingEdge) vectorMultiply (_j / _numElements));
+    //It moves, so its elements are cut every frame
+    _elements = [_panels, _wing get "facing", _wing get "numElements", _wing get "chordLinePos"] call bmkhs_fnc_aeroSurface;
+};
 
-        if (BMKHS_FM_DEBUG) then {
-        [_heli, _b, _c,   "white"] call bmkhs_fnc_debugDrawLine;
-        [_heli, _d, _a,   "white"] call bmkhs_fnc_debugDrawLine;
-        };
-
-        private _f = _d vectorAdd ((_a vectorDiff _d) vectorMultiply (1.0 - _chordLinePos));
-        private _g = _c vectorAdd ((_b vectorDiff _c) vectorMultiply (1.0 - _chordLinePos));
-
-        if (BMKHS_FM_DEBUG) then {
-        [_heli, _f, _g,   "green"] call bmkhs_fnc_debugDrawLine;
-        };
-
-        private _e = _f vectorAdd ((_g vectorDiff _f) vectorMultiply 0.5);
-
-        private _chordLine   = (_a vectorAdd ((_b vectorDiff _a) vectorMultiply 0.5)) vectorDiff (_d vectorAdd ((_c vectorDiff _d) vectorMultiply 0.5));
-        private _chordLength = vectorMagnitude _chordLine;
-        _chordLine           = vectorNormalized _chordLine;
-
-        if (BMKHS_FM_DEBUG) then {
-        [_heli, _e, _e vectorAdd _chordLine, "blue"] call bmkhs_fnc_debugDrawLine;
-        };
-
-        private _relativeWind = (_heli getVariable "bmkhs_velModelSpace") vectorMultiply -1.0;
-
-        private _fromAeroCenterToCOM = _e vectorDiff _heliCOM;
-        private _angularVel          = (_heli getVariable "bmkhs_angVelModelSpace");
-
-        private _localRelWind = _angularVel vectorCrossProduct _fromAeroCenterToCOM;
-        _localRelWind         = _localRelWind vectorMultiply -1.0;
-        _relativeWind         = _relativeWind vectorAdd _localRelWind;
-
-        if (BMKHS_FM_DEBUG) then {
-        [_heli, _e vectorDiff (vectorNormalized _relativeWind), _e, "red"] call bmkhs_fnc_debugDrawLine;
-        };
-
-        private _up = (vectorNormalized (_g vectorDiff _f)) vectorCrossProduct _chordLine;
-        _up         = vectorNormalized _up;
-        if ((_up vectorDotProduct _facing) < 0.0) then {
-            _up = _up vectorMultiply -1.0;
-        };
-
-        if (BMKHS_FM_DEBUG) then {
-        [_heli, _e, _e vectorAdd _up, "white"] call bmkhs_fnc_debugDrawLine;
-        };
-
-        private _relWindY = _chordLine vectorDotProduct _relativeWind;
-        private _relWindZ = _up vectorDotProduct _relativeWind;
-        _relativeWind     = (_chordLine vectorMultiply _relWindY) vectorAdd (_up vectorMultiply _relWindZ);
-
-        if (BMKHS_FM_DEBUG) then {
-        [_heli, _e vectorDiff (vectorNormalized _relativeWind), _e, "green"] call bmkhs_fnc_debugDrawLine;
-        };
-
-        private _relativeWindNormalized = vectorNormalized _relativeWind;
-        private _AoA                    = _chordLine vectorDotProduct (_relativeWindNormalized vectorMultiply -1.0);
-        _AoA = [_AoA, -1.0, 1.0] call BIS_fnc_clamp;
-        _AoA = acos _AoA;
-
-        private _yAxisDotRelativeWind = _up vectorDotProduct _relativeWindNormalized;
-        if (_yAxisDotRelativeWind < 0.0) then {
-            _AoA = _AoA * -1.0;
-        };
-
-        //Lift and drag coefficients - one table read, the row is [AoA, CL, CD]
-        private _area  = [_a, _b, _c, _d] call bmkhs_fnc_mathGetArea;
-        ([_airfoilTable, _AoA] call bmkhs_fnc_mathLinearInterp) params ["", "_CL", "_CD"];
-        private _v     = vectorMagnitude _relativeWind;
-        private _lift  = _CL * 0.5 * _rho * _area * (_v * _v);
-        private _drag  = _CD * 0.5 * _rho * _area * (_v * _v);
-
-        private _liftVector = _relativeWindNormalized vectorCrossProduct _up;
-        _liftVector = _liftVector vectorCrossProduct _relativeWindNormalized;
-        _liftVector = vectorNormalized _liftVector;
-        _liftVector = _liftVector vectorMultiply (_lift * _deltaTime);
-
-        private _dragVector = _relativeWind;
-        _dragVector = (vectorNormalized _dragVector) vectorMultiply -1.0;
-        _dragVector = _dragVector vectorMultiply (_drag * _deltaTime);
-
-        if (BMKHS_FM_DEBUG) then {
-        [_heli, _e vectorAdd (_liftVector vectorMultiply _debugLineScale), _e, "green"] call bmkhs_fnc_debugDrawLine;
-        [_heli, _e vectorAdd (_dragVector vectorMultiply _debugLineScale), _e, "red"]   call bmkhs_fnc_debugDrawLine;
-        };
-
-        if (BMKHS_FORCES_DEBUG) then {
-            private _acc = _heli getVariable "bmkhs_dbgForces";
-            _acc pushBack [format ["wing %1", _wingIndex], _liftVector vectorAdd _dragVector, _e vectorDiff _heliCom];
-            _heli setVariable ["bmkhs_dbgForces", _acc];
-        };
-
-        _heli addForce [_heli vectorModelToWorld _liftVector, _e];
-        _heli addForce [_heli vectorModelToWorld _dragVector, _e];
-    };
-    /////////////////////////////////////////////////////////////////////////////////////////
-    // Debug                /////////////////////////////////////////////////////////////////
-    /////////////////////////////////////////////////////////////////////////////////////////
-    if (BMKHS_FM_DEBUG) then {
-    [_heli, _A_wingRootLeadingEdge,  _B_wingTipLeadingEdge,   "red"]   call bmkhs_fnc_debugDrawLine;
-    [_heli, _B_wingTipLeadingEdge,   _C_wingTipTrailingEdge,  "white"] call bmkhs_fnc_debugDrawLine;
-    [_heli, _C_wingTipTrailingEdge,  _D_wingRootTrailingEdge, "white"] call bmkhs_fnc_debugDrawLine;
-    [_heli, _D_wingRootTrailingEdge, _A_wingRootLeadingEdge,  "white"] call bmkhs_fnc_debugDrawLine;
-    };
-} forEach _panels;
+[_heli, format ["wing %1", _wingIndex], _elements, _wing get "airfoilTable"] call bmkhs_fnc_aeroSurfaceAddForce;

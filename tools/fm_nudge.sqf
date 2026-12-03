@@ -33,8 +33,14 @@ bmkhs_nudgeAeroApply = {
     private _a = bmkhs_nudgeAngles vectorAdd bmkhs_nudgeAeroRot;
     private _o = bmkhs_nudgeOrigin vectorAdd bmkhs_nudgeAeroOff;
     private _place = { _this apply { _x apply { ([_x, _a select 0, _a select 1, _a select 2] call bmkhs_fnc_mathVectorRotate) vectorAdd _o } } };
-    { _y set ["panels", ((bmkhs_nudgeAeroRaw select 0) get _x) call _place] } forEach (_heli getVariable ["bmkhs_fuselagePanels", createHashMap]);
-    { _x set ["panels", ((bmkhs_nudgeAeroRaw select 1) select _forEachIndex) call _place] } forEach (_heli getVariable ["bmkhs_wings", []]);
+    {
+        _y set ["panels", ((bmkhs_nudgeAeroRaw select 0) get _x) call _place];
+        _y set ["elements", [[[_y get "panels", _y get "facing", _y get "numElements", _y get "chordLinePos"] call bmkhs_fnc_aeroSurface] call bmkhs_fnc_aeroSurfaceGroup]];
+    } forEach (_heli getVariable ["bmkhs_fuselagePanels", createHashMap]);
+    {
+        _x set ["panels", ((bmkhs_nudgeAeroRaw select 1) select _forEachIndex) call _place];
+        _x set ["elements", [_x get "panels", _x get "facing", _x get "numElements", _x get "chordLinePos"] call bmkhs_fnc_aeroSurface];
+    } forEach (_heli getVariable ["bmkhs_wings", []]);
 };
 
 bmkhs_nudgeNum = { private _v = parseNumber (_this toFixed 3); (_v + 0) toFixed 3 };

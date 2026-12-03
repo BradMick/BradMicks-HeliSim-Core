@@ -33,6 +33,12 @@ class CfgFunctions
             class actuatorLag {R;};
             class actuatorVariables {R;};
         };
+        class aeroSurface {
+            file = "\bmkhs_helisim\functions\aeroSurface";
+            class aeroSurface {R;};
+            class aeroSurfaceAddForce {R;};
+            class aeroSurfaceGroup {R;};
+        };
         class wing {
             file = "\bmkhs_helisim\functions\wing";
             class wing {R;};

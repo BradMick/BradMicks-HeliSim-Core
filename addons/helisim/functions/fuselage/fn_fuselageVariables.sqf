@@ -21,6 +21,10 @@ params ["_heli", "_config"];
 
 private _panelSets = createHashMap;
 
+//One entry for every set
+private _numElements  = getNumber (_config >> "numElements");
+private _chordLinePos = getNumber (_config >> "chordLinePos");
+
 //Panels are Object Builder positions; Arma's model frame is offset from those by boundingCenter.
 private _modelOffset = boundingCenter _heli;
 
@@ -35,11 +39,14 @@ private _modelOffset = boundingCenter _heli;
     _panelSets set [_name, createHashMapFromArray [
         ["name",          _name],
         ["facing",        _facing],
+        ["coefTable",     getArray (_p >> "coefTable")],
         ["dragCoefTable", getArray (_p >> "dragCoefTable")],
+        ["numElements",   _numElements],
+        ["chordLinePos",  _chordLinePos],
         ["panels",        _panels],
-        ["count",         count _panels]
+        //The set acts as one: its summed area at its area-weighted center
+        ["elements",      [[[_panels, _facing, _numElements, _chordLinePos] call bmkhs_fnc_aeroSurface] call bmkhs_fnc_aeroSurfaceGroup]]
     ]];
 } forEach ("true" configClasses (_config >> "FuselagePanels"));
 
-_heli setVariable ["bmkhs_fuselageAirfoil",      getText  (_config >> "fuselageAirfoil")];
 _heli setVariable ["bmkhs_fuselagePanels",       _panelSets];

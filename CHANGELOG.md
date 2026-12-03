@@ -154,6 +154,36 @@
   with speed, blade inflow counts, control mixing applies, and the centre of mass is worked out
   from the load. `casualModeCom[]` is no longer read and can come out of a pack. The flight log
   loses its `realism` column.
+- **Every aerodynamic surface runs the same code.** `fn_aeroSurface` cuts a surface's quads into
+  elements - `numElements` strips along the span, each a point at `chordLinePos`, an area, a chord
+  and a normal; `fn_aeroSurfaceAddForce` works each element's angle of attack (its chord against
+  the relative wind less the spanwise part), lift across that wind and drag along it, on a speed
+  capped at VEL_VNE. Surfaces that do not move are cut once at init; the stabilator every frame.
+- **Each fuselage set acts as one.** `fn_aeroSurfaceGroup` sums the set's quads into one element:
+  their summed area at their area-weighted center, chord and normal. Its one angle is the one the
+  quads' slope gives - on the AH-64D's top, 5 deg above the fuselage's.
+- **Fuselage lift and side force are measured values.** The top and side read their own
+  `coefTable[]` - {angle deg, CL, CD} on the set's area - written from Padfield's generalized
+  fuselage coefficients (*Helicopter Flight Dynamics*, Table 4B.4); the side uses its vertical
+  force rows, which he gives the same shape. About 0.006 CL per deg near 0, against the 0.1 per deg
+  of the NACA 0012 they read before, and in line with UH-60 (GenHel) and Bo 105 wind tunnel data.
+  CD is the rise over its 0 deg value: the base drag stays the front's. `fuselageAirfoil` is gone.
+- **Drag opposes the motion.** Wing, fin and stabilator drag pushed along the flight path, and the
+  fuselage side's pushed the way the aircraft slid.
+- **The fuselage top and side read their angle of attack the wing's way.** It read 180 deg off -
+  about 175 deg on the top in level flight - which put their lift backwards.
+- **The air from rotation follows the left-handed rates.** An element meets `ω × r` from the
+  aircraft rotating; the wing's term was reversed on all three axes, and the fuselage side's yaw
+  term.
+- **The front's drag acts at its set's center,** along the relative wind, not at the center of mass
+  against forward speed, so it now makes a moment.
+- **Pack config: `helisim_fuselage.hpp`.** `numElements = 1;` and `chordLinePos = 0.50;` at the top
+  of the file - one entry for every set. A surface always has at least one element. `fuselageFront`
+  is the first class. `coefTable[]` in the top's and side's classes. `fuselageAirfoil` and the top's and side's `dragCoefTable[]` are
+  no longer read and come out. Quads are read in the generator's order, leading edge first; the
+  generator writes the new layout, and `airframe.py` ports all three functions.
+- **Every pack needs refitting** - its main rotor tables and front drag rows (AIRCRAFT_GUIDE,
+  "Fitting the main rotor tables"). The force on every surface has changed.
 
 ### Rotor
 - **Torque follows gross weight in forward flight.** A pack names the weight its main rotor tables
@@ -242,6 +272,8 @@
   scheme's own cyclic and pedal, whichever scheme has the axis (+ forward, + left, + right pedal).
 - **The air.** `pressHpa`, `rho`, `dewC`, `gustKts` (east|north|up), `rainMmH` and `rainC` - the rain
   rate and what it has taken off the FAT - follow `fatC`.
+- **`angAcc`** - the airframe's angular acceleration that frame, deg/s² model space x|y|z, after the
+  rates: what the moments in `forces` actually did. Core keeps it as `bmkhs_angAccModelSpace`.
 
 ### State
 - **The aircraft flies on this frame's values.** The 10-frame moving average is gone. It was a
@@ -260,6 +292,9 @@
   frame rate. Accelerations use it over `ACCEL_SMOOTH_TIME` (0.20 s).
 - Removed: `bmkhs_fnc_smoothAverageAdd/Get/Init`, `bmkhs_fnc_utilSmoothAverage`, the sixteen `_avg`
   buffers and `bmkhs_movingAverageSize`.
+- **Body rates are left-handed.** The guide now gives `bmkhs_angVelModelSpace`'s signs - + x nose down,
+  + y roll left, + z nose right - the air a point meets from the rotation, `ω × r`, and that `addTorque`
+  is left-handed the same way.
 
 ## 1.5.0.0
 

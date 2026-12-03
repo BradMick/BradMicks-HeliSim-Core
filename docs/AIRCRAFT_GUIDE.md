@@ -400,17 +400,20 @@ model every aerodynamic surface as flat four-sided faces in a small model,
 wing fields - `span`, `chord`, `sweep`, `twist`, `tipWidthScalar`, `pos`,
 `pitch`, `roll`, `isStabilator` - are gone; the geometry is the model.
 
-**What the surfaces do.** Each quad is a surface's outline; the airfoil it is
-given supplies the section. Core works the airflow over it every frame and
-applies the forces:
+**What the surfaces do.** Each quad is a surface's outline. Every surface, fuselage
+and wing alike, runs the same code: each quad is cut into `numElements` strips
+along its span (`fn_aeroSurface`), and every strip makes lift and drag at its own
+angle of attack, from the air at its own point - the aircraft's motion and its
+rotation. Lift acts across the relative wind, drag along it, at `chordLinePos` on
+the strip (`fn_aeroSurfaceAddForce`).
 
-- **Fuselage** - three sets. Each top and side panel makes lift and drag from
-  `fuselageAirfoil`, applied at the panel's centre. The front makes drag only,
-  against forward airspeed, applied at the centre of mass.
-- **Wings** - wings, fins and stabilisers. Each face is cut into strips along its
-  span and every strip makes lift and drag from its airfoil at its own angle of
-  attack, including the airflow from the aircraft rotating, applied at
-  `chordLinePos` on the strip.
+- **Wings** - wings, fins and stabilizers, each with its own `numElements`,
+  `chordLinePos` and airfoil.
+- **Fuselage** - three sets. Each set acts as one: its quads' summed area at their
+  area-weighted center, chord and normal (`fn_aeroSurfaceGroup`), so the set's one
+  angle is the one its quads' slope gives. The top and side read their lift and
+  drag from their own `coefTable[]`; the front makes drag only, from its
+  `dragCoefTable[]` by pressure altitude.
 
 #### 1. Make fm.p3d
 
@@ -530,9 +533,9 @@ The first path is your `fm.p3d`; the second is the folder that holds your
 `helisim_fuselage.hpp` and `helisim_wings.hpp`. It checks the whole model
 first, then lists what it found:
 
+      fuselageFront          forward  18 quads
       fuselageTop            up       5 quads
       fuselageSide           right    14 quads
-      fuselageFront          forward  18 quads
       leftWing               up       2 quads
       ...
       Placement: turn 0 pitch 0.000 roll 0.000 yaw 0.000 forward 0.000 down 0.000 right 0.000
@@ -583,11 +586,13 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 
 | Field | Written as | What it is |
 |---|---|---|
-| `fuselageAirfoil` | `"NACA 0012"` | Section every fuselage panel uses for lift and drag, by name from `helisim_airfoils.hpp` |
+| `numElements` | `1` | Strips each fuselage quad is cut into along its span - one entry for every set |
+| `chordLinePos` | `0.50` | Where along the chord each quad's point sits, as a fraction back from the leading edge - 0.50 is the quad's center. The set's force acts at its quads' area-weighted center |
 | `class FuselagePanels` | three classes | One per fuselage surface |
-| ... `name` | the surface | `fuselageTop`, `fuselageSide`, `fuselageFront` - Core finds each set by it |
+| ... `name` | the surface | `fuselageFront` (always the first class), `fuselageTop`, `fuselageSide` - Core finds each set by it |
 | ... `facing` | from the model | See section 3 |
-| ... `dragCoefTable[]` | `{altitude ft, CD}` rows | Drag coefficient against pressure altitude. Top and side: 0.200 at sea level rising to 0.750 at 8,000 ft; front: 0.800 rising to 3.000. The front's 0 ft row is the sea level fit and the rows above it the altitude fit - "Fitting the main rotor tables", steps 3 and 7 |
+| ... `coefTable[]` | `fuselageTop` and `fuselageSide`, `{angle deg, CL, CD}` rows | The set's lift and drag on its summed area, by the set's angle - for the side, CL is the side force. Padfield's generalized fuselage coefficients (*Helicopter Flight Dynamics*, Table 4B.4), CD as its rise over the 0 deg value: the base drag is the front's |
+| ... `dragCoefTable[]` | `fuselageFront` only, `{altitude ft, CD}` rows | The front's drag coefficient against pressure altitude, 0.800 at sea level rising to 3.000 at 8,000 ft. The 0 ft row is the sea level fit and the rows above it the altitude fit - "Fitting the main rotor tables", steps 3 and 7 |
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
 
 **`helisim_wings.hpp`:**
@@ -603,7 +608,7 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
 | `heliSimStabTable[]` | only with a `stabilator` | The stabilator's incidence, deg: rows are collective 0 to 1, columns 30 to 180 kts |
 
-Tune `airfoil`, `numElements`, `chordLinePos`, the drag tables and the
+Tune `airfoil`, `numElements`, `chordLinePos`, the fuselage tables and the
 stabilator schedule in the written files once the geometry is right. Remember
 the next regeneration resets them.
 
@@ -2127,7 +2132,8 @@ A separated blade's centrifugal pull (`m × r × ω²`) is applied at the hub, t
 | `bmkhs_velWorldSpaceNoWind` | Array [x, y, z], m/s, world space | local (owner only) | Ground-relative velocity in world axes, the engine's value for the frame. A display reads `bmkhs_velWorldSpaceNoWindFiltered`. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_velModelSpaceNoWindFiltered`, `bmkhs_velWorldSpaceNoWindFiltered`, `bmkhs_velWorldSpaceFiltered` | Array [x, y, z], m/s | local (owner only) | The three velocities above smoothed over `VEL_SMOOTH_TIME` with `bmkhs_fnc_utilSmooth`, for display only - a velocity vector, flight path vector or vertical speed read raw flickers. Nothing in Core flies on them. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_velWindModelSpace` | Array [x, y, 0], m/s, model space | local (owner only) | Wind velocity rotated into body x/y by heading only. z is always 0. (set in `state/fn_stateVelocities.sqf`) |
-| `bmkhs_angVelModelSpace` | Array [x, y, z], rad/s (Arma `angularVelocityModelSpace`), model space | local (owner only) | Smoothed body angular rates. Sign follows Arma's `angularVelocityModelSpace`. (set in `state/fn_stateVelocities.sqf`) |
+| `bmkhs_angVelModelSpace` | Array [x, y, z], rad/s (Arma `angularVelocityModelSpace`), model space | local (owner only) | Body angular rates, the engine's values for the frame; zero while held on the wheels. The rates are **left-handed** - Arma's documentation: rotations are clockwise; the flight log agrees: + x nose down, + y roll left, + z nose right. A point at `r` from the center of mass moves at `-(ω × r)` from the rotation, so the air it meets from the rotation is `ω × r`. `addTorque` is left-handed the same way - Arma's own documentation: it does not follow the right-hand rule. (set in `state/fn_stateVelocities.sqf`) |
+| `bmkhs_angAccModelSpace` | Array [x, y, z], rad/s², model space | local (owner only) | Body angular acceleration: the change in `bmkhs_angVelModelSpace` over the frame, same signs. The flight log's `angAcc` (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_worldAccel` | Array [x, y, z], m/s², world space | local (owner only) | Raw kinematic acceleration: frame difference of `bmkhs_velWorldSpaceNoWind`. Gravity not included. Not smoothed. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_worldAccelFiltered` | Array [x, y, z], m/s², world space | local (owner only) | `bmkhs_worldAccel` smoothed per axis. Source for the ball terms and body accel. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_bodyAccel` | Array [right, forward, up], m/s², body axes | local (owner only) | Specific force (what an accelerometer reads): filtered world accel plus 1 g up, projected onto the body right, forward and up vectors. Level and still reads about [0, 0, +9.806]. Element 0 equals `bmkhs_ballTerms # 2`. (set in `state/fn_stateAccelerations.sqf`) |
@@ -2448,7 +2454,6 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_airfoils` - cached airfoil lift/drag tables.
 - `bmkhs_wings` - cached wing geometry hashmaps.
 - `bmkhs_numWings` - count of cached wings.
-- `bmkhs_fuselageAirfoil` - cached config airfoil name.
 - `bmkhs_fuselagePanels` - cached fuselage panel geometry.
 - `bmkhs_fmc`: the declared FMC features, their settings and PID state - the position hold's integrator among it, in `AttitudeHold`'s `posPitch` / `posRoll` PIDs.
 - `bmkhs_pid_rateCommandPitch`, `bmkhs_pid_rateCommandRoll`, `bmkhs_pid_rateCommandYaw`: rate command PIDs, from the pack's `pidRateCommandPitch[]` / `pidRateCommandRoll[]` / `pidRateCommandYaw[]` {kp, ki, kd, limit}, control per deg/s of rate error - the pack's because they are sized to the aircraft's control authority. A missing row is a config error and the rate command does nothing on that axis.

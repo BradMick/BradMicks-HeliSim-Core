@@ -1,6 +1,7 @@
 """The whole airframe's aerodynamic forces, outside Arma - the virtual wind tunnel. A 1:1 port of
 fn_coreUpdateFlightModel's force path: every simple rotor (fn_simpleRotor, forward flight and
-all), the fuselage (fn_fuselageFront, fn_fuselageTop, fn_fuselageSide) and every wing (fn_wing).
+all), the fuselage (fn_fuselageFront, fn_fuselageTop, fn_fuselageSide) and every wing (fn_wing),
+each through fn_aeroSurface, fn_aeroSurfaceGroup and fn_aeroSurfaceAddForce.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/airframe.py trim --kt 134 --gwt 4923 [--pa 0 --fat 15] [--cyc 0.03]
@@ -77,11 +78,15 @@ _WINGS = _load('helisim_wings.hpp')
 
 
 def fuselage_sets(bc):
-    """fn_fuselageVariables - panel sets by name, panels less boundingCenter."""
+    """fn_fuselageVariables - panel sets by name, panels less boundingCenter, each one group element."""
     out = {}
+    n, cp = int(_FUS['numElements']), _FUS['chordLinePos']
     for p in _FUS['FuselagePanels'].values():
-        out[p['name']] = dict(facing=p['facing'].lower(), dragCoefTable=p['dragCoefTable'],
-                              panels=[[_sub(v, bc) for v in q] for q in p['panels']])
+        panels = [[_sub(v, bc) for v in q] for q in p['panels']]
+        facing = p['facing'].lower()
+        out[p['name']] = dict(facing=facing, coefTable=p.get('coefTable', []),
+                              dragCoefTable=p.get('dragCoefTable', []), numElements=n, chordLinePos=cp,
+                              panels=panels, elements=[aero_surface_group(aero_surface(panels, facing, n, cp))])
     return out
 
 
@@ -89,10 +94,11 @@ def wings(bc):
     """fn_wingVariables."""
     out = []
     for i, w in enumerate(_WINGS['Wings'].values()):
-        out.append(dict(name=w.get('name') or 'wing %d' % (i + 1), facing=w['facing'].lower(),
-                        numElements=int(w['numElements']), chordLinePos=w['chordLinePos'],
-                        airfoilTable=AIRFOILS[w['airfoil']],
-                        panels=[[_sub(v, bc) for v in q] for q in w['panels']]))
+        panels = [[_sub(v, bc) for v in q] for q in w['panels']]
+        facing, n, cp = w['facing'].lower(), int(w['numElements']), w['chordLinePos']
+        out.append(dict(name=w.get('name') or 'wing %d' % (i + 1), facing=facing, numElements=n, chordLinePos=cp,
+                        airfoilTable=AIRFOILS[w['airfoil']], panels=panels,
+                        elements=aero_surface(panels, facing, n, cp)))
     return out
 
 
@@ -231,63 +237,62 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0):
 
 
 # ---------------------------------------------------------------------------------------------
-# fn_fuselageFront, fn_fuselageTop, fn_fuselageSide
+# fn_aeroSurface, fn_aeroSurfaceGroup, fn_aeroSurfaceAddForce - every wing, fin and fuselage panel set
 # ---------------------------------------------------------------------------------------------
 
-def _quad(q):
-    a, b, c, d = q
-    f = _sub(d, _mul(_sub(d, c), 0.5))
-    g = _sub(a, _mul(_sub(a, b), 0.5))
-    e = _add(g, _mul(_sub(f, g), 0.5))
-    n = _norm(_cross(_sub(c, a), _sub(d, b)))
-    return a, b, c, d, e, n
+_FACINGS = {'right': [1.0, 0.0, 0.0], 'left': [-1.0, 0.0, 0.0], 'forward': [0.0, 1.0, 0.0],
+            'backward': [0.0, -1.0, 0.0], 'up': [0.0, 0.0, 1.0], 'down': [0.0, 0.0, -1.0]}
 
 
-def fuselage_front(s, vel, rho, paFt, com):
-    F = [0.0, 0.0, 0.0]
-    facing = [0.0, -1.0, 0.0] if s['facing'] == 'backward' else [0.0, 1.0, 0.0]
-    for q in s['panels']:
-        a, b, c, d, e, vecFwd = _quad(q)
-        if _dot(vecFwd, facing) < 0.0:
-            vecFwd = _mul(vecFwd, -1.0)
-        velFwd = _dot(vel, vecFwd)
-        v = E.clamp(velFwd, -E.VEL_VNE, E.VEL_VNE)
-        cd = E.math_linear_interp(s['dragCoefTable'], paFt)[1]
-        drag = cd * 0.5 * rho * get_area(a, b, c, d) * (v * v)
-        F = _add(F, _mul(vecFwd, drag * (1.0 if velFwd < 0.0 else -1.0)))
-    return F, [0.0, 0.0, 0.0]  # applied at the CoM
+def aero_surface(surface, facing, n, cp):
+    """Quads cut into elements (point, area, chord, normal) - always at least one per quad."""
+    facing = _FACINGS[facing]
+    n = max(int(n), 1)
+    out = []
+    for A, B, C, D in surface:
+        for j in range(n):
+            a = _add(A, _mul(_sub(B, A), j / n))
+            b = _add(A, _mul(_sub(B, A), (j + 1) / n))
+            c = _add(D, _mul(_sub(C, D), (j + 1) / n))
+            d = _add(D, _mul(_sub(C, D), j / n))
+            f = _add(d, _mul(_sub(a, d), 1.0 - cp))
+            g = _add(c, _mul(_sub(b, c), 1.0 - cp))
+            e = _add(f, _mul(_sub(g, f), 0.5))
+            chordLine = _norm(_sub(_add(a, _mul(_sub(b, a), 0.5)), _add(d, _mul(_sub(c, d), 0.5))))
+            up = _norm(_cross(_norm(_sub(g, f)), chordLine))
+            if _dot(up, facing) < 0.0:
+                up = _mul(up, -1.0)
+            out.append((e, get_area(a, b, c, d), chordLine, up))
+    return out
 
 
-def _lifting_panels(s, vel, rho, com, side):
-    """fn_fuselageTop (side False) and fn_fuselageSide (side True) - identical but for the
-    facing, which wind components they keep, and where the drag coefficient comes from."""
+def aero_surface_group(elements):
+    """fn_aeroSurfaceGroup - one element: summed area at the area-weighted point, chord and normal."""
+    area = sum(el[1] for el in elements)
+    point, chord, up = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+    for e, a, c, u in elements:
+        point, chord, up = _add(point, _mul(e, a)), _add(chord, _mul(c, a)), _add(up, _mul(u, a))
+    up = _norm(up)
+    chord = _norm(_sub(chord, _mul(up, _dot(chord, up))))
+    return (_mul(point, 1.0 / area), area, chord, up)
+
+
+def aero_surface_add_force(elements, coefTable, vel, rho, com):
+    """fn_aeroSurfaceAddForce - force and moment about com. Zero rotation rate: no w x r."""
     F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
-    if side:
-        facing = [-1.0, 0.0, 0.0] if s['facing'] == 'left' else [1.0, 0.0, 0.0]
-    else:
-        facing = [0.0, 0.0, -1.0] if s['facing'] == 'down' else [0.0, 0.0, 1.0]
-    table = AIRFOILS[_FUS['fuselageAirfoil']]
-    negVel = _mul(vel, -1.0)
-    for q in s['panels']:
-        a, b, c, d, e, up = _quad(q)
-        if _dot(up, facing) < 0.0:
-            up = _mul(up, -1.0)
-        chordLine = _norm(_sub([0.0, 1.0, 0.0], _mul(up, up[1])))
-        #Zero rotation rate: the local wind terms are zero.
-        relWind = [negVel[0], negVel[1], 0.0] if side else [0.0, negVel[1], negVel[2]]
+    for e, area, chordLine, up in elements:
+        relWind = _mul(vel, -1.0)
+        relWind = _add(_mul(chordLine, _dot(chordLine, relWind)), _mul(up, _dot(up, relWind)))
         rwN = _norm(relWind)
-        aoa = _atan2(_dot(rwN, up), _dot(rwN, chordLine))
-        area = get_area(a, b, c, d)
-        cl = E.math_linear_interp(table, aoa)[1]
+        aoa = math.degrees(math.acos(E.clamp(_dot(chordLine, _mul(rwN, -1.0)), -1.0, 1.0)))
+        if _dot(up, rwN) < 0.0:
+            aoa = -aoa
+        row = E.math_linear_interp(coefTable, aoa)
         vv = min(_mag(relWind), E.VEL_VNE)
-        lift = cl * 0.5 * rho * area * (vv * vv)
-        #fn_fuselageSide reads its drag coefficient from dragCoefTable keyed by AoA; the top
-        #from the airfoil.
-        cd = E.math_linear_interp(s['dragCoefTable'], aoa)[1] if side else E.math_linear_interp(table, aoa)[2]
-        relWindN = _dot(negVel, up)
-        drag = cd * 0.5 * rho * area * (relWindN * relWindN)
+        lift = row[1] * 0.5 * rho * area * (vv * vv)
+        drag = row[2] * 0.5 * rho * area * (vv * vv)
         liftVec = _mul(_norm(_cross(_cross(rwN, up), rwN)), lift)
-        dragVec = _mul(_norm(relWind), -drag)
+        dragVec = _mul(rwN, drag)
         arm = _sub(e, com)
         for v in (liftVec, dragVec):
             F = _add(F, v)
@@ -296,11 +301,23 @@ def _lifting_panels(s, vel, rho, com, side):
 
 
 # ---------------------------------------------------------------------------------------------
-# fn_wing
+# fn_fuselageFront, fn_fuselageTop, fn_fuselageSide
 # ---------------------------------------------------------------------------------------------
 
-_FACINGS = {'right': [1.0, 0.0, 0.0], 'left': [-1.0, 0.0, 0.0], 'forward': [0.0, 1.0, 0.0],
-            'backward': [0.0, -1.0, 0.0], 'up': [0.0, 0.0, 1.0], 'down': [0.0, 0.0, -1.0]}
+def fuselage_front(s, vel, rho, paFt, com):
+    """Drag only - CL 0 and the altitude's CD at every AoA."""
+    cd = E.math_linear_interp(s['dragCoefTable'], paFt)[1]
+    return aero_surface_add_force(s['elements'], [[0.0, 0.0, cd]], vel, rho, com)
+
+
+def fuselage_panels(s, vel, rho, com):
+    """fn_fuselageTop, fn_fuselageSide - the set's coefTable."""
+    return aero_surface_add_force(s['elements'], s['coefTable'], vel, rho, com)
+
+
+# ---------------------------------------------------------------------------------------------
+# fn_wing
+# ---------------------------------------------------------------------------------------------
 
 
 #heliSimStabTable's columns, as fn_wing keys them: 30 to 180 kt
@@ -315,46 +332,15 @@ def stabilator_theta(vel, coll):
 
 
 def wing(w, vel, rho, com, coll):
-    F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
-    facing = _FACINGS[w['facing']]
-    n, cp = w['numElements'], w['chordLinePos']
-    isStab = w['name'] == 'stabilator'
-    stabTheta = stabilator_theta(vel, coll) if isStab else 0.0
-    for A, B, C, D in w['panels']:
-        if isStab:
-            #Trailing edges rotate about the leading edge
-            D = _sub(A, FO.math_vector_rotate_around_axis(_sub(A, D), [1.0, 0.0, 0.0], stabTheta))
-            C = _sub(B, FO.math_vector_rotate_around_axis(_sub(B, C), [1.0, 0.0, 0.0], stabTheta))
-        for j in range(n):
-            a = _add(A, _mul(_sub(B, A), j / n))
-            b = _add(A, _mul(_sub(B, A), (j + 1) / n))
-            c = _add(D, _mul(_sub(C, D), (j + 1) / n))
-            d = _add(D, _mul(_sub(C, D), j / n))
-            f = _add(d, _mul(_sub(a, d), 1.0 - cp))
-            g = _add(c, _mul(_sub(b, c), 1.0 - cp))
-            e = _add(f, _mul(_sub(g, f), 0.5))
-            chordLine = _norm(_sub(_add(a, _mul(_sub(b, a), 0.5)), _add(d, _mul(_sub(c, d), 0.5))))
-            relWind = _mul(vel, -1.0)  # zero rotation rate: no local wind
-            up = _norm(_cross(_norm(_sub(g, f)), chordLine))
-            if _dot(up, facing) < 0.0:
-                up = _mul(up, -1.0)
-            relWind = _add(_mul(chordLine, _dot(chordLine, relWind)), _mul(up, _dot(up, relWind)))
-            rwN = _norm(relWind)
-            aoa = math.degrees(math.acos(E.clamp(_dot(chordLine, _mul(rwN, -1.0)), -1.0, 1.0)))
-            if _dot(up, rwN) < 0.0:
-                aoa = -aoa
-            area = get_area(a, b, c, d)
-            row = E.math_linear_interp(w['airfoilTable'], aoa)
-            vv = _mag(relWind)
-            lift = row[1] * 0.5 * rho * area * (vv * vv)
-            drag = row[2] * 0.5 * rho * area * (vv * vv)
-            liftVec = _mul(_norm(_cross(_cross(rwN, up), rwN)), lift)
-            dragVec = _mul(rwN, -drag)
-            arm = _sub(e, com)
-            for v in (liftVec, dragVec):
-                F = _add(F, v)
-                M = _add(M, _cross(arm, v))
-    return F, M
+    elements = w['elements']
+    if w['name'] == 'stabilator':
+        stabTheta = stabilator_theta(vel, coll)
+        #Trailing edges rotate about the leading edge
+        panels = [[A, B, _sub(B, FO.math_vector_rotate_around_axis(_sub(B, C), [1.0, 0.0, 0.0], stabTheta)),
+                   _sub(A, FO.math_vector_rotate_around_axis(_sub(A, D), [1.0, 0.0, 0.0], stabTheta))]
+                  for A, B, C, D in w['panels']]
+        elements = aero_surface(panels, w['facing'], w['numElements'], w['chordLinePos'])
+    return aero_surface_add_force(elements, w['airfoilTable'], vel, rho, com)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -389,8 +375,8 @@ class Airframe:
             out[r['type'] + ' rotor' + (' ' + r['position'] if r.get('position') else '')] = (f, m)
             tq += rt / r['gearRatio']
         out['fuse front'] = fuselage_front(self.fus['fuselageFront'], vel, rho, paFt, self.cg)
-        out['fuse top'] = _lifting_panels(self.fus['fuselageTop'], vel, rho, self.cg, False)
-        out['fuse side'] = _lifting_panels(self.fus['fuselageSide'], vel, rho, self.cg, True)
+        out['fuse top'] = fuselage_panels(self.fus['fuselageTop'], vel, rho, self.cg)
+        out['fuse side'] = fuselage_panels(self.fus['fuselageSide'], vel, rho, self.cg)
         for w in self.wings:
             out[w['name']] = wing(w, vel, rho, self.cg, coll)
         F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]

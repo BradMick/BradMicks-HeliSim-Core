@@ -2,13 +2,17 @@ EC665 main rotor tables - rotortables.py fit record
 
 Pack:     C:\GitHub\BradMicks-HeliSim-EC665
 Config:   addons\helisim\config\bmkhs_config
-Fitted:   2026-10-26
+Fitted:   2026-12-01
 
 Run it (from Core):
     set BMKHS_CONFIG=C:\GitHub\BradMicks-HeliSim-EC665\addons\helisim\config\bmkhs_config
     python python/dev/rotortables.py --cg 0 1.625 0.224 --hover 4923:66.9 6000:86.6 6650:99.2 --me 70:43.3 --mr 129 --cruise-pitch -5
 
 Refit on the 2026-10-26 Core rotor (see ah64d.txt).
+
+Refit 2026-12-01 for Core's corrected airframe: one aerosurface code for wings and fuselage
+(fn_aeroSurface, fn_aeroSurfaceGroup, fn_aeroSurfaceAddForce), drag along the relative wind, and
+the fuselage sets on Padfield's coefficients (coefTable[]). Same targets. Front drag 0.256 -> 0.231, flat.
 
 The output this run printed, tables and check sweep included:
 
@@ -18,66 +22,26 @@ Hover column (sea level, 15 C, OGE), peak 0.850:
      4923 kg ( 10853 lb)  67% at collective 0.597
      6000 kg ( 13228 lb)  87% at collective 0.753
      6650 kg ( 14661 lb)  99% at collective 0.850
-  column  10.3 kt: target  62.4%,  62.4%  (0.2 s)
+  column  10.3 kt: target  62.4%,  62.4%  (0.1 s)
   column  20.6 kt: target  55.4%,  55.4%  (0.1 s)
-  column  30.9 kt: target  49.7%,  49.7%  (0.2 s)
-  column  41.2 kt: target  45.9%,  45.9%  (0.2 s)
-  column  51.5 kt: target  44.6%,  44.6%  (0.1 s)
-  column  61.8 kt: target  43.3%,  43.3%  (0.1 s)
-  column  70.0 kt: target  43.3%,  43.3%  (0.2 s)
-  column  71.6 kt: target  43.3%,  43.3%  (0.2 s)
-  column  79.8 kt: target  43.3%,  43.3%  (0.2 s)
-  column  88.0 kt: target  44.6%,  44.6%  (0.2 s)
-  column  96.2 kt: target  47.1%,  47.1%  (0.2 s)
-  column 104.4 kt: target  50.3%,  50.3%  (0.2 s)
-  column 112.6 kt: target  54.8%,  54.8%  (0.2 s)
-  column 120.8 kt: target  59.9%,  59.9%  (0.2 s)
-  column 129.0 kt: target  66.9%,  66.9%  (0.2 s)
-  column 138.2 kt: target  80.9%,  80.9%  (0.2 s)
-  column 147.4 kt: target  94.2%,  94.2%  (0.2 s)
-columns, pass 0: largest change 0.000020
-columns, pass 1: largest change 0.000001
-front drag 0.1670: 129.0 kt trims at -3.89 deg
-  column  10.3 kt: target  62.4%,  62.4%  (0.2 s)
-  column  20.6 kt: target  55.4%,  55.4%  (0.2 s)
   column  30.9 kt: target  49.7%,  49.7%  (0.1 s)
   column  41.2 kt: target  45.9%,  45.9%  (0.1 s)
-  column  51.5 kt: target  44.6%,  44.6%  (0.2 s)
-  column  61.8 kt: target  43.3%,  43.3%  (0.1 s)
-  column  70.0 kt: target  43.3%,  43.3%  (0.1 s)
-  column  71.6 kt: target  43.3%,  43.3%  (0.2 s)
-  column  79.8 kt: target  43.3%,  43.3%  (0.1 s)
-  column  88.0 kt: target  44.6%,  44.6%  (0.2 s)
-  column  96.2 kt: target  47.1%,  47.1%  (0.2 s)
-  column 104.4 kt: target  50.3%,  50.3%  (0.2 s)
-  column 112.6 kt: target  54.8%,  54.8%  (0.2 s)
-  column 120.8 kt: target  59.9%,  59.9%  (0.2 s)
-  column 129.0 kt: target  66.9%,  66.9%  (0.2 s)
-  column 138.2 kt: target  80.9%,  80.9%  (0.2 s)
-  column 147.4 kt: target  94.2%,  94.2%  (0.2 s)
-columns, pass 0: largest change 0.000021
-columns, pass 1: largest change 0.000001
-front drag 0.1837: 129.0 kt trims at -4.10 deg
-  column  10.3 kt: target  62.4%,  62.4%  (0.2 s)
-  column  20.6 kt: target  55.4%,  55.4%  (0.2 s)
-  column  30.9 kt: target  49.7%,  49.7%  (0.1 s)
-  column  41.2 kt: target  45.9%,  45.9%  (0.2 s)
   column  51.5 kt: target  44.6%,  44.6%  (0.1 s)
   column  61.8 kt: target  43.3%,  43.3%  (0.2 s)
   column  70.0 kt: target  43.3%,  43.3%  (0.2 s)
-  column  71.6 kt: target  43.3%,  43.3%  (0.1 s)
-  column  79.8 kt: target  43.3%,  43.3%  (0.1 s)
-  column  88.0 kt: target  44.6%,  44.6%  (0.2 s)
-  column  96.2 kt: target  47.1%,  47.1%  (0.2 s)
+  column  71.6 kt: target  43.3%,  43.3%  (0.2 s)
+  column  79.8 kt: target  43.3%,  43.3%  (0.2 s)
+  column  88.0 kt: target  44.6%,  44.6%  (0.1 s)
+  column  96.2 kt: target  47.1%,  47.1%  (0.1 s)
   column 104.4 kt: target  50.3%,  50.3%  (0.2 s)
-  column 112.6 kt: target  54.8%,  54.8%  (0.2 s)
-  column 120.8 kt: target  59.9%,  59.9%  (0.2 s)
+  column 112.6 kt: target  54.8%,  54.8%  (0.1 s)
+  column 120.8 kt: target  59.9%,  59.9%  (0.3 s)
   column 129.0 kt: target  66.9%,  66.9%  (0.2 s)
-  column 138.2 kt: target  80.9%,  80.9%  (0.2 s)
+  column 138.2 kt: target  80.9%,  80.9%  (0.1 s)
   column 147.4 kt: target  94.2%,  94.2%  (0.2 s)
 columns, pass 0: largest change 0.000020
-columns, pass 1: largest change 0.000000
-front drag 0.2531: 129.0 kt trims at -4.97 deg
+columns, pass 1: largest change 0.000001
+front drag 0.2440: 129.0 kt trims at -5.14 deg
   column  10.3 kt: target  62.4%,  62.4%  (0.1 s)
   column  20.6 kt: target  55.4%,  55.4%  (0.1 s)
   column  30.9 kt: target  49.7%,  49.7%  (0.1 s)
@@ -88,17 +52,17 @@ front drag 0.2531: 129.0 kt trims at -4.97 deg
   column  71.6 kt: target  43.3%,  43.3%  (0.1 s)
   column  79.8 kt: target  43.3%,  43.3%  (0.1 s)
   column  88.0 kt: target  44.6%,  44.6%  (0.1 s)
-  column  96.2 kt: target  47.1%,  47.1%  (0.2 s)
+  column  96.2 kt: target  47.1%,  47.1%  (0.1 s)
   column 104.4 kt: target  50.3%,  50.3%  (0.1 s)
-  column 112.6 kt: target  54.8%,  54.8%  (0.2 s)
-  column 120.8 kt: target  59.9%,  59.9%  (0.2 s)
-  column 129.0 kt: target  66.9%,  66.9%  (0.2 s)
-  column 138.2 kt: target  80.9%,  80.9%  (0.2 s)
-  column 147.4 kt: target  94.2%,  94.2%  (0.2 s)
+  column 112.6 kt: target  54.8%,  54.8%  (0.1 s)
+  column 120.8 kt: target  59.9%,  59.9%  (0.1 s)
+  column 129.0 kt: target  66.9%,  66.9%  (0.1 s)
+  column 138.2 kt: target  80.9%,  80.9%  (0.1 s)
+  column 147.4 kt: target  94.2%,  94.2%  (0.1 s)
 columns, pass 0: largest change 0.000020
 columns, pass 1: largest change 0.000001
-front drag 0.2556: 129.0 kt trims at -5.00 deg
-  column  10.3 kt: target  62.4%,  62.4%  (0.2 s)
+front drag 0.2684: 129.0 kt trims at -5.41 deg
+  column  10.3 kt: target  62.4%,  62.4%  (0.1 s)
   column  20.6 kt: target  55.4%,  55.4%  (0.1 s)
   column  30.9 kt: target  49.7%,  49.7%  (0.1 s)
   column  41.2 kt: target  45.9%,  45.9%  (0.1 s)
@@ -108,23 +72,43 @@ front drag 0.2556: 129.0 kt trims at -5.00 deg
   column  71.6 kt: target  43.3%,  43.3%  (0.1 s)
   column  79.8 kt: target  43.3%,  43.3%  (0.1 s)
   column  88.0 kt: target  44.6%,  44.6%  (0.1 s)
-  column  96.2 kt: target  47.1%,  47.1%  (0.2 s)
-  column 104.4 kt: target  50.3%,  50.3%  (0.2 s)
-  column 112.6 kt: target  54.8%,  54.8%  (0.2 s)
-  column 120.8 kt: target  59.9%,  59.9%  (0.2 s)
-  column 129.0 kt: target  66.9%,  66.9%  (0.2 s)
-  column 138.2 kt: target  80.9%,  80.9%  (0.2 s)
-  column 147.4 kt: target  94.2%,  94.2%  (0.2 s)
+  column  96.2 kt: target  47.1%,  47.1%  (0.1 s)
+  column 104.4 kt: target  50.3%,  50.3%  (0.1 s)
+  column 112.6 kt: target  54.8%,  54.8%  (0.1 s)
+  column 120.8 kt: target  59.9%,  59.9%  (0.1 s)
+  column 129.0 kt: target  66.9%,  66.9%  (0.1 s)
+  column 138.2 kt: target  80.9%,  80.9%  (0.1 s)
+  column 147.4 kt: target  94.2%,  94.2%  (0.1 s)
 columns, pass 0: largest change 0.000020
 columns, pass 1: largest change 0.000001
+front drag 0.2310: 129.0 kt trims at -5.00 deg
+  column  10.3 kt: target  62.4%,  62.4%  (0.1 s)
+  column  20.6 kt: target  55.4%,  55.4%  (0.1 s)
+  column  30.9 kt: target  49.7%,  49.7%  (0.1 s)
+  column  41.2 kt: target  45.9%,  45.9%  (0.1 s)
+  column  51.5 kt: target  44.6%,  44.6%  (0.1 s)
+  column  61.8 kt: target  43.3%,  43.3%  (0.1 s)
+  column  70.0 kt: target  43.3%,  43.3%  (0.1 s)
+  column  71.6 kt: target  43.3%,  43.3%  (0.1 s)
+  column  79.8 kt: target  43.3%,  43.3%  (0.1 s)
+  column  88.0 kt: target  44.6%,  44.6%  (0.1 s)
+  column  96.2 kt: target  47.1%,  47.1%  (0.1 s)
+  column 104.4 kt: target  50.3%,  50.3%  (0.1 s)
+  column 112.6 kt: target  54.8%,  54.8%  (0.1 s)
+  column 120.8 kt: target  59.9%,  59.9%  (0.1 s)
+  column 129.0 kt: target  66.9%,  66.9%  (0.1 s)
+  column 138.2 kt: target  80.9%,  80.9%  (0.1 s)
+  column 147.4 kt: target  94.2%,  94.2%  (0.1 s)
+columns, pass 0: largest change 0.000020
+columns, pass 1: largest change 0.000000
 
             liftCoefTable[] = {
                         {"A/S", 0.00, 5.30, 10.59, 15.89, 21.18, 26.48, 31.77, 36.01, 36.85, 41.07, 45.29, 49.50, 53.72, 57.93, 62.15, 66.36, 71.10, 75.84, 92.60}
-                        ,{0.000, 0.0379, 0.0401, 0.0439, 0.0477, 0.0508, 0.0525, 0.0546, 0.0557, 0.0559, 0.0574, 0.0577, 0.0569, 0.0556, 0.0534, 0.0510, 0.0478, 0.0427, 0.0396, 0.0285}
-                        ,{0.850, 0.3579, 0.3786, 0.4140, 0.4496, 0.4797, 0.4951, 0.5151, 0.5250, 0.5274, 0.5415, 0.5446, 0.5364, 0.5249, 0.5038, 0.4811, 0.4507, 0.4028, 0.3732, 0.2686}
-                        ,{0.900, 0.3425, 0.3623, 0.3962, 0.4303, 0.4590, 0.4738, 0.4930, 0.5025, 0.5047, 0.5182, 0.5212, 0.5134, 0.5024, 0.4821, 0.4604, 0.4313, 0.3855, 0.3572, 0.2571}
-                        ,{0.950, 0.3160, 0.3343, 0.3656, 0.3970, 0.4236, 0.4372, 0.4549, 0.4636, 0.4657, 0.4782, 0.4809, 0.4737, 0.4635, 0.4448, 0.4248, 0.3979, 0.3557, 0.3295, 0.2372}
-                        ,{1.000, 0.2742, 0.2900, 0.3171, 0.3444, 0.3674, 0.3793, 0.3946, 0.4022, 0.4040, 0.4148, 0.4172, 0.4109, 0.4021, 0.3859, 0.3685, 0.3452, 0.3085, 0.2859, 0.2058}
+                        ,{0.000, 0.0379, 0.0401, 0.0439, 0.0477, 0.0509, 0.0527, 0.0550, 0.0563, 0.0566, 0.0584, 0.0592, 0.0587, 0.0579, 0.0561, 0.0540, 0.0511, 0.0461, 0.0431, 0.0326}
+                        ,{0.850, 0.3579, 0.3786, 0.4141, 0.4499, 0.4805, 0.4971, 0.5190, 0.5311, 0.5340, 0.5513, 0.5581, 0.5539, 0.5465, 0.5290, 0.5097, 0.4816, 0.4349, 0.4069, 0.3079}
+                        ,{0.900, 0.3425, 0.3623, 0.3963, 0.4306, 0.4599, 0.4757, 0.4967, 0.5083, 0.5111, 0.5276, 0.5341, 0.5301, 0.5230, 0.5062, 0.4877, 0.4609, 0.4162, 0.3894, 0.2947}
+                        ,{0.950, 0.3160, 0.3343, 0.3656, 0.3973, 0.4243, 0.4389, 0.4583, 0.4690, 0.4715, 0.4868, 0.4928, 0.4891, 0.4825, 0.4671, 0.4500, 0.4253, 0.3840, 0.3593, 0.2719}
+                        ,{1.000, 0.2741, 0.2900, 0.3172, 0.3446, 0.3681, 0.3808, 0.3975, 0.4068, 0.4091, 0.4223, 0.4275, 0.4243, 0.4186, 0.4052, 0.3904, 0.3689, 0.3331, 0.3117, 0.2358}
                         };
 
             dragCoefTable[] = {
@@ -138,29 +122,30 @@ columns, pass 1: largest change 0.000001
                         ,{1.000, 0.1602, 0.1583, 0.1554, 0.1531, 0.1522, 0.1522, 0.1522, 0.1522, 0.1522, 0.1522, 0.1522, 0.1522, 0.1522, 0.1522, 0.1522, 0.1522, 0.1562, 0.1602, 0.1602}
                         };
 
-Front fuselage drag (helisim_fuselage.hpp, fuselageFront dragCoefTable): 0.256, flat
+Front fuselage drag (helisim_fuselage.hpp, fuselageFront dragCoefTable), the 0 ft row: 0.231
+The rows above 0 ft are not changed. They were solved on the old sea level fit: solve them again (guide step 7).
 
 Written tables, 4923 kg (10853 lb), sea level, 15 C, cyclic solved:
     kt   target   rig   coll   pitch
     0.0   66.9%   66.9%  0.597   -0.2 
    10.3   62.4%   62.4%  0.558   -0.3 
    20.6   55.4%   55.5%  0.500   -0.4 
-   30.9   49.7%   49.7%  0.452   -0.6 
+   30.9   49.7%   49.7%  0.453   -0.6 
    41.2   45.9%   45.8%  0.420   -0.9 
-   51.5   44.6%   44.6%  0.408   -1.3 
+   51.5   44.6%   44.5%  0.408   -1.3 
    61.8   43.3%   43.3%  0.396   -1.7 
-   70.0   43.3%   43.3%  0.396   -2.0 
-   71.6   43.3%   43.3%  0.396   -2.1 
+   70.0   43.3%   43.3%  0.396   -2.1 
+   71.6   43.3%   43.3%  0.396   -2.2 
    79.8   43.3%   43.3%  0.396   -2.5 
    88.0   44.6%   44.5%  0.409   -2.9 
-   96.2   47.1%   47.1%  0.434   -3.3 
-  104.4   50.3%   50.3%  0.465   -3.7 
+   96.2   47.1%   47.1%  0.434   -3.4 
+  104.4   50.3%   50.3%  0.465   -3.8 
   112.6   54.8%   54.7%  0.509   -4.2 
-  120.8   59.9%   59.8%  0.559   -4.6 
+  120.8   59.9%   59.9%  0.559   -4.6 
   129.0   66.9%   66.9%  0.624   -5.0 
-  138.2   80.9%   81.0%  0.725   -5.5 
-  147.4   94.2%   94.2%  0.816   -5.9 
-  180.0  (extr)  252.1%  1.000  -27.4 NO
+  138.2   80.9%   81.0%  0.725   -5.4 
+  147.4   94.2%   94.2%  0.816   -5.8 
+  180.0  (extr)  252.1%  1.000  -24.0 NO
 Hovers:
      4923 kg ( 10853 lb)  target  66.9%  rig  66.9% at 0.597 
      6000 kg ( 13228 lb)  target  86.6%  rig  86.6% at 0.753 

@@ -54,7 +54,7 @@ private _cols = [
     "t", "id", "type",
     "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "pressHpa", "rho", "dewC", "gustKts", "rainMmH", "rainC",
     "vsFpm", "pitch", "bank", "hdg", "betaG", "betaDeg",
-    "pRateDps", "rRateDps", "yRateDps",
+    "pRateDps", "rRateDps", "yRateDps", "angAcc",
     "tq1", "tq2", "np1", "np2", "nr",
     "cyc", "cycLR", "pedal", "coll", "ftPitch", "ftRoll", "ftYaw", "pedalInL", "pedalInR",
     "pitchScheme", "rollScheme", "pedalScheme",
@@ -159,6 +159,8 @@ private _row = [
     _pitch toFixed 2, _bank toFixed 2, (getDir _heli) toFixed 2,
     (_heli getVariable "bmkhs_aero_beta_g") call _f, (_heli getVariable "bmkhs_aero_beta_deg") toFixed 2,
     (deg _wx) toFixed 2, (deg _wy) toFixed 2, (deg _wz) toFixed 2,
+    //Angular acceleration this frame, deg/s2 model space x|y|z - against the moments in forces
+    ((_heli getVariable "bmkhs_angAccModelSpace") apply {(deg _x) toFixed 1}) joinString "|",
     _tq1 call _f, _tq2 call _f, _np1 call _f, _np2 call _f, (_heli getVariable "bmkhs_rtrRpm") call _f,
     (_heli getVariable "bmkhs_cyclicFwdAft") call _f, (_heli getVariable "bmkhs_cyclicLeftRight") call _f,
     (_heli getVariable "bmkhs_pedalLeftRight") call _f, (_heli getVariable "bmkhs_collectiveOutput") call _f,

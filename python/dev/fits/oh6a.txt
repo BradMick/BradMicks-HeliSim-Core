@@ -2,11 +2,11 @@ OH-6A main rotor tables - rotortables.py fit record
 
 Pack:     C:\GitHub\BradMicks-HeliSim-OH6A
 Config:   addons\helisim\config\bmkhs_config
-Fitted:   2026-10-27
+Fitted:   2026-12-01
 
 Run it (from Core):
     set BMKHS_CONFIG=C:\GitHub\BradMicks-HeliSim-OH6A\addons\helisim\config\bmkhs_config
-    python python/dev/rotortables.py --bc 0.003 -0.074 2.365 --cg 0.054 0.983 -0.691 --hover 2200lb:62 2550lb:76 2640lb:80 --curve 0:62 10:56 20:48 30:40 40:35 50:32 60:31 70:31 80:34 90:38 100:44 110:50 120:60 130:71 140:82 150:93 160:104 --mr 115
+    python python/dev/rotortables.py --bc 0.003 -0.074 2.365 --cg 0.054 0.983 -0.691 --hover 2200lb:62 2550lb:76 2640lb:80 --curve 0:62 10:56 20:48 30:40 40:35 50:32 60:31 70:31 80:34 90:38 100:44 110:50 120:60 130:71 140:82 150:93 160:104 --mr 115 --cruise-pitch -6
 
 Targets, sea level, 15 C, OGE. Torque is the -10's torquemeter psi, read as % (100% = 317 shp):
 - Power curve at 2200 lb from the -10 cruise chart, 0-130 kt; 140-160 kt extended along its last
@@ -21,14 +21,76 @@ Targets, sea level, 15 C, OGE. Torque is the -10's torquemeter psi, read as % (1
   nudged a further 0.2 m aft and 0.1 m up in game, to 0.278. That is written flat in helisim_fuselage.hpp, and the run
   below is the command above with it in the pack - 115 kt trims 6.0 deg nose low.
 
+Refit 2026-12-01 for Core's corrected airframe: one aerosurface code for wings and fuselage
+(fn_aeroSurface, fn_aeroSurfaceGroup, fn_aeroSurfaceAddForce), drag along the relative wind, and
+the fuselage sets on Padfield's coefficients (coefTable[]). Same targets. --cruise-pitch -6 back on the
+command. Front drag 0.278 -> 0.265.
+
 The output this run printed, tables and check sweep included:
 
 ------------------------------------------------------------------------------
 Max range 115.0 kt
 Hover column (sea level, 15 C, OGE), peak 0.850:
       998 kg (  2200 lb)  62% at collective 0.686
-     1157 kg (  2550 lb)  76% at collective 0.815
+     1157 kg (  2550 lb)  76% at collective 0.816
      1197 kg (  2640 lb)  80% at collective 0.850
+  column  10.0 kt: target  56.0%,  56.0%  (0.1 s)
+  column  20.0 kt: target  48.0%,  48.0%  (0.1 s)
+  column  30.0 kt: target  40.0%,  40.0%  (0.1 s)
+  column  40.0 kt: target  35.0%,  35.0%  (0.1 s)
+  column  50.0 kt: target  32.0%,  32.0%  (0.1 s)
+  column  60.0 kt: target  31.0%,  31.0%  (0.1 s)
+  column  70.0 kt: target  31.0%,  31.0%  (0.1 s)
+  column  80.0 kt: target  34.0%,  34.0%  (0.1 s)
+  column  90.0 kt: target  38.0%,  38.0%  (0.1 s)
+  column 100.0 kt: target  44.0%,  44.0%  (0.1 s)
+  column 110.0 kt: target  50.0%,  50.0%  (0.1 s)
+  column 120.0 kt: target  60.0%,  60.0%  (0.2 s)
+  column 130.0 kt: target  71.0%,  71.0%  (0.1 s)
+  column 140.0 kt: target  82.0%,  82.0%  (0.1 s)
+  column 150.0 kt: target  93.0%,  93.0%  (0.1 s)
+  column 160.0 kt: target 104.0%, 104.0%  (0.1 s)
+columns, pass 0: largest change 0.000122
+columns, pass 1: largest change 0.000001
+front drag 0.2720: 115.0 kt trims at -6.09 deg
+  column  10.0 kt: target  56.0%,  56.0%  (0.1 s)
+  column  20.0 kt: target  48.0%,  48.0%  (0.1 s)
+  column  30.0 kt: target  40.0%,  40.0%  (0.1 s)
+  column  40.0 kt: target  35.0%,  35.0%  (0.1 s)
+  column  50.0 kt: target  32.0%,  32.0%  (0.1 s)
+  column  60.0 kt: target  31.0%,  31.0%  (0.1 s)
+  column  70.0 kt: target  31.0%,  31.0%  (0.1 s)
+  column  80.0 kt: target  34.0%,  34.0%  (0.1 s)
+  column  90.0 kt: target  38.0%,  38.0%  (0.1 s)
+  column 100.0 kt: target  44.0%,  44.0%  (0.1 s)
+  column 110.0 kt: target  50.0%,  50.0%  (0.1 s)
+  column 120.0 kt: target  60.0%,  60.0%  (0.1 s)
+  column 130.0 kt: target  71.0%,  71.0%  (0.1 s)
+  column 140.0 kt: target  82.0%,  82.0%  (0.1 s)
+  column 150.0 kt: target  93.0%,  93.0%  (0.1 s)
+  column 160.0 kt: target 104.0%, 104.0%  (0.1 s)
+columns, pass 0: largest change 0.000121
+columns, pass 1: largest change 0.000002
+front drag 0.2992: 115.0 kt trims at -6.41 deg
+  column  10.0 kt: target  56.0%,  56.0%  (0.1 s)
+  column  20.0 kt: target  48.0%,  48.0%  (0.1 s)
+  column  30.0 kt: target  40.0%,  40.0%  (0.1 s)
+  column  40.0 kt: target  35.0%,  35.0%  (0.1 s)
+  column  50.0 kt: target  32.0%,  32.0%  (0.1 s)
+  column  60.0 kt: target  31.0%,  31.0%  (0.1 s)
+  column  70.0 kt: target  31.0%,  31.0%  (0.1 s)
+  column  80.0 kt: target  34.0%,  34.0%  (0.1 s)
+  column  90.0 kt: target  38.0%,  38.0%  (0.1 s)
+  column 100.0 kt: target  44.0%,  44.0%  (0.1 s)
+  column 110.0 kt: target  50.0%,  50.0%  (0.1 s)
+  column 120.0 kt: target  60.0%,  60.0%  (0.1 s)
+  column 130.0 kt: target  71.0%,  71.0%  (0.1 s)
+  column 140.0 kt: target  82.0%,  82.0%  (0.1 s)
+  column 150.0 kt: target  93.0%,  93.0%  (0.1 s)
+  column 160.0 kt: target 104.0%, 104.0%  (0.1 s)
+columns, pass 0: largest change 0.000121
+columns, pass 1: largest change 0.000000
+front drag 0.2648: 115.0 kt trims at -6.00 deg
   column  10.0 kt: target  56.0%,  56.0%  (0.1 s)
   column  20.0 kt: target  48.0%,  48.0%  (0.1 s)
   column  30.0 kt: target  40.0%,  40.0%  (0.1 s)
@@ -46,52 +108,55 @@ Hover column (sea level, 15 C, OGE), peak 0.850:
   column 150.0 kt: target  93.0%,  93.0%  (0.1 s)
   column 160.0 kt: target 104.0%, 104.0%  (0.1 s)
 columns, pass 0: largest change 0.000122
-columns, pass 1: largest change 0.000001
+columns, pass 1: largest change 0.000002
 
             liftCoefTable[] = {
                         {"A/S", 0.00, 5.14, 10.29, 15.43, 20.58, 25.72, 30.87, 36.01, 41.16, 46.30, 51.44, 56.59, 61.73, 66.88, 72.02, 77.17, 82.31, 92.60}
-                        ,{0.000, 0.0322, 0.0354, 0.0407, 0.0483, 0.0556, 0.0628, 0.0679, 0.0725, 0.0704, 0.0669, 0.0604, 0.0555, 0.0492, 0.0480, 0.0478, 0.0481, 0.0487, 0.0500}
-                        ,{0.850, 0.3039, 0.3341, 0.3837, 0.4552, 0.5247, 0.5920, 0.6405, 0.6836, 0.6641, 0.6312, 0.5697, 0.5233, 0.4644, 0.4525, 0.4505, 0.4537, 0.4596, 0.4715}
-                        ,{0.900, 0.2909, 0.3198, 0.3672, 0.4356, 0.5022, 0.5666, 0.6129, 0.6542, 0.6355, 0.6041, 0.5452, 0.5008, 0.4444, 0.4330, 0.4312, 0.4342, 0.4399, 0.4512}
-                        ,{0.950, 0.2684, 0.2950, 0.3388, 0.4020, 0.4633, 0.5227, 0.5655, 0.6036, 0.5864, 0.5573, 0.5030, 0.4621, 0.4100, 0.3995, 0.3978, 0.4006, 0.4059, 0.4163}
-                        ,{1.000, 0.2328, 0.2560, 0.2939, 0.3487, 0.4019, 0.4535, 0.4906, 0.5236, 0.5087, 0.4835, 0.4364, 0.4009, 0.3557, 0.3466, 0.3451, 0.3476, 0.3521, 0.3611}
+                        ,{0.000, 0.0322, 0.0354, 0.0406, 0.0482, 0.0556, 0.0628, 0.0682, 0.0731, 0.0717, 0.0689, 0.0630, 0.0586, 0.0527, 0.0520, 0.0524, 0.0533, 0.0544, 0.0566}
+                        ,{0.850, 0.3039, 0.3340, 0.3833, 0.4545, 0.5241, 0.5922, 0.6432, 0.6898, 0.6762, 0.6501, 0.5940, 0.5529, 0.4972, 0.4905, 0.4940, 0.5024, 0.5130, 0.5342}
+                        ,{0.900, 0.2909, 0.3197, 0.3668, 0.4350, 0.5015, 0.5667, 0.6155, 0.6601, 0.6472, 0.6221, 0.5685, 0.5291, 0.4758, 0.4694, 0.4727, 0.4808, 0.4909, 0.5112}
+                        ,{0.950, 0.2684, 0.2949, 0.3384, 0.4013, 0.4628, 0.5229, 0.5679, 0.6091, 0.5971, 0.5740, 0.5245, 0.4882, 0.4390, 0.4331, 0.4362, 0.4436, 0.4530, 0.4717}
+                        ,{1.000, 0.2328, 0.2559, 0.2936, 0.3482, 0.4014, 0.4536, 0.4927, 0.5284, 0.5180, 0.4979, 0.4550, 0.4235, 0.3808, 0.3757, 0.3784, 0.3848, 0.3929, 0.4092}
                         };
 
             dragCoefTable[] = {
                         {"A/S", 0.00, 5.14, 10.29, 15.43, 20.58, 25.72, 30.87, 36.01, 41.16, 46.30, 51.44, 56.59, 61.73, 66.88, 72.02, 77.17, 82.31, 92.60}
                         ,{0.000, 0.0037, 0.0019, 0.0009, 0.0006, 0.0003, 0.0002, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001, 0.0001}
                         ,{0.686, 0.0225, 0.0222, 0.0218, 0.0214, 0.0214, 0.0214, 0.0214, 0.0214, 0.0214, 0.0214, 0.0214, 0.0214, 0.0223, 0.0243, 0.0262, 0.0282, 0.0301, 0.0301}
-                        ,{0.815, 0.0280, 0.0276, 0.0272, 0.0267, 0.0266, 0.0266, 0.0266, 0.0266, 0.0266, 0.0266, 0.0266, 0.0266, 0.0278, 0.0302, 0.0326, 0.0351, 0.0375, 0.0375}
-                        ,{0.850, 0.0294, 0.0290, 0.0285, 0.0280, 0.0279, 0.0279, 0.0279, 0.0279, 0.0279, 0.0279, 0.0279, 0.0279, 0.0292, 0.0317, 0.0343, 0.0368, 0.0393, 0.0393}
-                        ,{0.900, 0.0382, 0.0377, 0.0371, 0.0364, 0.0363, 0.0363, 0.0363, 0.0363, 0.0363, 0.0363, 0.0363, 0.0363, 0.0379, 0.0412, 0.0445, 0.0479, 0.0512, 0.0512}
-                        ,{0.950, 0.0529, 0.0522, 0.0513, 0.0504, 0.0503, 0.0503, 0.0503, 0.0503, 0.0503, 0.0503, 0.0503, 0.0503, 0.0525, 0.0571, 0.0617, 0.0663, 0.0708, 0.0708}
-                        ,{1.000, 0.0764, 0.0754, 0.0741, 0.0728, 0.0726, 0.0726, 0.0726, 0.0726, 0.0726, 0.0726, 0.0726, 0.0726, 0.0759, 0.0825, 0.0891, 0.0957, 0.1023, 0.1023}
+                        ,{0.816, 0.0280, 0.0277, 0.0272, 0.0267, 0.0266, 0.0266, 0.0266, 0.0266, 0.0266, 0.0266, 0.0266, 0.0266, 0.0278, 0.0303, 0.0327, 0.0351, 0.0375, 0.0375}
+                        ,{0.850, 0.0294, 0.0290, 0.0285, 0.0280, 0.0279, 0.0279, 0.0279, 0.0279, 0.0279, 0.0279, 0.0279, 0.0279, 0.0292, 0.0317, 0.0343, 0.0368, 0.0394, 0.0394}
+                        ,{0.900, 0.0382, 0.0377, 0.0371, 0.0364, 0.0363, 0.0363, 0.0363, 0.0363, 0.0363, 0.0363, 0.0363, 0.0363, 0.0380, 0.0413, 0.0446, 0.0479, 0.0512, 0.0512}
+                        ,{0.950, 0.0529, 0.0522, 0.0513, 0.0504, 0.0503, 0.0503, 0.0503, 0.0503, 0.0503, 0.0503, 0.0503, 0.0503, 0.0526, 0.0571, 0.0617, 0.0663, 0.0709, 0.0709}
+                        ,{1.000, 0.0764, 0.0755, 0.0742, 0.0728, 0.0726, 0.0726, 0.0726, 0.0726, 0.0726, 0.0726, 0.0726, 0.0726, 0.0759, 0.0825, 0.0891, 0.0957, 0.1023, 0.1023}
                         };
+
+Front fuselage drag (helisim_fuselage.hpp, fuselageFront dragCoefTable), the 0 ft row: 0.265
+The rows above 0 ft are not changed. They were solved on the old sea level fit: solve them again (guide step 7).
 
 Written tables, 998 kg (2200 lb), sea level, 15 C, cyclic solved:
     kt   target   rig   coll   pitch
     0.0   62.0%   62.1%  0.686   -0.7 
-   10.0   56.0%   56.0%  0.617   -0.9 
+   10.0   56.0%   56.0%  0.616   -0.9 
    20.0   48.0%   48.0%  0.527   -1.1 
    30.0   40.0%   39.9%  0.435   -1.5 
-   40.0   35.0%   35.1%  0.376   -1.9 
+   40.0   35.0%   35.0%  0.376   -1.9 
    50.0   32.0%   32.0%  0.339   -2.4 
-   60.0   31.0%   31.0%  0.328   -2.9 
-   70.0   31.0%   31.0%  0.328   -3.5 
-   80.0   34.0%   34.1%  0.366   -4.1 
-   90.0   38.0%   38.1%  0.417   -4.7 
+   60.0   31.0%   31.1%  0.328   -3.0 
+   70.0   31.0%   31.1%  0.328   -3.6 
+   80.0   34.0%   34.1%  0.366   -4.2 
+   90.0   38.0%   38.1%  0.417   -4.8 
   100.0   44.0%   44.1%  0.494   -5.3 
   110.0   50.0%   50.1%  0.570   -5.8 
   120.0   60.0%   59.9%  0.669   -6.2 
-  130.0   71.0%   71.0%  0.728   -6.6 
-  140.0   82.0%   81.9%  0.774   -6.9 
-  150.0   93.0%   93.1%  0.814   -7.2 
-  160.0  104.0%  103.9%  0.850   -7.4 
-  180.0  (extr)  156.0%  0.921   -7.7 
+  130.0   71.0%   71.1%  0.728   -6.5 
+  140.0   82.0%   82.0%  0.774   -6.7 
+  150.0   93.0%   93.0%  0.813   -6.9 
+  160.0  104.0%  104.1%  0.850   -7.1 
+  180.0  (extr)  153.5%  0.919   -7.2 
 Hovers:
-      998 kg (  2200 lb)  target  62.0%  rig  62.1% at 0.686 
-     1157 kg (  2550 lb)  target  76.0%  rig  76.0% at 0.815 
-     1197 kg (  2640 lb)  target  80.0%  rig  80.1% at 0.851 
+      998 kg (  2200 lb)  target  62.0%  rig  62.0% at 0.686 
+     1157 kg (  2550 lb)  target  76.0%  rig  75.9% at 0.815 
+     1197 kg (  2640 lb)  target  80.0%  rig  80.0% at 0.851 
 
 Fit OK: every point within 0.5%.
 
@@ -99,16 +164,16 @@ Fit OK: every point within 0.5%.
 ==============================================================================
 OH-6A front drag altitude rows (fuselageFront dragCoefTable, 2,000 - 8,000 ft) - NOT a fit, a stand-in
 
-Set:      2026-11-28
+Set:      2026-12-01
 
 No max range chart for this aircraft has been run through drag_trim.py. The rows above 0 ft are
-the 0 ft row (0.278, the sea level fit above) raised as the AH-64D's fitted rows rise over its own
-0 ft row (ah64d.txt: 1.247, 1.502, 1.589, 1.715, 1.912 = +20.4, +27.4, +37.5, +53.3 %):
+the 0 ft row (0.265, the sea level fit above) raised as the AH-64D's fitted rows rise over its own
+0 ft row (ah64d.txt: 1.247, 1.508, 1.600, 1.729, 1.931 = +20.9, +28.3, +38.7, +54.9 %):
 
-    0 ft 0.278    2,000 ft 0.335    4,000 ft 0.354    6,000 ft 0.382    8,000 ft 0.426
+    0 ft 0.265    2,000 ft 0.320    4,000 ft 0.340    6,000 ft 0.367    8,000 ft 0.410
 
 airframe.py sweep, 998 kg, --bc 0.003 -0.074 2.365 --cg 0.054 0.983 -0.691, 20 C, speed at the sea level max range torque (55%):
-    0 ft 115.0 kt   2,000 ft 112.5   4,000 ft 111.3   6,000 ft 109.1   8,000 ft 102.3
-    (flat rows gave 115.0 / 114.5 / 113.8 / 111.6 / 110.2)
+    0 ft 115.4 kt   2,000 ft 113.1   4,000 ft 111.8   6,000 ft 109.7   8,000 ft 106.0
+    (flat rows gave 115.4 / 115.8 / 115.0 / 113.9 / 112.2)
 The AH-64D's chart falls 125 / 123 / 122 / 117 / 112 kt over the same heights.
 Replace with a drag_trim.py solve when the aircraft's max range chart is in hand.

@@ -46,6 +46,7 @@ private _modelOffset = boundingCenter _heli;
     { _wing set [_x, getText   (_w >> _x)]; } forEach _textFields;
     _wing set ["facing", toLower (_wing get "facing")];
     _wing set ["panels", (_wing get "panels") apply { _x apply { _x vectorDiff _modelOffset } }];
+    _wing set ["elements", [_wing get "panels", _wing get "facing", _wing get "numElements", _wing get "chordLinePos"] call bmkhs_fnc_aeroSurface];
 
     //The surface NAMES itself, so a table or a readout says "vertical fin" rather than
     //wing 3.

@@ -74,6 +74,10 @@ private _angVelWorldSpace      = angularVelocity _heli;
 private _deltaTime                   = _heli getVariable "bmkhs_deltaTime";
 private _velModelSpaceNoWindFiltered = [_heli getVariable "bmkhs_velModelSpaceNoWindFiltered", _velModelSpaceNoWind, _deltaTime, VEL_SMOOTH_TIME] call bmkhs_fnc_utilSmooth;
 private _velWorldSpaceNoWindFiltered = [_heli getVariable "bmkhs_velWorldSpaceNoWindFiltered", _velWorldSpaceNoWind, _deltaTime, VEL_SMOOTH_TIME] call bmkhs_fnc_utilSmooth;
+//Angular acceleration in model space - the rate's change over the frame
+private _angAccModelSpace = if (_deltaTime > 0.0) then {
+    (_angVelModelSpace vectorDiff (_heli getVariable "bmkhs_angVelModelSpace")) vectorMultiply (1.0 / _deltaTime)
+} else { [0.0, 0.0, 0.0] };
 
 _heli setVariable ["bmkhs_gndSpeed",            _gndSpeed];
 _heli setVariable ["bmkhs_vel2D",               _vel2D];
@@ -85,6 +89,7 @@ _heli setVariable ["bmkhs_velWorldSpace",       _velWorldSpace];
 _heli setVariable ["bmkhs_velWorldSpaceNoWind", _velWorldSpaceNoWind];
 _heli setVariable ["bmkhs_velClimb",            _velClimb];
 _heli setVariable ["bmkhs_angVelModelSpace",    _angVelModelSpace];
+_heli setVariable ["bmkhs_angAccModelSpace",    _angAccModelSpace];
 _heli setVariable ["bmkhs_velModelSpaceNoWindFiltered", _velModelSpaceNoWindFiltered];
 _heli setVariable ["bmkhs_velWorldSpaceNoWindFiltered", _velWorldSpaceNoWindFiltered];
 _heli setVariable ["bmkhs_velWorldSpaceFiltered",       _velWorldSpaceNoWindFiltered vectorDiff _velWindWorldSpace];
