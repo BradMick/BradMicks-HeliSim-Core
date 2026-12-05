@@ -43,8 +43,11 @@ private _hdgError      = [_curHdg - _desiredHdg] call CBA_fnc_simplifyAngle180;
 //No CBA_fnc_simplifyAngle180 either: beta_g is a g-load, not an angle in degrees, so wrapping it
 //to +-180 is meaningless (the gauge value was being wrapped as though it were an angle).
 //ERROR SENSE: (actual - desired), passed as the setpoint against measurement 0.
+//On Core's rigid body the nose is free: pedal turns it and the ball follows the sideslip, so right pedal
+//moves the ball positive and the error is turned about. Under Arma's physics the tail rotor's own force leads.
 private _desiredSlip   = _heli getVariable "bmkhs_hdgHoldDesiredSideslip";
-private _sideslipError = (_heli getVariable ["bmkhs_aero_beta_g", 0.0]) - _desiredSlip;
+private _sideslipError = ((_heli getVariable ["bmkhs_aero_beta_g", 0.0]) - _desiredSlip)
+                         * ([1.0, -1.0] select (_heli getVariable "bmkhs_useCoreRigidBody"));
 private _subMode       = _heli getVariable "bmkhs_hdgHoldSubMode";
 private _hdgOutput     = 0.0;
 private _trnOutput     = 0.0;
@@ -165,7 +168,7 @@ if (_heli getVariable "bmkhs_hdgHoldActive") then {
     };
     //Ball on the pedals
     if (_subMode != "aut" && {_w > 0}) then {
-        //Right pedal moves the ball negative
+        //Right pedal moves the ball negative - positive on Core's rigid body, in _sideslipError
         _trnOutput = [_pidTrn, _deltaTime, _sideslipError, 0.0] call bmkhs_fnc_pidRun;
         _trnOutput = [_trnOutput, -1.0, 1.0] call BIS_fnc_clamp;
     } else {

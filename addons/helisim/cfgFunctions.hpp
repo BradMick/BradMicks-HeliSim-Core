@@ -268,9 +268,15 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\simpleRotor";
             class simpleRotor {R;};
             class simpleRotorControl {R;};
+            class simpleRotorGetLiftCoefDelta {R;};
             class simpleRotorTorque {R;};
             class simpleRotorUpdate {R;};
             class simpleRotorVariables {R;};
+        };
+        class rigidBody {
+            file = "\bmkhs_helisim\functions\rigidBody";
+            class rigidBodyUpdate {R;};
+            class rigidBodyVariables {R;};
         };
         class state {
             file = "\bmkhs_helisim\functions\state";

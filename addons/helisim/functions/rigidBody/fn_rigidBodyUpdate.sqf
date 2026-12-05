@@ -1,0 +1,104 @@
+/* ----------------------------------------------------------------------------
+Function: bmkhs_fnc_rigidBodyUpdate
+
+Description:
+    Core's rigid body - the six degrees of freedom of the airframe, integrated
+    by Core (Padfield, Helicopter Flight Dynamics, Eqs. 3.1-3.6 and 3A.42).
+
+    In flight, with useCoreRigidBody, every force of the frame is gathered by
+    bmkhs_fnc_utilAddForce instead of being handed to Arma. Here:
+      velocity  - the force equations: the forces over the mass, plus gravity
+      rates     - the moment equations: the moments through the whole inertia
+                  tensor, with the gyroscopic coupling between the axes
+      attitude  - turned by the rates
+      position  - moved on by the velocity
+    and the four are written to the aircraft. Nothing but Core's own forces
+    moves or turns it: Arma's helicopter classes set an aircraft's rates toward
+    its velocity vector on every step, and an angular velocity write alone does
+    not hold against that.
+
+    On the ground, and for RIGID_BODY_CONTACT_TIME after touching anything,
+    Arma's physics has the aircraft: wheels and collisions are its own.
+
+    Called once a frame, after every force of the frame.
+
+Parameters:
+    _heli - The helicopter [Object]
+
+Returns:
+    Nothing
+
+Author:
+    BradMick
+---------------------------------------------------------------------------- */
+#include "\bmkhs_helisim\functions\core\core.hpp"
+
+params ["_heli"];
+
+private _active = (_heli getVariable "bmkhs_useCoreRigidBody")
+                  && {!([_heli] call bmkhs_fnc_stateOnGround)}
+                  && {(CBA_missionTime - (_heli getVariable "bmkhs_rigidBodyContactTime")) > RIGID_BODY_CONTACT_TIME};
+if (!_active) exitWith {
+    _heli setVariable ["bmkhs_rigidBodyActive", false];
+};
+
+//Taken over this frame, from the aircraft as Arma has it - this frame's forces went to Arma
+if !(_heli getVariable "bmkhs_rigidBodyActive") exitWith {
+    _heli setVariable ["bmkhs_rigidBodyActive",        true];
+    _heli setVariable ["bmkhs_rigidBodyForceImpulse",  [0.0, 0.0, 0.0]];
+    _heli setVariable ["bmkhs_rigidBodyMomentImpulse", [0.0, 0.0, 0.0]];
+    _heli setVariable ["bmkhs_rigidBodyPos",           getPosASL _heli];
+    _heli setVariable ["bmkhs_rigidBodyVel",           velocity _heli];
+    _heli setVariable ["bmkhs_rigidBodyDir",           vectorDir _heli];
+    _heli setVariable ["bmkhs_rigidBodyUp",            vectorUp _heli];
+    _heli setVariable ["bmkhs_rigidBodyAngVel",        angularVelocityModelSpace _heli];
+};
+
+private _deltaTime     = _heli getVariable "bmkhs_deltaTime";
+private _forceImpulse  = _heli getVariable "bmkhs_rigidBodyForceImpulse";
+private _momentImpulse = _heli getVariable "bmkhs_rigidBodyMomentImpulse";
+_heli setVariable ["bmkhs_rigidBodyForceImpulse",  [0.0, 0.0, 0.0]];
+_heli setVariable ["bmkhs_rigidBodyMomentImpulse", [0.0, 0.0, 0.0]];
+
+private _dir   = _heli getVariable "bmkhs_rigidBodyDir";
+private _up    = _heli getVariable "bmkhs_rigidBodyUp";
+private _right = _dir vectorCrossProduct _up;
+
+//Force equations (3.1-3.3), in earth axes: the forces over the mass, and gravity
+private _forceWorld = ((_right vectorMultiply (_forceImpulse select 0)) vectorAdd (_dir vectorMultiply (_forceImpulse select 1)))
+                      vectorAdd (_up vectorMultiply (_forceImpulse select 2));
+private _vel = ((_heli getVariable "bmkhs_rigidBodyVel") vectorAdd (_forceWorld vectorMultiply (1.0 / (getMass _heli))))
+               vectorAdd [0.0, 0.0, -GRAVITY * _deltaTime];
+
+//Moment equations (3.4-3.6), model space, right-handed: tensor x rate change = moment - rate x (tensor x rate).
+//Arma's rates are left-handed, so they are turned about going in and coming out.
+private _tensor  = _heli getVariable "bmkhs_inertiaTensor";
+private _inverse = _heli getVariable "bmkhs_inertiaTensorInverse";
+private _rate    = (_heli getVariable "bmkhs_rigidBodyAngVel") vectorMultiply -1.0;
+private _angMom  = _tensor apply { _x vectorDotProduct _rate };
+private _turning = _momentImpulse vectorDiff ((_rate vectorCrossProduct _angMom) vectorMultiply _deltaTime);
+_rate            = _rate vectorAdd (_inverse apply { _x vectorDotProduct _turning });
+private _angVel  = _rate vectorMultiply -1.0;
+
+//Attitude (3A.42, as a turn of the body axes): turned by the rates over the frame, world space
+private _rateWorld = ((_right vectorMultiply (_rate select 0)) vectorAdd (_dir vectorMultiply (_rate select 1)))
+                     vectorAdd (_up vectorMultiply (_rate select 2));
+private _turn      = _rateWorld vectorMultiply _deltaTime;
+_dir               = vectorNormalized (_dir vectorAdd (_turn vectorCrossProduct _dir));
+_up                = _up vectorAdd (_turn vectorCrossProduct _up);
+_up                = vectorNormalized (_up vectorDiff (_dir vectorMultiply (_up vectorDotProduct _dir)));
+
+//Position: moved on by the velocity
+private _pos = (_heli getVariable "bmkhs_rigidBodyPos") vectorAdd (_vel vectorMultiply _deltaTime);
+
+_heli setVariable ["bmkhs_rigidBodyPos",    _pos];
+_heli setVariable ["bmkhs_rigidBodyVel",    _vel];
+_heli setVariable ["bmkhs_rigidBodyDir",    _dir];
+_heli setVariable ["bmkhs_rigidBodyUp",     _up];
+_heli setVariable ["bmkhs_rigidBodyAngVel", _angVel];
+
+//Written to the aircraft. An orientation write stops it where it is, so all four go in together.
+_heli setPosASL _pos;
+_heli setVectorDirAndUp [_dir, _up];
+_heli setVelocity _vel;
+_heli setAngularVelocity (_rateWorld vectorMultiply -1.0);

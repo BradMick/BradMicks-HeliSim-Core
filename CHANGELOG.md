@@ -149,11 +149,43 @@
   no force trim.
 
 ### Flight model
+- **Core's rigid body - `useCoreRigidBody`** (optional, per aircraft, with the inertia tensor:
+  `inertia[] = {pitch, roll, yaw}` and `inertiaProducts[] = {xy, xz, yz}`, kg m2). In flight Core
+  integrates the airframe's six degrees of freedom itself (Padfield, *Helicopter Flight Dynamics*,
+  Eqs. 3.1-3.6): the forces over the mass plus gravity into velocity, the moments through the whole
+  inertia tensor with the gyroscopic coupling into body rates, then attitude and position, and
+  writes all four to the aircraft. Nothing but Core's own forces moves or turns it. Arma's
+  helicopter classes set an aircraft's rates toward its velocity vector on every step - about 4 kNm
+  per degree of sideslip at 90 kt on the AH-64D that no logged force accounted for - and an angular
+  velocity write does not hold against it. Nothing damps the rates but the aircraft's own parts, and
+  Arma's rate damping no longer acts - so pitch, roll and yaw response change, and a pack that turns
+  this on refits its cyclic coefficients and tail rotor rows. On the ground, and for a second after
+  touching anything, Arma's physics has the aircraft. `bmkhs_fnc_utilAddForce` gathers the forces
+  and moments in place of `addForce` / `addTorque` while it is active; airspeed, sideslip, SAS, the
+  holds and the rate command read Core's own velocity and rates. Not with the blade element rotor.
+  Flight log column `rigidBody`.
+- **On Core's rigid body the pedals chase the ball the other way.** With the nose free, pedal turns
+  it against the airstream and the ball follows the sideslip: right pedal moves the ball
+  (`bmkhs_aero_beta_g`, + = acceleration right) positive, where under Arma's physics the tail
+  rotor's own side force led and moved it negative. Heading hold's turn coordination and auto
+  pedal's ball channel take the opposite pedal sense with `useCoreRigidBody`; as they were, they
+  walked the pedal away from trim - an AH-64D at 89 kt went from 2.8 to 5.3 deg of sideslip in 100 s
+  hands off. A pack's ball display follows: the ball sits to the low side at every speed.
+- **Core's rigid body hands over in multiplayer.** Its velocity, rates and whether it is flying the
+  aircraft ride in the packed running state; a machine that does not own the aircraft keeps the
+  rigid body's position and attitude where it draws the aircraft, so the first frame as owner moves
+  it on from there. The inertia tensor is config, built on every machine.
+- **Under Core's rigid body a simple rotor meets the air at its own points.** The hub reads the
+  velocity at the hub, and each blade position's inflow the velocity at that position - the center
+  of mass's plus the airframe's turning. A yawing tail rotor and a pitching or rolling main rotor
+  then resist the rate, as the fuselage, wings, fin and stabilator already did. Steady flight is
+  unchanged, and so is an aircraft Arma's physics turns.
 - **Forces act at the center of mass; their moments go in through `addTorque`.** New
   `bmkhs_fnc_utilAddForce` takes a force and the point it acts at, applies the force at the center
   of mass and the moment it makes about it as a torque - Core works out every moment itself, rather
   than leaving it to Arma from the point. The simple rotor and every aero surface use it; the
-  suspension still applies its own forces at the wheels.
+  suspension still applies its own forces at the wheels. Its optional `_applyTorque` (default
+  true) set false applies the force alone, with no moment.
 - **One flight model.** The "Aircraft Realism Settings" selection is gone, and Casual with it.
   Every aircraft flies what Realistic was: a canted tail rotor keeps its cant, the disc flaps back
   with speed, blade inflow counts, control mixing applies, and the centre of mass is worked out
@@ -191,32 +223,20 @@
   "Fitting the main rotor tables"). The force on every surface has changed.
 
 ### Rotor
-- **The main rotor's blades flap.** Each frame Core solves the disc's coning and its fore-aft and
-  side tilt where each blade's lift moment about its flap hinge meets its spin pull - the four
-  positions are views of one spinning disc. Each blade reads its own airspeed (the forward-going
-  side faster) and its own airflow as an angle on the blade, 0.1 of lift coefficient per degree,
-  with the downwash heavier at the back of the disc (Padfield eq 3.143-3.145). The lift table stays
-  the average; the flapping shares it out. Lift tilts with the flap and the blade's own airflow, so
-  the disc blows back with speed, leans with coning toward the advancing side, and the rotor makes
-  its own side force. A tail rotor does not flap.
+- **`sideForceCorrection[]`** (optional, per simple rotor) - {in-plane airspeed m/s, fraction of the
+  rotor's thrust}: a side force toward the retreating side (left for a counter-clockwise rotor). It
+  is a force only, applied with no torque: it pushes the aircraft without rolling it. It carries the
+  side force a four-position rotor cannot make, fitted per aircraft to its ball-centered sideslip
+  and hover bank. The flight log's `forces` column shows it as its own row.
 - **Coning leans the disc toward the advancing side.** A counter-clockwise rotor leans right, a
   clockwise one left (Padfield, *Helicopter Flight Dynamics* 4.2: "tilt to starboard for anticlockwise
   rotors"). It leaned the other way, and that lean carried most of the main rotor's side force.
-- **Cyclic is blade pitch.** `lonCyclicMin` / `Mid` / `Max` and `latCyclicMin` / `Mid` / `Max`, deg,
-  are the cyclic travel. The pitch change goes in a quarter turn ahead of where the blade rises, and
-  the roll and pitch moments come from the disc's tilt - the lift tilted with it, and what the
-  hinge offset (`hingeOffsetRatio`, e / R) passes to the hub. Authority falls with thrust on its
-  own. On the AH-64D's real travel the stick has about a third of the moment it had.
-- **The airframe takes the rotor's whole torque.** The yaw reaction was half the main rotor's and a
-  quarter of the tail rotor's; the tail rotor now pushes twice as hard and takes more pedal.
-- **Pack config: `helisim_simpleRotor.hpp`.** Per rotor, new: `hingeOffsetRatio`, `lonCyclicMin` /
-  `Mid` / `Max`, `latCyclicMin` / `Mid` / `Max`. No longer read, and come out: `pitchFlapMin` / `Mid` /
-  `Max`, `rollFlapMin` / `Mid` / `Max`, `coneAngle`, `rollLiftCoef`, `pitchLiftCoef`, `reacTqScalar`,
-  `tandemYawLiftCoef`; aircraft level `cyclicFade[]`, with its config error. A tandem's pedal is
-  lateral cyclic through `latCyclic`. **Every pack needs these rows and a refit** of its main and
-  tail rotor tables.
-- Removed: `bmkhs_fnc_simpleRotorGetLiftCoefDelta`, `bmkhs_cyclicFade`. The rotor hashmap keeps the
-  disc's flap as `flapAngles`.
+- **A simple rotor's torque reaches the airframe about the mast.** Blade drag is applied in the
+  mast's plane, at each blade's 75% point about the mast, in place of the tilted disc's. With the
+  disc tilted forward at speed, part of the torque came out as roll toward the retreating side
+  (4.9 kNm at 130 kt on the AH-64D), held with opposite lateral cyclic. The yaw reaction now equals
+  the torque the transmission carries; thrust still follows the disc. Packs with a side force
+  correction or a fitted tail rotor refit them.
 - **Torque follows gross weight in forward flight.** A pack names the weight its main rotor tables
   were fitted at, `fitGrossMass` (kg), and Core adjusts a lifting rotor's lift from it: the
   collective lost to air coming down through the disc scales with the square root of gross weight
@@ -238,6 +258,10 @@
   solves each against the aircraft's max range chart at `fitGrossMass` - the mean across the
   chart's FATs - and never moves the 0 ft row; `check` flies the pack as declared (AIRCRAFT_GUIDE,
   "Fitting the main rotor tables", step 7).
+- **Fit record: the AH-64D's, refit on the rigid body.** `python/dev/fits/ah64d.txt` carries the
+  2026-12-04 fit: cyclic coefficients for about 117 deg/s at full throw in the hover (pitch and
+  roll, SAS at its limits), front drag 1.528 with its altitude rows, every aerodynamic part at
+  its own values, pitch stability checked - and what was tried and taken out.
 - **Fit records: the OH-6A's and the UH-60's altitude rows are stand-ins.** Neither has a max
   range chart to solve against yet, so their packs' front drag rows above 0 ft are the 0 ft row
   raised as the AH-64D's fitted rows rise over its own (+20.4, +27.4, +37.5, +53.3 %). Recorded in
@@ -305,6 +329,8 @@
   rate and what it has taken off the FAT - follow `fatC`.
 - **`angAcc`** - the airframe's angular acceleration that frame, deg/s² model space x|y|z, after the
   rates: what the moments in `forces` actually did. Core keeps it as `bmkhs_angAccModelSpace`.
+- **`rotorModel`** - the Rotor Model setting that frame, `Simple` or `BET`, after `type`. The setting
+  can change in flight, so a log shows where it did.
 
 ### State
 - **The aircraft flies on this frame's values.** The 10-frame moving average is gone. It was a
@@ -316,6 +342,10 @@
   over `VEL_SMOOTH_TIME` (0.15 s), as the trim ball's `bmkhs_worldAccelFiltered` already was.
   **A pack's velocity vector, flight path vector and vertical speed should read these**; read raw
   they flicker.
+- **The other crew station has its airspeed.** `bmkhs_vel2D`, `bmkhs_gndSpeed` and the three smoothed
+  display velocities ride in the packed running state. They were worked out on the owner's machine
+  only, so in multiplayer the other seat's airspeed, ground speed, vertical speed, velocity vector
+  and flight path vector read zero.
 - **Parked is still.** While the aircraft is held on its wheels its velocities and body rates read
   zero. The engine reports the fall gravity gives it each frame before the hold takes it back out,
   which showed as a vertical speed of about -150 ft/min on the ground.

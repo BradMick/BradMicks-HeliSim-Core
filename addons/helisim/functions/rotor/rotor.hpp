@@ -24,7 +24,5 @@
 
 #define RTR_DMG_THRESH 0.95
 
-//Blade pitch at full collective, deg - every rotor
+//Blade pitch at full collective, deg - every rotor, for flap back
 #define BLADE_PITCH_RANGE 10.0
-//Lift coefficient per degree of angle on one blade
-#define BLADE_LIFT_SLOPE  0.1

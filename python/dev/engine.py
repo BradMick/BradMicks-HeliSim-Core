@@ -311,7 +311,7 @@ SECTION_FIELDS = [
     ('Governor', ['fuelIdle', 'fuelFly', 'startFuelBase', 'ffwdGain', 'leverTravelTime', 'loadShareGain']),
 ]
 ROTOR_NUM_FIELDS = ['numBlades', 'mastLength', 'gearRatio', 'torqueTau', 'bladeRadius',
-                    'bladeChord', 'bladeMass', 'autoTorque']
+                    'bladeChord', 'bladeMass', 'reacTqScalar', 'autoTorque']
 
 
 #fn_engineVariables' compressor map, the T700-701C - the default for any engine that declares no

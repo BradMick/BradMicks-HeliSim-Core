@@ -21,8 +21,8 @@ the config says so.
 
 - Simple rotor config, aircraft level: `controlScheme`, `drivetrainDrag`; `type` may be main, tail,
   propeller or proprotor.
-- Simple rotor config, per rotor: `position`; tandem only - `tandemPitchLiftCoef`, `lctSchedule[]`,
-  `lctTime`.
+- Simple rotor config, per rotor: `position`; tandem only - `tandemPitchLiftCoef`,
+  `tandemYawLiftCoef`, `lctSchedule[]`, `lctTime`.
 - `ControlMixing`: the `collective` target.
 - Flight controls: `alwaysOn` in each FMC hold class; `class HydraulicBoost` on aircraft with no FMC;
   `class Trim` (`forceTrim`, `Beep`).

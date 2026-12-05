@@ -204,7 +204,8 @@ private _trackDeg = if (_gndVelXY > 0.0) then { asin (_gndVelX / _gndVelXY) } el
 
 private _hdgError  = [_curHdg - _desiredHdg] call CBA_fnc_simplifyAngle180;
 private _nttError  = 0.0 - _trackDeg;
-private _aeroError = 0.0 - _betaG;
+//On Core's rigid body the nose is free and the ball follows the sideslip: right pedal moves it positive
+private _aeroError = (0.0 - _betaG) * ([1.0, -1.0] select (_heli getVariable "bmkhs_useCoreRigidBody"));
 
 //PILOT DEADBAND. Subtracting the band rather than zeroing inside it keeps the response
 //continuous - the correction just starts from zero once the error is worth correcting.

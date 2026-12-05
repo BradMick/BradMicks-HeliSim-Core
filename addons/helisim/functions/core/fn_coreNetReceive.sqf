@@ -20,6 +20,13 @@ params ["_heli"];
 
 //The frame clock stays current, so the first frame as owner is one frame long.
 _heli setVariable ["bmkhs_previousTime", diag_tickTime];
+//Core's rigid body stays where this machine draws the aircraft, so the first frame as owner moves it on from
+//there. Its velocity, rates and whether it is flying the aircraft arrive from the owner (netState.hpp).
+if (_heli getVariable "bmkhs_useCoreRigidBody") then {
+    _heli setVariable ["bmkhs_rigidBodyPos", getPosASL _heli];
+    _heli setVariable ["bmkhs_rigidBodyDir", vectorDir _heli];
+    _heli setVariable ["bmkhs_rigidBodyUp",  vectorUp _heli];
+};
 
 (_heli getVariable ["bmkhs_netState", []]) params [["_sent", -1], ["_values", []], ["_pids", []]];
 if (_sent < 0 || {_sent == (_heli getVariable ["bmkhs_netStateApplied", -1])}) exitWith {};

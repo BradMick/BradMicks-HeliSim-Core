@@ -51,7 +51,7 @@ private _sysVars = [];
     forEach ["bmkhs_sysProducers", "bmkhs_sysConverters", "bmkhs_sysStorage", "bmkhs_sysNamed", "bmkhs_sysConsumers"];
 
 private _cols = [
-    "t", "id", "type",
+    "t", "id", "type", "rotorModel",
     "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "pressHpa", "rho", "dewC", "gustKts", "rainMmH", "rainC",
     "vsFpm", "pitch", "bank", "hdg", "betaG", "betaDeg",
     "pRateDps", "rRateDps", "yRateDps", "angAcc",
@@ -67,7 +67,7 @@ private _cols = [
     "rcPitchOn", "rcPitchRest", "rcPitchRef", "rcPitchCmd", "rcRollOn", "rcRollRest", "rcRollRef", "rcRollCmd", "rcYawOn", "rcYawCmd",
     "atMode", "atSpdKts", "atCyc", "atRoll",
     "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
-    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "forces"
+    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "forces"
 ] + (_fdTargets apply {"tgt_" + _x})
   + (_dmgCols apply {"dmg_" + (_x select 0) + ([str (_x select 2), ""] select ((_x select 2) isEqualTo ""))})
   + (_ownDmg apply {"dmg_" + ((_x select 0) select [6])})
@@ -143,6 +143,8 @@ private _tgtUnits = createHashMapFromArray [["ralt", METERS_TO_FEET], ["alt", ME
 
 private _row = [
     time toFixed 2, netId _heli, typeOf _heli,
+    //The Rotor Model setting this frame - it can change in flight
+    ["Simple", "BET"] select bmkhs_rotorModel,
     (((_heli getVariable "bmkhs_velModelSpace") select 1) * MPS_TO_KNOTS) toFixed 1,
     ((_heli getVariable "bmkhs_gndSpeed") * MPS_TO_KNOTS) toFixed 1,
     (((getPosASL _heli) select 2) * METERS_TO_FEET) toFixed 1,
@@ -209,6 +211,8 @@ private _row = [
     ((getCenterOfMass _heli) apply {_x toFixed 3}) joinString "|",
     ((boundingCenter _heli) apply {_x toFixed 3}) joinString "|",
     (_heli getVariable ["bmkhs_stabilatorPosition", 0]) toFixed 2,
+    //Core's rigid body is turning the aircraft this frame
+    str ((_heli getVariable "bmkhs_rigidBodyActive") call _b),
     _forces
 ] + (_fdTargets apply { ((_heli getVariable ["bmkhs_fdTgt_" + _x, 0]) * (_tgtUnits getOrDefault [_x, 1])) toFixed 0 })
   + (_dmgCols apply { ([_heli, _x select 0, _x select 1] call bmkhs_fnc_damageGet) call _f })

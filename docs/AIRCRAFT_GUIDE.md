@@ -798,13 +798,37 @@ A tail rotor set this way is three rows - left, mid, right - and a map, rather t
 table that has to encode the curve in its rows. Sparse rows WITHOUT a map interpolate in straight
 segments, and a corner between two rows is felt in the pedals.
 
+### Rotor side force correction
+
+A simple rotor makes side force only by tilting its disc, and tilting the disc rolls the aircraft
+through the hub. A real rotor also makes side force in its plane, which four blade positions
+cannot. Without it the tail rotor's push is left to sideslip: the aircraft flies ball centered with
+the flight path well off the nose. `sideForceCorrection[]` (optional) adds that side force, as a
+fraction of the rotor's thrust by in-plane airspeed, toward the retreating side - left for a
+counter-clockwise rotor. It is a force only, applied with no torque: it pushes the aircraft without
+rolling it, so the lateral cyclic is left to the disc's own lean. The AH-64D's:
+
+```cpp
+sideForceCorrection[] = {    //{in-plane airspeed m/s, fraction of thrust}
+    { 0.00,  0.0298},
+    {20.58,  0.0638},
+    {36.01,  0.0566},
+    {46.30,  0.0637},
+    {61.73,  0.0870},
+    {72.02,  0.1206}
+};
+```
+
+Fit it in the rig against the real aircraft: the hover bank (sideslip 0) and the ball-centered,
+wings-level sideslip at a few airspeeds - one row per airspeed, each to its own target.
+
 Set the magnitudes so hover trim sits where the pilot should hold it. Hover torque against
 full-pedal authority decides it: full left at many times hover torque puts trim near centre,
 however the map is shaped. `python/dev/forces.py` (the rig) solves hover trim at every collective
 for a pack's config.
 
-No map: the control is the key, as before. Autorotation and control mixing read the control
-itself, not the mapped key.
+No map: the control is the key, as before. Cone angle, autorotation and control mixing read
+the control itself, not the mapped key.
 
 **Inflow is read along the thrust.** The descent and VRS law takes the rotor's axial speed in
 the direction it is actually pushing. A main rotor always pushes up its mast; a tail rotor
@@ -814,28 +838,21 @@ the blades angle of attack: it comes off the collective the lift table is read a
 pulls collective to get the lift back. The descent and VRS factor acts only in descent. A tail
 rotor takes both through the factor.
 
-**The blades flap.** The four positions are views of one spinning disc. Each frame Core solves the
-disc's coning and its fore-aft and side tilt where each blade's lift moment about its flap hinge
-meets its spin pull - the blade uniform outboard of the hinge, from `bladeMass`, `bladeRadius` and
-`hingeOffsetRatio` (flap hinge offset over radius, e / R). Each blade reads its own airspeed - the
-forward-going side faster - and its own airflow through the disc as an angle on the blade, 0.1 of
-lift coefficient per degree (`BLADE_LIFT_SLOPE`); the downwash is heavier at the back of the disc by
-the wake angle (Padfield eq 3.143-3.145). The lift table stays the average over the four positions;
-the flapping shares it out. Each blade's lift tilts with its flap and its own airflow, so the disc
-blows back with speed, leans with coning toward the advancing side - a counter-clockwise rotor right,
-a clockwise one left - and the rotor carries a side force of its own. Main rotors only: a tail rotor
-does not flap.
+**The disc tilts as one.** Cyclic tilts the whole disc and every blade's lift with it. Flap back
+comes from the rotor's own state, with nothing to declare: the disc tilts aft with speed and
+sideways with coning toward the advancing side (a counter-clockwise rotor right, a clockwise one
+left - Padfield 4.2), taking blade pitch
+as collective times 10 deg for every rotor. Each blade's own inflow, read along its lift in the
+tilted, coned disc, changes its lift - the forward blade lifts more than the aft - and the pilot
+holds forward cyclic against it. A tandem's `lctSchedule[]` is longitudinal cyclic on that disc,
+deg, - forward, + aft; the masts stay where `rotation[]` puts them.
 
-**Cyclic is blade pitch.** `lonCyclicMin` / `Mid` / `Max` and `latCyclicMin` / `Mid` / `Max` are blade
-pitch in deg from the centred stick - the aircraft's cyclic travel. Core puts the pitch change a
-quarter turn ahead of where the blade rises, as a swashplate does, so the stick tilts the disc the
-way it points. The roll and pitch moments come from that tilt: the lift tilted with the disc, and
-what the hinge offset passes to the hub. Authority falls away with thrust on its own. A tandem's
-`lctSchedule[]` is longitudinal cyclic, deg, - forward, + aft; the masts stay where `rotation[]`
-puts them.
-
-**The airframe takes the rotor's whole torque.** The blade drag that turns the rotor reacts on the
-airframe in full.
+**Cyclic authority fades with collective.** `cyclicFade[]` (aircraft level, beside `nrLimits[]`)
+is {scale at the floor, collective at or below which the floor applies, collective at or above
+which authority is full}. Core scales `rollLiftCoef` and `pitchLiftCoef` by it, linear between
+the two collectives, so full authority at taxi power does not lift a wheel. The floor is the
+authority left in an autorotation. Required on an aircraft that declares `class Wheels` - without
+it Core reports a config error and does not fade. Optional otherwise.
 
 ### Fitting the main rotor tables
 
@@ -1313,6 +1330,46 @@ channel and the bus that powers the computer, so it drops out with either.
 The per-axis totals are published as `bmkhs_mix<Axis>Out` and
 added to the rotor's control sum (see the Reference). Use the signs above - they are Core's
 control conventions, not the aircraft manual's.
+
+### Core's rigid body
+
+Arma's helicopter classes turn the aircraft toward its own velocity vector on every step, whatever
+its config says. With nothing from Core acting, an AH-64D thrown 5 deg off its velocity at 90 kt
+swings its nose 5 deg toward it in two seconds. In flight that reads as a yaw moment no force
+accounts for, and the aircraft will not hold the sideslip its tables were fitted to.
+
+`useCoreRigidBody = 1` in `class BMKHS_HeliSim` has Core move and turn the aircraft itself: the six
+degrees of freedom of the airframe, integrated by Core (Padfield, *Helicopter Flight Dynamics*,
+Eqs. 3.1-3.6). Each frame in flight every force is gathered instead of being handed to Arma. The
+forces over the mass, plus gravity, change the velocity; the moments about the center of mass,
+through the whole inertia tensor and with the gyroscopic coupling between the axes, change the body
+rates; the rates turn the attitude and the velocity moves the position; and all four are written to
+the aircraft. On the ground, and for a second after touching anything, Arma's physics has it.
+
+```cpp
+useCoreRigidBody = 1;                    //class BMKHS_HeliSim
+inertia[]         = {66225, 9933, 68326};   //helisim_mass.hpp - the tensor's diagonal {pitch, roll, yaw}, kg m2
+inertiaProducts[] = {-83, 143, -1921};      //its off-diagonal terms {xy, xz, yz}, kg m2
+```
+
+The tensor is about the center of mass in model space (x right, y forward, z up). Take it from the
+model's geometry LOD: that is what Arma turns the aircraft on. Nothing damps the rates but the
+aircraft's own parts - every rotor and surface meets the air at its own point, the airframe's
+turning included - and Arma's own rate damping, several times a real helicopter's, no longer acts.
+Pitch, roll and yaw response therefore change with the switch: fit the cyclic coefficients and the
+tail rotor rows with it on. With the switch off Arma's physics moves the aircraft as before. The
+blade element rotor (`fn_rotorBlade`) applies its forces directly and does not work with it.
+
+With the nose free the trim ball answers the pedals as it does in the aircraft: pedal turns the nose
+against the airstream, the ball follows the sideslip, and stepping on the ball centers it. Heading
+hold's turn coordination and auto pedal work the pedals that way with the switch on. Draw the ball
+to the low side at every speed (minus `bmkhs_aero_beta_g`); a display that turned it about at speed
+for Arma's physics reads backwards here.
+
+In multiplayer the rigid body's velocity, rates and whether it is flying the aircraft ride in the
+packed running state, and a machine that does not own the aircraft keeps its position and attitude
+where it draws the aircraft, so a new owner carries on from there. The tensor is config: every
+machine builds its own.
 
 ### Mass and balance - converting the CG
 
@@ -2001,6 +2058,7 @@ machines, and what it means. Inputs are the config field references
 | `bmkhs_nrLimits` | array of 4 numbers, fraction | local | From config `nrLimits[]`: {normal low, normal high, high rotor, maximum} (e.g. {0.96, 1.05, 1.06, 1.10}). Core only stores it (set in `simpleRotor/fn_simpleRotorVariables.sqf`). |
 | `bmkhs_drivetrainDrag` | number, fraction | local | From config `drivetrainDrag` (aircraft level, beside `nrLimits[]`; 0 when not declared): constant drivetrain drag torque - gearboxes, shafting, accessories - as a fraction of each engine's 100% torque. Added to the rotor load in `transmission/fn_transmissionUpdate.sqf`; it only resists, so a stopped drivetrain stays stopped. |
 | `bmkhs_fitGrossMass` | number, kg | local | From config `fitGrossMass` (aircraft level, beside `nrLimits[]`; 0 when not declared): the gross mass the main rotor tables were fitted at - the mid gross weight of the fit. Core adjusts a lifting rotor's lift for gross weight from it, so torque moves with weight in forward flight: the collective lost to air coming down through the disc is multiplied by the square root of gross mass over this; above it lift falls by `ROTOR_WEIGHT_LIFT_LOSS` for each unit of excess and below it rises by `ROTOR_WEIGHT_LIFT_GAIN` for each unit short, brought in from the hover over `VEL_ETL`. The hover and the fitted weight are untouched. Not declared, lift takes no weight adjustment (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
+| `bmkhs_cyclicFade` | array of 3 numbers | local | From config `cyclicFade[]` (aircraft level, beside `nrLimits[]`; empty when not declared): {scale at the floor, collective at the floor, collective at full}. Core scales each rotor's `rollLiftCoef` and `pitchLiftCoef` by it from `bmkhs_collectiveOutput`, linear between the two collectives and clamped. Required with `class Wheels` - a config error without it. Not declared, the coefficients do not fade (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
 | `bmkhs_reqEngTorque` | array of numbers, per rotor, Nm at the engine shaft | 10 Hz | Rotor torque demand referred to the engine shaft, filtered. Sum it for total load. Seeded as 2 slots (set in `simpleRotor/fn_simpleRotorTorque.sqf`, or `rotor/fn_rotor.sqf` with the BET model). |
 | `bmkhs_rtrThrust` | array of numbers, per rotor, N | net on change | Rotor thrust. Only written by the BET rotor model (`bmkhs_rotorModel` = 1). With the Simple model (default) it stays 0 (set in `rotor/fn_rotor.sqf`). |
 
@@ -2129,15 +2187,15 @@ A separated blade's centrifugal pull (`m × r × ω²`) is applied at the hub, t
 
 | Variable | Type / units | Net | Meaning |
 |---|---|---|---|
-| `bmkhs_vel2D` | Number, m/s, clamped 0 to 180 kt | local (owner only) | Indicated-style airspeed. Forward (y) component of the air-relative model-space velocity. Never negative. (set in `state/fn_stateVelocities.sqf`) |
+| `bmkhs_vel2D` | Number, m/s, clamped 0 to 180 kt | 10 Hz | Indicated-style airspeed. Forward (y) component of the air-relative model-space velocity. Never negative. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_vel3D` | Number, m/s | local (owner only) | Magnitude of the air-relative model-space velocity. (set in `state/fn_stateVelocities.sqf`) |
-| `bmkhs_gndSpeed` | Number, m/s | local (owner only) | Ground speed. Magnitude of model-space x and y ground velocity (no wind). Body axes, so it reads low when pitched or rolled. (set in `state/fn_stateVelocities.sqf`) |
+| `bmkhs_gndSpeed` | Number, m/s | 10 Hz | Ground speed. Magnitude of model-space x and y ground velocity (no wind). Body axes, so it reads low when pitched or rolled. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_velClimb` | Number, m/s | local (owner only) | Vertical speed. World z of smoothed velocity. Positive = climbing. Wind has no vertical part, so this is ground-referenced. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_velModelSpace` | Array [x, y, z], m/s, model space | local (owner only) | Smoothed air-relative velocity (ground velocity minus wind and the gust on it, `bmkhs_velGustWorldSpace`). Wind and gust are rotated by heading only, not pitch or roll. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_velModelSpaceNoWind` | Array [x, y, z], m/s, model space | local (owner only) | Ground-relative velocity in body axes, the engine's value for the frame - zero while the aircraft is held on its wheels (`bmkhs_suspHeldPose`), as are the other velocities and the body rates. What the aircraft flies on; a display reads `bmkhs_velModelSpaceNoWindFiltered`. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_velWorldSpace` | Array [x, y, z], m/s, world space | local (owner only) | Air-relative velocity in world axes (velocity minus wind), the engine's value for the frame. A display reads `bmkhs_velWorldSpaceFiltered`. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_velWorldSpaceNoWind` | Array [x, y, z], m/s, world space | local (owner only) | Ground-relative velocity in world axes, the engine's value for the frame. A display reads `bmkhs_velWorldSpaceNoWindFiltered`. (set in `state/fn_stateVelocities.sqf`) |
-| `bmkhs_velModelSpaceNoWindFiltered`, `bmkhs_velWorldSpaceNoWindFiltered`, `bmkhs_velWorldSpaceFiltered` | Array [x, y, z], m/s | local (owner only) | The three velocities above smoothed over `VEL_SMOOTH_TIME` with `bmkhs_fnc_utilSmooth`, for display only - a velocity vector, flight path vector or vertical speed read raw flickers. Nothing in Core flies on them. (set in `state/fn_stateVelocities.sqf`) |
+| `bmkhs_velModelSpaceNoWindFiltered`, `bmkhs_velWorldSpaceNoWindFiltered`, `bmkhs_velWorldSpaceFiltered` | Array [x, y, z], m/s | 10 Hz | The three velocities above smoothed over `VEL_SMOOTH_TIME` with `bmkhs_fnc_utilSmooth`, for display only - a velocity vector, flight path vector or vertical speed read raw flickers. Nothing in Core flies on them. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_velWindModelSpace` | Array [x, y, 0], m/s, model space | local (owner only) | Wind velocity rotated into body x/y by heading only. z is always 0. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_angVelModelSpace` | Array [x, y, z], rad/s (Arma `angularVelocityModelSpace`), model space | local (owner only) | Body angular rates, the engine's values for the frame; zero while held on the wheels. The rates are **left-handed** - Arma's documentation: rotations are clockwise; the flight log agrees: + x nose down, + y roll left, + z nose right. A point at `r` from the center of mass moves at `-(ω × r)` from the rotation, so the air it meets from the rotation is `ω × r`. `addTorque` is left-handed the same way - Arma's own documentation: it does not follow the right-hand rule. (set in `state/fn_stateVelocities.sqf`) |
 | `bmkhs_angAccModelSpace` | Array [x, y, z], rad/s², model space | local (owner only) | Body angular acceleration: the change in `bmkhs_angVelModelSpace` over the frame, same signs. The flight log's `angAcc` (set in `state/fn_stateVelocities.sqf`) |
@@ -2146,7 +2204,7 @@ A separated blade's centrifugal pull (`m × r × ω²`) is applied at the hub, t
 | `bmkhs_bodyAccel` | Array [right, forward, up], m/s², body axes | local (owner only) | Specific force (what an accelerometer reads): filtered world accel plus 1 g up, projected onto the body right, forward and up vectors. Level and still reads about [0, 0, +9.806]. Element 0 equals `bmkhs_ballTerms # 2`. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_loadFactor` | Array [right, forward, up], g | 10 Hz | `bmkhs_bodyAccel` / 9.806 - the load factor at the centre of mass. `# 2` is what a g-meter reads: about 1.0 level and still. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_ballTerms` | Array [kLat, gLat, sum], m/s² | local (owner only) | Lateral ball breakdown along the body right axis. `# 0` kLat = filtered kinematic acceleration toward the right. `# 1` gLat = 9.806 × (z component of the body right vector); negative when the right side is low. `# 2` = kLat + gLat = lateral specific force, positive to the right. A physical ball deflects opposite to this: sum positive = ball LEFT, sum negative = ball RIGHT (e.g. right side low in a hover gives a negative sum, ball right). Not clamped or filtered beyond the accel smoothing. (set in `state/fn_stateAccelerations.sqf`) |
-| `bmkhs_aero_beta_g` | Number, g, clamped -1 to +1 | 10 Hz | Trim-ball value: `bmkhs_bodyAccel # 0` / 9.806, then first-order low-pass (tau 0.60 s). Positive = lateral specific force to the right, so a physical ball sits LEFT; negative = ball RIGHT. Core autopilot code relies on this raw sign; flip it only in your display. The AH-64D pack also blends the display sign with speed (`fn_avionicsSlipIndicator.sqf`). (set in `state/fn_stateAeroValues.sqf`) |
+| `bmkhs_aero_beta_g` | Number, g, clamped -1 to +1 | 10 Hz | Trim-ball value: `bmkhs_bodyAccel # 0` / 9.806, then first-order low-pass (tau 0.60 s). Positive = lateral specific force to the right, so a physical ball sits LEFT; negative = ball RIGHT. Core autopilot code relies on this raw sign; flip it only in your display. Under Arma's physics right pedal moves it negative (the tail rotor's own side force leads); on Core's rigid body the nose is free, the ball follows the sideslip and right pedal moves it positive - turn coordination and auto pedal take their pedal sense from `useCoreRigidBody`, and a display draws the physical ball at every speed. The AH-64D pack also blends the display sign with speed (`fn_avionicsSlipIndicator.sqf`). (set in `state/fn_stateAeroValues.sqf`) |
 | `bmkhs_aero_beta_deg` | Number, degrees | 10 Hz | Aerodynamic sideslip: asin(x / |v|) of `bmkhs_velModelSpace`. Positive = aircraft moving right through the air (relative wind from the right). 0 when the velocity is zero. (set in `state/fn_stateAeroValues.sqf`) |
 | `bmkhs_accelX` | Number, m/s², body x (right) | local (owner only) | Smoothed time derivative of `bmkhs_velModelSpaceNoWind # 0`. Gravity not included. Derivative of a body-axis velocity, so rotation terms are included as they fall. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_accelY` | Number, m/s², body y (forward) | local (owner only) | Same as above for the forward axis. (set in `state/fn_stateAccelerations.sqf`) |

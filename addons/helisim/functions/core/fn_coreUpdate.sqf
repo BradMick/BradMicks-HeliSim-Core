@@ -104,6 +104,8 @@ if (isAutoHoverOn _heli) then {
 [_heli] call bmkhs_fnc_suspensionUpdate;
 //Arma's wheels: ground taxi
 if (_heli getVariable "bmkhs_hasArmaWheels") then { [_heli, false] call bmkhs_fnc_suspensionArmaWheels };
+//Core's rigid body - after every force of the frame
+[_heli] call bmkhs_fnc_rigidBodyUpdate;
 [_heli] call bmkhs_fnc_damageEffects;
 
 //The running state, packed, for everyone else - after the flight model, so it is all one frame
