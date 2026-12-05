@@ -97,8 +97,7 @@ _heli setVariable ["bmkhs_rigidBodyDir",    _dir];
 _heli setVariable ["bmkhs_rigidBodyUp",     _up];
 _heli setVariable ["bmkhs_rigidBodyAngVel", _angVel];
 
-//Written to the aircraft. An orientation write stops it where it is, so all four go in together.
-_heli setPosASL _pos;
-_heli setVectorDirAndUp [_dir, _up];
-_heli setVelocity _vel;
+//Written to the aircraft: position, velocity and attitude in one write. Apart, the attitude write stopped the
+//aircraft until the velocity write restarted it - a stop and a start every frame on every other machine.
+_heli setVelocityTransformation [_pos, _pos, _vel, _vel, _dir, _dir, _up, _up, 1.0];
 _heli setAngularVelocity (_rateWorld vectorMultiply -1.0);

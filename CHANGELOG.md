@@ -175,6 +175,10 @@
   aircraft ride in the packed running state; a machine that does not own the aircraft keeps the
   rigid body's position and attitude where it draws the aircraft, so the first frame as owner moves
   it on from there. The inertia tensor is config, built on every machine.
+- **Core's rigid body writes the aircraft in one go.** Position, velocity and attitude go in
+  together (`setVelocityTransformation`) in place of three writes. The attitude write on its own
+  stopped the aircraft until the velocity write restarted it, and in multiplayer every other
+  machine saw the aircraft stutter; with the rigid body off it was smooth.
 - **Under Core's rigid body a simple rotor meets the air at its own points.** The hub reads the
   velocity at the hub, and each blade position's inflow the velocity at that position - the center
   of mass's plus the airframe's turning. A yawing tail rotor and a pitching or rolling main rotor
