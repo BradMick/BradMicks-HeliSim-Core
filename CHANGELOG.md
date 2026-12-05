@@ -179,6 +179,12 @@
   together (`setVelocityTransformation`) in place of three writes. The attitude write on its own
   stopped the aircraft until the velocity write restarted it, and in multiplayer every other
   machine saw the aircraft stutter; with the rigid body off it was smooth.
+- **Core's rigid body leaves the aircraft to Arma while any wheel is on the ground.** It went by
+  the squat switch alone, so with that one wheel unloaded and the others still down Core took the
+  aircraft back - and the struts' forces, which go to Arma, were lost. At touchdown it switched
+  several times a second and the aircraft rocked on its gear (32 deg of bank in one landing).
+  Any wheel's compression now counts as a contact, and Core takes over once every wheel has been
+  clear for `RIGID_BODY_CONTACT_TIME`.
 - **Under Core's rigid body a simple rotor meets the air at its own points.** The hub reads the
   velocity at the hub, and each blade position's inflow the velocity at that position - the center
   of mass's plus the airframe's turning. A yawing tail rotor and a pitching or rolling main rotor
@@ -333,6 +339,7 @@
   rate and what it has taken off the FAT - follow `fatC`.
 - **`angAcc`** - the airframe's angular acceleration that frame, deg/s² model space x|y|z, after the
   rates: what the moments in `forces` actually did. Core keeps it as `bmkhs_angAccModelSpace`.
+- **`fps`** - the logging machine's frame rate (`diag_fps`), after `rigidBody`.
 - **`rotorModel`** - the Rotor Model setting that frame, `Simple` or `BET`, after `type`. The setting
   can change in flight, so a log shows where it did.
 

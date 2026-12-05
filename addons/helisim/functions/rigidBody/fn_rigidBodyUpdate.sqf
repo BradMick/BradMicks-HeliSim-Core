@@ -35,6 +35,12 @@ Author:
 
 params ["_heli"];
 
+//A wheel on the ground is a contact: its strut's force goes to Arma, so Arma keeps the aircraft until every
+//wheel has been clear for RIGID_BODY_CONTACT_TIME. On the squat switch alone Core took it back between bounces.
+if (((_heli getVariable "bmkhs_wheelCompression") findIf {_x >= 0.0}) >= 0) then {
+    _heli setVariable ["bmkhs_rigidBodyContactTime", CBA_missionTime];
+};
+
 private _active = (_heli getVariable "bmkhs_useCoreRigidBody")
                   && {!([_heli] call bmkhs_fnc_stateOnGround)}
                   && {(CBA_missionTime - (_heli getVariable "bmkhs_rigidBodyContactTime")) > RIGID_BODY_CONTACT_TIME};

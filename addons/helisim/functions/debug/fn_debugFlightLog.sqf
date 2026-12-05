@@ -67,7 +67,7 @@ private _cols = [
     "rcPitchOn", "rcPitchRest", "rcPitchRef", "rcPitchCmd", "rcRollOn", "rcRollRest", "rcRollRef", "rcRollCmd", "rcYawOn", "rcYawCmd",
     "atMode", "atSpdKts", "atCyc", "atRoll",
     "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
-    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "forces"
+    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps", "forces"
 ] + (_fdTargets apply {"tgt_" + _x})
   + (_dmgCols apply {"dmg_" + (_x select 0) + ([str (_x select 2), ""] select ((_x select 2) isEqualTo ""))})
   + (_ownDmg apply {"dmg_" + ((_x select 0) select [6])})
@@ -213,6 +213,8 @@ private _row = [
     (_heli getVariable ["bmkhs_stabilatorPosition", 0]) toFixed 2,
     //Core's rigid body is turning the aircraft this frame
     str ((_heli getVariable "bmkhs_rigidBodyActive") call _b),
+    //This machine's frame rate, averaged by the engine over its last frames
+    diag_fps toFixed 0,
     _forces
 ] + (_fdTargets apply { ((_heli getVariable ["bmkhs_fdTgt_" + _x, 0]) * (_tgtUnits getOrDefault [_x, 1])) toFixed 0 })
   + (_dmgCols apply { ([_heli, _x select 0, _x select 1] call bmkhs_fnc_damageGet) call _f })
