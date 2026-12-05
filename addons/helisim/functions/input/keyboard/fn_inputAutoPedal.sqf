@@ -12,7 +12,8 @@ Description:
                                In and out on the squat switch.
         HDG  (hover)        - hold HEADING (deg); the ball is meaningless without airflow
         NTT  (accel, <50ft) - NOSE-TO-TAIL: drive the ground track's angle off the nose to zero
-        AERO (>50ft AGL)    - AERODYNAMIC: drive lateral accel (beta_g) to zero, ball centred
+        AERO (>50ft AGL)    - AERODYNAMIC: drive lateral accel (beta_g) to zero, ball centred;
+                              on Core's rigid body the row's kd is pedal per deg/s of yaw rate
 
     The foot moves at a pilot's pace - brisk for a nudge, faster the further it has to go, a
     full stroke in about a second - and stops on the pedal without overshooting. It is the
@@ -253,6 +254,11 @@ switch (_regime) do {
     case "aero": {
         [_pidAutoPedalAero, -_aeroError] call _takeOver;
         _aeroOut = [_pidAutoPedalAero, _deltaTime, 0.0, _aeroError] call bmkhs_fnc_pidRun;
+        //On Core's rigid body the row's kd damps the yaw, as the heading rows' does: off the ball's rate, onto
+        //the yaw rate. There the ball answers the pedal late and the wrong way first; the yaw rate at once.
+        if (_heli getVariable "bmkhs_useCoreRigidBody") then {
+            _aeroOut = _aeroOut - (_pidAutoPedalAero get "kd") * ((_pidAutoPedalAero get "derivFilt") + _yawRate);
+        };
         _aeroOut = [_aeroOut, -1.0, 1.0] call BIS_fnc_clamp;
     };
     case "taxi": {

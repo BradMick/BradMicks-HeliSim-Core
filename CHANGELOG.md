@@ -171,6 +171,14 @@
   pedal's ball channel take the opposite pedal sense with `useCoreRigidBody`; as they were, they
   walked the pedal away from trim - an AH-64D at 89 kt went from 2.8 to 5.3 deg of sideslip in 100 s
   hands off. A pack's ball display follows: the ball sits to the low side at every speed.
+- **On Core's rigid body, auto pedal in forward flight holds the nose against a swing.** With
+  `useCoreRigidBody` the third value of `pidAutoPedalAero[]` is pedal per deg/s of yaw rate - what
+  the third value of the hover and nose-to-tail rows already is in effect - where it is pedal per
+  g/s of the ball's rate. There the ball answers the pedal late, and the wrong way first, so a
+  foot that read only the ball lagged a torque change: dropping the collective at 80 kt and
+  raising it again sent an AH-64D into a 100 deg/s yaw swing. With the yaw damped the row's ki can
+  be raised for a quicker foot. An aircraft under Arma's physics is unchanged; **one that turns
+  `useCoreRigidBody` on resizes the row's third value** (the AH-64D: 1.6 to 0.03).
 - **Core's rigid body hands over in multiplayer.** Its velocity, rates and whether it is flying the
   aircraft ride in the packed running state; a machine that does not own the aircraft keeps the
   rigid body's position and attitude where it draws the aircraft, so the first frame as owner moves
@@ -179,6 +187,12 @@
   together (`setVelocityTransformation`) in place of three writes. The attitude write on its own
   stopped the aircraft until the velocity write restarted it, and in multiplayer every other
   machine saw the aircraft stutter; with the rigid body off it was smooth.
+- **Core's rigid body has limits.** Each body rate is held inside a maximum - pitch 130, roll 150,
+  yaw 90 deg/s (`RIGID_BODY_RATE_MAX_PITCH` / `_ROLL` / `_YAW`) - and the speed inside 250 kt
+  (`RIGID_BODY_SPEED_MAX`). They sit above what an aircraft is fitted to reach, so normal flight
+  never meets them; a runaway stops there - a held full pedal in the hover had no ceiling, and an
+  upset swung an AH-64D past 100 deg/s in yaw. A frame whose result is not a number is thrown
+  away, with a line in the RPT, and Arma has the aircraft as after a contact.
 - **Core's rigid body leaves the aircraft to Arma while any wheel is on the ground.** It went by
   the squat switch alone, so with that one wheel unloaded and the others still down Core took the
   aircraft back - and the struts' forces, which go to Arma, were lost. At touchdown it switched
@@ -271,7 +285,9 @@
 - **Fit record: the AH-64D's, refit on the rigid body.** `python/dev/fits/ah64d.txt` carries the
   2026-12-04 fit: cyclic coefficients for about 117 deg/s at full throw in the hover (pitch and
   roll, SAS at its limits), front drag 1.528 with its altitude rows, every aerodynamic part at
-  its own values, pitch stability checked - and what was tried and taken out.
+  its own values, pitch stability checked - and what was tried and taken out. It also records
+  the 2026-12-05 tail refit to the corrected real pedal (hover out of ground effect 0.33 left,
+  90 kt 0.275 right).
 - **Fit records: the OH-6A's and the UH-60's altitude rows are stand-ins.** Neither has a max
   range chart to solve against yet, so their packs' front drag rows above 0 ft are the 0 ft row
   raised as the AH-64D's fitted rows rise over its own (+20.4, +27.4, +37.5, +53.3 %). Recorded in

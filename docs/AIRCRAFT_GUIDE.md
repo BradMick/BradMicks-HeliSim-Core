@@ -1345,6 +1345,9 @@ forces over the mass, plus gravity, change the velocity; the moments about the c
 through the whole inertia tensor and with the gyroscopic coupling between the axes, change the body
 rates; the rates turn the attitude and the velocity moves the position; and all four are written to
 the aircraft. On the ground, and for a second after touching anything, Arma's physics has it.
+Core limits the result: the body rates to 130 / 150 / 90 deg/s in pitch / roll / yaw and the speed
+to 250 kt (`RIGID_BODY_RATE_MAX_*`, `RIGID_BODY_SPEED_MAX` in `core.hpp`) - above what an aircraft
+should be fitted to reach, so only a runaway meets them.
 
 ```cpp
 useCoreRigidBody = 1;                    //class BMKHS_HeliSim
@@ -2533,7 +2536,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_autoTaxiSpd`, `bmkhs_autoTaxiOut`: the taxi speed held, m/s + forward, and auto taxi's cyclic, eased over `AUTOTAXI_HAND_TIME`. It goes out as the primary cyclic.
 - `bmkhs_autoTaxiPitchFloor`: the pack's `autoTaxiPitchFloor`, the pitch the forward key holds in `takeoff` and `climb`, deg.
 - `bmkhs_pid_autoTaxiRoll`, `bmkhs_autoTaxiRollOut`: auto taxi's roll. Rolling on the wheels (`AUTOPEDAL_TAXI_SPD` and up) with the roll rate command on - keyboard or mouse - and its key or travel at rest, a PID holds the roll rate at zero - cyclic into a turn as the aircraft leans out of it, off again as it stands up - and its output, + left, is added to the roll cyclic. Otherwise it is reset and eased out over `AUTOTAXI_HAND_TIME`. Gains are the pack's `pidAutoTaxiRoll[]` {kp, ki, kd, limit}, cyclic per deg/s of roll rate, the limit the most cyclic the lean can call for. Wheels declared without the row is a config error and the roll is not held. A roll key or mouse travel on the wheels is the rate command's, as before.
-- `bmkhs_pid_autoPedalHdg`, `bmkhs_pid_autoPedalNtt`, `bmkhs_pid_autoPedalAero`, `bmkhs_pid_autoPedalTaxi`: auto-pedal PID state.
+- `bmkhs_pid_autoPedalHdg`, `bmkhs_pid_autoPedalNtt`, `bmkhs_pid_autoPedalAero`, `bmkhs_pid_autoPedalTaxi`: auto-pedal PID state. The forward-flight row `pidAutoPedalAero[]` {kp, ki, kd, limit} is pedal per g of the ball for kp and ki; its kd is pedal per g/s of the ball's rate under Arma's physics and, with `useCoreRigidBody`, pedal per deg/s of yaw rate, damping the nose as the heading rows' kd does - resize it when turning the rigid body on.
 - `bmkhs_mixes`: parsed `ControlMixing` table.
 - `bmkhs_autoPedalHdg`: auto-pedal heading setpoint (networked).
 - `bmkhs_autoPedalRegime`: auto-pedal regime, taxi / hdg / ntt / aero. `taxi` is in and out on the squat switch (`bmkhs_fnc_stateOnGround`, aircraft with wheels only): under `AUTOPEDAL_NTT_SPD` forward the feet hold the heading as `hdg` does - release, the foot eases to the pedal that stops the yaw, the heading is captured where the turn stops - the foot on that pedal and the yaw under `AUTOPEDAL_HDG_SETTLE_DPS`, or `AUTOPEDAL_TAXI_STOP_TIME` after the release if it has not - and `bmkhs_pid_autoPedalTaxiHdg` (the pack's `pidAutoPedalTaxiHdg[]` {kp, ki, kd, limit}, pedal per degree) holds it with no deadband, against the torque as the collective comes up; above it, on a takeoff or landing roll, the nose is held on the direction of travel (`pidAutoPedalTaxi[]`); stopped (under `AUTOPEDAL_TAXI_SPD`) with the collective at or under `SUSP_SLEEP_COLLECTIVE` the feet rest at neutral. Wheels declared without either row is a config error. The pilot's pedal is scaled by the squat strut's compression from `AUTOPEDAL_TAXI_AUTHORITY` at static load to full as the wheel lifts.

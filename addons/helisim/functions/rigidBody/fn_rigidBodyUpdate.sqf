@@ -20,6 +20,10 @@ Description:
     On the ground, and for RIGID_BODY_CONTACT_TIME after touching anything,
     Arma's physics has the aircraft: wheels and collisions are its own.
 
+    Limits keep it sane: each body rate inside RIGID_BODY_RATE_MAX_PITCH /
+    _ROLL / _YAW, the speed inside RIGID_BODY_SPEED_MAX, and a frame whose
+    result is not a number is thrown away and the aircraft handed to Arma.
+
     Called once a frame, after every force of the frame.
 
 Parameters:
@@ -75,6 +79,9 @@ private _forceWorld = ((_right vectorMultiply (_forceImpulse select 0)) vectorAd
                       vectorAdd (_up vectorMultiply (_forceImpulse select 2));
 private _vel = ((_heli getVariable "bmkhs_rigidBodyVel") vectorAdd (_forceWorld vectorMultiply (1.0 / (getMass _heli))))
                vectorAdd [0.0, 0.0, -GRAVITY * _deltaTime];
+//Limit: past RIGID_BODY_SPEED_MAX the velocity is scaled back to it, its direction kept
+private _speed = vectorMagnitude _vel;
+if (_speed > RIGID_BODY_SPEED_MAX) then { _vel = _vel vectorMultiply (RIGID_BODY_SPEED_MAX / _speed) };
 
 //Moment equations (3.4-3.6), model space, right-handed: tensor x rate change = moment - rate x (tensor x rate).
 //Arma's rates are left-handed, so they are turned about going in and coming out.
@@ -84,6 +91,12 @@ private _rate    = (_heli getVariable "bmkhs_rigidBodyAngVel") vectorMultiply -1
 private _angMom  = _tensor apply { _x vectorDotProduct _rate };
 private _turning = _momentImpulse vectorDiff ((_rate vectorCrossProduct _angMom) vectorMultiply _deltaTime);
 _rate            = _rate vectorAdd (_inverse apply { _x vectorDotProduct _turning });
+//Limits: each rate is held inside its maximum - {pitch, roll, yaw}
+_rate = [
+    ((_rate select 0) max -(rad RIGID_BODY_RATE_MAX_PITCH)) min (rad RIGID_BODY_RATE_MAX_PITCH),
+    ((_rate select 1) max -(rad RIGID_BODY_RATE_MAX_ROLL))  min (rad RIGID_BODY_RATE_MAX_ROLL),
+    ((_rate select 2) max -(rad RIGID_BODY_RATE_MAX_YAW))   min (rad RIGID_BODY_RATE_MAX_YAW)
+];
 private _angVel  = _rate vectorMultiply -1.0;
 
 //Attitude (3A.42, as a turn of the body axes): turned by the rates over the frame, world space
@@ -96,6 +109,14 @@ _up                = vectorNormalized (_up vectorDiff (_dir vectorMultiply (_up 
 
 //Position: moved on by the velocity
 private _pos = (_heli getVariable "bmkhs_rigidBodyPos") vectorAdd (_vel vectorMultiply _deltaTime);
+
+//Not a number anywhere: the frame is thrown away and Arma has the aircraft, as after a contact
+if ([(_vel vectorDotProduct _vel) + (_rate vectorDotProduct _rate) + (_dir vectorDotProduct _dir)
+     + (_up vectorDotProduct _up) + (_pos vectorDotProduct _pos)] call bmkhs_fnc_mathIsInf) exitWith {
+    _heli setVariable ["bmkhs_rigidBodyActive",      false];
+    _heli setVariable ["bmkhs_rigidBodyContactTime", CBA_missionTime];
+    diag_log text "[BMKHS] RIGID BODY: a value was not a number - frame discarded, the aircraft handed to Arma";
+};
 
 _heli setVariable ["bmkhs_rigidBodyPos",    _pos];
 _heli setVariable ["bmkhs_rigidBodyVel",    _vel];

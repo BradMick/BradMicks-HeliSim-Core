@@ -31,6 +31,14 @@ at 120 kt; flown: unstable in pitch, +5.5 kNm per deg at 120 kt); the stub wings
 the weight on the wings at 120 kt); the fuselage top at 3 times its lift and 6 times its drag; the stabilator
 at 1.1 of its lift with the air 2.1 deg from below. The curve is fitted to 140 kt; 150 kt and above are
 extrapolated and do not trim (forward cyclic at its stop).
+Tail rows refit 2026-12-05 to the corrected real pedal (-3.032 in left = -1, +2.84 in right = +1; the 12-04 set
+sat about 0.275 too far left): hover OGE -0.33, 70 / 90 / 100 / 120 / 130 / 140 kt +0.225 / +0.275 / +0.27 /
++0.18 / +0.12 / +0.05. The thrust each trim needs is kept and put at that pedal; the rows either side give NASA
+TM 108863's 25.64 kNm per in about it, with the control map's slope at that pedal divided out. 20 and 40 kt have
+no aerodynamic pedal data (the measured ones were nose-to-tail trim): -0.18 and +0.10, on the curve through the
+rest with 20 kt where the torque's share of its fall to 70 kt puts it (Padfield Eq. 4.20: tail thrust follows
+main rotor torque). All nine trims land within 0.002. Torque, sideslip, collective and yaw stability as before. The rig has no ground effect: 5 ft IGE (-0.215) and
+flat pitch (+0.275) are not checked.
     ... --curve 0:94 ... 130:85 140:101 --extra-cols 150 160 180 --mr 120
 
 The output this run printed, tables and check sweep included:
