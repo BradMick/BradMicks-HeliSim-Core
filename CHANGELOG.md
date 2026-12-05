@@ -187,8 +187,8 @@
   together (`setVelocityTransformation`) in place of three writes. The attitude write on its own
   stopped the aircraft until the velocity write restarted it, and in multiplayer every other
   machine saw the aircraft stutter; with the rigid body off it was smooth.
-- **Core's rigid body has limits.** Each body rate is held inside a maximum - pitch 130, roll 150,
-  yaw 120 deg/s (`RIGID_BODY_RATE_MAX_PITCH` / `_ROLL` / `_YAW`) - and the speed inside 250 kt
+- **Core's rigid body has limits.** Each body rate is held inside a maximum - 240 deg/s in pitch,
+  roll and yaw (`RIGID_BODY_RATE_MAX_PITCH` / `_ROLL` / `_YAW`) - and the speed inside 250 kt
   (`RIGID_BODY_SPEED_MAX`). They sit above what an aircraft is fitted to reach, so normal flight
   never meets them; a runaway stops there - a held full pedal in the hover had no ceiling, and an
   upset swung an AH-64D past 100 deg/s in yaw. A frame whose result is not a number is thrown

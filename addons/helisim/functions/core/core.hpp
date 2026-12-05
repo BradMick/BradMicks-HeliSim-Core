@@ -353,9 +353,9 @@
 //Core's rigid body (useCoreRigidBody): after touching anything in flight Arma's physics has the aircraft this long
 #define RIGID_BODY_CONTACT_TIME       1.0     //s
 //Its limits, set above what an aircraft is fitted to reach: a runaway stops at them
-#define RIGID_BODY_RATE_MAX_PITCH     130.0   //deg/s
-#define RIGID_BODY_RATE_MAX_ROLL      150.0   //deg/s
-#define RIGID_BODY_RATE_MAX_YAW       120.0    //deg/s
+#define RIGID_BODY_RATE_MAX_PITCH     240.0   //deg/s
+#define RIGID_BODY_RATE_MAX_ROLL      240.0   //deg/s
+#define RIGID_BODY_RATE_MAX_YAW       240.0    //deg/s
 #define RIGID_BODY_SPEED_MAX          128.6   //m/s, 250 kt - the rotor and drag tables stop at 180 kt
 //RATE COMMAND, keyboard and mouse cyclic, and the pedal under auto pedal. The control commands a rate and
 //releasing it holds the attitude. It is driven from the error between the commanded rate and the measured body rate.

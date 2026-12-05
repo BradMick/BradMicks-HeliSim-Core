@@ -36,7 +36,7 @@ import engine as E  # noqa: E402 - reads BMKHS_CONFIG at import
 import airframe as A  # noqa: E402
 import trim6 as T  # noqa: E402
 
-RATE_MAX = (130.0, 150.0, 120.0)  # core.hpp RIGID_BODY_RATE_MAX_PITCH / _ROLL / _YAW, deg/s
+RATE_MAX = (240.0, 240.0, 240.0)  # core.hpp RIGID_BODY_RATE_MAX_PITCH / _ROLL / _YAW, deg/s
 SPEED_MAX = 128.6  # core.hpp RIGID_BODY_SPEED_MAX, m/s
 BETA_G_TAU = 0.60  # core.hpp - the trim ball's low-pass, s
 SAS_AUTHORITY = (0.2, 0.1, 0.1)  # fmc.hpp FMC_SAS_AUTHORITY {pitch, roll, yaw}, unless the pack's Sas names its own

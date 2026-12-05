@@ -1601,7 +1601,7 @@ forces over the mass, plus gravity, change the velocity; the moments about the c
 through the whole inertia tensor and with the gyroscopic coupling between the axes, change the body
 rates; the rates turn the attitude and the velocity moves the position; and all four are written to
 the aircraft. On the ground, and for a second after touching anything, Arma's physics has it.
-Core limits the result: the body rates to 130 / 150 / 120 deg/s in pitch / roll / yaw and the speed
+Core limits the result: the body rates to 240 deg/s in pitch, roll and yaw and the speed
 to 250 kt (`RIGID_BODY_RATE_MAX_*`, `RIGID_BODY_SPEED_MAX` in `core.hpp`) - above what an aircraft
 should be fitted to reach, so only a runaway meets them.
 
