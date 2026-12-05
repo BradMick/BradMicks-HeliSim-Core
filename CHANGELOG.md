@@ -188,7 +188,7 @@
   stopped the aircraft until the velocity write restarted it, and in multiplayer every other
   machine saw the aircraft stutter; with the rigid body off it was smooth.
 - **Core's rigid body has limits.** Each body rate is held inside a maximum - pitch 130, roll 150,
-  yaw 90 deg/s (`RIGID_BODY_RATE_MAX_PITCH` / `_ROLL` / `_YAW`) - and the speed inside 250 kt
+  yaw 120 deg/s (`RIGID_BODY_RATE_MAX_PITCH` / `_ROLL` / `_YAW`) - and the speed inside 250 kt
   (`RIGID_BODY_SPEED_MAX`). They sit above what an aircraft is fitted to reach, so normal flight
   never meets them; a runaway stops there - a held full pedal in the hover had no ceiling, and an
   upset swung an AH-64D past 100 deg/s in yaw. A frame whose result is not a number is thrown
@@ -297,6 +297,32 @@
   coefficients by it, so full authority at taxi power does not lift a wheel while an autorotation
   keeps the floor. Required with `class Wheels`, a config error without it; optional otherwise,
   and a pack that does not declare it flies as before. The AH-64D's, moved out of its pack.
+
+### Tools
+- **The whole aircraft is fitted on the rig.** Eight tools in `python/dev`, each reading the pack
+  as it is written (`BMKHS_CONFIG`) and the aircraft's real numbers from a targets file
+  (`fits/<pack>_targets.txt`: conditions, then pedal, sideslip, bank, torque, attitude and stick by
+  airspeed). None writes to the pack; they print rows to paste.
+  - `trim6.py` - six-axis level trim at every speed, the rig beside the real numbers. Marched up
+    from the hover, so it needs no starting guess. The check to run after every change.
+  - `windtunnel.py` - the real sideslip, bank, pedal and torque imposed at every speed, and what
+    the aircraft needs to hold them; what-if on the cyclic coefficients and the front drag.
+  - `ratefit.py` - `pitchLiftCoef` / `rollLiftCoef` for the full-stick rate, the SAS in the loop.
+  - `sidefit.py` - the `sideForceCorrection[]` rows for the real sideslip and hover bank.
+  - `tailfit.py` - the tail rotor rows for the real pedal and its yaw power per inch, with its
+    check: every trim against the real pedal, and the hover's yaw by pilot input each way.
+  - `stability.py` - pitch and yaw stability at every speed, static and flown controls-fixed.
+  - `sixdof.py` - Core's rigid body on the rig, a 1:1 port of `fn_rigidBodyUpdate` with its limits.
+  - `loopbench.py` - a window of a logged flight re-flown with auto pedal's forward-flight law
+    in the pilot's place, for tuning `pidAutoPedalAero[]` against real flights.
+- **Aircraft guide: the whole-aircraft fit.** New sections "Fitting the whole aircraft" (every
+  target at once, stability as a target, the order, reading a miss, the AH-64D worked) and
+  "Tuning auto pedal from a flight"; the rigid body section says what to refit when turning it
+  on; the control map and side force sections name their fits; Step 8 gains the flight model
+  check; and "Things that will catch you" gains what this fit taught - pedal inches and their
+  zero, the input stretched over the trim, the ball that barely answers the pedal, ground track
+  against sideslip, torque moving the pedal, replays against the pack as flown.
+- **The AH-64D's targets file**, `python/dev/fits/ah64d_targets.txt`, beside its fit record.
 
 ### Engine
 - **Torque reads what reaches the rotor.** `bmkhs_engPctTq` is the torque passed through the

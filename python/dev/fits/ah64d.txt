@@ -39,6 +39,14 @@ no aerodynamic pedal data (the measured ones were nose-to-tail trim): -0.18 and 
 rest with 20 kt where the torque's share of its fall to 70 kt puts it (Padfield Eq. 4.20: tail thrust follows
 main rotor torque). All nine trims land within 0.002. Torque, sideslip, collective and yaw stability as before. The rig has no ground effect: 5 ft IGE (-0.215) and
 flat pitch (+0.275) are not checked.
+The whole-aircraft fit is run from ah64d_targets.txt (guide, "Fitting the whole aircraft"), each of trim6.py,
+windtunnel.py, ratefit.py, sidefit.py, tailfit.py and stability.py with --targets python/dev/fits/ah64d_targets.txt.
+As the pack stands (2026-12-05): all nine pedals within 0.002; sideslip 6.1 / 2.0 / 2.5 / 4.0 / 5.0 at 40 / 70 / 90
+/ 120 / 140 kt; hover bank 3.0 left; full stick 116 / 116 deg/s pitch, 106 / 126 roll; flown stable 40 to 140 kt.
+Recorded misses: 120 kt attitude -6.7 (real about -8); forward stick 0.63 / 0.86 at 120 / 140 kt (real 0.50 /
+0.68); lateral stick 0.03-0.05 left (real 0.11-0.24); six-axis torque 1 to 4.5 points above the chart (hover
+98.5 against 94) - the main rotor fit trims with the pedal centered and does not see the tail's power at the
+real pedal; 40 kt static pitch +0.89 kNm per deg of angle of attack with a flown trace that returns.
     ... --curve 0:94 ... 130:85 140:101 --extra-cols 150 160 180 --mr 120
 
 The output this run printed, tables and check sweep included:
