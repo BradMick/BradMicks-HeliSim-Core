@@ -27,6 +27,13 @@ enum class Axes { model, world };
 //moment, and is reversed where a game's axes are the mirror image of Core's.
 enum class Quantity { vector, rotation };
 
+//What a game's frame needs of one helicopter beyond its axes
+struct Frame {
+    //Arma only - its boundingCenter command. Arma's packs declare panel positions in Object Builder's
+    //coordinates, and Arma's model frame is offset from those by it. No other game has one.
+    Vec3 armaBoundingCenter;
+};
+
 //What a game knows of a helicopter's motion, all of it in the game's own world axes
 struct FrameMotion {
     Vec3 position;          //m
@@ -40,6 +47,7 @@ const Matrix3& frameMatrix(Game game, Axes axes);
 Vec3 frameToCore(Game game, Axes axes, Quantity quantity, const Vec3& value);
 Vec3 frameFromCore(Game game, Axes axes, Quantity quantity, const Vec3& value);
 void frameMotion(Heli& heli, Game game, const FrameMotion& motion);
+Vec3 frameDeclaredPosition(const Heli& heli, const Vec3& declared);
 
 }
 

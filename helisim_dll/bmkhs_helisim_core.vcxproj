@@ -141,6 +141,7 @@
     <ClCompile Include="functions\environment\environmentWeather.cpp" />
     <ClCompile Include="functions\environment\environmentWetBulb.cpp" />
     <ClCompile Include="functions\environment\environmentWind.cpp" />
+    <ClCompile Include="functions\frame\frameDeclaredPosition.cpp" />
     <ClCompile Include="functions\frame\frameFromCore.cpp" />
     <ClCompile Include="functions\frame\frameMatrix.cpp" />
     <ClCompile Include="functions\frame\frameMotion.cpp" />

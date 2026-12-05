@@ -231,6 +231,9 @@
     <ClCompile Include="functions\environment\environmentWind.cpp">
       <Filter>functions\environment</Filter>
     </ClCompile>
+    <ClCompile Include="functions\frame\frameDeclaredPosition.cpp">
+      <Filter>functions\frame</Filter>
+    </ClCompile>
     <ClCompile Include="functions\frame\frameFromCore.cpp">
       <Filter>functions\frame</Filter>
     </ClCompile>

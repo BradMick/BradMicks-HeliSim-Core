@@ -29,9 +29,6 @@ const FuselagePanelSet* fuselagePanelSet(const Heli& heli, const std::string& na
 void fuselageVariables(Heli& heli, const Config& config) {
     std::vector<FuselagePanelSet> panelSets;
 
-    //Panels are Object Builder positions; the model frame is offset from those by boundingCenter.
-    const Vec3 modelOffset = heli.sim.boundingCenter;
-
     for (const std::unique_ptr<Config>& p : configPath(config, "FuselagePanels").classes) {
         FuselagePanelSet set;
         set.name   = getText(*p, "name");
@@ -46,7 +43,8 @@ void fuselageVariables(Heli& heli, const Config& config) {
                 const ConfigArray* corner = std::get_if<ConfigArray>(&(*corners)[k].value);
                 const std::vector<double> xyz = corner ? configNumbers(*corner) : std::vector<double>{};
                 const Vec3 position{xyz.size() > 0 ? xyz[0] : 0.0, xyz.size() > 1 ? xyz[1] : 0.0, xyz.size() > 2 ? xyz[2] : 0.0};
-                quad[k] = position - modelOffset;
+                //As declared, in the frame Core flies in - Arma's are offset by its boundingCenter
+                quad[k] = frameDeclaredPosition(heli, position);
             }
             set.panels.push_back(quad);
         }

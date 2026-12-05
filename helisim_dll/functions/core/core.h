@@ -4,6 +4,7 @@
 #include "functions/airfoil/airfoil.h"
 #include "functions/engine/engine.h"
 #include "functions/environment/environment.h"
+#include "functions/frame/frame.h"
 #include "functions/fuselage/fuselage.h"
 #include "functions/mass/mass.h"
 #include "functions/math/math.h"
@@ -46,7 +47,6 @@ struct Sim {
     Vec3 airWind;                   //world space, m/s, its gusts already in it
 
     Vec3 centerOfMass;              //getCenterOfMass - in the aircraft's axes, m
-    Vec3 boundingCenter;            //boundingCenter - what the model's own positions are offset by, m
     //The mass, where the sim owns it, as DCS does. Core's own totalling is not run then.
     bool massGiven = false;
     double mass = 0.0;              //getMass, kg
@@ -84,6 +84,7 @@ struct Heli {
     bool useSystems  = false;
 
     Sim sim;
+    Frame frame;
     State state;
     Environment environment;
     Mass mass;
