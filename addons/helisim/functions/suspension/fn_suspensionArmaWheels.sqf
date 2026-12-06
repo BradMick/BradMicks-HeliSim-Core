@@ -57,8 +57,7 @@ _force = (_heli vectorModelToWorld _force) vectorMultiply (1.0 / _deltaTime);
 private _weightIn = _mass * GRAVITY * (_up select 2);
 private _load     = (_weightIn - (_force vectorDotProduct _up)) max 0.0;
 _heli setVariable ["bmkhs_wheelWeightShare", (_load / (_weightIn max 1.0)) min 1.0];
-//Light on the wheels: the rotor has it
-if (_load <= 0.0) exitWith { _heli setVariable ["bmkhs_wheelGroundVel", []] };
+//Unloaded, the velocity is still written, with no friction: Arma's contact keeps a hull whose velocity is not
 
 //Along the ground: Core's forces and the slope
 private _accel = (_force vectorMultiply (1.0 / _mass)) vectorAdd [0.0, 0.0, -GRAVITY];

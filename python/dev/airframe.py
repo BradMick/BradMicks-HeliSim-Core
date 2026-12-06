@@ -98,6 +98,8 @@ def wings(bc):
         facing, n, cp = w['facing'].lower(), int(w['numElements']), w['chordLinePos']
         out.append(dict(name=w.get('name') or 'wing %d' % (i + 1), facing=facing, numElements=n, chordLinePos=cp,
                         airfoilTable=AIRFOILS[w['airfoil']], panels=panels,
+                        downwashTable=w.get('downwashTable') or [],
+                        dynPressureRatio=float(w.get('dynPressureRatio', 1.0)),
                         elements=aero_surface(panels, facing, n, cp)))
     return out
 
@@ -291,11 +293,14 @@ def aero_surface_group(elements):
     return (_mul(point, 1.0 / area), area, chord, up)
 
 
-def aero_surface_add_force(elements, coefTable, vel, rho, com, angVel=(0.0, 0.0, 0.0)):
-    """fn_aeroSurfaceAddForce - force and moment about com. angVel is bmkhs_angVelModelSpace (left-handed)."""
+def aero_surface_add_force(elements, coefTable, vel, rho, com, angVel=(0.0, 0.0, 0.0), downwash=(0.0, 0.0, 0.0),
+                           dynPressureRatio=1.0):
+    """fn_aeroSurfaceAddForce - force and moment about com. angVel is bmkhs_angVelModelSpace (left-handed).
+    downwash is air added to what each element meets, dynPressureRatio scales its dynamic pressure."""
     F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+    rho = rho * dynPressureRatio
     for e, area, chordLine, up in elements:
-        relWind = _add(_mul(vel, -1.0), _cross(angVel, _sub(e, com)))
+        relWind = _add(_add(_mul(vel, -1.0), _cross(angVel, _sub(e, com))), downwash)
         relWind = _add(_mul(chordLine, _dot(chordLine, relWind)), _mul(up, _dot(up, relWind)))
         rwN = _norm(relWind)
         aoa = math.degrees(math.acos(E.clamp(_dot(chordLine, _mul(rwN, -1.0)), -1.0, 1.0)))
@@ -354,7 +359,12 @@ def wing(w, vel, rho, com, coll, angVel=(0.0, 0.0, 0.0)):
                    _sub(A, FO.math_vector_rotate_around_axis(_sub(A, D), [1.0, 0.0, 0.0], stabTheta))]
                   for A, B, C, D in w['panels']]
         elements = aero_surface(panels, w['facing'], w['numElements'], w['chordLinePos'])
-    return aero_surface_add_force(elements, w['airfoilTable'], vel, rho, com, angVel)
+    #Rotor downwash at the surface, by airspeed - straight down
+    downwash = [0.0, 0.0, 0.0]
+    if w['downwashTable']:
+        vel2D = E.clamp(vel[1], 0.0, 180.0 * KNOTS_TO_MPS)  #fn_stateVelocities
+        downwash = [0.0, 0.0, -E.math_linear_interp(w['downwashTable'], vel2D)[1]]
+    return aero_surface_add_force(elements, w['airfoilTable'], vel, rho, com, angVel, downwash, w['dynPressureRatio'])
 
 
 # ---------------------------------------------------------------------------------------------

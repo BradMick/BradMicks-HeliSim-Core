@@ -1,11 +1,11 @@
 UH-60M main rotor tables - rotortables.py fit record
 
-Pack:     C:\GitHub\H-60
+Pack:     F:\H-60
 Config:   addons\uh60_helisim\config\bmkhs_config
 Fitted:   2026-12-01
 
 Run it (from Core):
-    set BMKHS_CONFIG=C:\GitHub\H-60\addons\uh60_helisim\config\bmkhs_config
+    set BMKHS_CONFIG=F:\H-60\addons\uh60_helisim\config\bmkhs_config
     python python/dev/rotortables.py --cg 0.028 1.787 0.300 --hover 18000lb:81 22000lb:105 23500lb:115 --me 68:44 --mr 140 --cruise-pitch -2.6
 
 Refit on the 2026-10-26 Core rotor (see ah64d.txt).
@@ -170,3 +170,53 @@ airframe.py sweep, 8165 kg, --bc 0 0 0 --cg 0.028 1.787 0.300, 20 C, speed at th
     (flat rows gave 139.9 / 139.3 / 138.5 / 137.1 / 134.3)
 The AH-64D's chart falls 125 / 123 / 122 / 117 / 112 kt over the same heights.
 Replace with a drag_trim.py solve when the aircraft's max range chart is in hand.
+
+
+==============================================================================
+UH-60 whole-aircraft fit on Core's rigid body - 2026-12-05
+
+Pack:     F:\H-60 (addons\uh60_helisim\config\bmkhs_config), branch HeliSim-Ground-Taxi
+Targets:  python/dev/fits/uh60_targets.txt - first pass, the sources are named in it
+
+Run it (guide, "Fitting the whole aircraft"), each with --targets python/dev/fits/uh60_targets.txt:
+    set BMKHS_CONFIG=F:\H-60\addons\uh60_helisim\config\bmkhs_config
+    python python/dev/ratefit.py ...        pitchLiftCoef 0.1677, rollLiftCoef 0.1512
+    python python/dev/rotortables.py --cg 0.028 1.787 0.300 --hover 18000lb:81 22000lb:105 23500lb:115 --me 68:44 --mr 140 --cruise-kt 120 --cruise-pitch -0.8
+    python python/dev/sidefit.py ...        python python/dev/tailfit.py ...     (twice round)
+    python python/dev/trim6.py ...          python python/dev/stability.py ...
+
+The main rotor tables above this section are superseded by that run: same hovers and power curve, the front
+drag's 0 ft row solved for the flight test attitude at 120 kt (0.8 deg nose low) in place of -2.6 at 140 kt:
+0.577, altitude rows 0.698 / 0.740 / 0.800 / 0.894 on the same stand-in ratios.
+
+What the fit stands on:
+- useCoreRigidBody, inertia {52215, 6317, 49889}, yz 2552 kg m2 - the published tensor at 16,000 lb.
+- reacTqScalar 1.0 on both rotors. coneAngle 7.5: 4.4 deg in the hover from the blade's Lock number (8.19); the
+  AH-64D's 12 put 7.8 deg of coning on it at 140 kt and 0.15 to 0.2 of forward stick with it.
+- The stabilator's downwashTable[] and dynPressureRatio 0.4 (guide, "The stabilator's downwash"). To 100 kt the
+  rows are the airspeed times the tangent of the scheduled incidence; above it 3.0 times the mean induced
+  velocity at the fit weight, the proportion the schedule shows at 100 kt.
+
+As the pack stands: pedal within 0.001 at all eight speeds flown; sideslip 21.0 / 2.5 / -0.5 at 40 / 70 / 90 kt
+and up; hover bank 2.4 left; full stick 148 / 94 deg/s pitch (mean 121), 111 / 128 roll; pedal 24.0 / 26.3 kNm
+per in left / right in the hover (target 24.7), the same input 2.3 to 2.9 times stronger to the right from the
+0.41 left hover pedal. Pitch attitude +0.0 / -0.2 / -0.4 / -0.7 at 70 / 90 / 100 / 120 kt (real -0.25 / -0.2 /
+-0.3 / -0.8); forward stick +0.02 / +0.09 / +0.14 / +0.26 (real +0.02 / +0.12 / +0.17 / +0.26).
+Static pitch -0.27 / -0.64 / -1.05 / -1.22 / -1.54 / -1.79 / -2.10 kNm per deg at 40 to 140 kt; flown stable
+at every speed with the SAS and with it off; the same at 22,000 lb, 15,400 lb and 6,000 ft.
+
+Recorded misses: 130 / 140 kt attitude -0.6 / -0.3 (real -2.2 / -3.5) and forward stick 0.35 / 0.47 (real
+0.25) - the nose does not drop at the top of the range; 40 kt attitude +1.1 (real +0.2); six-axis torque up to
+2.6 points above the chart at 40 and 70 kt, within 0.6 from 90 kt. No flight point in the hover: its pedal
+takes the 20 kt figure and its bank the source model's. Lateral stick has no target.
+
+What did not work, and why (do not repeat):
+- The real schedule with no downwash: the stabilator lifts the tail and stalls - 6 deg nose low at 90 kt, the
+  stick aft, unstable at 70 kt.
+- A downwash that follows the rotor's thrust (induced velocity times a factor, 1.8 as NASA TM 85890 has it):
+  the thrust rises about 10% per deg of angle of attack at 120 kt, the downwash with it, and the stabilator
+  loses its slope - static pitch +0.2 to +3.4 kNm per deg at every speed. The source's own model is unstable
+  the same way (its Mw is positive at every speed); the aircraft flies it on its SAS and FPS.
+- Downwash from the schedule alone to 150 kt: statically stable, but the lift columns fall about 3% per m/s at
+  120 to 140 kt and nothing brings the nose up with speed - a slow divergence there. The 3.0 x induced
+  velocity rows above 100 kt give the stabilator a download that grows with speed and close it.

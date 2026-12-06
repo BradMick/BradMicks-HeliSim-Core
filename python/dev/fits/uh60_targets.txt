@@ -1,0 +1,49 @@
+# UH-60 - the real aircraft's numbers the pack is fitted to. FIRST PASS, to be refined.
+# Read by trim6.py, windtunnel.py, ratefit.py, sidefit.py, tailfit.py and stability.py (--targets).
+# A "-" is a number the aircraft's data does not give; nothing is solved against it.
+
+# Conditions the fit is run at: 18,000 lb, sea level, 15 C, out of ground effect - the power curve's.
+# The flight test numbers below were taken at other weights and heights at close to the same thrust
+# coefficient (0.0064 here): 16,000 lb at 5,250 ft, and 15,110 lb at 4,970 ft (0.0065).
+gwt = 8165                  # kg
+pa  = 0                     # pressure altitude, ft
+fat = 15                    # C
+bc  = 0 0 0                 # boundingCenter vehicle player
+cg  = 0.028 1.787 0.300     # getCenterOfMass vehicle player, at this weight
+
+# Pedal: the travel either side of center is the AH-64D's, assumed until the UH-60's is in hand. The yaw
+# moment an inch makes in the hover is the AH-64's flight-identified yaw acceleration (NASA TM 108863,
+# 0.4943 rad/s2 per in) times the UH-60's yaw inertia, 36,796 slug ft2 = 49,889 kg m2.
+pedalInchesLeft  = 3.032
+pedalInchesRight = 2.84
+yawPowerPerInch  = 24.66    # kNm
+
+# Steady rate at full stick throw in the hover, deg/s, with the SAS acting at its limit. No source
+# gives the UH-60's: 120 is the starting figure.
+ratePitch = 120
+rateRoll  = 120
+
+# By airspeed.
+#   sideslip  deg, + = the air from the right, ball centered. USAAEFA 83-24 (ADA180181), figure 64,
+#             "Sideslip in ball center level flight", normal utility configuration, the 15,110 lb set
+#             and its faired curve, advance ratio turned to airspeed at that flight's rotor speed.
+#             Read off a scan: good to about a degree. 40 kt is the lowest point flown (21 deg right)
+#   bank      deg, + = right. Forward flight is flown wings level (the flight test points lie within
+#             0.6 deg of it). The hover's is the source model's, not a flight point
+#   pedal     -1 = full left, +1 = full right, 0 = centered. Flight test points (USAAEFA RSIS validation
+#             flight test, as plotted in arXiv 2008.09873 fig. 7: percent of travel, 50 = centered),
+#             on the line between the speeds flown: 19, 29, 32, 50, 70, 95, 118, 140 kt. None in the hover
+#   torque    % per engine - the performance chart's power curve, as the main rotor tables are fitted to
+#   pitch     deg, - = nose low. The same flight test, fig. 6
+#   cycFwd    longitudinal cyclic, + = forward, 1 = full throw. The same flight test, fig. 7
+#   cycLeft   lateral cyclic, + = left. The source plots it without saying which way its percent runs
+kt    sideslip  bank   pedal    torque  pitch  cycFwd  cycLeft
+0     0         -2.4   -        81      -      -       -
+20    -         -      -0.41    63      2.0    -0.05   -
+40    21        0      -0.31    48      0.2    -0.11   -
+70    2.5       0      -0.02    44      -0.25  0.02    -
+90    -0.5      0      0.02     46      -0.2   0.12    -
+100   -0.5      0      0.03     50      -0.3   0.17    -
+120   -0.5      0      0.04     62      -0.8   0.26    -
+130   -0.5      0      0.04     70      -2.2   0.25    -
+140   -0.5      0      0.04     81      -3.5   0.25    -

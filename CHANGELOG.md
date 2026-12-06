@@ -32,6 +32,11 @@
   `bmkhs_fnc_suspensionArmaWheels`, `bmkhs_wheelGroundVel`, `bmkhs_wheelWeightShare`; an RPT line
   `SUSP,ARMA` a frame on the ground with the flight log. The force rows (`bmkhs_dbgForces`) are
   always kept on such an aircraft.
+- **Arma's wheels let go at lift-off.** Core stopped writing the ground velocity once the rotor carried the
+  whole weight, and Arma's ground contact took the hull back: an H-60 brought light on its gear slowly sank
+  onto it and stayed down with 30 kN more lift than weight, until lateral cyclic rolled it over on the
+  gear. The ground velocity is now written for as long as the aircraft touches the ground, without
+  friction once the gear is unloaded, so it leaves on the rotor's lift.
 - **Struts hold roll at any frame rate.** At a low frame rate the strut's spring was eased for
   stability on every wheel alike, which took the main gear's roll stiffness below the weight's own
   tipping moment: at about 19 fps the AH-64D fell 7-8 degrees onto one main, and lower still it
@@ -220,6 +225,13 @@
   and a normal; `fn_aeroSurfaceAddForce` works each element's angle of attack (its chord against
   the relative wind less the spanwise part), lift across that wind and drag along it, on a speed
   capped at VEL_VNE. Surfaces that do not move are cut once at init; the stabilator every frame.
+- **Rotor downwash on a horizontal tail - `downwashTable[]`, `dynPressureRatio`** (optional, per
+  surface in `class Wings`). A stabilator scheduled trailing edge down at low speed is lined up
+  with the rotor's downwash on the aircraft; with none in Core it lifted the tail, trimmed the
+  aircraft nose low and stalled out of its stabilizing range. `downwashTable[]` is
+  {airspeed m/s, downwash m/s}, added straight down to the air the surface meets;
+  `dynPressureRatio` scales the dynamic pressure it works in. A surface that declares neither is
+  unchanged. AIRCRAFT_GUIDE, "The stabilator's downwash"; the rig's `airframe.py` carries both.
 - **Each fuselage set acts as one.** `fn_aeroSurfaceGroup` sums the set's quads into one element:
   their summed area at their area-weighted center, chord and normal. Its one angle is the one the
   quads' slope gives - on the AH-64D's top, 5 deg above the fuselage's.
@@ -323,6 +335,9 @@
   zero, the input stretched over the trim, the ball that barely answers the pedal, ground track
   against sideslip, torque moving the pedal, replays against the pack as flown.
 - **The AH-64D's targets file**, `python/dev/fits/ah64d_targets.txt`, beside its fit record.
+- **The UH-60's targets file and whole-aircraft fit record**, `python/dev/fits/uh60_targets.txt` and
+  `uh60.txt`: flight test trim positions and ball-centered sideslip, the published inertias, what the
+  fit stands on, its misses, and the three stabilator arrangements that did not hold stable.
 
 ### Engine
 - **Torque reads what reaches the rotor.** `bmkhs_engPctTq` is the torque passed through the

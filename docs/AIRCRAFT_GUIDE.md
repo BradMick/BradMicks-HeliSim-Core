@@ -606,11 +606,48 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | ... `airfoil` | `"NACA 4418"`; `"NACA 0012"` for `stabilator` and `horizontalStabilizer` | Section, by name from `helisim_airfoils.hpp` |
 | ... `chordLinePos` | `0.25` | Where along the chord the force acts, as a fraction back from the leading edge |
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
+| ... `downwashTable[]` | optional; a horizontal stabilizer or stabilator | Rotor downwash at the surface: `{airspeed m/s, downwash m/s}` rows, added straight down to the air the surface meets. Not declared: none. See "The stabilator's downwash" below |
+| ... `dynPressureRatio` | optional; `0.4` on the UH-60's stabilator | The dynamic pressure the surface works in over the free stream's - a tail in the fuselage's wake. Not declared: `1.0` |
 | `heliSimStabTable[]` | only with a `stabilator` | The stabilator's incidence, deg: rows are collective 0 to 1, columns 30 to 180 kts |
 
 Tune `airfoil`, `numElements`, `chordLinePos`, the fuselage tables and the
 stabilator schedule in the written files once the geometry is right. Remember
 the next regeneration resets them.
+
+**The stabilator's downwash.** A stabilator scheduled trailing edge down at low speed - the UH-60's
+sits 40 deg down below 45 kt - is being lined up with the main rotor's downwash. Core has no
+rotor wake, so without that air the surface meets the free stream at its full incidence: it lifts
+the tail, the aircraft trims nose low with the stick aft, and past its stall the surface stops
+stabilizing. Give the surface the downwash its schedule was built against:
+
+```cpp
+downwashTable[] =
+{
+  {  0.00,   0.00}
+ ,{ 20.58,  17.27}
+ ,{ 51.44,   9.07}
+ ,{ 72.02,   6.48}
+};
+dynPressureRatio = 0.4;
+```
+
+- **Up to the middle of the schedule** each row is the airspeed times the tangent of the scheduled
+  incidence there, one row per schedule column: the stabilator then lies along the local air in
+  trim, carrying no lift, as the cruise anchor asks of it ("Fitting the main rotor tables", 3).
+  The hover row is zero - the tail is outside the wake until it sweeps back.
+- **Above it** hold the proportion to the rotor's mean induced velocity that the schedule shows
+  at its last matched row (the UH-60: 3.0 at 100 kt), so the downwash falls off as the induced
+  velocity does and not to zero with the schedule. The stabilator then carries a download that
+  grows with speed, which is what holds the aircraft's speed stable at cruise.
+- **`dynPressureRatio`** is the tail's dynamic pressure over the free stream's, from the
+  aircraft's data where it has one. It sets how hard the surface holds the nose.
+
+The table is by airspeed alone, at the fit weight: it does not follow the rotor's thrust. A
+downwash that does - the induced velocity times a factor - grows with angle of attack as the
+thrust does, takes the stabilator's slope with it and leaves the airframe unstable in pitch. Run
+`stability.py` on any change to either value, and fly the trims with the SAS off as well
+(`sixdof.py --no-sas`). A fixed horizontal stabilizer takes both fields the same way. A surface
+that declares neither is unchanged.
 
 #### 7. Check it in game
 

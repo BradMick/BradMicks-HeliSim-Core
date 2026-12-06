@@ -25,7 +25,7 @@ private _numFields = [
      "numElements"
    , "chordLinePos"
 ];
-private _arrFields  = ["panels"];
+private _arrFields  = ["panels", "downwashTable"];
 private _textFields = ["name", "facing", "airfoil"];
 
 private _wings = [];
@@ -45,6 +45,8 @@ private _modelOffset = boundingCenter _heli;
     { _wing set [_x, getArray  (_w >> _x)]; } forEach _arrFields;
     { _wing set [_x, getText   (_w >> _x)]; } forEach _textFields;
     _wing set ["facing", toLower (_wing get "facing")];
+    //Dynamic pressure ratio - optional, 1.0 when not declared
+    _wing set ["dynPressureRatio", [1.0, getNumber (_w >> "dynPressureRatio")] select (isNumber (_w >> "dynPressureRatio"))];
     _wing set ["panels", (_wing get "panels") apply { _x apply { _x vectorDiff _modelOffset } }];
     _wing set ["elements", [_wing get "panels", _wing get "facing", _wing get "numElements", _wing get "chordLinePos"] call bmkhs_fnc_aeroSurface];
 

@@ -1,12 +1,13 @@
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
 //Lift and drag on each element - a wing strip or a whole fuselage group - at its point.
-params ["_heli", "_label", "_elements", "_coefTable"];
+//_downwash is air added to what each element meets, _dynPressureRatio scales its dynamic pressure.
+params ["_heli", "_label", "_elements", "_coefTable", ["_downwash", [0.0, 0.0, 0.0]], ["_dynPressureRatio", 1.0]];
 
 if (!local _heli) exitWith {};
 
 private _deltaTime      = _heli getVariable "bmkhs_deltaTime";
-private _rho            = _heli getVariable "bmkhs_rho";
+private _rho            = (_heli getVariable "bmkhs_rho") * _dynPressureRatio;
 private _velModelSpace  = _heli getVariable "bmkhs_velModelSpace";
 private _angularVel     = _heli getVariable "bmkhs_angVelModelSpace";
 private _heliCom        = getCenterOfMass _heli;
@@ -22,8 +23,8 @@ private _debugLineScale = 1.0 / 30.0;
     [_heli, _e, _e vectorAdd _up,        "white"] call bmkhs_fnc_debugDrawLine;
     };
 
-    //Air the element meets: the motion reversed plus w x r (the rates are left-handed)
-    private _relativeWind = (_velModelSpace vectorMultiply -1.0) vectorAdd (_angularVel vectorCrossProduct (_e vectorDiff _heliCom));
+    //Air the element meets: the motion reversed plus w x r (the rates are left-handed), plus the downwash
+    private _relativeWind = ((_velModelSpace vectorMultiply -1.0) vectorAdd (_angularVel vectorCrossProduct (_e vectorDiff _heliCom))) vectorAdd _downwash;
 
     if (BMKHS_FM_DEBUG) then {
     [_heli, _e vectorDiff (vectorNormalized _relativeWind), _e, "red"] call bmkhs_fnc_debugDrawLine;
