@@ -320,6 +320,11 @@ class BMKHS_HeliSim {
 
 Include it from your `cfgVehicles.hpp` inside the vehicle class.
 
+**Speeds are written in pilot units.** Airspeeds in kt, vertical speeds in fpm, altitudes in ft:
+the rotor tables' airspeed columns, `sideForceCorrection[]`, `downwashTable[]`, `autoTorque` (per
+fpm of descent), `pidAutoTaxi[]` (per kt of taxi speed error). Core converts them as it reads the
+config and works in m/s inside; nothing it publishes changes.
+
 **Get it flying before you go further.** Systems off, no components, no controls.
 An aircraft that does not fly well will not fly better with hydraulics.
 
@@ -606,7 +611,7 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | ... `airfoil` | `"NACA 4418"`; `"NACA 0012"` for `stabilator` and `horizontalStabilizer` | Section, by name from `helisim_airfoils.hpp` |
 | ... `chordLinePos` | `0.25` | Where along the chord the force acts, as a fraction back from the leading edge |
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
-| ... `downwashTable[]` | optional; a horizontal stabilizer or stabilator | Rotor downwash at the surface: `{airspeed m/s, downwash m/s}` rows, added straight down to the air the surface meets. Not declared: none. See "The stabilator's downwash" below |
+| ... `downwashTable[]` | optional; a horizontal stabilizer or stabilator | Rotor downwash at the surface: `{airspeed kt, downwash fpm}` rows, added straight down to the air the surface meets. Not declared: none. See "The stabilator's downwash" below |
 | ... `dynPressureRatio` | optional; `0.4` on the UH-60's stabilator | The dynamic pressure the surface works in over the free stream's - a tail in the fuselage's wake. Not declared: `1.0` |
 | `heliSimStabTable[]` | only with a `stabilator` | The stabilator's incidence, deg: rows are collective 0 to 1, columns 30 to 180 kts |
 
@@ -621,12 +626,12 @@ the tail, the aircraft trims nose low with the stick aft, and past its stall the
 stabilizing. Give the surface the downwash its schedule was built against:
 
 ```cpp
-downwashTable[] =
+downwashTable[] =    //{airspeed kt, downwash fpm}
 {
-  {  0.00,   0.00}
- ,{ 20.58,  17.27}
- ,{ 51.44,   9.07}
- ,{ 72.02,   6.48}
+  {  0,     0}
+ ,{ 40,  3400}
+ ,{100,  1785}
+ ,{140,  1276}
 };
 dynPressureRatio = 0.4;
 ```
@@ -824,7 +829,7 @@ controlMap[] = {             //{control, table key}
     { 1.0,  1.0}
 };
 liftCoefTable[] = {
-     {"A/S", 0.00,   10.29,  ...}
+     {"A/S", 0,      20,     ...}   //airspeed, kt
     ,{-1.00, 0.6293, 0.6917, ...}   //full left pedal
     ,{ 0.00, 0.0000, 0.0000, ...}   //centred
     ,{ 1.00,-0.0629,-0.0692, ...}   //full right pedal
@@ -852,13 +857,13 @@ counter-clockwise rotor. It is a force only, applied with no torque: it pushes t
 rolling it, so the lateral cyclic is left to the disc's own lean. The AH-64D's:
 
 ```cpp
-sideForceCorrection[] = {    //{in-plane airspeed m/s, fraction of thrust}
-    { 0.00,  0.0287},
-    {20.58,  0.0616},
-    {36.01,  0.0551},
-    {46.30,  0.0621},
-    {61.73,  0.0852},
-    {72.02,  0.1131}
+sideForceCorrection[] = {    //{in-plane airspeed kt, fraction of thrust}
+    {  0,  0.0287},
+    { 40,  0.0616},
+    { 70,  0.0551},
+    { 90,  0.0621},
+    {120,  0.0852},
+    {140,  0.1131}
 };
 ```
 
@@ -1004,8 +1009,8 @@ as the blade stalls. Do not build it from offsets or an airfoil table - offsets 
 lift above a row, so a little collective buys a lot of thrust and torque stops answering density
 and speed.
 
-This step builds the HOVER COLUMN only - the 0 m/s column of both tables. Every rig call is a
-level hover at 0 m/s, sea level (`density(0, 15)`), out of ground effect, at the fitting CoM.
+This step builds the HOVER COLUMN only - the 0 kt column of both tables. Every rig call is a
+level hover at 0 kt, sea level (`density(0, 15)`), out of ground effect, at the fitting CoM.
 Inputs: the hover points - weight and torque - from the lightest (the mid gross weight) to the
 heaviest; the pack's current drag at collective 0; the peak collective `cp` (UH-60: 0.85).
 
@@ -1031,8 +1036,8 @@ CL (`liftCoefTable`), hover column:
    0.1% so that weight still trims just below the peak (exactly at it, rounding can leave it a
    hair short and the trim fails). Repeat `CLp = CLp * (Wmax * g * 1.001) / thrust(cp)` until
    it settles, where `thrust(cp)` is the main rotor's vertical force from
-   `airframe.Airframe(...).forces` at 0 m/s, collective `cp`.
-4. Trim each lighter hover weight in the rig (`trim` with `solveCyc`, 0 m/s). The collective it
+   `airframe.Airframe(...).forces` at 0 kt, collective `cp`.
+4. Trim each lighter hover weight in the rig (`trim` with `solveCyc`, 0 kt). The collective it
    lands on is that weight's hover collective `ci` - it falls out of the line, it is not chosen.
    UH-60: 18,000 lb at 0.621, 22,000 lb at 0.786.
 
@@ -1102,9 +1107,9 @@ fitted to it as written. It must start at 0 kt on the first `--hover` point's to
 
 **6. Solve the airspeed columns.** The hover column (step 4) is scaled into every other column:
 
-1. Columns, in m/s: one at each power-curve speed - `kt * 0.514444` - plus one past the end at
-   92.60 (180 kt). Core reads any column set. UH-60: 0, 5.14, 10.29, 15.43, 20.58, 25.72, 30.87,
-   34.98, 36.01, 41.16, 46.30, 51.44, 56.59, 61.73, 66.88, 72.02, 77.17, 82.31, 92.60.
+1. Columns, in kt: one at each power-curve speed, plus one past the end at 180 kt. Core reads any
+   column set. UH-60: 0, 10, 20, 30, 40, 50, 60, 68, 70, 80, 90, 100, 110, 120, 130, 140, 150,
+   160, 180.
 2. Each column `k` is the hover column times two numbers: `CL(row, k) = sL[k] * CL(row, 0)` and
    `CD(row, k) = sD[k] * CD(row, 0)`, every row but drag at collective 0 (step 6.6). The hover
    column has `sL = sD = 1`.
@@ -1350,8 +1355,7 @@ fifth of its travel between 54% and 73% torque at 100 kt.
 and each side is scaled by its own travel (the AH-64D: 3.032 in left, 2.84 in right). Check the
 sign and where zero is before fitting anything to it. The AH-64D's tail was first fitted to a set
 that sat 0.275 too far left: the hover came out at 0.60 left pedal instead of 0.33, with 0.40 of
-travel left to the left stop against 1.60 to the right, and the same push on the pedals did five
-times more to the right than to the left.
+travel left to the left stop against 1.60 to the right.
 
 **Only aerodynamic trim is a target.** A pedal position taken while holding the nose on the
 ground track at 20 or 40 kt is not where the aircraft trims in the air. Leave it out (`-`), or
@@ -1440,10 +1444,9 @@ writes to the pack.
 5. **The tail** - `tailfit.py`. Keeps the thrust each trim needs, puts it at the real pedal, and
    sets the rows either side for the real yaw power per inch at that pedal. Paste the six rows
    into the tail rotor. Read its last block - the hover's yaw moment by pilot input, left and
-   right. Core stretches the pilot's input over the pedal travel left on each side of the trim
-   (`bmkhs_fnc_inputGetInterp`), so a hover pedal that sits well off center gives more for the
-   same push one way than the other. That is the real pedal position showing; it is not fitted
-   away.
+   right. The pilot's input moves the pedal one for one from the trim
+   (`bmkhs_fnc_inputGetInterp`), so a difference between left and right is the tail rotor's own,
+   about the hover pedal.
 
 6. **Once more round.** Steps 4 and 5 move each other a little (the tail's thrust is a side
    force; the side force decides the sideslip the fin works at). Paste, then run `sidefit.py` and
@@ -1534,7 +1537,6 @@ python python/dev/tailfit.py    --targets python/dev/fits/ah64d_targets.txt
    90 |  +0.274 -> +0.275 | +0.1146    |  172.2         | +0.6222 / +0.2582 / -0.0828 | 0.0584 / 0.0323 / 0.0194
   Hover, trim pedal -0.330: pedal travel left of it 0.67, right of it 1.33. Yaw moment from trim:
   per inch about the trim: left 25.6 kNm, right 26.1 (target 25.6)
-    input 0.25: left 10.9 deg/s2, right 17.8 deg/s2 - right is 1.63 times left
 
 python python/dev/trim6.py      --targets python/dev/fits/ah64d_targets.txt
    kt | pitch (real)   | bank  (real) | sideslip (real) | pedal   (real)  | cyc fwd (real)  | cyc left (real) | coll  | torque (real)
@@ -2375,11 +2377,14 @@ reads the live value.
 **A pedal position is inches from center, each way on its own travel.** Full left is -1, full
 right +1, centered 0. Check the sign and where zero is before a single row is fitted to it. The
 AH-64D's tail was fitted to a set sitting 0.275 too far left: the hover trimmed at 0.60 left pedal
-instead of 0.33, and the same push did five times more to the right than to the left.
+instead of 0.33.
 
-**Pilot input is stretched over the travel left on each side of the trim**
-(`bmkhs_fnc_inputGetInterp`), so full input always reaches the stop. A trim well off center
-therefore gives more for the same push one way than the other. `tailfit.py` prints the ratio.
+**Pilot input moves the control from the trim one for one** (`bmkhs_fnc_inputGetInterp`): the
+control is the trim plus the input, held to the trim ± 1 (`fn_inputWrite`). The same push does the
+same both ways at any trim, and full input from a trim off center goes past the stop on that side:
+the disc tilt stops at its range, the lift tables at their end rows, and the cyclic's differential
+lift keeps growing. The trim itself stays within the stops. A pack drawing the stick repeats the
+sum, held at the stops (the AH-64D's `fza_anim_fnc_getEffInput`).
 
 **On Core's rigid body the ball barely answers the pedal.** The tail rotor's own side force and
 the sideslip it causes nearly cancel: an AH-64D at 98 kt held 0.38 of pedal away from trim with
@@ -2630,7 +2635,7 @@ A separated blade's centrifugal pull (`m × r × ω²`) is applied at the hub, t
 | `bmkhs_worldAccel` | Array [x, y, z], m/s², world space | local (owner only) | Raw kinematic acceleration: frame difference of `bmkhs_velWorldSpaceNoWind`. Gravity not included. Not smoothed. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_worldAccelFiltered` | Array [x, y, z], m/s², world space | local (owner only) | `bmkhs_worldAccel` smoothed per axis. Source for the ball terms and body accel. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_bodyAccel` | Array [right, forward, up], m/s², body axes | local (owner only) | Specific force (what an accelerometer reads): filtered world accel plus 1 g up, projected onto the body right, forward and up vectors. Level and still reads about [0, 0, +9.806]. Element 0 equals `bmkhs_ballTerms # 2`. (set in `state/fn_stateAccelerations.sqf`) |
-| `bmkhs_loadFactor` | Array [right, forward, up], g | 10 Hz | `bmkhs_bodyAccel` / 9.806 - the load factor at the centre of mass. `# 2` is what a g-meter reads: about 1.0 level and still. (set in `state/fn_stateAccelerations.sqf`) |
+| `bmkhs_loadFactor` | Array [right, forward, up], g | 10 Hz | `bmkhs_bodyAccel` / 9.806 - the load factor at the centre of mass. `# 2` is what a g-meter reads: about 1.0 level and still. The flight log's `loadFactorG` is `# 2`. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_ballTerms` | Array [kLat, gLat, sum], m/s² | local (owner only) | Lateral ball breakdown along the body right axis. `# 0` kLat = filtered kinematic acceleration toward the right. `# 1` gLat = 9.806 × (z component of the body right vector); negative when the right side is low. `# 2` = kLat + gLat = lateral specific force, positive to the right. A physical ball deflects opposite to this: sum positive = ball LEFT, sum negative = ball RIGHT (e.g. right side low in a hover gives a negative sum, ball right). Not clamped or filtered beyond the accel smoothing. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_aero_beta_g` | Number, g, clamped -1 to +1 | 10 Hz | Trim-ball value: `bmkhs_bodyAccel # 0` / 9.806, then first-order low-pass (tau 0.60 s). Positive = lateral specific force to the right, so a physical ball sits LEFT; negative = ball RIGHT. Core autopilot code relies on this raw sign; flip it only in your display. Under Arma's physics right pedal moves it negative (the tail rotor's own side force leads); on Core's rigid body the nose is free, the ball follows the sideslip and right pedal moves it positive - turn coordination and auto pedal take their pedal sense from `useCoreRigidBody`, and a display draws the physical ball at every speed. The AH-64D pack also blends the display sign with speed (`fn_avionicsSlipIndicator.sqf`). (set in `state/fn_stateAeroValues.sqf`) |
 | `bmkhs_aero_beta_deg` | Number, degrees | 10 Hz | Aerodynamic sideslip: asin(x / |v|) of `bmkhs_velModelSpace`. Positive = aircraft moving right through the air (relative wind from the right). 0 when the velocity is zero. (set in `state/fn_stateAeroValues.sqf`) |
@@ -2769,12 +2774,12 @@ Fuselage and airfoil folders publish no designer-facing values.
 | `bmkhs_flightControlLockOut` | Bool | local (pilot's machine) | Only used with the center-trim mode settings. It is true after a force-trim release while the controls are off centre, and pilot cyclic/pedal input is ignored until they come back within ±0.05. A pack could show a "centre controls" cue from it. (set in `input/fn_inputCenterTrimMode.sqf`, `input/fn_inputWrite.sqf`) |
 
 The control position the rotor actually usesis not stored anywhere. `rotor/fn_rotorControl.sqf` (and `simpleRotor/fn_simpleRotorControl.sqf`) work it out each frame:
-  - pitch = `inputGetInterp(cyclicFwdAft, forceTrimPosPitch) + fmcSasPitchOut + fmcAttHoldCycPitchOut + mixPitchOut`, clamped to -1..1
-  - roll = `inputGetInterp(cyclicLeftRight, forceTrimPosRoll) + fmcSasRollOut + fmcAttHoldCycRollOut + mixRollOut`, clamped to -1..1
-  - yaw = `inputGetInterp(pedalLeftRight, forceTrimPosYaw) + fmcSasYawOut + fmcHdgHoldPedalYawOut + mixYawOut`, clamped to -1..1
+  - pitch = `inputGetInterp(cyclicFwdAft, forceTrimPosPitch) + fmcSasPitchOut + fmcAttHoldCycPitchOut + mixPitchOut`, held to `forceTrimPosPitch` ± 1
+  - roll = `inputGetInterp(cyclicLeftRight, forceTrimPosRoll) + fmcSasRollOut + fmcAttHoldCycRollOut + mixRollOut`, held to `forceTrimPosRoll` ± 1
+  - yaw = `inputGetInterp(pedalLeftRight, forceTrimPosYaw) + fmcSasYawOut + fmcHdgHoldPedalYawOut + mixYawOut`, held to `forceTrimPosYaw` ± 1
   - collective = `collectiveOutput + fmcAltHoldCollOut + mixCollOut`
   
-  `inputGetInterp(stick, trim)` = `trim + (±1 - trim) * |stick|`. With the stick centred, the result is the trim position. To drive a control position indicator, a pack has to repeat this sum, and it can only do so on the owner/pilot machine. `ctrlVis/fn_ctrlVisUpdate.sqf` is a working example of reading these values.
+  `inputGetInterp(stick, trim)` = `trim + stick`. With the stick centred, the result is the trim position; past ±1 a display holds it at the stop. To drive a control position indicator, a pack has to repeat this sum, and it can only do so on the owner/pilot machine. `ctrlVis/fn_ctrlVisUpdate.sqf` is a working example of reading these values.
 
 ### Core
 
@@ -2958,7 +2963,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_rateCommandPitchSettled`, `bmkhs_rateCommandRollSettled`: seconds settled with the control released, toward the trim capture.
 - `bmkhs_rateCommandPitchHeld`, `bmkhs_rateCommandRollHeld`: seconds the key has been down. `bmkhs_rateCommandPitchOn`, `bmkhs_rateCommandRollOn`: the rate command has the axis - the mouse has it, or the keyboard has it with its sticky setting off. On the wheels pitch is not the rate command's but auto taxi's, keyboard or mouse. It takes pitch afresh at lift-off.
 - `bmkhs_rateCommandPitchRest`, `bmkhs_rateCommandRollRest`: the rate command is resting on that axis - the FMC has it. The FMC has a cyclic axis while the attitude hold is active (an always-on one off the ground) or a flight director mode flies it - IAS or HVR in pitch; HDG, NAV or HVR in roll - with force trim on. A cyclic key or the mouse in use is the pilot holding force trim (`bmkhs_fnc_trimForceHold`): the holds and the director stand aside and the rate command flies both axes. Released, and settled on both for `RATECMD_TRIM_TIME`, the rate command lets go of it (`bmkhs_fnc_trimForceRelease`), so the holds take what was left as their references and the director goes back to its targets; resting, the pilot's cyclic sits on its trim and `bmkhs_rateCommand<Axis>Ref` follows the aircraft.
-- `bmkhs_pid_autoTaxi`: auto taxi's PID, from the pack's `pidAutoTaxi[]` {kp, ki, kd, limit}, cyclic per m/s of taxi speed error. Wheels declared without the row is a config error and auto taxi does nothing.
+- `bmkhs_pid_autoTaxi`: auto taxi's PID, from the pack's `pidAutoTaxi[]` {kp, ki, kd, limit}, cyclic per kt of taxi speed error (Core runs it per m/s). Wheels declared without the row is a config error and auto taxi does nothing.
 - `bmkhs_autoTaxiRegime`: auto taxi (`bmkhs_fnc_inputAutoTaxi`, setting `bmkhs_autoTaxi`), the keyboard's and the mouse's pitch on the wheels - off / taxi / takeoff / climb. It has pitch while the mouse does, or the keyboard with sticky pitch off, on the wheels, and for a key held from the wheels until it is released - except the forward key through lift-off in `takeoff`, which is a rolling takeoff and becomes `climb`. In `climb` the rate command has the cyclic and the forward key asks a blend: its own rate times (height / `AUTOTAXI_BLEND_FT`) squared, and the rest the hold on the pitch floor. It lasts through releases and new presses until `AUTOTAXI_BLEND_FT` of radar altitude or touchdown; released, the rate command holds the attitude as anywhere. A takeoff with no forward key held at lift-off has no `climb`. `taxi` under `AUTOTAXI_TQ_TAKEOFF` of the highest engine torque (back to it under `AUTOTAXI_TQ_TAXI`): the forward key holds `AUTOTAXI_SPD` forward, the back key the same backward, neither brings the aircraft to a stop, with at most `AUTOTAXI_CYCLIC_MAX` of cyclic; parking brake set (`Wheels` `brakeControl`), the cyclic is neutral. `takeoff`: no key, cyclic neutral; the forward key holds the pitch floor (`bmkhs_autoTaxiPitchFloor`) at the pitch rate command's kp and `RATECMD_HOLD_GAIN`; the back key is aft cyclic. Aft cyclic is never more than the squat strut's compression as a fraction of its sag.
 - `bmkhs_autoTaxiSpd`, `bmkhs_autoTaxiOut`: the taxi speed held, m/s + forward, and auto taxi's cyclic, eased over `AUTOTAXI_HAND_TIME`. It goes out as the primary cyclic.
 - `bmkhs_autoTaxiPitchFloor`: the pack's `autoTaxiPitchFloor`, the pitch the forward key holds in `takeoff` and `climb`, deg.

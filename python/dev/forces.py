@@ -80,14 +80,12 @@ def simple_rotor_control(r, pitch, roll, yaw, coll, kts=0.0, paFt=0.0):
     """Control outputs for one rotor, from the summed inputs (pilot + trims + FMC + mixing). The
     LCT is taken at its schedule - the rig has no clock for the actuator's travel."""
     rotorType = E.rotor_type(r['type'])
-    pitch = E.clamp(pitch, -1.0, 1.0)
-    roll = E.clamp(roll, -1.0, 1.0)
-    yaw = E.clamp(yaw, -1.0, 1.0)
+    #Pitch, roll and yaw as fn_inputWrite limits them - the trim ± 1
     scheme = control_scheme()
     if scheme == CONVENTIONAL:
         if rotorType == MAIN:
-            return E.clamp(pitch, -1.0, 1.0), E.clamp(roll, -1.0, 1.0), E.clamp(coll, 0.0, 1.0), 0.0, 0.0, 0.0
-        return 0.0, 0.0, E.clamp(yaw, -1.0, 1.0), 0.0, 0.0, 0.0
+            return pitch, roll, E.clamp(coll, 0.0, 1.0), 0.0, 0.0, 0.0
+        return 0.0, 0.0, yaw, 0.0, 0.0, 0.0
     if scheme == TANDEM:
         #Stick moves lift between the rotors; pedal is lateral cyclic on each rotor, opposite ways
         pos = str(r.get('position', '')).lower()

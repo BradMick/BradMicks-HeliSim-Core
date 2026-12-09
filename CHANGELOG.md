@@ -52,6 +52,15 @@
   the placing at load-in.
 
 ### Flight controls
+- **The input moves the control from its trim one for one.** `bmkhs_fnc_inputGetInterp` is now
+  the trim plus the input, for pitch, roll and pedal alike, held to the trim ± 1 in `fn_inputWrite`.
+  It stretched each input over the travel left on its side of the trim, so at a 0.65 forward trim a
+  unit of aft input moved the control 1.65 and a unit of forward 0.35. The same push now does the
+  same both ways at any trim; full input from a trim off center goes past that side's stop, where
+  the disc tilt and the lift tables stop and the cyclic's differential lift keeps growing
+  (`fn_simpleRotorControl` no longer clamps to ±1). The trim stays within ±1. The control display
+  (`fn_ctrlVisUpdate`) holds the stick at the stop. Mirrored in the rig (`airframe.py`, `forces.py`,
+  `engine.py`, `loopbench.py`, `tailfit.py`).
 - **Auto pedal taxis.** A fourth regime, `taxi`, in and out on the squat switch. Under 10 kt it
   holds the heading, as the hover regime does, against the torque as the collective comes up - the
   heading a released pedal turn stops on, held with no dead band, so the aircraft rolls straight on
@@ -309,6 +318,11 @@
   coefficients by it, so full authority at taxi power does not lift a wheel while an autorotation
   keeps the floor. Required with `class Wheels`, a config error without it; optional otherwise,
   and a pack that does not declare it flies as before. The AH-64D's, moved out of its pack.
+- **Pack speeds in pilot units.** The rotor tables' airspeed columns and `sideForceCorrection[]` in
+  kt, `autoTorque` per fpm of descent, a wing's `downwashTable[]` in kt and fpm, `pidAutoTaxi[]` per
+  kt of taxi speed error. Core converts them as it reads the config and works in m/s inside. **A
+  pack written in m/s reads wrong until converted**; the AH-64D's is. The rig reads and prints the
+  same units (`engine.py`, `airframe.py`, `rotortables.py`, `sidefit.py`, `tailfit.py`).
 
 ### Tools
 - **The whole aircraft is fitted on the rig.** Eight tools in `python/dev`, each reading the pack
@@ -396,6 +410,8 @@
   rate and what it has taken off the FAT - follow `fatC`.
 - **`angAcc`** - the airframe's angular acceleration that frame, deg/s² model space x|y|z, after the
   rates: what the moments in `forces` actually did. Core keeps it as `bmkhs_angAccModelSpace`.
+- **`loadFactorG`** - the load factor along the airframe's up axis, g: what a g-meter reads,
+  `bmkhs_loadFactor # 2`, after `angAcc`.
 - **`fps`** - the logging machine's frame rate (`diag_fps`), after `rigidBody`.
 - **`rotorModel`** - the Rotor Model setting that frame, `Simple` or `BET`, after `type`. The setting
   can change in flight, so a log shows where it did.

@@ -26,9 +26,8 @@ Per airspeed column:
 
 Printed: the fit per column, the six rows to paste into the tail rotor, then the check with the
 new rows in place - every trim against the real pedal, and in the hover the yaw moment by pedal
-and by pilot input each way. Read the last part: pilot input is stretched over the pedal travel
-left on each side of the trim, so the further the hover pedal sits from center, the more the same
-push does one way than the other.
+and by pilot input each way. Pilot input moves the pedal one for one from the trim, so any
+difference between the two ways is the tail rotor's own, about the hover pedal.
 
 Run sidefit.py first: the sideslip decides how much the fin carries, and so the thrust the tail
 needs. Needs a three-row tail table (keys -1, 0, +1). If this file and the SQF ever disagree, the
@@ -126,9 +125,9 @@ def hover_yaw(af, t, targets, gwt, rho, pa):
     print('  full left pedal %+.1f kNm (%.0f deg/s2), full right %+.1f kNm (%.0f deg/s2)' % (N(-1.0) - n0, acc(N(-1.0) - n0), N(1.0) - n0, acc(N(1.0) - n0)))
     print('  per inch about the trim: left %.1f kNm, right %.1f (target %.1f)' % (
         (N(p0 - 0.1) - n0) / (0.1 * c['pedalInchesLeft']), -(N(p0 + 0.1) - n0) / (0.1 * c['pedalInchesRight']), c['yawPowerPerInch']))
-    print('  by pilot input - the input is stretched over the travel left on each side of the trim:')
+    print('  by pilot input - the input moves the pedal one for one from the trim:')
     for u in (0.1, 0.25, 0.5, 1.0):
-        nl, nr = N(p0 - u * (1 + p0)) - n0, N(p0 + u * (1 - p0)) - n0
+        nl, nr = N(p0 - u) - n0, N(p0 + u) - n0
         print('    input %.2f: left %.1f deg/s2, right %.1f deg/s2 - right is %.2f times left' % (u, acc(nl), acc(nr), abs(nr / nl) if nl else float('nan')))
 
 
@@ -149,7 +148,7 @@ if __name__ == '__main__':
             print('  %3.0f | does not trim: column left as it is' % kt)
             continue
         print('  %3.0f |  %+.3f -> %+.3f | %+.4f    | %6.1f         | %+.4f / %+.4f / %+.4f | %.4f / %.4f / %.4f' % ((kt, t['pedal'], real, cl, per / 1e3) + L + D))
-    hdr = '{"A/S", ' + ', '.join('%6.2f' % o[1] for o in out) + '}'
+    hdr = '{"A/S", ' + ', '.join('%6s' % A.kt_key(o[1]) for o in out) + '}'
     for name, idx in (('liftCoefTable', 6), ('dragCoefTable', 7)):
         print('\n            %s[] = {\n                         %s' % (name, hdr))
         for i, key in enumerate((-1.0, 0.0, 1.0)):

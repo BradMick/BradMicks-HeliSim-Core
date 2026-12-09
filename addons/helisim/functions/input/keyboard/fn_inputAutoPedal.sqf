@@ -332,5 +332,4 @@ if (_heli getVariable "bmkhs_fmcTrimOn") then {
 _heli setVariable ["bmkhs_rateCommandYawSettled", _settled];
 
 //The foot's pedal over the trim - the reverse of bmkhs_fnc_inputGetInterp
-private _span = [1.0 + _ftYaw, 1.0 - _ftYaw] select (_pos > _ftYaw);
-if (_span > 0.0) then { (_pos - _ftYaw) / _span } else { 0.0 }
+_pos - _ftYaw

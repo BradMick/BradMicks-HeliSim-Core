@@ -16,7 +16,7 @@ for pitch, collective, both cyclics, the pedal - and the side force fraction tha
 
 Printed: the row for each speed beside the pack's value there now, and the pedal and lateral
 cyclic the aircraft then trims at. The pedal will not be the real pedal yet: that is the tail
-rotor's rows, tailfit.py, the next step. Paste the rows into the main rotor (airspeed in m/s).
+rotor's rows, tailfit.py, the next step. Paste the rows into the main rotor (airspeed in kt).
 
 The fraction is small - a few hundredths, around a tenth at high speed. A row far outside that,
 or one that swings sign between speeds, means something else is carrying a side force it should
@@ -81,5 +81,5 @@ if __name__ == '__main__':
             kt, r['sideslip'], r['bank'], sf, was, t['pedal'], T._real(r, 'pedal', '%+.3f'), t['cycLR'], T._real(r, 'cycLeft', '%+.2f'),
             t['pitch'], t['coll'], t['tq'] * 100, '' if ok else 'NO'))
     print('\n            sideForceCorrection[] = {')
-    print(',\n'.join('                {%5.2f, %7.4f}' % (V, sf) for _, V, sf, _, _, _ in out))
+    print(',\n'.join('                {%3s, %7.4f}' % (A.kt_key(V), sf) for _, V, sf, _, _, _ in out))
     print('            };')

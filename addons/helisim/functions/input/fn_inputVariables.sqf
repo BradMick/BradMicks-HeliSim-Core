@@ -12,6 +12,7 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 params ["_heli", "_config"];
+#include "\bmkhs_helisim\functions\core\core.hpp"
 
 //Cyclic and pedal input, per control scheme. The pedal's schemes are its own: a gamepad's
 //pedal is a button, with the keys, where its stick is an axis, with the HOTAS.
@@ -93,7 +94,9 @@ if (count _taxiGains != 4) then {
     };
     _taxiGains = [0, 0, 0, 0];
 };
-_heli setVariable ["bmkhs_pid_autoTaxi", _taxiGains call bmkhs_fnc_pidCreate];
+//Declared per kt of taxi speed error; the loop runs in m/s
+_taxiGains params ["_taxiKp", "_taxiKi", "_taxiKd", "_taxiLimit"];
+_heli setVariable ["bmkhs_pid_autoTaxi", [_taxiKp * MPS_TO_KNOTS, _taxiKi * MPS_TO_KNOTS, _taxiKd * MPS_TO_KNOTS, _taxiLimit] call bmkhs_fnc_pidCreate];
 //Its roll, rolling on the wheels: the roll rate held at zero
 _heli setVariable ["bmkhs_autoTaxiRollOut",    0.0];     //its roll cyclic, + left
 private _taxiRollGains = getArray (_config >> "pidAutoTaxiRoll");

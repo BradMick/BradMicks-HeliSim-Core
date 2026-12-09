@@ -24,13 +24,14 @@ private _lctOutput              = 0.0;
 switch (_heli getVariable "bmkhs_controlScheme") do {
 	case CONVENTIONAL: {
 		switch (_type) do {
+			//Pitch, roll and yaw as fn_inputWrite limits them - the trim ± 1
 			case MAIN: {
-				_pitchOutput = [_pitchInput, -1.0, 1.0] call BIS_fnc_clamp;
-				_rollOutput  = [_rollInput,  -1.0, 1.0] call BIS_fnc_clamp;
+				_pitchOutput = _pitchInput;
+				_rollOutput  = _rollInput;
 				_collOutput  = [_collInput, 0.0, 1.0] call BIS_fnc_clamp;
 			};
 			case TAIL: {
-				_collOutput  = [_yawInput, -1.0, 1.0] call BIS_fnc_clamp;
+				_collOutput  = _yawInput;
 			};
 			case PROPELLER: {
 			};
@@ -49,7 +50,7 @@ switch (_heli getVariable "bmkhs_controlScheme") do {
 			case REAR:  {  1.0 };
 			default     {  0.0 };
 		};
-		_rollOutput        = [_rollInput, -1.0, 1.0] call BIS_fnc_clamp;
+		_rollOutput        = _rollInput;
 		_collOutput        = [_collInput, 0.0, 1.0] call BIS_fnc_clamp;
 		_tandemPitchOutput = _sign * _pitchInput;
 		_tandemYawOutput   = _sign * _yawInput;

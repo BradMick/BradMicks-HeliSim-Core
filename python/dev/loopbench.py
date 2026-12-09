@@ -59,8 +59,8 @@ _clamp = lambda v, lo, hi: max(lo, min(hi, v))
 
 
 def interp(inp, trim):
-    """fn_inputGetInterp: an input stretched over the travel left on its side of the trim."""
-    return trim + inp * ((1.0 - trim) if inp > 0.0 else (1.0 + trim))
+    """fn_inputGetInterp: the input moves the control from the trim one for one."""
+    return trim + inp
 
 
 def foot_of(r):

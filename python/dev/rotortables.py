@@ -485,7 +485,7 @@ def main():
     lt, dt = fit.set_tables(lrows, lift, drows, drag, cols, x, sd, nd=4)
     for name, t in (('liftCoefTable', lt), ('dragCoefTable', dt)):
         print('\n            %s[] = {' % name)
-        print('                        {"A/S", ' + ', '.join('%.2f' % c for c in t[0][1:]) + '}')
+        print('                        {"A/S", ' + ', '.join(A.kt_key(c) for c in t[0][1:]) + '}')
         for row in t[1:]:
             print('                        ,{%.3f, ' % row[0] + ', '.join('%.4f' % v for v in row[1:]) + '}')
         print('                        };')

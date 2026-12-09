@@ -16,7 +16,7 @@ pedalInchesRight = 2.84
 yawPowerPerInch  = 25.64    # kNm
 
 # Steady rate at full stick throw in the hover, deg/s, with the SAS acting at its limit.
-ratePitch = 117
+ratePitch = 94
 rateRoll  = 117
 
 # By airspeed.

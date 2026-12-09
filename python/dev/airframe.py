@@ -51,6 +51,11 @@ ROTOR_WEIGHT_LIFT_LOSS = 0.40  # core.hpp
 ROTOR_WEIGHT_LIFT_GAIN = 0.80  # core.hpp
 
 
+def kt_key(mps):
+    """An airspeed key to paste into a pack: held in m/s here, written in kt."""
+    return '%g' % round(mps * MPS_TO_KNOTS, 2)
+
+
 def _norm(v):
     m = math.sqrt(_dot(v, v))
     return [0.0, 0.0, 0.0] if m == 0.0 else _mul(v, 1.0 / m)
@@ -98,7 +103,7 @@ def wings(bc):
         facing, n, cp = w['facing'].lower(), int(w['numElements']), w['chordLinePos']
         out.append(dict(name=w.get('name') or 'wing %d' % (i + 1), facing=facing, numElements=n, chordLinePos=cp,
                         airfoilTable=AIRFOILS[w['airfoil']], panels=panels,
-                        downwashTable=w.get('downwashTable') or [],
+                        downwashTable=[[kt * KNOTS_TO_MPS, fpm * E.FPM_TO_MPS] for kt, fpm in (w.get('downwashTable') or [])],
                         dynPressureRatio=float(w.get('dynPressureRatio', 1.0)),
                         elements=aero_surface(panels, facing, n, cp)))
     return out
@@ -507,10 +512,8 @@ def report_parts(af, a, kt):
 
 
 def input_interp(current, previous):
-    """fn_inputGetInterp - the stick deflected from the force trim position, as a fraction of the
-    way from the trim to the stop it points at."""
-    target = 1.0 if current > 0.0 else (-1.0 if current < 0.0 else previous)
-    return E.clamp(previous + (target - previous) * abs(current), -1.0, 1.0)
+    """fn_inputGetInterp - the input moves the control from the force trim position one for one."""
+    return previous + current
 
 
 def replay(af, path, gwt):
@@ -540,10 +543,10 @@ def replay(af, path, gwt):
         vz = -m('vsFpm') / 196.85 * 0.0  # level: vertical speed small, taken as zero
         vel = [0.0, vy, -vy * math.tan(math.radians(pitch))]
         down = [0.0, -_sin(pitch), -_cos(pitch)]
-        #fn_simpleRotorControl: the stick moves away from the force trim, then the FMC outputs add
+        #fn_inputWrite: the stick moves the control from the force trim, the FMC outputs add, the sum held to the trim ± 1
         def ctl(stick, trim, *adds):
-            return E.clamp(sum(input_interp(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds)
-                               for r in s) / len(s), -1.0, 1.0)
+            return sum(E.clamp(input_interp(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds),
+                               fl(r, trim) - 1.0, fl(r, trim) + 1.0) for r in s) / len(s)
         cycP = ctl('cyc', 'ftPitch', 'sasP', 'attP', 'mixP')
         cycR = ctl('cycLR', 'ftRoll', 'sasR', 'attR', 'mixR')
         yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY', 'mixY')

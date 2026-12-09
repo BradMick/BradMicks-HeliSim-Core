@@ -53,7 +53,10 @@ private _numFields = [
    , "tandemYawLiftCoef"
    , "lctTime"
 ];
-private _arrFields   = ["pivot", "rotation", "controlMap", "sideForceCorrection"];
+private _arrFields   = ["pivot", "rotation", "controlMap"];
+//{airspeed kt, value} rows - optional, held in m/s
+private _ktFields    = ["sideForceCorrection"];
+//Header row in kt, held in m/s
 private _gridFields  = ["liftCoefTable", "dragCoefTable"];
 
 private _numSimpleRotors = getNumber (_config >> "numSimpleRotors");
@@ -76,13 +79,21 @@ for "_i" from 1 to _numSimpleRotors do {
 
     { _rotor set [_x, getNumber (_r >> _x)]; } forEach _numFields;
     { _rotor set [_x, getArray  (_r >> _x)]; } forEach _arrFields;
+    { _rotor set [_x, (getArray (_r >> _x)) apply { [(_x select 0) * KNOTS_TO_MPS] + (_x select [1]) }]; } forEach _ktFields;
+    //Autorotation torque, per fpm of descent - held per m/s
+    _rotor set ["autoTorque", (_rotor get "autoTorque") * MPS_TO_FPM];
 
     //Never-exceed speed, kts - optional, 180 when not declared; held in m/s
     _rotor set ["vne", ([180, getNumber (_r >> "vne")] select (isNumber (_r >> "vne"))) * KNOTS_TO_MPS];
 
     //Authored grids, header row and all - the builder validates them and reports by name.
     {
-        _rotor set [_x, [getArray (_r >> _x), format ["simple rotor %1 %2", _i - 1, _x]] call bmkhs_fnc_mathBuildInterpGrid];
+        private _field = _x;
+        private _grid  = getArray (_r >> _field);
+        if (_grid isNotEqualTo [] && {(_grid select 0) isEqualType []}) then {
+            _grid set [0, (_grid select 0) apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }];
+        };
+        _rotor set [_field, [_grid, format ["simple rotor %1 %2", _i - 1, _field]] call bmkhs_fnc_mathBuildInterpGrid];
     } forEach _gridFields;
 
     //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is
