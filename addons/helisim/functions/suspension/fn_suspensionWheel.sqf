@@ -29,20 +29,11 @@ params ["_heli", "_index", "_load", "_rollShare", "_muSide", "_muRoll", "_angle"
 private _wheel  = (_heli getVariable "bmkhs_wheels") select _index;
 private _pos    = _wheel get "position";
 private _sag    = _wheel get "sag";
-private _bottom = _heli modelToWorldWorld (_pos vectorAdd [0.0, 0.0, -(_wheel get "radius")]);
-private _hits   = lineIntersectsSurfaces [
-    _bottom vectorAdd [0.0, 0.0, SUSP_RAY_ABOVE],
-    _bottom vectorAdd [0.0, 0.0, -_sag],
-    _heli, objNull, true, 1, "GEOM"
-];
 
 private _bends = _heli getVariable "bmkhs_wheelGripBend";
 
 //Zero at full extension, _sag where the model draws it, -1 off the ground
-private _compression = -1.0;
-if (_hits isNotEqualTo []) then {
-    _compression = _sag - ((_bottom select 2) - ((_hits select 0 select 0) select 2));
-};
+private _compression = [_heli, _wheel] call bmkhs_fnc_suspensionContact;
 
 //The gear animation: the stroke as a fraction of sag, 0 at full extension, 1 at static. Only when
 //it has visibly moved: animateSource goes to every machine.
@@ -55,7 +46,7 @@ if (_source isNotEqualTo "") then {
     };
 };
 
-if (_hits isEqualTo []) exitWith {
+if (_compression < 0.0) exitWith {
     [_heli, "bmkhs_wheelCompression", _index, -1.0] call bmkhs_fnc_utilSetArrayVariable;
     _bends set [_index, [0.0, 0.0]];
     [-1.0, 0.0, 0.0, 0.0, _angle]

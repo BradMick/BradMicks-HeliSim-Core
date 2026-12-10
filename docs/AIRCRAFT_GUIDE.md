@@ -1924,9 +1924,10 @@ land contacts and changes nothing.
 An aircraft whose wheels Arma runs - one whose model cannot have its land contacts taken out -
 keeps them and declares `class Wheels` with `hasArmaWheels = 1`, its `brakeControl`, `muRoll`,
 `muBrake` and `muSide`. Core runs no suspension for it. The wheels it declares - `name`,
-`position[]`, `extended[]` and `radius`, as below, and the same checks - are only drawn with the FM
-debug, so their positions can be checked against the model: each on its stroke by the share of
-the weight on the gear, at `position[]` with all of it and `extended[]` off the ground. Arma's contact
+`position[]`, `extended[]` and `radius`, as below, and the same checks - put no forces on it: each
+casts Core's ground ray (`bmkhs_fnc_suspensionContact`) for the squat switch, and they are drawn
+with the FM debug, so their positions can be checked against the model: each on its stroke by the
+share of the weight on the gear, at `position[]` with all of it and `extended[]` off the ground. Arma's contact
 holds such an aircraft like a block, so on the ground Core moves it itself
 (`bmkhs_fnc_suspensionArmaWheels`): each frame it writes the horizontal velocity the forces give -
 Core's own (rotors, fuselage, wings) and the slope's - against the rolling (`muRoll`, `muBrake`
@@ -2021,12 +2022,13 @@ aircraft is held still: idle with nobody aboard, or crewed with the brake on and
 down, waking when either changes, its mass changes or something moves it. The constants are
 Core's (`suspension/suspension.hpp`).
 
-**Weight on wheels.** With Core's wheels, `bmkhs_fnc_stateOnGround` is the squat switch: true
-while the wheel named by `weightOnWheels` is compressed (the AH-64D's is on the left main). With
-no wheel named, any compressed wheel counts; a name that matches no wheel is a WHEELS CONFIG ERROR
-and any wheel counts. The compressions are `bmkhs_wheelCompression`, one
-value per wheel, -1 off the ground, in the net state. Without wheels, or on Arma's
-(`hasArmaWheels`), it is the `isTouchingGround` / radar altitude test it always was.
+**Weight on wheels.** With declared wheels, Core's or Arma's, `bmkhs_fnc_stateOnGround` is the
+squat switch: true while the wheel named by `weightOnWheels` is compressed (the AH-64D's is on the
+left main). With no wheel named, any compressed wheel counts; a name that matches no wheel is a
+WHEELS CONFIG ERROR and any wheel counts. The compressions are `bmkhs_wheelCompression`, one
+value per wheel, -1 off the ground, in the net state - a wheel is off once the ground is beyond
+its stroke. Arma's contact (`isTouchingGround`) held the UH-60 4 ft up, so on Arma's wheels it is
+not the test (flown 2026-12-10). Without wheels it is the `isTouchingGround` / radar altitude test.
 
 ---
 
@@ -2644,11 +2646,11 @@ A separated blade's centrifugal pull (`m × r × ω²`) is applied at the hub, t
 | `bmkhs_accelZ` | Number, m/s², body z (up) | local (owner only) | Same as above for the up axis. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_radAlt` | Number, metres, exact | 10 Hz | Height above the ground, `getPos _heli # 2`, unrounded and unclamped. A radar altimeter's steps and range are the reader's to apply - Core publishes no display values. (set in `state/fn_stateAltitude.sqf`) |
 | `bmkhs_rtrRpm` | Number, ratio (1.0 = 100 % Nr) | local (owner only) | Rotor speed: `bmkhs_xmsnOutputRpm` / `bmkhs_engDesignRpm`. Forced to 0 when main rotor damage is 1.0. (set in `state/fn_stateRtrRpm.sqf`) |
-| `bmkhs_wheelCompression` | Array, metres, one per `Wheels` class | 10 Hz | Each wheel's strut compression, -1 while it is off the ground. Empty on an aircraft with no `class Wheels`. (set in `suspension/fn_suspensionWheel.sqf`) |
+| `bmkhs_wheelCompression` | Array, metres, one per `Wheels` class | 10 Hz | Each wheel's strut compression, -1 while it is off the ground. Empty on an aircraft with no `class Wheels`. (set in `suspension/fn_suspensionWheel.sqf`; on Arma's wheels in `suspension/fn_suspensionUpdate.sqf`, from `fn_suspensionContact.sqf`) |
 | `bmkhs_wheelGroundVel` | Array, world m/s, or `[]` | local (owner only) | Arma's wheels (`hasArmaWheels`): the velocity over the ground Core keeps for the aircraft and writes to it each frame, `[]` off the ground. (set in `suspension/fn_suspensionArmaWheels.sqf`) |
 | `bmkhs_wheelWeightShare` | Number, 0..1 | local (owner only) | Arma's wheels: the share of the weight on the gear - the weight into the ground less what Core lifts off it, over the weight into the ground. 0 off the ground, 1 on it while idle. Auto pedal and auto taxi read it, and the debug draws the wheels on their stroke by it. (set in `suspension/fn_suspensionArmaWheels.sqf`) |
 
-Ground contact is not a variable. Call `[_heli] call bmkhs_fnc_stateOnGround` (`state/fn_stateOnGround.sqf`). With `class Wheels` declared it is weight on wheels: true while the wheel named by `weightOnWheels` (any wheel, if none is named) has a `bmkhs_wheelCompression` entry of 0 or more. Without wheels it is true when `isTouchingGround` is true or `bmkhs_radAlt` < 0.15 m. Both inputs are in the net state, so it answers on the crew's machines as well as the owner's.
+Ground contact is not a variable. Call `[_heli] call bmkhs_fnc_stateOnGround` (`state/fn_stateOnGround.sqf`). With `class Wheels` declared, Core's or Arma's, it is weight on wheels: true while the wheel named by `weightOnWheels` (any wheel, if none is named) has a `bmkhs_wheelCompression` entry of 0 or more. Without wheels it is true when `isTouchingGround` is true or `bmkhs_radAlt` < 0.15 m. Both inputs are in the net state, so it answers on the crew's machines as well as the owner's.
 
 ### Environment
 

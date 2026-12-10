@@ -25,8 +25,9 @@ params ["_heli"];
 private _wheels = _heli getVariable "bmkhs_wheels";
 if (_wheels isEqualTo []) exitWith {};
 
-//Arma's wheels: drawn only
+//Arma's wheels: the squat switch from Core's ray, no forces; drawn
 if (_heli getVariable "bmkhs_hasArmaWheels") exitWith {
+    _heli setVariable ["bmkhs_wheelCompression", _wheels apply { [_heli, _x] call bmkhs_fnc_suspensionContact }];
     if (BMKHS_FM_DEBUG) then { [_heli] call bmkhs_fnc_suspensionDebug; };
 };
 

@@ -37,6 +37,14 @@
   onto it and stayed down with 30 kN more lift than weight, until lateral cyclic rolled it over on the
   gear. The ground velocity is now written for as long as the aircraft touches the ground, without
   friction once the gear is unloaded, so it leaves on the rotor's lift.
+- **On Arma's wheels, the ground is Core's squat switch.** `bmkhs_fnc_stateOnGround` took Arma's
+  contact, which held the UH-60 4.2 ft up (2026-12-10): it stayed on the ground light on its wheels,
+  auto taxi kept the keyboard's pitch with aft held to the weight share (0.03-0.06), the attitude
+  hold stayed off, and the nose went to -14 deg and it rolled over. The declared wheels now cast
+  Core's ground ray, no forces, for the squat switch, as Core's own wheels do; the ray is one
+  function, `bmkhs_fnc_suspensionContact`, for both. Flown 2026-12-10 on the UH-60: pitch went to
+  the rate command 1.5 ft above rest, 3.7 s before Arma's contact let go, and the nose held -2 to -4
+  deg through lift-off.
 - **Struts hold roll at any frame rate.** At a low frame rate the strut's spring was eased for
   stability on every wheel alike, which took the main gear's roll stiffness below the weight's own
   tipping moment: at about 19 fps the AH-64D fell 7-8 degrees onto one main, and lower still it
