@@ -1,11 +1,11 @@
 UH-60M main rotor tables - rotortables.py fit record
 
-Pack:     F:\H-60
+Pack:     G:\H-60
 Config:   addons\uh60_helisim\config\bmkhs_config
 Fitted:   2026-12-01
 
 Run it (from Core):
-    set BMKHS_CONFIG=F:\H-60\addons\uh60_helisim\config\bmkhs_config
+    set BMKHS_CONFIG=G:\H-60\addons\uh60_helisim\config\bmkhs_config
     python python/dev/rotortables.py --cg 0.028 1.787 0.300 --hover 18000lb:81 22000lb:105 23500lb:115 --me 68:44 --mr 140 --cruise-pitch -2.6
 
 Refit on the 2026-10-26 Core rotor (see ah64d.txt).
@@ -175,11 +175,11 @@ Replace with a drag_trim.py solve when the aircraft's max range chart is in hand
 ==============================================================================
 UH-60 whole-aircraft fit on Core's rigid body - 2026-12-05
 
-Pack:     F:\H-60 (addons\uh60_helisim\config\bmkhs_config), branch HeliSim-Ground-Taxi
+Pack:     G:\H-60 (addons\uh60_helisim\config\bmkhs_config), branch HeliSim-Ground-Taxi
 Targets:  python/dev/fits/uh60_targets.txt - first pass, the sources are named in it
 
 Run it (guide, "Fitting the whole aircraft"), each with --targets python/dev/fits/uh60_targets.txt:
-    set BMKHS_CONFIG=F:\H-60\addons\uh60_helisim\config\bmkhs_config
+    set BMKHS_CONFIG=G:\H-60\addons\uh60_helisim\config\bmkhs_config
     python python/dev/ratefit.py ...        pitchLiftCoef 0.1677, rollLiftCoef 0.1512
     python python/dev/rotortables.py --cg 0.028 1.787 0.300 --hover 18000lb:81 22000lb:105 23500lb:115 --me 68:44 --mr 140 --cruise-kt 120 --cruise-pitch -0.8
     python python/dev/sidefit.py ...        python python/dev/tailfit.py ...     (twice round)
@@ -220,3 +220,368 @@ What did not work, and why (do not repeat):
 - Downwash from the schedule alone to 150 kt: statically stable, but the lift columns fall about 3% per m/s at
   120 to 140 kt and nothing brings the nose up with speed - a slow divergence there. The 3.0 x induced
   velocity rows above 100 kt give the stabilator a download that grows with speed and close it.
+
+
+==============================================================================
+UH-60 whole-aircraft refit on Core 9260b4b - 2026-12-09
+
+Pack:     G:\H-60 (addons\uh60_helisim\config\bmkhs_config), branch HeliSim-Ground-Taxi, from 46373a7
+Core:     release/1.6.0 9260b4b - the input moves the control from its trim one for one; pack speeds in kt / fpm
+Targets:  python/dev/fits/uh60_targets.txt, unchanged
+
+The 2026-12-05 run again on this Core, in the guide's order, same arguments:
+    python python/dev/ratefit.py ...        pitchLiftCoef 0.1677 -> 0.1655, rollLiftCoef 0.1512 -> 0.1516 (mean 120)
+    python python/dev/rotortables.py --cg 0.028 1.787 0.300 --hover 18000lb:81 22000lb:105 23500lb:115 --me 68:44 --mr 140 --cruise-kt 120 --cruise-pitch -0.8
+                                            hovers at 0.612 / 0.775 / 0.836; front drag 0 ft 0.577 -> 0.581,
+                                            altitude rows 0.702 / 0.745 / 0.806 / 0.900 on the same stand-in ratios
+    python python/dev/sidefit.py ...        python python/dev/tailfit.py ...     (twice round)
+    python python/dev/trim6.py ...          python python/dev/stability.py ...
+The column headers stay in whole kt in the pack: rotortables.py prints 9.99 / 29.99 / 60.01 / 80.01 / 99.99 /
+119.99 / 150.01 (its columns are held in m/s).
+
+The main rotor columns came out 4 to 6% higher at 40 to 90 kt than the 12-05 tables (0.850 row 0.5600 -> 0.5804 at
+40 kt, 0.6529 -> 0.6897 at 70), as windtunnel.py's main lift factor had them (1.046 / 1.055 at 40 / 70 kt). Not the
+cyclic coefficients: the pack as committed at 46373a7, 0.1677 / 0.1512, gives the same columns (0.5803 / 0.6892,
+front drag 0.576). Not the downwash: the same run with the stabilator's downwash taken out gives 0.5714 / 0.6776
+and cannot hold 120 kt at -0.8 deg (front drag 0.010). Why the 12-05 tables were short is not known.
+
+As the pack stands:
+- Torque 81.2 / 63.5 / 48.7 / 44.1 / 45.8 / 49.7 / 61.7 / 69.7 / 80.7 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt
+  (chart 81 / 63 / 48 / 44 / 46 / 50 / 62 / 70 / 81): within 0.7 everywhere, where 12-05 was up to 2.6 above.
+- Pedal within 0.001 at every speed; sideslip 21.0 / 2.5 / -0.46 at 40 / 70 / 90 kt and up; hover bank 2.4 left.
+- Full stick 147 / 93 deg/s pitch, 111.5 / 128.5 roll (means 120); pedal 24.0 / 26.3 kNm per in left / right in the
+  hover (target 24.7).
+- Pitch attitude +1.09 / +0.06 / -0.17 / -0.43 / -0.73 at 40 / 70 / 90 / 100 / 120 kt (real +0.2 / -0.25 / -0.2 / -0.3
+  / -0.8); forward stick -0.057 / +0.021 / +0.090 / +0.134 / +0.262 (real -0.11 / +0.02 / +0.12 / +0.17 / +0.26).
+- Static pitch -0.27 / -0.66 / -1.07 / -1.24 / -1.55 / -1.80 / -2.11 kNm per deg, yaw -1.05 to -9.21, at 40 to 140 kt.
+  Flown stable at every speed with the SAS damping; the same at 22,000 lb, 15,400 lb and 6,000 ft. SAS off not rerun.
+
+Recorded misses: 130 / 140 kt attitude -0.58 / -0.28 (real -2.2 / -3.5) and forward stick 0.357 / 0.476 (real 0.25);
+40 kt attitude +1.09 (real +0.2) and forward stick -0.057 (real -0.11); 20 kt attitude +1.48 (real +2.0). The 12-05
+torque miss is closed.
+
+At 6,000 ft the pedal runs out at the top of the range: -0.92 at 130 kt, past full left from 135 kt, which does not
+trim (+0.04 at 130 kt at sea level). The 12-05 pack does the same (-0.85 at 130 kt). Outside the fitted condition;
+not chased.
+
+Loop gains left as they were: the cyclic coefficients moved -1.3% pitch and +0.3% roll, the pedal's yaw power not at all.
+
+
+==============================================================================
+UH-60 refit with its real mixing unit - 2026-12-10. NOT FLOWN.
+FAILED THE GUIDE CHECK, TO BE REFITTED: the run was not in the guide's order (tailfit before ratefit, no step 1); the
+main rotor tables and front drag were solved with the rig's old pedal-mix reading (rotortables.py run before
+forces.py was changed - on the rig as it is now the front drag solves to 0.583, not 0.573); tailfit.py spreads the
+yaw power over the tail rotor command, so with PedalToYaw the hover gets 0.931 of the target per inch.
+
+Pack:     G:\H-60 (addons\uh60_helisim\config\bmkhs_config), branch HeliSim-Ground-Taxi, from 46373a7 plus the
+          2026-12-09 refit (uncommitted, not flown)
+Core:     release/1.6.0 9260b4b plus, uncommitted: a pedal mix reads the pilot's pedal over its trim
+          (fn_fmcControlMixing); the rig flies the pack's ControlMixing (airframe.py, forces.py, loopbench.py,
+          rotortables.py, sixdof.py, tailfit.py, windtunnel.py)
+Targets:  python/dev/fits/uh60_targets.txt - pedal travel 3.032 / 2.84 in -> 2.69 / 2.69 (CR-166309 fig. 6.3.1)
+
+The mixes are the mixing unit's: NASA CR-166309 figs. 5.1.6(a)-(d), fig. 6.3.1 and p. 5.5-20, NASA TM-85890
+table 2. Mapped through the real travels - collective 10 in = 0..1, cyclic +/-5 in and pedal +/-2.69 in = -1..1;
+p. 5.5-20: 2.83 deg B1s and 1.60 deg A1s per in of stick, 1.60 deg collective per in, -5.539 deg tail rotor per in
+of pedal, head stops 36.5 / 4.5 deg tail rotor.
+    CollectiveToPitch   {0, 0}, {1, +0.328}         0.29 deg B1s per deg of collective
+    CollectiveToRoll    {0, 0}, {1, +0.320}         -0.16 deg A1s per deg of collective
+    CollectiveToYaw     {0, +0.844}, {1, -0.156}    tail rotor 7.0 deg + 16 deg per unit of collective
+    PedalToYaw          {-1, +0.069}, {1, -0.069}   the pedal's 14.9 deg of the axis's 16 per unit (0.931)
+    YawToPitch          {-1, -0.309}, {1, +0.309}   -0.2936 deg B1s per deg of tail rotor pitch from the pedal
+                        (cut to 0.060 after the 2026-12-10 flights - step 10, below)
+    YawToRoll           removed
+    CollectiveAirspeedToYaw unchanged: zero, not sourced
+Tail rotor pitch = 7.0 + 16 x collective - 14.9 x pedal deg, from the 21.9 deg bias at full left pedal (fig.
+5.1.6(d)) and the 29.9 / 15.0 / 0.1 deg pedal sweep (fig. 6.3.1). The yaw axis's -1..1 is the head's stops, so the
+tail rotor table keys are the head's whole range. The yaw SAS goes into the mixing unit on the aircraft; in Core it
+adds after the mixes, so YawToPitch does not see it.
+
+What did not work, and why (do not repeat):
+- The real gains with the pedal's own range as the yaw axis's -1..1, on Core's old pedal source (the tail rotor
+  command) and on the pedal alike: the real tail command spans -1.98 to +0.17 of it, the hover sits on the -1 stop
+  and there is no left yaw in the hover. Mapping the head's range fixes it; without PedalToYaw the pedal then moves
+  the tail 16 deg a unit, not 14.9.
+
+The run, the guide's order, each with --targets python/dev/fits/uh60_targets.txt:
+    python python/dev/tailfit.py ...        (twice)                     python python/dev/trim6.py ...
+    python python/dev/ratefit.py ...        pitchLiftCoef 0.1655 -> 0.1651, rollLiftCoef 0.1516 -> 0.1618 (+6.7%)
+    python python/dev/rotortables.py --cg 0.028 1.787 0.300 --hover 18000lb:81 22000lb:105 23500lb:115 --me 68:44 --mr 140 --cruise-kt 120 --cruise-pitch -0.8
+                                            hovers at 0.614 / 0.772 / 0.832; front drag 0 ft 0.581 -> 0.573,
+                                            altitude rows 0.693 / 0.735 / 0.795 / 0.888 on the same stand-in ratios
+    python python/dev/sidefit.py ...        python python/dev/tailfit.py ...     (twice round)
+    python python/dev/trim6.py ...          python python/dev/windtunnel.py ...  python python/dev/stability.py ...
+Run again on the pack as written: the same numbers; tailfit asks 0.0001 less in the 40 kt column.
+
+As the pack stands, 18,000 lb, sea level:
+- Torque 80.7 / 62.9 / 48.1 / 43.9 / 45.3 / 49.5 / 61.4 / 69.5 / 80.5 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt
+  (chart 81 / 63 / 48 / 44 / 46 / 50 / 62 / 70 / 81): within 0.7.
+- Pedal on the real value at every speed; sideslip 21.0 / 2.5 / -0.47 at 40 / 70 / 90 kt and up; hover bank 2.4 left.
+- Full stick -159 / +81 deg/s pitch, -131 / +108 roll (means 120 / 119.5).
+- Pedal 22.9 / 22.9 kNm per in left / right about the hover trim (target 24.7; 12-09 24.0 / 26.3). Full left +41.2 kNm
+  (47 deg/s2), full right -70.5 (81 deg/s2). The same input right over left: 1.00 / 1.01 / 1.09 / 1.25 at 0.10 /
+  0.25 / 0.50 / 1.00 of pedal.
+- Pitch attitude +1.49 / +1.12 / +0.09 / -0.12 / -0.38 / -0.67 / -0.51 / -0.21 at 20 / 40 / 70 / 90 / 100 / 120 / 130 /
+  140 kt (real +2.0 / +0.2 / -0.25 / -0.2 / -0.3 / -0.8 / -2.2 / -3.5).
+- Forward stick -0.111 / -0.079 / -0.084 / -0.033 / -0.004 / +0.087 / +0.160 / +0.250 (real -0.05 / -0.11 / +0.02 /
+  +0.12 / +0.17 / +0.26 / +0.25 / +0.25). Lateral stick 0.08 to 0.18 right, 0.15 in the hover; no target.
+- Static pitch -0.28 / -0.66 / -1.08 / -1.25 / -1.58 / -1.84 / -2.15 kNm per deg, yaw -1.14 to -9.25, at 40 to 140 kt.
+  Flown stable at every speed with the SAS damping.
+
+Recorded misses: forward stick 0.104 / 0.153 / 0.174 / 0.173 aft of real at 70 / 90 / 100 / 120 kt, where 12-09 was
+within 0.04 - about what CollectiveToPitch adds at those collectives (0.11 / 0.11 / 0.13 / 0.16); the stabilator's
+downwash rows were fitted (12-05) with no collective-to-pitch mix and are not re-examined. 130 / 140 kt attitude -0.51 / -0.21 (real -2.2 / -3.5); 40 kt
+attitude +1.12 (real +0.2). 130 / 140 kt forward stick now 0.16 / 0.25 (real 0.25; 12-09 0.357 / 0.476). Hover yaw
+power 7% under target.
+
+Loop gains (guide step 9), kp, ki, kd scaled by old over new on every axis whose control power changed; limits and
+authorities left, as the AH-64D's step 9 left them (AH-64D f15e1ace1, yaw x4):
+- yaw x1.181: the pedal's yaw power per unit, left 72.8 -> 61.6 kNm, right 74.7 -> 61.6 (old 24.0 / 26.3 kNm per in
+  over 3.032 / 2.84 in, 12-09; new 22.9 per in over 2.69 in). Left's 1.181, not right's 1.213: the user's call, the
+  smaller gain increase as the safer - Sas yaw, HeadingHold hdg / trn, FlightDirector yaw, pidRateCommandYaw,
+  pidAutoPedalHdg / Ntt / Aero / Taxi / TaxiHdg;
+- roll x0.9345: rollLiftCoef 0.1512 -> 0.1618 - Sas roll, AttitudeHold posRoll / attRoll, FlightDirector roll,
+  pidRateCommandRoll, pidAutoTaxiRoll;
+- pitch x1.0157: pitchLiftCoef 0.1677 -> 0.1651 - Sas pitch, AttitudeHold posPitch / attPitch, FlightDirector pitch,
+  pidRateCommandPitch, pidAutoTaxi.
+The cyclic's old is the committed pack's (12-05), the coefficients its gains were in place with: 12-09 changed them
+(0.1655 / 0.1516) and did not scale the gains, on a size threshold the guide does not have.
+Not scaled: gains whose output is an attitude (spdPitch, FlightDirector ias / hvrPitch / hvrRoll) - the user's call,
+as the safer - and the collective's. pidAutoPedalAero is now 2.8351 / 9.4502 / 0.03544: the loopbench work on the
+auto pedal blend was done on the old gains and pedal.
+
+------------------------------------------------------------------------------
+The redo, in the guide's order on the corrected rig - 2026-12-10. Flown 2026-12-10 (step 10, below). It supersedes the failed run above:
+its tables, rows and loop gains are what the pack has now.
+Rig: tailfit.py sets the tail rows per inch of the pilot's pedal (the mixing's share of the tail rotor's travel
+divided out); forces.py and the rig read a pedal mix off the pilot's pedal, as fn_fmcControlMixing does.
+Started from the pack as it stands: the mixing unit's mixes (above); the failed run's main rotor tables, 0 ft front drag
+0.573, pitchLiftCoef 0.1651 / rollLiftCoef 0.1618, side force and tail rows; the front drag rows above 0 ft put
+back to the 12-09 fit's 0.702 / 0.745 / 0.806 / 0.900 (no max range chart in hand, so they stay as the pack had
+them - main rotor step 7 not run); the loop gains above.
+
+Step 1, windtunnel.py (the real sideslip, bank, pedal and torque imposed), as printed:
+   kt | pitch (real)  | cyc fwd (real)  | cyc left (real) | coll  | main lift x | side force (pack) | tail CL (pack)
+   40 |  +1.12 ( +0.2) | -0.079 (-0.11)  | -0.094 (     )  | 0.359 |    1.002    | +0.0294 (+0.0295) | +0.2463 (+0.2637)
+   70 |  +0.09 ( -0.2) | -0.084 (+0.02)  | -0.081 (     )  | 0.337 |    0.998    | +0.0429 (+0.0429) | +0.1018 (+0.1017)
+   90 |  -0.13 ( -0.2) | -0.034 (+0.12)  | -0.092 (     )  | 0.355 |    0.984    | +0.0573 (+0.0564) | +0.0249 (+0.0246)
+  100 |  -0.38 ( -0.3) | -0.004 (+0.17)  | -0.104 (     )  | 0.392 |    0.989    | +0.0653 (+0.0646) | +0.0114 (+0.0115)
+  120 |  -0.66 ( -0.8) | +0.088 (+0.26)  | -0.136 (     )  | 0.494 |    0.992    | +0.0862 (+0.0854) | -0.0138 (-0.0132)
+  130 |  -0.50 ( -2.2) | +0.161 (+0.25)  | -0.156 (     )  | 0.561 |    0.994    | +0.0994 (+0.0986) | -0.0247 (-0.0233)
+  140 |  -0.21 ( -3.5) | +0.251 (+0.25)  | -0.180 (     )  | 0.648 |    0.997    | +0.1164 (+0.1158) | -0.0282 (-0.0270)
+  Hover full throw, SAS at its limit: pitch -159 / +81 deg/s (target 120.0), roll -131 / +108 (target 120.0)
+Step 1, trim6.py: torque 80.7 / 62.9 / 48.1 / 43.9 / 45.3 / 49.5 / 61.4 / 69.5 / 80.5 at 0 / 20 / 40 / 70 / 90 /
+100 / 120 / 130 / 140 kt (chart 81 / 63 / 48 / 44 / 46 / 50 / 62 / 70 / 81); pedal -0.410 / -0.310 / -0.020 /
++0.020 / +0.030 / +0.040 / +0.040 / +0.040 at 20 to 140 kt (real the same); sideslip +21.01 / +2.50 / -0.47 /
+-0.47 / -0.46 / -0.45 / -0.46 at 40 / 70 / 90 / 100 / 120 / 130 / 140 kt (real +21.0 / +2.5 / -0.5); hover bank
+-2.40 (real -2.4), hover pedal -0.410 and stick -0.226 forward / -0.146 left (no real value); pitch
++1.49 / +1.12 / +0.09 / -0.12 / -0.38 / -0.67 / -0.51 / -0.21 at 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt
+(real +2.0 / +0.2 / -0.25 / -0.2 / -0.3 / -0.8 / -2.2 / -3.5); forward stick -0.111 / -0.079 / -0.084 / -0.033 /
+-0.004 / +0.087 / +0.160 / +0.250 (real -0.05 / -0.11 / +0.02 / +0.12 / +0.17 / +0.26 / +0.25 / +0.25).
+The user's calls (2026-12-10):
+- Step 3's anchor is max range airspeed ("max range varies with airframe, it's not a set number"); --cruise-kt is
+  left off so it follows --mr. The attitude there is the mast tilt, -3.0 (guide, main rotor step 3). The --mr speed
+  is open with the user: every UH-60 fit so far gave 140.
+- Main rotor step 9's altitude sweep: 2,000 / 4,000 / 6,000 / 8,000 ft at ISA temperature, a look for anything out
+  of place.
+- A stick miss is more than 0.05 from real: 20 / 70 / 90 / 100 / 120 / 130 kt miss (0.061 / 0.104 / 0.154 / 0.174
+  / 0.172 / 0.089 aft); 40 / 140 kt are inside (0.031 / 0.001).
+- rotortables.py's peak-lift step flies the pack's mixing: the mix=False added in the working copy is taken out.
+  At collective 0.85 the main rotor gives 103419.608 N with the mixing at stick center, 104638.432 N without.
+
+Step 1, the global levers - windtunnel.py what-ifs on the pack's rotor tables, the real sideslip, bank, pedal and
+torque imposed; each of the guide's three levers at four settings, the others at the pack's values. 20 kt is not in
+windtunnel (the targets give no sideslip or bank there); 40 kt's stick is inside 0.05 at every setting.
+  Forward stick error against real  70 kt   90 kt  100 kt  120 kt  130 kt  140 kt   (real +0.02 / +0.12 / +0.17 /
+                                                                                     +0.26 / +0.25 / +0.25)
+  pack (front 0.573, pitch 0.1651) -0.104  -0.154  -0.174  -0.172  -0.089  +0.001
+  --front 0.75                     -0.102  -0.146  -0.162  -0.149  -0.060  +0.039
+  --front 1.0                      -0.098  -0.135  -0.145  -0.118  -0.020  +0.086
+  --front 1.25                     -0.095  -0.124  -0.129  -0.090  +0.014  +0.129
+  --front 1.5                      -0.091  -0.113  -0.114  -0.064  +0.046  +0.167
+  --pitchLiftCoef 0.13             -0.101  -0.139  -0.153  -0.136  -0.041  +0.064
+  --pitchLiftCoef 0.15             -0.103  -0.148  -0.166  -0.158  -0.070  +0.026
+  --pitchLiftCoef 0.18             -0.106  -0.159  -0.181  -0.185  -0.106  -0.021
+  --pitchLiftCoef 0.20             -0.107  -0.165  -0.190  -0.201  -0.127  -0.047
+  --rollLiftCoef 0.13 to 0.20      as the pack: the forward stick does not move; pitch moves 0.01 deg at 140 kt
+                                   only (-0.21 to -0.20 at 0.18 and 0.20)
+  Pitch attitude                    70 kt   90 kt  100 kt  120 kt  130 kt  140 kt   (real -0.25 / -0.2 / -0.3 /
+                                                                                     -0.8 / -2.2 / -3.5)
+  pack                             +0.09   -0.13   -0.38   -0.66   -0.50   -0.21
+  --front 0.75                     -0.45   -0.93   -1.30   -1.79   -1.72   -1.49
+  --front 1.0                      -1.22   -2.04   -2.59   -3.36   -3.40   -3.28
+  --front 1.25                     -1.98   -3.15   -3.85   -4.89   -5.06   -5.03
+  --front 1.5                      -2.74   -4.23   -5.09   -6.41   -6.67   -6.71
+  --pitchLiftCoef 0.13             +0.15   +0.12   -0.02   -0.06   +0.22   +0.64
+  --pitchLiftCoef 0.15             +0.11   -0.03   -0.24   -0.42   -0.20   +0.15
+  --pitchLiftCoef 0.18             +0.06   -0.22   -0.50   -0.87   -0.77   -0.53
+  --pitchLiftCoef 0.20             +0.04   -0.32   -0.65   -1.13   -1.09   -0.93
+  Full throw, pitch: 0.13 -138 / +64, 0.15 -150 / +74, 0.18 -168 / +87, 0.20 -180 / +96 deg/s (pack -159 / +81).
+  Full throw, roll: 0.13 -107 / +91, 0.15 -122 / +102, 0.18 -145 / +118, 0.20 -160 / +129 (pack -131 / +108).
+  --front main lift x at 140 kt: 1.118 / 1.333 / 1.620 / 2.018 (the rotor tables are not refitted in a what-if).
+The 70 to 120 kt stick was outside 0.05 at all 12 settings tried (closest: 0.064 aft at 120 kt, --front 1.5, 2.6
+times the pack's front drag). Recorded as a miss - the guide: "Record the miss in the fit record and leave the parts
+at their own values." The user: "then our allowable error is unrealistic" - the stick and attitude errors are
+recorded as numbers; the gates are the guide's (rotortables "Fit OK", trim6 trims every speed, stability not
+UNSTABLE). Max range: "about 129kts" (the user). Step 3 kept the torque points every fit has used (--curve, the
+targets' torque column - the standard curve as --me 68:44 --mr 140 places it, which the targets file calls the
+chart's) with --mr 129, so the torque targets did not move. The user, asked to keep them or place the standard at
+129 kt (--me 68:44 --mr 129: 62 / 70 / 81 / 98% at 112 / 120.5 / 129 / 138 kt): "that is the curve for the uh-60,
+that's accurate data" - kept.
+
+Step 2, ratefit.py: pitchLiftCoef 0.1651 -> 0.1652 (full throw -159.3 / +80.7 deg/s), rollLiftCoef 0.1618 -> 0.1620
+(-131.5 / +108.5). Pasted.
+
+Step 3, rotortables.py --cg 0.028 1.787 0.300 --hover 18000lb:81 22000lb:105 23500lb:115 --curve 0:81 10:74 20:63
+30:54 40:48 50:46 60:44 68:44 70:44 80:44 90:46 100:50 110:55 120:62 130:70 140:81 150:98 160:114 --mr 129
+--cruise-pitch -3.0: "Fit OK: every point within 0.5%". Hovers 0.606 / 0.762 / 0.821 (80.9 / 104.9 / 115.0%); front
+drag 0 ft 0.573 -> 0.928 (129 kt trims at -3.00). The 180 kt extra column, extrapolated, prints NO (309.6% at
+collective 1.000) - past the fitted range, not a target. Its pitch-plane attitude, pedal centered: +2.0 / +2.2 / +0.8
+/ -0.9 / -1.8 / -2.3 / -3.0 / -3.0 / -2.9 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt. Pasted: main
+liftCoefTable / dragCoefTable (header row kept at the pack's whole speeds; the tool prints 9.99 / 29.99 / 60.01 /
+80.01 / 99.99 / 119.99 / 150.01) and the 0 ft front drag row. The rows above 0 ft are left as the pack had them
+(0.702 / 0.745 / 0.806 / 0.900), now below the 0 ft row.
+Main rotor step 8: the mixes are the mixing unit's and do not move. Main rotor step 9, airframe.py sweep --gwt 8165
+--bc 0 0 0 --cg 0.028 1.787 0.300 at 0 / 2,000 / 4,000 / 6,000 / 8,000 ft, ISA 15 / 11 / 7.1 / 3.1 / -0.8 C: every
+speed 20 to 160 kt trims. At 140 kt, torque 81.0 / 69.8 / 70.3 / 72.3 / 75.3% and pitch -2.85 / -0.83 / -0.65 / -0.54
+/ -0.52; at 120 kt 61.9 / 54.3 / 54.8 / 55.7 / 57.2% and -2.99 / -1.20 / -1.06 / -0.98 / -0.98. The step from 0 to
+2,000 ft is the front drag row going 0.928 -> 0.702. 8,000 ft 160 kt: 141.3% at collective 0.920, past the peak.
+
+Step 4, sidefit.py: 40 / 70 / 90 / 100 / 120 / 130 / 140 kt 0.0295 / 0.0429 / 0.0564 / 0.0646 / 0.0854 / 0.0986 /
+0.1158 -> 0.0268 / 0.0419 / 0.0565 / 0.0641 / 0.0837 / 0.0960 / 0.1114; hover 0.0286 unchanged. Pasted.
+Step 5, tailfit.py: the six rows pasted; hover 24.6 / 24.6 kNm per in left / right about the -0.410 trim (target
+24.66); full left +44.3 kNm (51 deg/s2), full right -75.1 (86 deg/s2); right over left 1.00 / 1.03 / 1.09 / 1.23 at
+0.10 / 0.25 / 0.50 / 1.00 of pedal.
+Step 6, once more round: sidefit 140 kt 0.1114 -> 0.1115, the rest unchanged; tailfit's rows moved in the fourth
+place at 40 / 70 / 90 / 120 / 130 / 140 kt, the hover numbers unchanged. Both pasted.
+Step 7, trim6.py, every speed trims:
+   kt | pitch (real)   | bank  (real) | sideslip (real) | pedal   (real)  | cyc fwd (real)  | cyc left (real) | coll  | torque (real)
+    0 |  +1.20 (     ) | -2.40 (-2.4) |   +0.00 (+0.0)  | -0.410 (      ) | -0.223 (     )  | -0.144 (     )  | 0.595 |  80.6% ( 81.0)
+   20 |  +1.39 ( +2.0) | -1.74 (    ) |   +0.00 (    )  | -0.410 (-0.410) | -0.110 (-0.05)  | -0.109 (     )  | 0.468 |  62.9% ( 63.0)
+   40 |  +0.74 ( +0.2) | +0.00 (+0.0) |  +20.98 (+21.0)  | -0.310 (-0.310) | -0.079 (-0.11)  | -0.092 (     )  | 0.356 |  48.1% ( 48.0)
+   70 |  -1.01 ( -0.2) | +0.00 (+0.0) |   +2.52 (+2.5)  | -0.020 (-0.020) | -0.080 (+0.02)  | -0.080 (     )  | 0.335 |  44.2% ( 44.0)
+   90 |  -1.74 ( -0.2) | +0.00 (+0.0) |   -0.44 (-0.5)  | +0.020 (+0.020) | -0.018 (+0.12)  | -0.090 (     )  | 0.349 |  45.9% ( 46.0)
+  100 |  -2.24 ( -0.3) | +0.00 (+0.0) |   -0.43 (-0.5)  | +0.030 (+0.030) | +0.019 (+0.17)  | -0.102 (     )  | 0.385 |  49.8% ( 50.0)
+  120 |  -2.94 ( -0.8) | +0.00 (+0.0) |   -0.40 (-0.5)  | +0.040 (+0.040) | +0.131 (+0.26)  | -0.133 (     )  | 0.485 |  61.8% ( 62.0)
+  130 |  -2.96 ( -2.2) | +0.00 (+0.0) |   -0.38 (-0.5)  | +0.040 (+0.040) | +0.216 (+0.25)  | -0.152 (     )  | 0.551 |  69.9% ( 70.0)
+  140 |  -2.84 ( -3.5) | +0.00 (+0.0) |   -0.37 (-0.5)  | +0.040 (+0.040) | +0.316 (+0.25)  | -0.172 (     )  | 0.626 |  81.1% ( 81.0)
+Step 8, stability.py: "Flown stable at every speed checked." Static pitch -0.28 / -0.59 / -0.91 / -0.99 / -1.08 /
+-1.05 / -0.97 kNm per deg, yaw -1.15 / -2.83 / -3.89 / -4.67 / -6.67 / -7.88 / -9.12, at 40 / 70 / 90 / 100 / 120 /
+130 / 140 kt.
+Step 9, the loop gains: kp, ki, kd of the committed (46373a7, 12-05) gains times old over new; limits left.
+- yaw x1.0996: the pedal's yaw power per unit, left 24.0 x 3.032 = 72.768 kNm -> 24.6 x 2.69 = 66.174 (right 26.3 x
+  2.84 = 74.692, x1.1287; the smaller, as the user's "safest") - Sas yaw, HeadingHold hdg / trn, FlightDirector yaw,
+  pidRateCommandYaw, pidAutoPedalHdg / Ntt / Aero / Taxi / TaxiHdg;
+- pitch x1.0151: pitchLiftCoef 0.1677 -> 0.1652 - Sas pitch, AttitudeHold posPitch / attPitch, FlightDirector pitch,
+  pidRateCommandPitch, pidAutoTaxi;
+- roll x0.9333: rollLiftCoef 0.1512 -> 0.1620 - Sas roll, AttitudeHold posRoll / attRoll, FlightDirector roll,
+  pidRateCommandRoll, pidAutoTaxiRoll.
+Not scaled: spdPitch, FlightDirector ias / hvrPitch / hvrRoll (output an attitude - the user's "safest") and the
+collective's. Written at 4 significant figures; each within 0.05% of its factor (scratch gainratio.py against HEAD).
+
+Recorded misses (as printed, against real):
+- Pitch attitude +1.39 / +0.74 / -1.01 / -1.74 / -2.24 / -2.94 / -2.96 / -2.84 at 20 / 40 / 70 / 90 / 100 / 120 / 130
+  / 140 kt (real +2.0 / +0.2 / -0.25 / -0.2 / -0.3 / -0.8 / -2.2 / -3.5): the -3.0 at max range anchor puts 70 to
+  120 kt 0.8 to 2.1 deg more nose low than the flight test.
+- Forward stick -0.110 / -0.079 / -0.080 / -0.018 / +0.019 / +0.131 / +0.216 / +0.316 (real -0.05 / -0.11 / +0.02 /
+  +0.12 / +0.17 / +0.26 / +0.25 / +0.25).
+- Sideslip -0.44 to -0.37 at 90 to 140 kt against -0.5.
+
+Front drag rows above 0 ft, after the fit: left as they were (0.702 to 0.900) they sat below the new 0 ft row
+(0.928) - torque at 140 kt 81.0% at sea level, 69.8% at 2,000 ft. No max range chart in hand, so, as on 2026-12-01
+(above), the 0 ft row raised as the AH-64D's fitted rows of then rise over its own 0 ft row (1.247, 1.508, 1.600,
+1.729, 1.931 = +20.9, +28.3, +38.7, +54.9 %): 1.122 / 1.191 / 1.287 / 1.437 at 2,000 / 4,000 / 6,000 / 8,000 ft.
+A stand-in. airframe.py sweep, ISA as above: at 140 kt torque 88.8 / 89.7 / 92.2 / 113.8% and pitch -3.75 / -3.59 /
+-3.52 / -3.61 at 2,000 / 4,000 / 6,000 / 8,000 ft (sea level 81.0%, -2.85); every speed to 140 kt trims at every
+height; 160 kt at 6,000 ft and 150 / 160 kt at 8,000 ft do not (collective 1.000).
+
+Step 10, flown 2026-12-10: Arma3_x64_2026-12-10_10-17-55.rpt (build 10:17, after the last edit), 8065 log rows,
+t 0 to 941 s, 7730 kg, com 0.001 / 1.672 / 0.300. Pitch on the keyboard (rate command) to t 739.4, HOTAS after.
+The user: "strange pitch kicks while transitioning forward at increasing speed"; the HOTAS collective at half its
+throw was the binding ("a mapping issue, no problems there"). Not committed: this flight was the test, and it showed
+the kicks.
+airframe.py replay --gwt 7730, as printed:
+  t        kt(body) pitch  coll   cycP   TQ%log  TQ%rig  fwd res  up res   (residual, g)
+  641.3-646.2  126.2  -4.53  0.565  +0.435   71.0    71.0   +0.0462  +0.0342
+  660.7-662.9  145.4  -4.34  0.695  +0.656   91.6    91.6   +0.0287  -0.0341
+  774.8-782.0  131.6  -3.09  0.555  +0.442   69.5    69.5   -0.0020  +0.0551
+  783.4-788.1  131.6  -3.15  0.555  +0.463   69.5    69.5   +0.0065  +0.0401
+  830.0-832.4   82.8  -0.47  0.255  +0.026   34.2    34.0   -0.0426  -0.1202
+  832.7-834.9   79.8  -0.94  0.255  +0.032   34.1    34.0   -0.0268  -0.1600
+  866.7-871.3  112.3  -4.23  0.420  +0.251   53.3    53.2   +0.0077  -0.1564
+  872.5-877.9  113.8  -2.72  0.420  +0.288   53.2    53.2   +0.0025  +0.0001
+  878.1-887.3  114.1  -2.75  0.415  +0.285   52.6    52.6   -0.0012  -0.0241
+  888.6-890.8  112.9  +1.89  0.415  +0.246   52.6    52.6   -0.0545  +0.5437
+  912.3-919.4  134.8  -3.98  0.620  +0.542   78.4    78.4   +0.0408  +0.0581
+  928.7-940.8  140.6  -3.21  0.605  +0.569   77.3    77.3   +0.0025  -0.0152
+trim6.py at each stretch's own weight, com, air and pedal (pedal + ftYaw), flight (rig); stick is cyc + ftPitch + SAS
++ hold, before the mixing:
+  774.8-782.0, 7720 kg, 131.6 kt, pedal -0.182: pitch -3.09 (-3.62), stick +0.317 (+0.321), left -0.191 (-0.164),
+  collective 0.555 (0.555), torque 69.5 (69.5), bank +3.59 (+0.84), sideslip +1.31 (+1.54)
+  878.1-887.3, 7826 kg, 114.1 kt, pedal +0.086: pitch -2.76 (-2.45), stick +0.122 (+0.127), left -0.116 (-0.131),
+  collective 0.415 (0.419), torque 52.6 (53.1), bank -0.59 (-0.22), sideslip -0.88 (-1.02)
+  928.7-940.8, 7819 kg, 140.6 kt, pedal -0.014: pitch -3.22 (-2.88), stick +0.375 (+0.375), left -0.180 (-0.181),
+  collective 0.605 (0.604), torque 77.3 (77.2), bank -0.02 (+0.22), sideslip +0.03 (+0.08)
+The kicks, from the log (two accelerations through 50 kt: t 608 to 628 and 709 to 743):
+- 716.03 (49.8 -> 51.4 kt): the attitude hold goes att -> spd and captures -13.19 deg; the reference is held within
+  10 deg of level (FMC_ATT_SPD_MAX_PITCH_DEG, fn_fmcAttitudeHold.sqf, from 63528e7), so -10: attP -0.100 (its
+  authority, aft), pitch rate 4.81 deg/s nose up at 716.24.
+- 617.28 (61.6 kt): the same clamp on re-engage (the hold was off at the 50 kt switch, 614.98: attOn 0, ftInt 1):
+  -14.26 -> -10, attP -0.100 to 617.52, -0.029 at 617.62; pitch -14.26 -> -12.86 at up to 6.16 deg/s. Then an aft
+  key at 617.74 (kbPitch -1, cyc -0.325, rate command -15 deg/s): -10.16 at 617.98, 10.84 deg/s at 617.86.
+- 716 to 721: the auto pedal's ball regime (50 kt ground speed above 50 ft) moved the pilot's pedal (pedal + ftYaw)
+  -0.056 -> -0.518 from 715.93 to 719.14, the pilot's pedal inputs 0; sideslip 1.70 -> 10.52 deg. mixP 0.166 ->
+  0.021, collective 0.555 throughout. attP +0.100 (full forward) from 717.85 to 720.74; pitch -13.19 (715.93) ->
+  +8.93 (720.74), up to 7.35 deg/s nose up; then cyc 1.000 at 720.96. The first acceleration: pilot's pedal +0.032
+  (614.65) -> -0.530 (617.98), mixP 0.194 -> 0.022; the rate command moved ftPitch -0.072 -> +0.044 (614.55 ->
+  616.82). Rig, forces() at the logged state, 7730 kg and the logged com (scratch pedalmoment.py), pedal -0.056 ->
+  -0.518: at 715.93 YawToPitch's cyclic +25.1 kNm nose up, the canted tail rotor -12.5, net +12.6 = 0.068 aft stick
+  (ratio 2.01); at 719.14 (61.2 kt, sideslip 10.5) +28.8, -10.5, net +18.3 = 0.091 aft (ratio 2.74); stick 184 /
+  202 kNm per unit. The rotor's pitch input (stick + trim + SAS + hold + mix) went 0.079 -> 0.046 over 715.93 to
+  719.14. What drives the whole pitch-up is untested.
+- Keyboard keys (rate command 15 deg/s a tap, 60 held): 621.27 (cyc 0.562, then 6.54 deg/s), 626.48 to 626.59 (two
+  rows, cyc 1.000, 60 deg/s: -7.25 -> -18.17 deg, up to 26.39 deg/s), 722.58 (0.431, 8.60), 726.43 (0.392, 8.17),
+  734.37 / 734.69 (0.544 / 0.460, 8.02 / 8.49).
+- HOTAS 739.40 to 741.76: stick 0.03 to 0.33 forward, 0 at 741.76; pitch -2.41 -> -18.99 at up to 19.42 deg/s, then
+  -23.60 at 742.50 (0.74 s after the stick reached 0).
+- After 794 s the collective jumped (the binding); CollectiveToPitch moves the stick 0.328 per unit of collective
+  (mixP 0.107 -> -0.057 at 817.68). Not taken apart.
+After the flight, Core: the airspeed hold's capture eases in to the 10 deg limit at 1 deg/s instead of
+stepping to it (fn_fmcAttitudeHold.sqf, FMC_ATT_SPD_EASE_DPS; docs/FMC_REFACTOR_PLAN.md).
+
+Flown again 2026-12-10, Arma3_x64_2026-12-10_14-08-08.rpt (build 14:03, the eased limit in it), 9258 kg. The user:
+"the kick is still present". Climb-outs through 50 kt at t 255 to 277 and 417 to 440, keyboard pitch. At 422.44
+(50.1 kt, collective 0.690) spd captured -16.34 deg: attP -0.087 one row (the speed loop, 0.5 deg/kt at 6.5 kt/s,
+not the limit); then attP +0.100 from 423.64 and the nose -16.37 -> -2.07 deg by 425.15, up to 8.97 deg/s nose up;
+the auto pedal's ball regime (from 50 kt) moved the pilot's pedal -0.083 -> -0.535, sideslip 3.1 -> 9.3 deg.
+Rig, forces() along the logged rows (scratch momentwalk.py, the logged climb angle): per deg nose up +0.59 / +0.81 /
++0.98 kNm (main rotor +1.27 / +1.73 / +2.18, stabilator -0.48 / -0.68 / -0.91), per kt +1.02 / +1.21 / +1.16, per
+0.01 stick fwd -1.90 / -1.93 / -1.98 at 48.0 / 54.9 / 61.1 kt.
+Bench (scratch holdbench.py: sixdof.fly from the logged state at 421.5, 44 kt; the logged collective, pilot's pedal
+and bank; ftPitch held; SAS; fn_fmcAttitudeHold's loops), pitch at 3.5 s / peak nose-up rate:
+  as built (att -> spd)           -1.95 deg / 10.32 deg/s   (the flight: -2.96 / 8.66)
+  spd waits for the speed to settle -4.59 / 10.44
+  att only (no spd)               -5.92 / 10.50, attP +0.100 from 57 kt
+  att, pedal held at 421.5's      -15.35 / 0.68
+  att, hold authority 1.0         -14.27 / 1.02, attP up to +0.227
+  att, YawToPitch x0.5            -12.60 / 4.42, attP +0.100 from 59 kt
+  att, YawToPitch x0              -15.60 / 0.31, attP up to +0.087
+  spd, YawToPitch x0              -8.41 / 3.96 - the airspeed hold flying the nose up to the 50 kt it captured
+The kick is the auto pedal's stroke through YawToPitch outrunning the attitude hold's 0.1; the eased limit does not
+touch it.
+YawToPitch cut to {-1, -0.060}, {1, +0.060}, 0.2 of the mixing unit's 0.309. The user: "the simplest solution is that
+our yaw to pitch is to high. we're not building a damn uh-60 ... if it's causing a large, uncontrolled pitch up, then
+it's to big". Bench at 0.2: as built -16.43 -> -8.17 deg, attP up to +0.086 (the airspeed hold flying the nose up to
+its captured 50 kt); att only -15.22, 0.88 deg/s, attP +0.100 at the end. At 0.3 att only reaches +0.100 at 2.75 s and
+1.96 deg/s by 3.5 s. trim6 at 8165 kg (the targets).
+trim6, every speed trims; torque, pitch, bank, sideslip and pedal unchanged; forward stick -0.325 / -0.212 / -0.156
+/ -0.085 / -0.013 / +0.027 / +0.141 / +0.226 / +0.326 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt (was
+-0.223 / -0.110 / -0.079 / -0.080 / -0.018 / +0.019 / +0.131 / +0.216 / +0.316; real -0.05 / -0.11 / +0.02 / +0.12 /
++0.17 / +0.26 / +0.25 / +0.25 from 20 kt). Flown 2026-12-10 (16:59), fine.
+Core, same day: the airspeed hold captures the airspeed once it settles (0.5 kt/s), not at the 50 kt switch. User:
+"if the aircraft is still accelerating, it makes zero sense for it to suddenly stop that". Flown 2026-12-10 (16:59), fine.
+Flight 15:27, run 0: rolled over on a slow takeoff. Arma's contact held it "on the ground" 4.2 ft up, so auto taxi
+kept the pitch key with aft held to the weight share (-0.06 against a full aft key) while CollectiveToPitch put in
++0.15; nose -14 deg, 42 kt along the ground. Core a59390f: on Arma's wheels the ground is Core's squat switch.
+Flight 16:59: pitch went to the rate command 1.5 ft above rest, 3.7 s before Arma's contact let go; nose -2 to -4 deg.

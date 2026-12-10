@@ -134,7 +134,8 @@ def step(b, F, M, mass, J, Ji, dt):
 
 
 def fly(af, b, controls, gwt, rho, pa, secs, dt=0.025, every=1.0, ball0=None):
-    """Flies the body for secs. controls(t, obs, b) returns (cyc, cycLR, pedal, coll) each frame; obs is
+    """Flies the body for secs. controls(t, obs, b) returns (cyc, cycLR, pedal, coll, pilot's pedal) each
+    frame - the pedal with the SAS in it, and the pilot's alone, which the aircraft's mixing reads; obs is
     b.observe() plus the filtered trim ball. Returns the observations every `every` seconds, each with the
     controls and the gauge torque of that frame."""
     J, Ji = inertia()
@@ -142,9 +143,9 @@ def fly(af, b, controls, gwt, rho, pa, secs, dt=0.025, every=1.0, ball0=None):
     while t <= secs + 1e-9:
         obs = b.observe()
         obs.update(t=t, ball=0.0 if ball is None else ball)
-        cyc, cycLR, pedal, coll = controls(t, obs, b)
+        cyc, cycLR, pedal, coll, pilotPedal = controls(t, obs, b)
         #Arma's rates are left-handed: the rig's parts take them that way
-        F, M, tq = af.forces(b.vel_model(), cyc, cycLR, _clamp(pedal, 1.0), coll, rho, pa, gwt=gwt, angVel=_mul(b.rate, -1.0))
+        F, M, tq = af.forces(b.vel_model(), cyc, cycLR, pedal, coll, rho, pa, gwt=gwt, angVel=_mul(b.rate, -1.0), mixPedal=pilotPedal)
         raw = F[0] / (gwt * E.GRAVITY)
         ball = raw if ball is None else ball + (raw - ball) * (1.0 - math.exp(-dt / BETA_G_TAU))
         if t >= nxt - 1e-9:
@@ -162,7 +163,7 @@ def held(t, sas=True):
 
     def controls(_t, obs, b):
         d = [_clamp(gain[i] * math.degrees(b.rate[i]), auth[i]) if sas else 0.0 for i in range(3)]
-        return t['cyc'] + d[0], t['cycLR'] + d[1], t['pedal'] + d[2], t['coll']
+        return t['cyc'] + d[0], t['cycLR'] + d[1], t['pedal'] + d[2], t['coll'], t['pedal']
     return controls
 
 

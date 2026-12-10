@@ -11,11 +11,14 @@ fat = 15                    # C
 bc  = 0 0 0                 # boundingCenter vehicle player
 cg  = 0.028 1.787 0.300     # getCenterOfMass vehicle player, at this weight
 
-# Pedal: the travel either side of center is the AH-64D's, assumed until the UH-60's is in hand. The yaw
-# moment an inch makes in the hover is the AH-64's flight-identified yaw acceleration (NASA TM 108863,
-# 0.4943 rad/s2 per in) times the UH-60's yaw inertia, 36,796 slug ft2 = 49,889 kg m2.
-pedalInchesLeft  = 3.032
-pedalInchesRight = 2.84
+# Pedal: 2.69 in either side of center, the travel the tail rotor's 29.8 deg is rigged over (NASA CR-166309
+# fig. 6.3.1). The yaw moment an inch makes in the hover is the AH-64A's flight-identified yaw control
+# derivative (NASA TM 108863 table 5(b), 0.4943 - the report gives no units; taken as rad/s2 per in) times
+# a yaw inertia of 36,796 slug ft2 = 49,889 kg m2, the pack's (helisim_mass.hpp: "published values at
+# 16,000 lb", no report named - unsourced). The UH-60's own: 37,200 slug ft2 at 16,400 lb (NASA TM-85890
+# table 1), 36,887 at 16,001 lb (CR-166309 table 4.2).
+pedalInchesLeft  = 2.69
+pedalInchesRight = 2.69
 yawPowerPerInch  = 24.66    # kNm
 
 # Steady rate at full stick throw in the hover, deg/s, with the SAS acting at its limit. No source

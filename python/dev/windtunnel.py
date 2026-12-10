@@ -19,7 +19,7 @@ imposed and the six forces and moments plus the torque are balanced for seven un
     main lift x     the factor on the main rotor's lift column that carries the weight at that
                     torque. 1.000 = the table as written already does.
     side force      the sideForceCorrection fraction that holds that sideslip and bank
-    tail CL         the tail's thrust coefficient at that pedal
+    tail CL         the tail's thrust coefficient at that pedal, the aircraft's mixing added
 
 Printed: each beside the real number or the pack's value now, and the full-throw hover rates. So
 one run shows where the aircraft stands on every target, and what-if arguments show where a
@@ -83,13 +83,18 @@ def solve(af, pack, row, gwt, rho, pa, guess):
         vel, down = T.level_state(V, th, row['bank'], row['sideslip'])
         F, M, tq = af.forces(vel, cyc, cycLR, row['pedal'], coll, rho, pa, gwt=gwt)
         return [(F[i] + W * down[i]) / W for i in range(3)] + [M[i] / W for i in range(3)] + [tq - row['torque'] / 100.0]
-    k, _ = TF.map_key(tail.get('controlMap'), row['pedal'])
-    tailNow = tLm + (tLl - tLm) * (-k) if k < 0 else tLm + (tLr - tLm) * k
+
+    def pack_cl(th, coll):
+        """The pack's tail CL where the rotor sits: the real pedal and the aircraft's mixing."""
+        vel = T.level_state(V, th, row['bank'], row['sideslip'])[0]
+        k, _ = TF.map_key(tail.get('controlMap'), af.tail_command(row['pedal'], coll, vel))
+        return tLm + (tLl - tLm) * (-k) if k < 0 else tLm + (tLr - tLm) * k
     sfNow = E.math_linear_interp(pack['sfc'], V)[1] if pack['sfc'] else 0.0
-    x0 = [guess['pitch'], guess['coll'], guess['cyc'], guess['cycLR'], sfNow, tailNow, 1.0]
+    x0 = [guess['pitch'], guess['coll'], guess['cyc'], guess['cycLR'], sfNow, pack_cl(guess['pitch'], guess['coll']), 1.0]
     x, r0 = T.newton(res, x0, [1e-3, 1e-5, 1e-5, 1e-5, 1e-5, 1e-5, 1e-5], [4.0, 0.15, 0.15, 0.15, 0.05, 0.15, 0.2], iters=60)
     ok = max(abs(v) for v in r0) < 1e-5 and 0.0 <= x[1] <= 1.0 and all(abs(v) <= 1.0 for v in x[2:4])
-    return dict(kt=row['kt'], ok=ok, pitch=x[0], coll=x[1], cyc=x[2], cycLR=x[3], sf=x[4], tailCL=x[5], liftScale=x[6], sfNow=sfNow, tailNow=tailNow)
+    return dict(kt=row['kt'], ok=ok, pitch=x[0], coll=x[1], cyc=x[2], cycLR=x[3], sf=x[4], tailCL=x[5], liftScale=x[6], sfNow=sfNow,
+                tailNow=pack_cl(x[0], x[1]))
 
 
 def run(af, targets, gwt, rho, pa, wingsLevelFrom):

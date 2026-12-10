@@ -25,6 +25,9 @@ neither --bc nor --cg; moments do. Both come from the game:
 The stabilator (a surface named "stabilator") sits where fn_wing's schedule settles it - trim is
 steady, so the 1.5 s lerp has arrived - undamaged and on a live DC bus.
 
+The aircraft's control mixing (ControlMixing) is applied as fn_inputWrite applies it: the controls
+every tool passes to forces() are the pilot's, with the SAS and holds, before the mixing.
+
 Not ported: ground effect (out of ground effect only), damage, rotation-rate terms (trim is
 steady, so they are zero).
 
@@ -49,6 +52,7 @@ FT = E.FEET_TO_METERS
 BLADE_PITCH_RANGE = 10.0  # rotor.hpp
 ROTOR_WEIGHT_LIFT_LOSS = 0.40  # core.hpp
 ROTOR_WEIGHT_LIFT_GAIN = 0.80  # core.hpp
+VEL_2D_MAX = 180.0 * KNOTS_TO_MPS  # fn_stateVelocities - the pitot reads 0 to 180 kt
 
 
 def kt_key(mps):
@@ -388,17 +392,40 @@ class Airframe:
         self.numEngines = E.num_engines(E.CFG)
         #fitGrossMass, kg - 0 when the pack names none, and lift takes no weight adjustment
         self.fitGwt = float(E.CFG.get('fitGrossMass', 0.0))
+        self.mixes = FO.control_mixes()
 
-    def forces(self, vel, pitch, roll, yaw, coll, rho, paFt, parts=False, gwt=None, angVel=(0.0, 0.0, 0.0)):
+    def control_outputs(self, pitch, roll, yaw, coll, vel, mixPedal=None, mix=True, trim=(0.0, 0.0, 0.0)):
+        """fn_inputWrite's sums to the rotors (bmkhs_fltCtrl*Out): pitch, roll and yaw - the pilot's over
+        the trim, the SAS and the holds - plus the mixing, each held to its trim +/- 1; the collective plus
+        the collective mixes. The mixing reads mixPedal, the pilot's pedal over its trim (the yaw given
+        when None), the collective held to 0..1, and the forward speed in vel (model space, m/s). mix
+        False: none - a rotor on its own. Returns (pitch, roll, yaw, the rotors' collective)."""
+        rotorColl = coll
+        if mix and self.mixes:
+            kts = E.clamp(vel[1], 0.0, VEL_2D_MAX) * MPS_TO_KNOTS
+            m = FO.fmc_control_mixing(self.mixes, E.clamp(coll, 0.0, 1.0), yaw if mixPedal is None else mixPedal, kts)
+            pitch, roll, yaw, rotorColl = pitch + m[0], roll + m[1], yaw + m[2], coll + m[3]
+        pitch, roll, yaw = (E.clamp(v, c - 1.0, c + 1.0) for v, c in zip((pitch, roll, yaw), trim))
+        return pitch, roll, yaw, rotorColl
+
+    def tail_command(self, pedal, coll, vel):
+        """The yaw the tail rotor gets for a pilot's pedal, no SAS or hold in it: the pedal and the mixing."""
+        return self.control_outputs(0.0, 0.0, pedal, coll, vel)[2]
+
+    def forces(self, vel, pitch, roll, yaw, coll, rho, paFt, parts=False, gwt=None, angVel=(0.0, 0.0, 0.0),
+               mixPedal=None, mix=True, trim=(0.0, 0.0, 0.0)):
         """Sum of every aerodynamic force and moment about the CoM, model space, and the gauge
-        torque per engine (fraction). parts returns each contributor too."""
+        torque per engine (fraction). parts returns each contributor too. The controls are before
+        the mixing; mixPedal, mix and trim as control_outputs()."""
         out = {}
         tq = 0.0
         #fn_simpleRotor: gross weight over the fitted weight, and the air the tables were fitted in -
         #sea level, 15 C - over the air it is flown in
         weightRatio = ((gwt / self.fitGwt) * (E.ISA_STD_DAY_AIR_DENSITY / rho)) if (gwt and self.fitGwt > 0.0) else 1.0
+        #The rotors take the mixed controls; the wings the pilot's collective, as fn_wing reads it
+        pitch, roll, yaw, rotorColl = self.control_outputs(pitch, roll, yaw, coll, vel, mixPedal, mix, trim)
         for r in self.rotors:
-            ctl = FO.simple_rotor_control(r, pitch, roll, yaw, coll, math.hypot(vel[0], vel[1]) * MPS_TO_KNOTS, paFt)
+            ctl = FO.simple_rotor_control(r, pitch, roll, yaw, rotorColl, math.hypot(vel[0], vel[1]) * MPS_TO_KNOTS, paFt)
             f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel)
             #A tandem has two main rotors - the position keeps their keys apart.
             out[r['type'] + ' rotor' + (' ' + r['position'] if r.get('position') else '')] = (f, m)
@@ -543,19 +570,22 @@ def replay(af, path, gwt):
         vz = -m('vsFpm') / 196.85 * 0.0  # level: vertical speed small, taken as zero
         vel = [0.0, vy, -vy * math.tan(math.radians(pitch))]
         down = [0.0, -_sin(pitch), -_cos(pitch)]
-        #fn_inputWrite: the stick moves the control from the force trim, the FMC outputs add, the sum held to the trim ± 1
+        #fn_inputWrite: the stick moves the control from the force trim and the FMC outputs add; the
+        #aircraft adds its mixing in forces(), from the pilot's pedal, and holds each to the trim ± 1
         def ctl(stick, trim, *adds):
-            return sum(E.clamp(input_interp(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds),
-                               fl(r, trim) - 1.0, fl(r, trim) + 1.0) for r in s) / len(s)
-        cycP = ctl('cyc', 'ftPitch', 'sasP', 'attP', 'mixP')
-        cycR = ctl('cycLR', 'ftRoll', 'sasR', 'attR', 'mixR')
-        yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY', 'mixY')
+            return sum(input_interp(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds) for r in s) / len(s)
+        cycP = ctl('cyc', 'ftPitch', 'sasP', 'attP')
+        cycR = ctl('cycLR', 'ftRoll', 'sasR', 'attR')
+        yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY')
+        pilotPedal = ctl('pedal', 'ftYaw')
+        trims = (m('ftPitch'), m('ftRoll'), m('ftYaw'))
         #The air as the log has it: pressure altitude and FAT, as the environment solved them
         paFt = m('baroAltFt')
         rho = density(paFt, m('fatC'))
-        F, M, g = af.forces(vel, cycP, cycR, yaw, m('coll'), rho, paFt, gwt=gwt)
+        F, M, g = af.forces(vel, cycP, cycR, yaw, m('coll'), rho, paFt, gwt=gwt, mixPedal=pilotPedal, trim=trims)
+        rotorCycP = af.control_outputs(cycP, cycR, yaw, m('coll'), vel, pilotPedal, trim=trims)[0]
         print('  %5.1f-%5.1f %6.1f  %+5.2f  %.3f  %+.3f  %5.1f   %5.1f   %+.4f  %+.4f' % (
-            fl(s[0], 't'), fl(s[-1], 't'), m('kts'), pitch, m('coll'), cycP, m('tq1') * 100, g * 100,
+            fl(s[0], 't'), fl(s[-1], 't'), m('kts'), pitch, m('coll'), rotorCycP, m('tq1') * 100, g * 100,
             (F[1] + W * down[1]) / W, (F[2] + W * down[2]) / W))
 
 

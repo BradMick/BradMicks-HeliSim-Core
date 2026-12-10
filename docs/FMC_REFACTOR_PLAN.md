@@ -2,6 +2,38 @@
 
 Status: IN PROGRESS.
 
+## 2026-12-10 - airspeed hold captures once the speed settles. FLOWN 2026-12-10 (UH-60), fine; MH-47G not flown
+
+User: "if the aircraft is still accelerating, it makes zero sense for it to suddenly stop that" - and one rule
+everywhere. On spd entry, engage, force trim release and after a beep the attitude hold keeps the attitude
+reference (`bmkhs_attHoldSpdPending`) and captures the airspeed once its rate is under FMC_ATT_SPD_SETTLE_KTS
+(0.5 kt/s). FMC_ATT_SPD_DELAY_S (the beep's 0.1 s timeout) and `bmkhs_attHoldSpdWait` are gone.
+
+- This is the 2026-10-16 rule (below), which ran a -16 deg dive entry to 119 kt; item 4 (63528e7) then captured at
+  once. User: that failed because mouse and keyboard had no rate command then; the rate command (aaad448,
+  2026-11-11) now drives and sets the attitude. The pitch limit is also from level and eases in now, so a dive
+  entry eases to -10 deg at 1 deg/s until the speed settles.
+- Every pack with "spd" (UH-60 50 kt, MH-47G 40 kt) takes it.
+
+## 2026-12-10 - airspeed hold capture eased in. FLOWN 2026-12-10 (UH-60): the climb-out kick is still there
+
+Flown (fits/uh60.txt): a capture at -16.34 deg gave attP -0.087 for one row - the speed loop (0.5 deg/kt at
+6.5 kt/s) moving the reference, not the limit. The kick is the UH-60's YawToPitch mix on auto pedal's stroke
+(bench in uh60.txt), not the capture. Also seen on the bench: spd captures the speed mid-acceleration and flies
+the nose up to it, about 3.3 deg/s with the mix out.
+
+
+- UH-60 flight (fits/uh60.txt, step 10): accelerating at -13 / -14 deg, the spd capture (the 50 kt switch,
+  and a re-engage at 61.6 kt) clamped the reference to -10 in one frame (item 4 below, 63528e7): attP
+  -0.100 at once, the nose up at 4.8 / 6.2 deg/s.
+- Now the limit is a variable, `bmkhs_attHoldSpdLimit`: on the first spd frame after a capture
+  (`bmkhs_attHoldSpdSetPitch` nil - the sub-mode change, engage and force trim release all leave it so) it
+  is the larger of FMC_ATT_SPD_MAX_PITCH_DEG and the captured pitch, then closes in at FMC_ATT_SPD_EASE_DPS.
+  The beep clamp and the speed loop clamp use it. Item 4's dive-entry limit stays; it arrives over time.
+- 1 deg/s, not faster: the att loop's derivative is on the error (fn_pidRun), so a moving reference gives
+  kd x rate. UH-60 attPitch kd 0.04568: 3 deg/s = 0.137, over the 0.1 authority - the jolt again; 1 deg/s =
+  0.046. A 4 deg capture takes 4 s, a 16 deg dive entry 6 s.
+
 ## 2026-10-21 session - committed; UH-60M and AH-64D flown, user: good to go
 
 - Build order item 3, heading hold `trn`, DONE. One state machine for every aircraft.

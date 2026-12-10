@@ -9,9 +9,9 @@ Description:
     an ungated one is mechanical and always applies. An optional airspeed table scales
     it. An aircraft that declares no mixes gets none.
 
-    A "pedal" source is the tail rotor's pitch command: the pilot's pedal and trim plus
-    what the collective-sourced yaw mixes add - the mixing unit sees tail rotor pitch, not
-    the pedals. So collective mixes are summed first, then pedal mixes read that.
+    A "pedal" source is the pilot's pedal over its trim, before any mix - as the UH-60's
+    mixing unit takes it (NASA CR-166309 figs. 5.1.6(c)-(d)). The aircraft's sum also
+    carries the FPS and SAS actuator inputs (XPOLS, XPILS); Core's leaves them out.
 
 Parameters:
     _heli - The helicopter [Object]
@@ -54,11 +54,8 @@ private _apply = {
     };
 };
 
-private _mixes = _heli getVariable "bmkhs_mixes";
-{ [_x, _coll] call _apply; } forEach (_mixes select {(_x get "source") == "collective"});
-
-//Tail rotor pitch command - pedal plus the collective-sourced yaw mixes
-private _trCommand = [_pedal + (_out select 2), -1.0, 1.0] call BIS_fnc_clamp;
-{ [_x, _trCommand] call _apply; } forEach (_mixes select {(_x get "source") == "pedal"});
+{
+    [_x, [_coll, _pedal] select ((_x get "source") == "pedal")] call _apply;
+} forEach (_heli getVariable "bmkhs_mixes");
 
 _out

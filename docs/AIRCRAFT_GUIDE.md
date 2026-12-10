@@ -934,11 +934,11 @@ out of ground effect:
 
 | Target | What it sets | UH-60 (18,000 lb) |
 |---|---|---|
-| OGE hover: torque, and the collective it should sit near | the collective shape's hover row | 81%, ~0.64 (lands at 0.621) |
+| OGE hover: torque, and the collective it should sit near | the collective shape's hover row | 81%, ~0.64 (lands at 0.606) |
 | Heavier OGE hovers: weight and torque | the collective shape above the hover | 22,000 lb 105%; 23,500 lb 115% (the heaviest) |
 | Max endurance: speed and torque | the power curve's sag | 68 kt, 44% |
-| Max range: speed, from the performance data | where the drag starts to climb (step 6.3) | 140 kt, 81% |
-| Cruise attitude: the main rotor's mast tilt, as nose-low pitch | the front fuselage drag | 3 deg nose low at 140 kt |
+| Max range: speed, from the performance data | where the drag starts to climb (step 6.3) | 129 kt |
+| Cruise attitude: the main rotor's mast tilt, as nose-low pitch | the front fuselage drag | 3 deg nose low at 129 kt |
 
 Every aerodynamic value that sets these trims is solved for them together - the rotor tables,
 the front fuselage drag and the stabilator schedule - not one at a time. Values Core takes as a
@@ -983,10 +983,10 @@ The attitude itself comes from the force balance. The disc must lean forward far
 thrust to pull against the airframe's drag, and the airframe follows the disc; with the rotor's
 values as Core has them, the front fuselage drag sets how far. Solve it with the rotor tables
 (step 5) so the cruise anchor trims at the mast tilt with the stabilator at that incidence. The
-UH-60's front drag coefficient came out 0.497 at sea level.
+UH-60's front drag coefficient came out 0.928 at sea level.
 
 `fn_fuselageFront` reads that table by `bmkhs_barAlt`. This step solves its 0 ft row and nothing
-else; the rows above 0 ft are the altitude fit (step 7). The UH-60's are written flat - its
+else; the rows above 0 ft are the altitude fit (step 7). The UH-60's are stand-ins - its
 altitude is not fitted yet.
 
 `--cruise-pitch` is the attitude and `--cruise-kt` the speed it is flown at, max range by
@@ -1039,7 +1039,7 @@ CL (`liftCoefTable`), hover column:
    `airframe.Airframe(...).forces` at 0 kt, collective `cp`.
 4. Trim each lighter hover weight in the rig (`trim` with `solveCyc`, 0 kt). The collective it
    lands on is that weight's hover collective `ci` - it falls out of the line, it is not chosen.
-   UH-60: 18,000 lb at 0.621, 22,000 lb at 0.786.
+   UH-60: 18,000 lb at 0.606, 22,000 lb at 0.762.
 
 CD (`dragCoefTable`), hover column:
 
@@ -1055,10 +1055,10 @@ CD (`dragCoefTable`), hover column:
 
 The UH-60's hover column:
 
-| Collective | 0 | 0.621 (18,000 lb, 81%) | 0.786 (22,000 lb, 105%) | 0.85 peak (23,500 lb, 115%) | 0.90 | 0.95 | 1.00 |
+| Collective | 0 | 0.606 (18,000 lb, 81%) | 0.762 (22,000 lb, 105%) | 0.85 peak (23,500 lb, 115%) | 0.90 | 0.95 | 1.00 |
 |---|---|---|---|---|---|---|---|
-| Lift | 0.0390 | (on the line) | (on the line) | 0.3666 | 0.3510 | 0.3237 | 0.2808 |
-| Drag | 0.0078 | 0.0349 | 0.0455 | 0.0500 | 0.0650 | 0.0900 | 0.1300 |
+| Lift | 0.0390 | (on the line) | (on the line) | 0.3677 | 0.3519 | 0.3247 | 0.2817 |
+| Drag | 0.0078 | 0.0341 | 0.0446 | 0.0512 | 0.0665 | 0.0921 | 0.1331 |
 
 Lift and drag are separate grids, so their rows need not match. Every airspeed column has this
 same shape, scaled (step 6).
@@ -1075,8 +1075,9 @@ builds, a flat bucket, then a hard climb as parasite power takes over:
 | UH-60 TQ% | 81 | 74 | 63 | 54 | 48 | 46 | 44 | 44 | 44 | 44 | 46 | 50 | 55 | 62 | 70 | 81 | 98 | 114 |
 
 Three set points place it for an aircraft: OGE hover torque `TQh`, max endurance (`Vme`, `TQme`)
-and max range `Vmr`. The standard's own max range is where its torque is back to `TQh` - true of
-the UH-60, not of every aircraft, so with your own curve take max range from the data. With
+and max range `Vmr`. The standard's own max range is where its torque is back to `TQh` - not true
+of every aircraft (the UH-60's curve is back to its hover torque at 140 kt; its max range is
+129 kt), so with your own curve take max range from the data. With
 `S(x)` the standard row above and `x = V / Vmr`:
 
 - Sag: `r = TQme / TQh`. Between the hover and max range (`x <= 1`) the curve deepens or
@@ -1087,8 +1088,9 @@ the UH-60, not of every aircraft, so with your own curve take max range from the
   `0.486 -> 1` onto `Vme/Vmr -> 1`.
 - Torque target at any speed: `TQ(V) = TQh * S'(V / Vmr)`.
 
-For the UH-60 at 18,000 lb (`TQh` 81%, `Vme` 68 kt at 44%, `Vmr` 140 kt) this gives back the
-standard exactly.
+Placed with the UH-60's 18,000 lb points (`TQh` 81%, `Vme` 68 kt at 44%) and `Vmr` 140 kt, where
+its curve is back to hover torque, this gives back its curve exactly. The UH-60 is fitted to its
+own curve (`--curve`) with its max range, 129 kt.
 
 **The aircraft's own curve.** When the performance data gives the whole curve at the mid gross
 weight, fit to that instead - it is the aircraft, the standard is only a shape for when you have
@@ -1130,8 +1132,8 @@ fitted to it as written. It must start at 0 kt on the first `--hover` point's to
    lift decides whether that collective holds the weight - more lift, less collective, less
    torque. Solve each column by bracketing `sL` (a trim that fails is past the stall: too little
    lift), lowest speed first with the columns above riding along, then repeat passes over all
-   columns until none moves. The power curve's sag is carried by collective: UH-60 0.620 in the
-   hover, 0.267 in the bucket, 0.845 at 160 kt.
+   columns until none moves. The power curve's sag is carried by collective: UH-60 0.606 in the
+   hover, 0.331 in the bucket, 0.812 at 160 kt.
 5. The extra columns (`--extra-cols`, default 180 kt alone): `sL` continues the line through
    the last two fitted columns; `sD` repeats the last.
 6. Drag at collective 0 is not scaled by `sD`. Full-down collective is flat pitch's idle torque
@@ -1269,15 +1271,19 @@ A refit of the sea level drag (step 3) leaves these rows as the pack has them: s
 after it. Before 1.6.0 `rotortables.py` wrote its sea level drag into every row, so a pack fitted
 with `--cruise-pitch` before then has a flat front table and flies fast at altitude.
 
-**8. Control mixing.** The collective mixes in `ControlMixing` (`CollectiveToYaw`,
-`CollectiveToRoll`, `CollectiveToPitch`) are the hover trims of these tables, so they change
-with them. Regenerate them with `forces.py` at the same CoM and the pack's compensation
-fraction (the UH-60 uses 0.8, so the pilot still holds left pedal with power):
+**8. Control mixing.** Where the aircraft's mixing unit is published, its gains are the mixes,
+and refitting these tables does not move them. Map each one through the real travels (see
+"Control mixing"). The UH-60's are its mixing unit's: NASA CR-166309 and TM-85890, worked in the
+pack's `ControlMixing` and `python/dev/fits/uh60.txt`.
+
+With no published mixing, the collective mixes (`CollectiveToYaw`, `CollectiveToRoll`,
+`CollectiveToPitch`) are the hover trims of these tables, so they change with them. Regenerate
+them with `forces.py` at the same CoM and a compensation fraction (0.8 leaves the pilot holding
+some left pedal with power):
 
     python python/dev/forces.py --cg X Y Z --gwt KG --fraction 0.8
 
-The yaw mixes (`YawToPitch`, `YawToRoll`) come from the tail rotor; they move only if its tables
-did.
+Its pedal mixes come from the tail rotor; they move only if its tables did.
 
 An aircraft without mechanical mixing - the AH-64D has none - declares no `ControlMixing`, and
 this step does not apply.
@@ -1394,7 +1400,9 @@ right. Torque is % per engine. Pitch is - nose low. `cycFwd` is + forward and `c
 
 **The tools.** All in `python/dev`, all run with `BMKHS_CONFIG` set to the pack's
 `config\bmkhs_config`, all reading the pack as it is written and printing rows to paste. None
-writes to the pack.
+writes to the pack. They fly the airframe with the pack's `ControlMixing` applied as Core applies
+it (see "Control mixing"), so every stick and pedal they take or print is the pilot's - the same
+thing the real aircraft's numbers are.
 
 | Tool | Does | Changes |
 |---|---|---|
@@ -1591,7 +1599,7 @@ Each mix adds control travel to one rotor axis from one control's position:
 ```cpp
 class ControlMixing {
     class YawToPitch {
-        source  = "pedal";       //"collective" (0..1) or "pedal" (-1..1, + right)
+        source  = "pedal";       //"collective" (0..1) or "pedal" (-1..1, + right; the pilot's, over its trim)
         target  = "pitch";       //"pitch" (+ fwd), "roll" (+ left), "yaw" (+ right pedal) or "collective" (+ up)
         table[] = {              //{source position, added travel}
             {-1.0, -0.060},
@@ -1616,7 +1624,31 @@ class ControlMixing {
 ```
 
 A `"collective"` source is the collective the rotor gets - the pilot's plus what the altitude
-hold or flight director adds - so the mixes work against coupled power changes too.
+hold or flight director adds - so the mixes work against coupled power changes too. A `"pedal"`
+source is the pilot's pedal over its trim, auto pedal's included, before any mix - as the UH-60's
+mixing unit takes it (NASA CR-166309 fig. 5.1.6(c): the pitch mix reads THRSUM; fig. 5.1.6(d):
+THRSUM sums XP+2, XP+1, XPOLS and XPILS - the pilot's input, the simulation's trimming input, the
+FPS and the SAS actuator, as the report's Flight Control System Module description, item (e),
+names them on the pitch channel). Core's sum leaves out the FPS and SAS: the SAS and the heading
+hold add to the tail rotor after the mixes, so they do not drive a pedal mix.
+
+**From a published mixing unit.** Its gains are in degrees of blade pitch per degree or inch of
+control. Turn each into Core's units through the real travels: the collective's whole travel is
+0..1, each cyclic and pedal axis -1..1 over its travel either side of center. A mix onto a rotor
+axis adds travel in that axis's own units, so a degree of cyclic it adds is divided by the
+degrees a unit of stick gives.
+
+Then fly it. A mix that gives a large, uncontrolled response is too big: scale it down until it
+does not. The UH-60's YawToPitch at its published 0.309 pitched the nose up past the attitude hold
+as auto pedal stroked the pedal through 50 kt; it flies at 0.060, 0.2 of it (fits/uh60.txt).
+
+Where the tail rotor's pitch range is wider than what the pedals give it, map the tail rotor's
+range onto the yaw axis's -1..1, then give the pedal its share with a pedal-to-yaw mix. The UH-60:
+- Tail rotor pitch is 7.0 deg + 16 deg per unit of collective - 14.9 deg per unit of pedal.
+- The head stops are 36.5 and 4.5 deg, so -1..1 is 32 deg, 16 deg a unit.
+- `CollectiveToYaw` carries the 7.0 deg and the collective's 16 deg: {0, +0.844}, {1, -0.156}.
+- The pedal alone moves the axis a unit, 16 deg; `PedalToYaw` takes it back to the real 14.9
+  (0.931): {-1, +0.069}, {1, -0.069}.
 
 **No gate means mechanical** - linkage, always applied. **A gate makes it electronic**: every
 entry must hold, in the same form as a component gate. Gate an FCC-driven mix on its FMC
@@ -1625,6 +1657,16 @@ channel and the bus that powers the computer, so it drops out with either.
 The per-axis totals are published as `bmkhs_mix<Axis>Out` and
 added to the rotor's control sum (see the Reference). Use the signs above - they are Core's
 control conventions, not the aircraft manual's.
+
+The mixes read the previous frame's controls: `fn_fmc` runs before the input is written. The
+rig (`python/dev/airframe.py`) applies them the same way otherwise - each mix on the collective
+the rotor gets or the pilot's pedal, each axis held to its trim ± 1 - on the same frame's
+controls, and with every gate open (the rig has no systems). Every fit flies the mixing: leave it
+out and the fit is wrong. `tailfit.py` sets the tail rows per inch of the pilot's pedal, the
+mixing's share of the tail rotor's travel divided out; `rotortables.py` flies it in its trims
+and its peak-lift step. Every tool reads the pack's `ControlMixing`; a pack with none gets none.
+`forces.py` works the collective and pedal mixes out on the rotors unmixed - it is for an
+aircraft with no published mixing (step 8 of the main rotor fit).
 
 ### Core's rigid body
 
@@ -1743,7 +1785,8 @@ rig's rigid body with the row you give it working the pedal.
    ```
 
    Each prints the foot, ball, sideslip and yaw rate through the window, then the largest yaw rate
-   and sideslip, the seconds the ball spent outside 0.006 g, and how far the foot went.
+   and sideslip, the seconds the ball spent outside 0.006 g, how far the foot went, and its
+   fastest stroke over 0.1 s.
 6. **Choose on all of them together.** Pace on the collective change, calm on the upset, the foot
    short of its stop in the climb, the ball back in the turn. A row that wins one window and loses
    another is not the answer. Then build and fly it.
@@ -1761,9 +1804,35 @@ What the AH-64D's row came from, `{2.4, 8.0, 0.03, 0.50}`:
 The yaw damping costs a second or so in a turn entry, where the foot briefly holds the nose
 against the turn. Past `ki` 8 the collective case gains little and the turn loses more.
 
-The bench flies the forward-flight law only. The hover, nose-to-tail and taxi rows hold a
-heading or a track, which the pedal answers directly: size their limit as above and tune them in
-flight.
+The bench flies forward flight only. The hover and taxi rows hold a heading, which the pedal
+answers directly: size their limit as above and tune them in flight.
+
+**From nose-to-tail to the ball.** `--laws` flies the forward-flight pedal where nose-to-tail
+hands over to the ball, on the pack's own `pidAutoPedalNtt[]` and `pidAutoPedalAero[]`:
+
+| Law | What it is |
+|---|---|
+| `switch` | Today's: one loop at a time, the ball above `AUTOPEDAL_AERO_IN_FT` and `_IN_KTS`, nose-to-tail below `_OUT_FT` or `_OUT_KTS` |
+| `A` | Candidate: the two loops' pedals weighted by height - all nose-to-tail at 50 ft and under, all ball at 200 ft and over - each loop running while it has weight |
+| `B` | Candidate: the same weight on one integral - each frame the pedal moves by each loop's push, weighted, and both carry on from the pedal the blend gave |
+| `A:T`, `B:T` | The same, the weight taking at least T seconds across the band |
+
+The speed gate is today's in every law. A and B are not in the SQF yet.
+
+```
+python python/dev/loopbench.py <rpt> --t0 202.5 --settle 3 --secs 32 --laws switch A B B:10
+python python/dev/loopbench.py --trim 52 --targets python/dev/fits/uh60_targets.txt --gwt 9276 --ramp-ft 200 40 --fpm 3000 --settle 5 --secs 30 --laws switch B B:10
+python python/dev/loopbench.py --trim 52 --targets python/dev/fits/uh60_targets.txt --gwt 9276 --hold-ft 125 --secs 120 --laws A B
+```
+
+`--settle` flies that many seconds before `--t0`, so a law has settled by then; only `--t0` on is
+printed. A window takes its height and ground speed from the log. `--trim` flies from the rig's
+level trim in place of a log, held at `--hold-ft`; with `--ramp-ft FROM TO` and `--fpm` the
+height runs through the band while the aircraft stays level at trim - the blend on its own,
+without the collective a real climb moves. Fly it where the two trims lie furthest apart, just
+over the 50 kt gate at the weight flown, or it tests nothing: the AH-64D at 52 kt on its targets
+file trims ball-centered at 1.3 deg of sideslip, 0.55 deg past the nose-to-tail deadband, and
+every law sits still.
 
 ### Mass and balance - converting the CG
 

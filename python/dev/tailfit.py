@@ -16,11 +16,12 @@ Per airspeed column:
 1. The aircraft is trimmed as the pack stands (trim6: no sideslip in the hover, wings level in
    forward flight). The thrust coefficient the tail needs there is kept - it is what balances the
    torque and holds the sideslip, and it does not depend on where the pedal is.
-2. That coefficient is put at the REAL pedal for that speed. A column between two target speeds
-   takes the pedal on the straight line between them.
+2. That coefficient is put at the REAL pedal for that speed - where the tail rotor sits with it,
+   the aircraft's mixing added. A column between two target speeds takes the pedal on the
+   straight line between them.
 3. The rows either side are set so an inch of pedal at that trim makes yawPowerPerInch. The rows
-   are linear in the table key, and the pedal reaches the key through the rotor's controlMap, so
-   the map's slope at the real pedal is divided out.
+   are linear in the table key, and the pedal reaches the key through the aircraft's mixing and the
+   rotor's controlMap, so both their slopes at the real pedal are divided out.
 4. Drag follows lift: each new row is a point on the column's existing lift-to-drag line, so the
    power the tail takes at a given thrust is what it was, and the main rotor's torque fit stands.
 
@@ -86,7 +87,8 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
             continue
         L, M, R = (r[j] for r in lt[1:])
         dL, dM, dR = (r[j] for r in dt[1:])
-        k, _ = map_key(cmap, t['pedal'])
+        #Where the tail rotor sits: the pedal and the aircraft's mixing, at the trim's collective
+        k, _ = map_key(cmap, af.tail_command(t['pedal'], t['coll'], t['vel']))
         cl = M + (L - M) * (-k) if k < 0 else M + (R - M) * k
         #yaw moment per unit of tail lift coefficient at this trim: every row moved together
         n0 = af.forces(t['vel'], t['cyc'], t['cycLR'], t['pedal'], t['coll'], rho, pa, gwt=gwt)[1][2]
@@ -97,9 +99,12 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
             r[j] -= 0.05
         per = abs(n1 - n0) / 0.05
         real = real_pedal(targets, kt)
-        kr, slope = map_key(cmap, real)
-        newM = cl - (KL / per / slope) * (-kr) if kr < 0 else cl + (KR / per / slope) * kr
-        newL, newR = newM + KL / per / slope, newM - KR / per / slope
+        kr, slope = map_key(cmap, af.tail_command(real, t['coll'], t['vel']))
+        #Table key per unit of the pilot's pedal: the control map's slope times the mixing's
+        h = 1e-3
+        dk = slope * (af.tail_command(real + h, t['coll'], t['vel']) - af.tail_command(real - h, t['coll'], t['vel'])) / (2.0 * h)
+        newM = cl - (KL / per / dk) * (-kr) if kr < 0 else cl + (KR / per / dk) * kr
+        newL, newR = newM + KL / per / dk, newM - KR / per / dk
         polar = lambda v: dM + (dL - dM) * (v - M) / (L - M) if v >= M else dM + (dR - dM) * (v - M) / (R - M)
         out.append((kt, col, t, real, cl, per, (newL, newM, newR), (polar(newL), polar(newM), polar(newR))))
     return out

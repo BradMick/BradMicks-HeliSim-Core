@@ -73,9 +73,10 @@
 //  gate[]
 //  subModes[]   any of "pos", "vel", "att", "spd". Where speed picks one not declared, the
 //               nearest declared flies. {"att"} = attitude hold at all speeds. "spd" = airspeed
-//               hold above spdAboveKts KTAS, to 10 kt below it: pitch holds the airspeed at which
-//               the trim is set, within 10 deg of level; roll holds bank as att. Not under FD
-//               HVR. {"pos", "vel", "att"}
+//               hold above spdAboveKts KTAS, to 10 kt below it: pitch holds the attitude until the
+//               airspeed settles (0.5 kt/s) after entry, engage, force trim or a beep, then holds that
+//               airspeed, within 10 deg of level (a capture past it eases in at 1 deg/s); roll holds
+//               bank as att. Not under FD HVR. {"pos", "vel", "att"}
 //  posBelowKts  position hold at or below. 5
 //  velBelowKts  accelerating, velocity hold up to this, attitude hold above. 40
 //  attBelowKts  decelerating, attitude hold down to this, velocity hold below. 30
@@ -225,9 +226,9 @@
 #define FMC_ATT_ALWAYS_ON           0
 #define FMC_ATT_TRIM_GAIN           [0, 0]
 #define FMC_ATT_SPD_BAND_KTS        10          //spd out this far below spdAboveKts
-#define FMC_ATT_SPD_MAX_PITCH_DEG   10          //from level
-#define FMC_ATT_SPD_SETTLE_KTS      0.5         //kt/s
-#define FMC_ATT_SPD_DELAY_S         0.1        //beep release to capture, max
+#define FMC_ATT_SPD_MAX_PITCH_DEG   10          //from level; a capture past it eases in at FMC_ATT_SPD_EASE_DPS
+#define FMC_ATT_SPD_EASE_DPS        1           //deg/s - kd x this stays under the authority
+#define FMC_ATT_SPD_SETTLE_KTS      0.5         //kt/s - airspeed captured below this
 #define FMC_ATT_BREAKOUT            0.10        //cyclic throw
 #define FMC_ATT_POS_GAIN            0.2         //closing speed per m off the spot, 1/s
 #define FMC_ATT_POS_MAX_KTS         3           //closing speed, max

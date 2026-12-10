@@ -60,6 +60,19 @@
   the placing at load-in.
 
 ### Flight controls
+- **The airspeed hold captures the airspeed once it settles.** On entry above `spdAboveKts`, an
+  engage, a force trim release or a beep, it took the airspeed of that moment - mid-acceleration,
+  so it pitched the nose up to slow back to it (UH-60 bench, 2026-12-10: -16.3 to -8.2 deg in 2.5
+  s after the 50 kt switch). It now holds the attitude until the airspeed changes by less than
+  `FMC_ATT_SPD_SETTLE_KTS` (0.5 kt/s), then holds that airspeed. One rule for all four;
+  `FMC_ATT_SPD_DELAY_S`, the beep's 0.1 s timeout, is gone. Flown 2026-12-10 on the UH-60.
+- **The airspeed hold eases in to its pitch limit.** A capture past 10 deg from level - accelerating
+  nose down through `spdAboveKts`, an engage or a force trim release - stepped the reference to 10
+  deg in one frame and put the attitude hold at its full authority: a pitch jolt (UH-60, 2026-12-10:
+  -13.2 and -14.3 deg captured, 4.8 and 6.2 deg/s nose up). The reference now starts at the captured
+  pitch and the limit closes in at `FMC_ATT_SPD_EASE_DPS` (1 deg/s), where the attitude loop's
+  derivative (UH-60 kd 0.0457 x 1) stays under its 0.1 authority. Flown 2026-12-10 on the UH-60: the
+  capture still gives attP -0.087 for a frame through the speed loop, and the climb-out kick is not this.
 - **The input moves the control from its trim one for one.** `bmkhs_fnc_inputGetInterp` is now
   the trim plus the input, for pitch, roll and pedal alike, held to the trim ± 1 in `fn_inputWrite`.
   It stretched each input over the travel left on its side of the trim, so at a 0.65 forward trim a
@@ -169,6 +182,14 @@
 - **Sticky keys are the keyboard's only.** Sticky pitch, roll and yaw apply only while the keyboard
   has that axis, and each turns the rate command off on its axis. A keyboard or mouse axis takes
   no force trim.
+- **A pedal mix reads the pilot's pedal.** A `ControlMixing` mix with `source = "pedal"` reads the
+  pilot's pedal over its trim, auto pedal's included, before any mix - as the UH-60's mixing unit
+  takes it (NASA CR-166309 figs. 5.1.6(c)-(d)); the aircraft's sum also carries the FPS and SAS
+  actuator inputs (fig. 5.1.6(d)'s XPOLS and XPILS, as the report's Flight Control System Module
+  description, item (e), names them on the pitch channel), which Core's leaves out. It read the
+  tail rotor's command: the pedal plus what the collective mixes added. **A pack with pedal mixes
+  fitted to the old reading must refit them.** The guide's "Control mixing" now says how to map a
+  published mixing unit onto Core's travels. Mirrored in the rig (`airframe.py`, `forces.py`).
 
 ### Flight model
 - **Core's rigid body - `useCoreRigidBody`** (optional, per aircraft, with the inertia tensor:
@@ -349,6 +370,15 @@
   - `sixdof.py` - Core's rigid body on the rig, a 1:1 port of `fn_rigidBodyUpdate` with its limits.
   - `loopbench.py` - a window of a logged flight re-flown with auto pedal's forward-flight law
     in the pilot's place, for tuning `pidAutoPedalAero[]` against real flights.
+- **The rig flies the aircraft with its control mixing.** `airframe.py` applies the pack's
+  `ControlMixing` as `fn_fmcControlMixing` and `fn_inputWrite` do - each mix on the collective the
+  rotor gets or the pilot's pedal, each axis held to its trim ± 1, gated mixes open - so every
+  tool's stick and pedal are the pilot's, the same as the real aircraft's numbers. `windtunnel.py`
+  and `tailfit.py` read the tail rotor's table where it sits with the mixing, and `tailfit.py` sets
+  its rows for the yaw power per inch of the pilot's pedal, the mixing's share of the tail rotor's
+  travel divided out. `rotortables.py` flies the mixing in its trims and its peak-lift step. A pack
+  with no `ControlMixing` gets none. Until now the UH-60's canted tail rotor flew on the rig without
+  its mixing unit.
 - **Aircraft guide: the whole-aircraft fit.** New sections "Fitting the whole aircraft" (every
   target at once, stability as a target, the order, reading a miss, the AH-64D worked) and
   "Tuning auto pedal from a flight"; the rigid body section says what to refit when turning it
@@ -358,8 +388,10 @@
   against sideslip, torque moving the pedal, replays against the pack as flown.
 - **The AH-64D's targets file**, `python/dev/fits/ah64d_targets.txt`, beside its fit record.
 - **The UH-60's targets file and whole-aircraft fit record**, `python/dev/fits/uh60_targets.txt` and
-  `uh60.txt`: flight test trim positions and ball-centered sideslip, the published inertias, what the
-  fit stands on, its misses, and the three stabilator arrangements that did not hold stable.
+  `uh60.txt`: flight test trim positions and ball-centered sideslip, the published yaw inertias
+  beside the pack's unsourced one, what the fit stands on, its misses, and the three stabilator
+  arrangements that did not hold stable. Its pedal travel and its control mixing are the published
+  aircraft's (NASA CR-166309, TM-85890). The fit anchors its front drag at max range, 129 kt.
 
 ### Engine
 - **Torque reads what reaches the rotor.** `bmkhs_engPctTq` is the torque passed through the

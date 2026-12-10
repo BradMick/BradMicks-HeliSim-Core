@@ -10,6 +10,8 @@ Moments are taken about it, as fn_simpleRotor's own forces debug does (position 
 What it answers: at each collective, in a hover out of ground effect at 100% Nr, the pedal and
 cyclic that null the pitch, roll and yaw moments. Those trims, less their value at the bottom of
 the collective, are the control mixing a pack declares in ControlMixing (helisim_flightControls).
+They are worked out on the rotors unmixed. control_mixes() and fmc_control_mixing() are Core's
+mixing itself, which the airframe (airframe.py) applies.
 
 Not ported: fuselage and wings (no forces in a hover), ground effect and the induced
 velocity terms (all inert at zero airspeed, zero vertical speed, out of ground effect).
@@ -178,6 +180,43 @@ def simple_rotor_forces(r, ctl, rho, xmsnRpm, com):
 
 
 # ---------------------------------------------------------------------------------------------
+# fn_fmcVariables (ControlMixing), fn_fmcControlMixing
+# ---------------------------------------------------------------------------------------------
+
+MIX_TARGETS = ['pitch', 'roll', 'yaw', 'collective']
+
+
+def control_mixes():
+    """fn_fmcVariables - the pack's ControlMixing, read once. A mix with no table or an unknown
+    source or target is skipped."""
+    out = []
+    for name, m in E.parse_hpp(E.AH64_CONFIG + '\\helisim_flightControls.hpp').get('ControlMixing', {}).items():
+        if not isinstance(m, dict):
+            continue
+        target, source = str(m.get('target', '')).lower(), str(m.get('source', '')).lower()
+        if target in MIX_TARGETS and source in ('collective', 'pedal') and m.get('table'):
+            out.append(dict(name=name, source=source, target=MIX_TARGETS.index(target), table=m['table'],
+                            airspeed=m.get('airspeed', []), gate=m.get('gate', [])))
+        else:
+            print('[BMKHS] MIXING CONFIG ERROR: %s needs source, target and table[]. Skipped.' % name, file=sys.stderr)
+    return out
+
+
+def fmc_control_mixing(mixes, coll, pedal, kts):
+    """fn_fmcControlMixing - the added travel [pitch, roll, yaw, collective], from the collective the
+    rotor gets (0..1), the pilot's pedal over its trim and the airspeed (kt). A pedal mix reads the
+    pedal, before any mix. The rig has no systems: a gated mix counts as open - its FMC channel on,
+    its bus powered."""
+    out = [0.0, 0.0, 0.0, 0.0]
+    for m in mixes:
+        add = E.math_linear_interp(m['table'], pedal if m['source'] == 'pedal' else coll)[1]
+        if m['airspeed']:
+            add *= E.math_linear_interp(m['airspeed'], kts)[1]
+        out[m['target']] += add
+    return out
+
+
+# ---------------------------------------------------------------------------------------------
 # The aircraft in a hover
 # ---------------------------------------------------------------------------------------------
 
@@ -282,9 +321,8 @@ def report(com, gwt=None, fraction=1.0):
         w = gwt * E.GRAVITY
         print('\nWeight %.0f N (%.0f kg)' % (w, gwt))
 
-    #Yaw to pitch first: Core feeds pedal mixes the tail rotor's pitch command (pedal plus the
-    #collective yaw mixes), as the -10's mixing unit sees tail rotor pitch. At a mid-hover
-    #collective, the pitch cyclic that nulls the pitch moment at each command, roll trimmed.
+    #Yaw to pitch: at a mid-hover collective, the pitch cyclic that nulls the pitch moment at each
+    #pedal, roll trimmed. The rotors are unmixed here, so pedal and tail rotor command are one.
     cMid = 0.5
     yMid, pMid, rMid, _, _ = trim(cMid, com, rho, rpm)
     y2p, y2r = [], []
@@ -296,23 +334,20 @@ def report(com, gwt=None, fraction=1.0):
     r0 = [v for k, v in y2r if k == 0.0][0]
     y2p = [[k, v - p0] for k, v in y2p]
     y2r = [[k, v - r0] for k, v in y2r]
-    y2pAt = lambda cmd: E.math_linear_interp(y2p, cmd)[1]
-    y2rAt = lambda cmd: E.math_linear_interp(y2r, cmd)[1]
 
     f = fraction
     c0 = trims[0]
     print('\nMixing at %.0f%% of full compensation - trims less their value at collective 0:' % (100 * f))
     print('\nCollectiveToYaw (pedal):')
     print(_table([(c, f * (y - c0[1])) for c, y, p, r in trims]))
-    print('\nCollectiveToRoll (cyclic, less what YawToRoll gives from the collective yaw mix):')
-    print(_table([(c, f * ((r - c0[3]) - (y2rAt(y) - y2rAt(c0[1])))) for c, y, p, r in trims]))
-    print('\nYawToPitch (cyclic, by tail rotor command at collective %.1f):' % cMid)
+    print('\nCollectiveToRoll (cyclic):')
+    print(_table([(c, f * (r - c0[3])) for c, y, p, r in trims]))
+    print('\nCollectiveToPitch (cyclic):')
+    print(_table([(c, f * (p - c0[2])) for c, y, p, r in trims]))
+    print('\nYawToPitch (cyclic, by pedal at collective %.1f):' % cMid)
     print(_table([(k, f * v) for k, v in y2p]))
-    print('\nYawToRoll (cyclic, by tail rotor command at collective %.1f) - not in the -10:' % cMid)
+    print('\nYawToRoll (cyclic, by pedal at collective %.1f):' % cMid)
     print(_table([(k, f * v) for k, v in y2r]))
-    print('\nCollective to pitch left over once yaw to pitch has acted - main rotor and CG, not')
-    print('stabilator downwash (not modelled). For reference; the -10 mix is downwash:')
-    print(_table([(c, (p - c0[2]) - (y2pAt(y) - y2pAt(c0[1]))) for c, y, p, r in trims]))
 
 
 if __name__ == '__main__':

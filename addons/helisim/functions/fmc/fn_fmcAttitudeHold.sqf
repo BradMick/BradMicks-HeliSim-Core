@@ -29,6 +29,11 @@ private _spdAbove  = (_att get "spdAboveKts") * KNOTS_TO_MPS;
 private _spdBelow  = _spdAbove - FMC_ATT_SPD_BAND_KTS * KNOTS_TO_MPS;
 private _maxPitch  = FMC_ATT_SPD_MAX_PITCH_DEG;
 private _settle    = FMC_ATT_SPD_SETTLE_KTS * KNOTS_TO_MPS;
+//Pitch limit from level: a fresh capture past _maxPitch starts at the captured pitch - no step
+private _spdLimit  = {
+    params ["_refPitch"];
+    [_heli getVariable ["bmkhs_attHoldSpdLimit", _maxPitch], _maxPitch max abs _refPitch] select (isNil {_heli getVariable "bmkhs_attHoldSpdSetPitch"})
+};
 private _airspeed  = (_heli getVariable "bmkhs_velModelSpace") # 1;
 //Airspeed rate, filtered - m/s per s
 private _dtSpd     = (_heli getVariable "bmkhs_deltaTime") max 0.001;
@@ -107,11 +112,8 @@ if (_newSubMode != _subMode) then {
             };
             case "vel": { _heli setVariable ["bmkhs_attHoldDesiredVel", [-_velX, _velY], true] };
             case "att": { _heli setVariable ["bmkhs_attHoldDesiredAtt", [_curPitch, _curRoll], true] };
-            //The speed now
-            case "spd": {
-                _heli setVariable ["bmkhs_attHoldDesiredAtt", [_curPitch, _curRoll], true];
-                _heli setVariable ["bmkhs_attHoldDesiredSpd", _airspeed, true];
-            };
+            //Airspeed captured once it settles
+            case "spd": { _heli setVariable ["bmkhs_attHoldDesiredAtt", [_curPitch, _curRoll], true] };
         };
     };
     //Clear derivative
@@ -121,7 +123,7 @@ if (_newSubMode != _subMode) then {
     } forEach ([_pidRoll, _pidPitch, _pidRoll_att, _pidPitch_att] + ([[], [_pidSpd]] select _hasSpd));
     //Only spd runs it
     if (_newSubMode == "spd") then { [_pidSpd] call bmkhs_fnc_pidReset };
-    _heli setVariable ["bmkhs_attHoldSpdPending", false];
+    _heli setVariable ["bmkhs_attHoldSpdPending", _newSubMode == "spd"];
     _heli setVariable ["bmkhs_attHoldSpdSetPitch", nil];
 };
 if (_beeping) then {
@@ -129,18 +131,18 @@ if (_beeping) then {
     _beepDelta params ["_dPitch", "_dRoll"];
     if (_newSubMode in ["att", "spd"]) then {
         (_heli getVariable "bmkhs_attHoldDesiredAtt") params ["_setPitch", "_setRoll"];
+        private _limit = [_setPitch] call _spdLimit;
         //Speed loop folded in - no step
         if (_newSubMode == "spd" && {_dPitch != 0} && {!(_heli getVariable ["bmkhs_attHoldSpdPending", false])}) then {
             _setPitch = _heli getVariable ["bmkhs_attHoldSpdSetPitch", _setPitch];
         };
         _setPitch = _setPitch - _dPitch * (_gainDeg # 0);
-        if (_newSubMode == "spd") then { _setPitch = (_setPitch max -_maxPitch) min _maxPitch };
+        if (_newSubMode == "spd") then { _setPitch = (_setPitch max -_limit) min _limit };
         _heli setVariable ["bmkhs_attHoldDesiredAtt", [_setPitch, _setRoll - _dRoll * (_gainDeg # 1)]];
     };
-    //Airspeed re-captured after the beep
+    //Airspeed re-captured once it settles
     if (_newSubMode == "spd" && {_dPitch != 0}) then {
         _heli setVariable ["bmkhs_attHoldSpdPending", true];
-        _heli setVariable ["bmkhs_attHoldSpdWait", 0.0];
     };
 };
 if (_wasBeeping && {!_beeping}) then {
@@ -207,13 +209,12 @@ if (_on && {_heli getVariable "bmkhs_attHoldActive"} && {!(_heli getVariable "bm
        (_heli getVariable "bmkhs_attHoldDesiredAtt")
               params ["_setPitch", "_setRoll"];
         if (_newSubMode == "spd") then {
+            //Eases in to _maxPitch from a capture past it
+            private _limit = _maxPitch max (([_setPitch] call _spdLimit) - FMC_ATT_SPD_EASE_DPS * _deltaTime);
+            _heli setVariable ["bmkhs_attHoldSpdLimit", _limit];
             if (_heli getVariable ["bmkhs_attHoldSpdPending", false]) then {
-                //Beeped attitude held until the speed settles or the delay ends
-                private _wait = 0.0;
-                if (!_beeping) then { _wait = (_heli getVariable ["bmkhs_attHoldSpdWait", 0.0]) + _deltaTime };
-                _heli setVariable ["bmkhs_attHoldSpdWait", _wait];
-                //Attitude reference kept - no step
-                if (!_beeping && {abs _spdRate < _settle || {_wait >= FMC_ATT_SPD_DELAY_S}}) then {
+                //Attitude held until the speed settles; attitude reference kept - no step
+                if (!_beeping && {abs _spdRate < _settle}) then {
                     _heli setVariable ["bmkhs_attHoldSpdPending", false];
                     _heli setVariable ["bmkhs_attHoldDesiredSpd", _airspeed, true];
                 };
@@ -222,7 +223,7 @@ if (_on && {_heli getVariable "bmkhs_attHoldActive"} && {!(_heli getVariable "bm
                 //Slow is nose down
                 _setPitch = _setPitch - ([_pidSpd, _deltaTime, _heli getVariable "bmkhs_attHoldDesiredSpd", _airspeed] call bmkhs_fnc_pidRun);
             };
-            _setPitch = (_setPitch max -_maxPitch) min _maxPitch;
+            _setPitch = (_setPitch max -_limit) min _limit;
             _heli setVariable ["bmkhs_attHoldSpdSetPitch", _setPitch];
         };
         //Heading hold's bank
