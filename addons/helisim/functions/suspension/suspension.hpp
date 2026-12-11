@@ -22,7 +22,7 @@
 //How far friction acts from the height of the centre of mass toward the wheel, 0 to 1
 #define SUSP_ROLL_INFLUENCE     0.25
 
-//The tyre's grip before it slips, per unit of the wheel's load: rad/s and damping
+//The tire's grip before it slips, per unit of the wheel's load: rad/s and damping
 #define SUSP_GRIP_OMEGA         10.0
 #define SUSP_GRIP_ZETA          1.0
 //Stability limits on the grip, per unit of the wheel's load: stiffness * dt^2 and damping * dt

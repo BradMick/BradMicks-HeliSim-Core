@@ -10,6 +10,9 @@ Parameters:
     _heli      - The helicopter [Object]
     _index     - Wheel index into bmkhs_wheels [Number]
     _onGround  - The wheel is on the ground [Bool]
+    _velX      - Contact point velocity across the aircraft, model frame, m/s [Number]
+    _velY      - Contact point velocity along the aircraft, model frame, m/s [Number]
+    _yawRate   - Aircraft yaw rate, rad/s, positive clockwise from above [Number]
     _deltaTime - Frame time, s [Number]
 
 Returns:
@@ -20,12 +23,11 @@ Author:
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\suspension\suspension.hpp"
 
-params ["_heli", "_index", "_onGround", "_deltaTime"];
+params ["_heli", "_index", "_onGround", "_velX", "_velY", "_yawRate", "_deltaTime"];
 
 private _wheel    = (_heli getVariable "bmkhs_wheels") select _index;
 private _settings = _heli getVariable "bmkhs_wheelSettings";
-private _pos      = _wheel get "position";
-private _lock     = _wheel get "lockControl";
+private _lock    = _wheel get "lockControl";
 private _angle    = (_heli getVariable "bmkhs_wheelCastorAngle") select _index;
 private _locked   = _lock isNotEqualTo "" && {_heli getVariable format ["bmkhs_%1On", _lock]};
 private _pinned   = _locked && {abs _angle <= (_settings get "castorPinAngle")};
@@ -34,12 +36,7 @@ if (_pinned) then {
     _angle = 0.0;
 } else {
     if (_onGround) then {
-        //Velocity at the wheel, as in bmkhs_fnc_suspensionWheel
-        private _velModel = _heli vectorWorldToModel (velocity _heli);
-        private _yawRate  = (_heli vectorWorldToModel (angularVelocity _heli)) select 2;
-        private _velX     = (_velModel select 0) + (_yawRate * (_pos select 1));
-        private _velY     = (_velModel select 1) - (_yawRate * (_pos select 0));
-        private _speed    = vectorMagnitude [_velX, _velY, 0.0];
+        private _speed = vectorMagnitude [_velX, _velY, 0.0];
 
         //Closes on its direction of travel over one trail length rolled
         if (_speed > 0.01) then {

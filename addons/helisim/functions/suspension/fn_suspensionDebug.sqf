@@ -17,11 +17,6 @@ Author:
 params ["_heli"];
 
 private _compressed = _heli getVariable "bmkhs_wheelCompression";
-//Arma's wheels: on the stroke by the weight share
-if (_heli getVariable "bmkhs_hasArmaWheels") then {
-    private _share = _heli getVariable "bmkhs_wheelWeightShare";
-    _compressed = (_heli getVariable "bmkhs_wheels") apply { _share * (_x get "sag") };
-};
 
 {
     private _radius = _x get "radius";

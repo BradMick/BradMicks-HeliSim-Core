@@ -43,12 +43,13 @@ if (_heli getVariable "bmkhs_useCoreRigidBody") then {
 _heli setVariable ["bmkhs_inertiaTensor",          _tensor];
 _heli setVariable ["bmkhs_inertiaTensorInverse",   _inverse];
 
-//Core is moving and turning the aircraft this frame - off on the ground and after a contact, where Arma keeps it
+//Core is moving and turning the aircraft this frame - off while held on its wheels, on the ground without
+//wheels and after a contact, where Arma keeps it
 _heli setVariable ["bmkhs_rigidBodyActive",        false];
 //The frame's impulses, model space - bmkhs_fnc_utilAddForce gathers them: force N s, moment about the center of mass N m s
 _heli setVariable ["bmkhs_rigidBodyForceImpulse",  [0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyMomentImpulse", [0.0, 0.0, 0.0]];
-//State: position ASL m, velocity world m/s, attitude world, body rates model space rad/s in Arma's own sense
+//State: model center ASL m, velocity world m/s, attitude world, body rates model space rad/s in Arma's own sense
 _heli setVariable ["bmkhs_rigidBodyPos",           [0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyVel",           [0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyDir",           [0.0, 1.0, 0.0]];

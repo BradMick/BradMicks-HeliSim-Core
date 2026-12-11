@@ -1681,7 +1681,14 @@ Eqs. 3.1-3.6). Each frame in flight every force is gathered instead of being han
 forces over the mass, plus gravity, change the velocity; the moments about the center of mass,
 through the whole inertia tensor and with the gyroscopic coupling between the axes, change the body
 rates; the rates turn the attitude and the velocity moves the position; and all four are written to
-the aircraft. On the ground, and for a second after touching anything, Arma's physics has it.
+the aircraft. On Core's wheels (Wheels and suspension, below) it has the aircraft on the ground
+too: the struts and tire grip are forces of the frame like any other, so nothing of Arma's - its
+damping among them - moves or turns it there. Under Arma's physics a taxiing UH-60 turned at 3.4 deg/s
+on full pedal, the same at 3 kt as at 6 kt (flown 2026-12-11). Arma's physics has the aircraft
+while it is held on its wheels, on the ground without wheels, and for a second
+(`RIGID_BODY_CONTACT_TIME`) after touching anything (`EpeContactStart`): collisions are Arma's.
+Arma steps the aircraft once more after each write, so while the rigid body has it the wheels read
+Core's velocity, rates and position, not the engine's.
 Core limits the result: the body rates to 240 deg/s in pitch, roll and yaw and the speed
 to 250 kt (`RIGID_BODY_RATE_MAX_*`, `RIGID_BODY_SPEED_MAX` in `core.hpp`) - above what an aircraft
 should be fitted to reach, so only a runaway meets them.
@@ -1986,26 +1993,12 @@ so `emptyMom = 6314 x 5.207 = 32877`, which puts the empty CG at model y
 
 ### Wheels and suspension
 
-`bmkhs_config/helisim_wheels.hpp`, for an aircraft on wheels. Delete the aircraft's land
-contacts: Core's wheels carry it. An aircraft on skids declares no `class Wheels`, keeps its
-land contacts and changes nothing.
-
-An aircraft whose wheels Arma runs - one whose model cannot have its land contacts taken out -
-keeps them and declares `class Wheels` with `hasArmaWheels = 1`, its `brakeControl`, `muRoll`,
-`muBrake` and `muSide`. Core runs no suspension for it. The wheels it declares - `name`,
-`position[]`, `extended[]` and `radius`, as below, and the same checks - put no forces on it: each
-casts Core's ground ray (`bmkhs_fnc_suspensionContact`) for the squat switch, and they are drawn
-with the FM debug, so their positions can be checked against the model: each on its stroke by the
-share of the weight on the gear, at `position[]` with all of it and `extended[]` off the ground. Arma's contact
-holds such an aircraft like a block, so on the ground Core moves it itself
-(`bmkhs_fnc_suspensionArmaWheels`): each frame it writes the horizontal velocity the forces give -
-Core's own (rotors, fuselage, wings) and the slope's - against the rolling (`muRoll`, `muBrake`
-with the brake on) and side (`muSide`) friction of the weight left on the gear, the weight less
-what Core lifts off it, while Arma's contact touches (`isTouchingGround`) and the gear carries
-weight. Height, pitch, roll and turning stay Arma's. Without the three friction rows
-it is a WHEELS CONFIG ERROR and the ground stays Arma's. What goes with wheels still applies: auto
-taxi, the taxi pedal regime, the roll hold, and the rows wheels require; auto pedal and auto taxi
-read the share of the weight on the gear where a strut's compression would be.
+`bmkhs_config/helisim_wheels.hpp`, for an aircraft on wheels. Core's wheels carry it: delete
+Arma's own wheels - the vehicle's `class Wheels`, and the `damper` and `wheel` animation sources
+that read them - and, where the model allows, its land contacts. Whatever stays holds the aircraft
+too while Arma's physics has it. With `useCoreRigidBody` the wheels' forces go to Core's rigid body
+on the ground as in flight ("Core's rigid body", above). An aircraft on skids declares no
+`class Wheels`, keeps its land contacts and changes nothing.
 
 ```cpp
 class Wheels {
@@ -2068,12 +2061,18 @@ and named here by `variableName`. Core reads `bmkhs_<name>On`. A `braked` wheel 
 `brakeControl`, or a control the aircraft does not declare, is a WHEELS CONFIG ERROR: the wheel
 rolls free, or never pins. A castoring wheel with `lockControl = ""` castors always.
 
+**Both need `crew[]`, the pilot seats that can reach them** (Step 6, Crew). Without it, it is a
+WHEELS CONFIG ERROR and Core refuses the control from every seat. Core's "Parking Brake -
+Release/Set" and "Tail Wheel - Unlock/Lock" binds step them, so declare two positions and
+`wraps = 1`.
+
 ```cpp
 class ParkBrake {
     variableName = "parkBrake";
     rest         = 1;    //set, as the aircraft is shut down
     wraps        = 1;
     networked    = 1;
+    crew[]       = {"pilot"};    //the AH-64D's CPG cannot reach it
     class Positions {
         class Off { displayName = "Parking Brake - Release"; value = 0; };
         class On  { displayName = "Parking Brake - Set";     value = 1; };
@@ -2082,7 +2081,7 @@ class ParkBrake {
 ```
 
 **What Core does.** Each wheel casts a ray from above its lowest point to its full stroke and
-is a spring and damper on the compression it finds, with tyre grip that holds a steady force at
+is a spring and damper on the compression it finds, with tire grip that holds a steady force at
 rest. A castoring wheel trails the direction it moves and, with its lock selected, pins once it
 swings back within `castorPinAngle` of centre; its `animationSource` is driven in degrees. At
 load-in Core sits the aircraft on its wheels - the plane through the wheel bottoms onto the
@@ -2091,13 +2090,12 @@ aircraft is held still: idle with nobody aboard, or crewed with the brake on and
 down, waking when either changes, its mass changes or something moves it. The constants are
 Core's (`suspension/suspension.hpp`).
 
-**Weight on wheels.** With declared wheels, Core's or Arma's, `bmkhs_fnc_stateOnGround` is the
+**Weight on wheels.** With declared wheels, `bmkhs_fnc_stateOnGround` is the
 squat switch: true while the wheel named by `weightOnWheels` is compressed (the AH-64D's is on the
 left main). With no wheel named, any compressed wheel counts; a name that matches no wheel is a
 WHEELS CONFIG ERROR and any wheel counts. The compressions are `bmkhs_wheelCompression`, one
 value per wheel, -1 off the ground, in the net state - a wheel is off once the ground is beyond
-its stroke. Arma's contact (`isTouchingGround`) held the UH-60 4 ft up, so on Arma's wheels it is
-not the test (flown 2026-12-10). Without wheels it is the `isTouchingGround` / radar altitude test.
+its stroke. Without wheels it is the `isTouchingGround` / radar altitude test.
 
 ---
 
@@ -2268,6 +2266,21 @@ metal and moves whether or not the bus is up - what stops an unpowered switch
 doing anything is the gate on the component. There is deliberately no
 `poweredBy`.
 
+### Crew
+
+`crew[]` names the pilot seats that can reach a control: `"pilot"` (the driver) and
+`"copilot"` (the turret Arma marks `isCopilot = 1` - a copilot, a CPG). Required on the
+controls `class Wheels` names; a control without it is not checked.
+
+```cpp
+crew[] = {"pilot", "copilot"};
+```
+
+`[_name, _pos] call bmkhs_fnc_controlCrewSet` is a crew member's move: refused if their seat
+is not named, otherwise `controlSet` on the owner - from another seat it is sent there.
+`[_heli, _name, player] call bmkhs_fnc_controlCrewAllowed` asks the seat question alone, for a
+cockpit's pre-move condition.
+
 ### Keybinds
 
 Core ships the macros, your pack ships the rows - there is no config-time loop
@@ -2284,6 +2297,9 @@ BMKHS_CONTROL(battSwitch,p1,1,"Battery - On") BMKHS_CONTROL_SEP()
 Two tokens for the position: `##` cannot paste a bare number into a class name,
 so `ptok` is an identifier and `pnum` a number. They must agree - nothing checks.
 
+A row calls `bmkhs_fnc_controlCrewSet`, so the control's `crew[]` holds and a bind from another
+seat reaches the owner.
+
 Include that file TWICE from `config/CfgUserActions.hpp` - once to emit the
 classes, once with the macros redefined to emit the group list. One data table,
 two views, so the binds and the group cannot drift apart. Copy the AH-64's file.
@@ -2296,6 +2312,11 @@ error.
 trim, the hold modes and the flight director are in Core's `CfgUserActions`, in its "HeliSim
 Flight Controls" group. Your pack ships no rows for them; a cockpit button or knob calls Core's
 action by name (see the cockpit framework, Step 7).
+
+**So are the wheels' toggles.** "Parking Brake - Release/Set" (`bmkhs_parkingBrake`) steps the
+control `class Wheels` names as `brakeControl`; "Tail Wheel - Unlock/Lock" (`bmkhs_tailWheelLock`)
+steps each wheel's `lockControl`. Both go through `controlCrewSet`, so `crew[]` decides who can.
+Your pack ships no toggle bind of its own.
 
 ---
 
@@ -2336,11 +2357,12 @@ animator, and these hold:
   two run on different clocks.
 - **Tell Core when the move starts, not when it ends.** Call `controlSet` from
   the framework's start hook, so the engine and the lever move together.
-- **Refuse before moving.** Ask `bmkhs_fnc_controlAllowed` in the framework's
-  pre-move condition, so a refused control never moves rather than snapping back.
-  Core answers; the cockpit never re-checks the interlocks itself.
-- **`controlSet` runs where the aircraft is local.** A click from another seat is
-  forwarded to the owner.
+- **Refuse before moving.** Ask `bmkhs_fnc_controlAllowed` and
+  `bmkhs_fnc_controlCrewAllowed` in the framework's pre-move condition, so a refused control
+  never moves rather than snapping back. Core answers; the cockpit never re-checks the
+  interlocks or the seats itself.
+- **Tell Core with `controlCrewSet`.** It runs `controlSet` where the aircraft is local, and
+  sends a click from another seat to the owner.
 - **Linked controls go through the framework too.** Two power levers advancing
   together are both moved by the framework, at one rate.
 - **Match the framework's rate to Core's.** A lever's travel time is the
@@ -2577,7 +2599,7 @@ Each class under the aircraft's `Controls` gives one control. `variableName` nam
 | `bmkhs_<variableName>On` | Bool, `Val != 0` | same as Idx | This is what component `gate[]` entries normally read. Example: `batt1Switch` publishes `bmkhs_batt1SwitchOn`. Code outside Core may also write it. On the owner, with `useSystems = 1`, Core then moves Idx to a position that matches. It prefers `rest`, and raises `controlMoved`. If no position matches, it leaves Idx alone. (reconciled in `controls/fn_controlsUpdate.sqf`) |
 
 Notes:
-- A move goes through `bmkhs_fnc_controlSet`. This runs on whichever machine calls it, and the default target is `vehicle player`. It respects `enabledBy[]` / `inhibitedBy[]` on the control and on the position. A control blocked by an interlock does not move.
+- A move goes through `bmkhs_fnc_controlSet`. This runs on whichever machine calls it, and the default target is `vehicle player`. It respects `enabledBy[]` / `inhibitedBy[]` on the control and on the position. A control blocked by an interlock does not move. A crew member's move (a keybind, a click) goes through `bmkhs_fnc_controlCrewSet`, which checks `crew[]` and runs `controlSet` on the owner.
 - A position with `springsBack = 1` stays thrown for one systems solve, then returns to `rest` (`controls/fn_controlsRelease.sqf`). The release runs only inside the systems solve, so it happens only on the owner and only with `useSystems = 1`. With `useSystems = 0`, nothing in Core returns a sprung position to rest.
 - Two control names are hard-coded in Core. `apuBtn` is forced to index 0 when the APU stops or runs out of fuel (see APU). `apuFireHandle`, if declared, is read through `bmkhs_apuFireHandleOn`.
 
@@ -2715,9 +2737,7 @@ A separated blade's centrifugal pull (`m × r × ω²`) is applied at the hub, t
 | `bmkhs_accelZ` | Number, m/s², body z (up) | local (owner only) | Same as above for the up axis. (set in `state/fn_stateAccelerations.sqf`) |
 | `bmkhs_radAlt` | Number, metres, exact | 10 Hz | Height above the ground, `getPos _heli # 2`, unrounded and unclamped. A radar altimeter's steps and range are the reader's to apply - Core publishes no display values. (set in `state/fn_stateAltitude.sqf`) |
 | `bmkhs_rtrRpm` | Number, ratio (1.0 = 100 % Nr) | local (owner only) | Rotor speed: `bmkhs_xmsnOutputRpm` / `bmkhs_engDesignRpm`. Forced to 0 when main rotor damage is 1.0. (set in `state/fn_stateRtrRpm.sqf`) |
-| `bmkhs_wheelCompression` | Array, metres, one per `Wheels` class | 10 Hz | Each wheel's strut compression, -1 while it is off the ground. Empty on an aircraft with no `class Wheels`. (set in `suspension/fn_suspensionWheel.sqf`; on Arma's wheels in `suspension/fn_suspensionUpdate.sqf`, from `fn_suspensionContact.sqf`) |
-| `bmkhs_wheelGroundVel` | Array, world m/s, or `[]` | local (owner only) | Arma's wheels (`hasArmaWheels`): the velocity over the ground Core keeps for the aircraft and writes to it each frame, `[]` off the ground. (set in `suspension/fn_suspensionArmaWheels.sqf`) |
-| `bmkhs_wheelWeightShare` | Number, 0..1 | local (owner only) | Arma's wheels: the share of the weight on the gear - the weight into the ground less what Core lifts off it, over the weight into the ground. 0 off the ground, 1 on it while idle. Auto pedal and auto taxi read it, and the debug draws the wheels on their stroke by it. (set in `suspension/fn_suspensionArmaWheels.sqf`) |
+| `bmkhs_wheelCompression` | Array, metres, one per `Wheels` class | 10 Hz | Each wheel's strut compression, -1 while it is off the ground. Empty on an aircraft with no `class Wheels`. (set in `suspension/fn_suspensionWheel.sqf`) |
 
 Ground contact is not a variable. Call `[_heli] call bmkhs_fnc_stateOnGround` (`state/fn_stateOnGround.sqf`). With `class Wheels` declared, Core's or Arma's, it is weight on wheels: true while the wheel named by `weightOnWheels` (any wheel, if none is named) has a `bmkhs_wheelCompression` entry of 0 or more. Without wheels it is true when `isTouchingGround` is true or `bmkhs_radAlt` < 0.15 m. Both inputs are in the net state, so it answers on the crew's machines as well as the owner's.
 
@@ -2897,7 +2917,10 @@ Raised through `bmkhs_fnc_utilNotify`. It calls the handler registered for the a
 | `bmkhs_fnc_systemCircuit` | `[_heli, _circuit]` | Number. Current value of a circuit, in the config's unit; the highest feeder wins. Returns 0 for `""`, an unknown circuit, or nothing feeding it. Only meaningful on the owner with `useSystems = 1`: values are local and solved only there. `"Nr"` is fed from `bmkhs_rtrRpm`. |
 | `bmkhs_fnc_controlAllowed` | `[_heli, _control, _pos]` - variableName or index, position index | Bool: may it move there - the control's and the position's `enabledBy[]` / `inhibitedBy[]`, the check Core itself makes before moving. Records the blocker in `bmkhs_<control>GateWhy`. Off the owner, returns the owner's answer. |
 | `bmkhs_fnc_controlSet` (write) | `[_name, _pos, _heli = vehicle player]`. `_pos` is a Number (absolute index) or a String step (`"+1"`, `"-1"`) | Bool, true if the control moved. False if HeliSim is not initialised, the name is unknown, an interlock blocks it, or it is already there. Indices are clamped, or wrap if `wraps = 1`. |
-| `bmkhs_fnc_inputControlHandle` (write) | `[_name, _pressed, _heli = vehicle player]` | Nothing. Core's discrete flight-control and FMC actions by name - force trim, the hold modes, the flight director's modes and target steps and syncs (`bmkhs_fd<Mode>`, `bmkhs_fd<Target>Up/Dn/Sync`). What a keybind calls; a cockpit button calls it by the same name. Runs where called. |
+| `bmkhs_fnc_controlCrewAllowed` | `[_heli, _name, _unit = player]` | Bool: the unit's seat is in the control's `crew[]`. True for a control without `crew[]`, false for an unknown name. |
+| `bmkhs_fnc_controlCrewSet` (write) | `[_name, _pos, _heli = vehicle player, _unit = player]`, `_pos` as `controlSet` | Bool: false if HeliSim is not initialised or the seat cannot reach it. Where the aircraft is local, `controlSet`'s answer; elsewhere true, sent to the owner as the CBA event `bmkhs_controlSet`. |
+| `bmkhs_fnc_utilCrewSeat` | `[_heli, _unit = player]` | String: `"pilot"` for the driver, `"copilot"` for the turret with `isCopilot = 1`, `""` for any other seat. |
+| `bmkhs_fnc_inputControlHandle` (write) | `[_name, _pressed, _heli = vehicle player]` | Nothing. Core's discrete flight-control and FMC actions by name - force trim, the hold modes, the flight director's modes and target steps and syncs (`bmkhs_fd<Mode>`, `bmkhs_fd<Target>Up/Dn/Sync`), and the wheels' toggles (`bmkhs_parkingBrake`, `bmkhs_tailWheelLock`). What a keybind calls; a cockpit button calls it by the same name. Runs where called. |
 | `bmkhs_fnc_inputAnalogHandler` (write) | `[_name, _value, _heli = vehicle player]` | Nothing. Core's analog actions by name - the flight controls, and the flight director's targets (`bmkhs_fd<Target>Target`, `_value` a fraction 0..1 of the target's range). What an axis calls; a dragged cockpit knob calls it by the same name. Runs where called. |
 | `bmkhs_fnc_fmcSetChannel` (write) | `[_heli, _channel, _on]` - `"pitch"`, `"roll"`, `"yaw"`, `"coll"` or `"trim"` | Nothing. Switches an FMC axis channel (`bmkhs_fmc<Axis>On`). |
 | `bmkhs_fnc_damageSet` (write) | `[_heli, _role, _damage 0..1, _index = -1]` | Nothing. Sets one member, or all of them when -1. Does nothing for an undeclared role. |
@@ -2928,7 +2951,7 @@ Behaviour a designer will otherwise trip over. Each is a Core item, not a pack o
 
 Working state, solver bookkeeping, filters and debug. These change without notice.
 
-- `bmkhs_rigidBodyPos`, `bmkhs_rigidBodyVel`, `bmkhs_rigidBodyDir`, `bmkhs_rigidBodyUp`, `bmkhs_rigidBodyAngVel` - Core's rigid body: the state it integrates and writes to the aircraft. Read `getPosASL`, `velocity`, `bmkhs_angVelModelSpace` instead. `bmkhs_rigidBodyForceImpulse`, `bmkhs_rigidBodyMomentImpulse` - the frame's gathered forces. `bmkhs_rigidBodyContactTime` - when it last touched.
+- `bmkhs_rigidBodyPos`, `bmkhs_rigidBodyVel`, `bmkhs_rigidBodyDir`, `bmkhs_rigidBodyUp`, `bmkhs_rigidBodyAngVel` - Core's rigid body: the state it integrates and writes to the aircraft. The position is the model center (`getPosWorld`): the `getPosASL` point rides on the gear animation. Read `getPosASL`, `velocity`, `bmkhs_angVelModelSpace` instead. `bmkhs_rigidBodyForceImpulse`, `bmkhs_rigidBodyMomentImpulse` - the frame's gathered forces. `bmkhs_rigidBodyContactTime` - when it last touched.
 
 - `bmkhs_engineInitialised` - one-shot init guard.
 - `bmkhs_engNp` - raw Np state; use engPctNp.
@@ -2956,7 +2979,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_govDiagLast<idx>` - debug logging only.
 - `bmkhs_hotDiagLast_<name>` (missionNamespace) - debug logging only.
 - `bmkhs_xmsnDiagLast` - debug logging only.
-- `bmkhs_dbgForces` - forces debug readout. Always kept on an aircraft on Arma's wheels: its ground handling totals it.
+- `bmkhs_dbgForces` - forces debug readout.
 - `bmkhs_rtrMoi` - rotor inertia for transmission.
 - `bmkhs_numRotors` - BET rotor config mirror (WIP).
 - `bmkhs_rotorType`, `bmkhs_rotorDirection`, `bmkhs_rotorNumBlades`, `bmkhs_rotorNumElements`, `bmkhs_rotorMastLength`, `bmkhs_rotorGearRatioArr`, `bmkhs_rotorPivot`, `bmkhs_rotorRotation`, `bmkhs_rotorFlapTimeConst`, `bmkhs_rotorAirfoil`, `bmkhs_rotorBladeCutout`, `bmkhs_rotorBladeLength`, `bmkhs_rotorBladeChordArr`, `bmkhs_rotorBladeTwist`, `bmkhs_rotorBladeMassArr`, `bmkhs_rotorDelta3`, `bmkhs_rotorPitchMin`, `bmkhs_rotorPitchMid`, `bmkhs_rotorPitchMax`, `bmkhs_rotorRollMin`, `bmkhs_rotorRollMid`, `bmkhs_rotorRollMax`, `bmkhs_rotorCollMin`, `bmkhs_rotorCollMid`, `bmkhs_rotorCollMax`, `bmkhs_rotorAnimSource`, `bmkhs_rotorHitPoint` - BET rotor config mirrors (WIP).
@@ -2999,6 +3022,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_checkStartZulu` / `bmkhs_checkElapsedSec` - seeded, never updated by Core.
 - `bmkhs_damagePoints` - role map; use damageGet/damageCount.
 - `bmkhs_previousTime` - frame timing state.
+- `bmkhs_frameCost` - the flight log's frame-cost tally since its last row: frames, Core / control / physics seconds, and the real and game time it started. Nil while the log is off (`core/fn_coreUpdate.sqf`, `debug/fn_debugFlightLog.sqf`).
 - `bmkhs_keyboardCollective` / `bmkhs_keyboardCollectivePrevious` / `bmkhs_lastFrameGetIn` (global) - input path flags.
 - `bmkhs_pitchScheme` / `bmkhs_rollScheme` / `bmkhs_pedalScheme` (global) - the control scheme last used on each axis. Pitch and roll: `"kb"`, `"hotasGamepad"` or `"mouse"`, set by whichever of the Keyboard / HOTAS/Gamepad / Mouse binds last fired on it, `"kb"` at get-in. The pedal's schemes are its own: `"kbGamepad"`, `"hotas"` or `"mouse"`, from the Keyboard/Gamepad / HOTAS / Mouse pedal binds, `"kbGamepad"` at get-in - a gamepad's pedal is a button, pressed or not, so it binds with the keys, where its stick is an axis and binds with the HOTAS. The axis reads that scheme's raw values only.
 - `bmkhs_aero_beta_g_prev` - low-pass filter state (broadcast anyway).

@@ -84,6 +84,8 @@ private _byName   = createHashMap;
 
     _c set ["positions", _poss];
     _c set ["varName",   format ["bmkhs_%1", _c get "variableName"]];
+    //The pilot seats that can reach it, where declared - bmkhs_fnc_controlCrewAllowed
+    if (isArray (_cCfg >> "crew")) then { _c set ["crew", getArray (_cCfg >> "crew")] };
     _c set ["interlocked", ((_poss + [_c]) findIf {((_x get "enabledBy") + (_x get "inhibitedBy")) isNotEqualTo []}) >= 0];
 
     //Rest has to name a real position - it is where the control spawns and what a

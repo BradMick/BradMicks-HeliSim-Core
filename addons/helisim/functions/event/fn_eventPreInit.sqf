@@ -275,6 +275,9 @@ bmkhs_envRain                    = 0.0;
 bmkhs_envRainRate                = 0.0;
 bmkhs_envRainT                   = -1.0;
 
+//A crew member's control move, sent to the aircraft's owner by bmkhs_fnc_controlCrewSet
+["bmkhs_controlSet", {_this call bmkhs_fnc_controlSet}] call CBA_fnc_addEventHandler;
+
 //The aircraft this player crews but does not own. A pack ticks only what its machine owns, so
 //Core hands this one to coreUpdate itself - there is nothing for a pack to add.
 if (hasInterface) then {

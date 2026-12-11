@@ -11,14 +11,17 @@ Description:
       rates     - the moment equations: the moments through the whole inertia
                   tensor, with the gyroscopic coupling between the axes
       attitude  - turned by the rates
-      position  - moved on by the velocity
+      position  - moved on by the velocity; the model center, which the gear
+                  animation does not move
     and the four are written to the aircraft. Nothing but Core's own forces
     moves or turns it: Arma's helicopter classes set an aircraft's rates toward
     its velocity vector on every step, and an angular velocity write alone does
     not hold against that.
 
-    On the ground, and for RIGID_BODY_CONTACT_TIME after touching anything,
-    Arma's physics has the aircraft: wheels and collisions are its own.
+    On Core's wheels it has the aircraft on the ground too: the struts and
+    grip are forces of the frame like any other. Arma's physics has it while
+    it is held on its wheels, on the ground without wheels, and for
+    RIGID_BODY_CONTACT_TIME after touching anything: collisions are Arma's.
 
     Limits keep it sane: each body rate inside RIGID_BODY_RATE_MAX_PITCH /
     _ROLL / _YAW, the speed inside RIGID_BODY_SPEED_MAX, and a frame whose
@@ -39,14 +42,10 @@ Author:
 
 params ["_heli"];
 
-//A wheel on the ground is a contact: its strut's force goes to Arma, so Arma keeps the aircraft until every
-//wheel has been clear for RIGID_BODY_CONTACT_TIME. On the squat switch alone Core took it back between bounces.
-if (((_heli getVariable "bmkhs_wheelCompression") findIf {_x >= 0.0}) >= 0) then {
-    _heli setVariable ["bmkhs_rigidBodyContactTime", CBA_missionTime];
-};
-
+//Arma's while held on its wheels, on the ground without wheels, and for RIGID_BODY_CONTACT_TIME after a contact
 private _active = (_heli getVariable "bmkhs_useCoreRigidBody")
-                  && {!([_heli] call bmkhs_fnc_stateOnGround)}
+                  && {(_heli getVariable "bmkhs_suspHeldPose") isEqualTo []}
+                  && {(_heli getVariable "bmkhs_numWheels") > 0 || {!([_heli] call bmkhs_fnc_stateOnGround)}}
                   && {(CBA_missionTime - (_heli getVariable "bmkhs_rigidBodyContactTime")) > RIGID_BODY_CONTACT_TIME};
 if (!_active) exitWith {
     _heli setVariable ["bmkhs_rigidBodyActive", false];
@@ -57,7 +56,7 @@ if !(_heli getVariable "bmkhs_rigidBodyActive") exitWith {
     _heli setVariable ["bmkhs_rigidBodyActive",        true];
     _heli setVariable ["bmkhs_rigidBodyForceImpulse",  [0.0, 0.0, 0.0]];
     _heli setVariable ["bmkhs_rigidBodyMomentImpulse", [0.0, 0.0, 0.0]];
-    _heli setVariable ["bmkhs_rigidBodyPos",           getPosASL _heli];
+    _heli setVariable ["bmkhs_rigidBodyPos",           getPosWorld _heli];
     _heli setVariable ["bmkhs_rigidBodyVel",           velocity _heli];
     _heli setVariable ["bmkhs_rigidBodyDir",           vectorDir _heli];
     _heli setVariable ["bmkhs_rigidBodyUp",            vectorUp _heli];
@@ -124,7 +123,13 @@ _heli setVariable ["bmkhs_rigidBodyDir",    _dir];
 _heli setVariable ["bmkhs_rigidBodyUp",     _up];
 _heli setVariable ["bmkhs_rigidBodyAngVel", _angVel];
 
+//Arma places the aircraft by its getPosASL point, which rides on the gear animation: Core's model center is
+//written as that point, its offset carried in model space and turned with the new attitude
+private _offset = _heli vectorWorldToModel ((getPosASL _heli) vectorDiff (getPosWorld _heli));
+private _posASL = _pos vectorAdd (((((_dir vectorCrossProduct _up) vectorMultiply (_offset select 0))
+                  vectorAdd (_dir vectorMultiply (_offset select 1))) vectorAdd (_up vectorMultiply (_offset select 2))));
+
 //Written to the aircraft: position, velocity and attitude in one write. Apart, the attitude write stopped the
 //aircraft until the velocity write restarted it - a stop and a start every frame on every other machine.
-_heli setVelocityTransformation [_pos, _pos, _vel, _vel, _dir, _dir, _up, _up, 1.0];
+_heli setVelocityTransformation [_posASL, _posASL, _vel, _vel, _dir, _dir, _up, _up, 1.0];
 _heli setAngularVelocity (_rateWorld vectorMultiply -1.0);

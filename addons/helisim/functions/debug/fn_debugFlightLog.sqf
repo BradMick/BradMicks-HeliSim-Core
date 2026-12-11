@@ -22,7 +22,10 @@ Author:
 params ["_heli"];
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
-if (!bmkhs_flightLog) exitWith { _heli setVariable ["bmkhs_flightLogHdr", false] };
+if (!bmkhs_flightLog) exitWith {
+    _heli setVariable ["bmkhs_flightLogHdr", false];
+    _heli setVariable ["bmkhs_frameCost", nil];
+};
 if (time < (_heli getVariable ["bmkhs_flightLogLast", -1]) + 0.1) exitWith {};
 _heli setVariable ["bmkhs_flightLogLast", time];
 
@@ -67,7 +70,8 @@ private _cols = [
     "rcPitchOn", "rcPitchRest", "rcPitchRef", "rcPitchCmd", "rcRollOn", "rcRollRest", "rcRollRef", "rcRollCmd", "rcYawOn", "rcYawCmd",
     "atMode", "atSpdKts", "atCyc", "atRoll",
     "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
-    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps", "forces"
+    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps",
+    "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs", "forces"
 ] + (_fdTargets apply {"tgt_" + _x})
   + (_dmgCols apply {"dmg_" + (_x select 0) + ([str (_x select 2), ""] select ((_x select 2) isEqualTo ""))})
   + (_ownDmg apply {"dmg_" + ((_x select 0) select [6])})
@@ -138,6 +142,16 @@ private _schemeIn = [];
         ((_heli getVariable (_pedIn + "PedalRightOut")) - (_heli getVariable (_pedIn + "PedalLeftOut"))) call _f
     ];
 } forEach [["kb", "kbGamepad"], ["hotasGamepad", "hotas"], ["mouse", "mouse"]];
+//Per frame since the last row, ms: Core, its controls, its physics, the frame by the real clock
+//and by game time. fn_coreUpdate adds to the tally; empty on the first row after the log comes on.
+private _cost      = _heli getVariable ["bmkhs_frameCost", []];
+private _costItems = ["", "", "", "", ""];
+if (_cost isNotEqualTo []) then {
+    _cost params ["_frames", "_coreSum", "_controlSum", "_physicsSum", "_sinceTick", "_sinceTime"];
+    _costItems = [_coreSum, _controlSum, _physicsSum, diag_tickTime - _sinceTick, time - _sinceTime]
+                    apply {(_x * 1000 / _frames) toFixed 2};
+};
+_heli setVariable ["bmkhs_frameCost", [0, 0, 0, 0, diag_tickTime, time]];
 //Targets in ft and kt, like the rest of the log
 private _tgtUnits = createHashMapFromArray [["ralt", METERS_TO_FEET], ["alt", METERS_TO_FEET], ["altp", METERS_TO_FEET], ["ias", MPS_TO_KNOTS]];
 
@@ -216,7 +230,8 @@ private _row = [
     //Core's rigid body is turning the aircraft this frame
     str ((_heli getVariable "bmkhs_rigidBodyActive") call _b),
     //This machine's frame rate, averaged by the engine over its last frames
-    diag_fps toFixed 0,
+    diag_fps toFixed 0
+] + _costItems + [
     _forces
 ] + (_fdTargets apply { ((_heli getVariable ["bmkhs_fdTgt_" + _x, 0]) * (_tgtUnits getOrDefault [_x, 1])) toFixed 0 })
   + (_dmgCols apply { ([_heli, _x select 0, _x select 1] call bmkhs_fnc_damageGet) call _f })

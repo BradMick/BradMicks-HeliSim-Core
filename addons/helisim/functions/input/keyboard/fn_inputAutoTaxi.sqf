@@ -55,8 +55,6 @@ private _weight      = 0.0;
         _weight = _weight max ((_compression select _forEachIndex) / (_x get "sag"));
     };
 } forEach (_heli getVariable "bmkhs_wheels");
-//Arma's wheels: the weight share
-if (_heli getVariable "bmkhs_hasArmaWheels") then { _weight = _heli getVariable "bmkhs_wheelWeightShare" };
 _weight = _weight min 1.0;
 
 private _brakeCtl = (_heli getVariable "bmkhs_wheelSettings") get "brakeControl";

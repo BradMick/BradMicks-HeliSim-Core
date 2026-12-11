@@ -32,6 +32,9 @@ if (!local _heli) exitWith {
     [_heli] call bmkhs_fnc_damageEffects;
 };
 
+//Core's cost this frame, for the flight log
+private _frameStart = diag_tickTime;
+
 //Repair - before the idle gate: a shut-down aircraft is repaired with nobody aboard
 [_heli] call bmkhs_fnc_repair;
 
@@ -45,9 +48,9 @@ if (((crew _heli) findIf {isPlayer _x}) < 0
     && {!(_heli getVariable "bmkhs_battBusOn")}) exitWith {
     //The frame clock keeps running: the wheels need the frame time, and the first frame awake does not see the whole wait
     [_heli] call bmkhs_fnc_stateDeltaTime;
-    if (_heli getVariable "bmkhs_hasArmaWheels") then { [_heli, true] call bmkhs_fnc_suspensionArmaWheels };
-    //The wheels hold a parked aircraft
+    //The wheels hold a parked aircraft; Core's rigid body has it until they do
     [_heli] call bmkhs_fnc_suspensionUpdate;
+    [_heli] call bmkhs_fnc_rigidBodyUpdate;
 };
 
 if (isAutoHoverOn _heli) then {
@@ -68,9 +71,11 @@ if (isAutoHoverOn _heli) then {
 [_heli] call bmkhs_fnc_damageGStress;
 
 //Input
+private _controlTime = diag_tickTime;
 [_heli] call bmkhs_fnc_trimUpdate;
 [_heli] call bmkhs_fnc_fmc;
 [_heli] call bmkhs_fnc_inputUpdate;
+_controlTime = diag_tickTime - _controlTime;
 
 //Preston AI Pilot
 [_heli] call bmkhs_fnc_stateAeroValues;
@@ -98,14 +103,14 @@ if (isAutoHoverOn _heli) then {
 [_heli] call bmkhs_fnc_systemsUpdate;
 
 //Flight Model
+private _physicsTime = diag_tickTime;
 [_heli] call bmkhs_fnc_coreUpdateFlightModel;
 
 //Wheels - after the flight model's forces, before the state goes out
 [_heli] call bmkhs_fnc_suspensionUpdate;
-//Arma's wheels: ground taxi
-if (_heli getVariable "bmkhs_hasArmaWheels") then { [_heli, false] call bmkhs_fnc_suspensionArmaWheels };
 //Core's rigid body - after every force of the frame
 [_heli] call bmkhs_fnc_rigidBodyUpdate;
+_physicsTime = diag_tickTime - _physicsTime;
 [_heli] call bmkhs_fnc_damageEffects;
 
 //The running state, packed, for everyone else - after the flight model, so it is all one frame
@@ -227,4 +232,14 @@ if (bmkhs_fmDebug && {!bmkhs_sysDebug} && {vehicle player == _heli}) then {
     _heli getVariable "bmkhs_prestonRollActive",                           //44
     _heli getVariable "bmkhs_prestonRollTarget" toFixed 1                  //45
     ];
+};
+
+//Added to the flight log's tally, which it starts and reads at each row
+private _cost = _heli getVariable ["bmkhs_frameCost", []];
+if (_cost isNotEqualTo []) then {
+    _cost params ["_frames", "_coreSum", "_controlSum", "_physicsSum", "_sinceTick", "_sinceTime"];
+    _heli setVariable ["bmkhs_frameCost", [
+        _frames + 1, _coreSum + diag_tickTime - _frameStart, _controlSum + _controlTime, _physicsSum + _physicsTime,
+        _sinceTick, _sinceTime
+    ]];
 };

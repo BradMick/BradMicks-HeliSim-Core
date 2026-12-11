@@ -3,8 +3,9 @@ Function: bmkhs_fnc_inputControlHandle
 
 Description:
     Dispatches HeliSim's discrete flight-control actions - force trim, beep
-    trim, hold modes, the flight director and the sticky-input interrupt. Bound from Core's
-    CfgUserActions; a cockpit control calls it with the same action name.
+    trim, hold modes, the flight director, the sticky-input interrupt, and the parking brake
+    and tail wheel lock toggles. Bound from Core's CfgUserActions; a cockpit control calls it
+    with the same action name.
 
 Parameters:
     _name  - Action name [String]
@@ -17,6 +18,18 @@ Returns:
 params ["_name", "_state", ["_heli", vehicle player]];
 
 if !(_heli getVariable ["bmkhs_initialised", false]) exitWith {};
+
+//Wheels - on the press, step the brake control, or each castoring wheel's lock; the seat is checked there
+if (_name in ["bmkhs_parkingBrake", "bmkhs_tailWheelLock"]) exitWith {
+    if (!_state) exitWith {};
+    //Defaults: another seat's machine builds its copy of the config on its first frame
+    private _ctls = if (_name == "bmkhs_parkingBrake") then {
+        [(_heli getVariable ["bmkhs_wheelSettings", createHashMap]) getOrDefault ["brakeControl", ""]]
+    } else {
+        (_heli getVariable ["bmkhs_wheels", []]) apply {_x get "lockControl"}
+    };
+    { [_x, "+1", _heli] call bmkhs_fnc_controlCrewSet } forEach ((_ctls arrayIntersect _ctls) - [""]);
+};
 
 //Flight director - mode toggles, target steps and syncs, on the press
 private _fdMode = createHashMapFromArray [

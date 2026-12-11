@@ -65,6 +65,10 @@ class CfgUserActions {
     BMKHS_ACTION(bmkhs_altBeepDn,"Altitude Beep Down","Tap to lower the altitude hold reference a step, hold to descend");
     BMKHS_ACTION(bmkhs_stickyInterrupt,"Sticky Control Interrupt","Hold to stop keyboard cyclic/pedal accumulating");
 
+    //Wheels - step the control Wheels names as brakeControl, and each wheel's lockControl
+    BMKHS_ACTION(bmkhs_parkingBrake,"Parking Brake - Release/Set","Release or set the parking brake");
+    BMKHS_ACTION(bmkhs_tailWheelLock,"Tail Wheel - Unlock/Lock","Unlock or lock the tail wheel");
+
     //The control input visualiser is Core's display of Core's own inputs, so its bind is too
     BMKHS_ACTION(bmkhs_ctrlVisToggle,"Control Input Visualiser: Toggle","Show or hide the control input visualiser");
 

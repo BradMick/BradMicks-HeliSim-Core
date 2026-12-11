@@ -5,46 +5,42 @@
 ### Wheels
 - **Suspension in Core.** An aircraft declares its wheels in `class Wheels` - any number, each an
   axle position, radius and static sag, braked or not, castoring or not - and Core runs them: a gas
-  strut and damper per wheel, tyre grip that holds a steady force at rest, a castoring wheel that
+  strut and damper per wheel, tire grip that holds a steady force at rest, a castoring wheel that
   trails its motion and pins when its lock is selected, and the aircraft placed on its wheels at
   load-in and held while parked. The AH-64D's suspension, ported from its pack and made general;
   the pack's own suspension code is gone.
 - **Brake and lock are controls.** The wheels name a declared control for the parking brake
   (`brakeControl`) and each castoring wheel one for its lock (`lockControl`), so they bind, animate
   and network like every other switch.
+- **Parking brake and tail wheel binds in Core.** "Parking Brake - Release/Set"
+  (`bmkhs_parkingBrake`) and "Tail Wheel - Unlock/Lock" (`bmkhs_tailWheelLock`) step the controls
+  `brakeControl` and `lockControl` name, in the "HeliSim Flight Controls" group. The packs' own
+  toggle binds are gone.
+- **Crew seats.** A control's `crew[]` names the pilot seats that can reach it - `"pilot"`, the
+  driver, and `"copilot"`, the turret Arma marks `isCopilot` - required on the controls Wheels
+  names. `bmkhs_fnc_controlCrewSet` is a crew member's move: refused from a seat not named,
+  otherwise `controlSet` on the owner, sent from another seat as the CBA event `bmkhs_controlSet`.
+  Core's bind rows call it. `bmkhs_fnc_controlCrewAllowed` asks the seat alone;
+  `bmkhs_fnc_utilCrewSeat` names the seat.
 - **Weight on wheels.** On an aircraft with wheels, `bmkhs_fnc_stateOnGround` is the squat
   switch: true while the wheel `weightOnWheels` names is compressed, or any wheel if none is named.
   Aircraft without wheels keep the `isTouchingGround` / radar altitude test.
   `bmkhs_wheelCompression` rides in the net state, so the answer holds on the crew's machines.
-- **Arma's wheels.** An aircraft whose wheels Arma runs - its model cannot have its land contacts
-  taken out - declares `class Wheels` with `hasArmaWheels = 1`, its `brakeControl`, `muRoll`,
-  `muBrake` and `muSide`. Core runs no suspension for it; auto taxi, the taxi pedal regime and the
-  roll hold run as on Core's wheels. The taxi rows and `cyclicFade[]` are required as with any
-  `class Wheels`. The wheels it declares are only drawn, with the FM debug, so their positions can
-  be checked against the model - each on its stroke by the share of the weight on the gear.
-- **Arma's wheels taxi.** Arma's ground contact holds a helicopter like a block - the H-60 would not
-  move until the rotor lifted nearly all its weight - so on the ground Core moves it itself: each
-  frame it writes the horizontal velocity the forces give, Core's own and the slope's, against
-  rolling, braked and side friction on the weight left on the gear. It rolls, stops, brakes and
-  runs down a slope by the friction rows, and holds on its brake. Height, pitch, roll and turning
-  stay Arma's. Auto pedal's and auto taxi's weight on the gear is that share of the weight, where it
-  was all or nothing. Missing friction rows are a WHEELS CONFIG ERROR. New:
-  `bmkhs_fnc_suspensionArmaWheels`, `bmkhs_wheelGroundVel`, `bmkhs_wheelWeightShare`; an RPT line
-  `SUSP,ARMA` a frame on the ground with the flight log. The force rows (`bmkhs_dbgForces`) are
-  always kept on such an aircraft.
-- **Arma's wheels let go at lift-off.** Core stopped writing the ground velocity once the rotor carried the
-  whole weight, and Arma's ground contact took the hull back: an H-60 brought light on its gear slowly sank
-  onto it and stayed down with 30 kN more lift than weight, until lateral cyclic rolled it over on the
-  gear. The ground velocity is now written for as long as the aircraft touches the ground, without
-  friction once the gear is unloaded, so it leaves on the rotor's lift.
-- **On Arma's wheels, the ground is Core's squat switch.** `bmkhs_fnc_stateOnGround` took Arma's
-  contact, which held the UH-60 4.2 ft up (2026-12-10): it stayed on the ground light on its wheels,
-  auto taxi kept the keyboard's pitch with aft held to the weight share (0.03-0.06), the attitude
-  hold stayed off, and the nose went to -14 deg and it rolled over. The declared wheels now cast
-  Core's ground ray, no forces, for the squat switch, as Core's own wheels do; the ray is one
-  function, `bmkhs_fnc_suspensionContact`, for both. Flown 2026-12-10 on the UH-60: pitch went to
-  the rate command 1.5 ft above rest, 3.7 s before Arma's contact let go, and the nose held -2 to -4
-  deg through lift-off.
+- **Core's rigid body has the aircraft on its wheels.** With `useCoreRigidBody` it handed an
+  aircraft to Arma's physics on the ground, and Arma's damping held the yaw: a taxiing UH-60 turned
+  at 3.4 deg/s on full right pedal against 35 kN m, the same at 3 kt as at 6 kt (2026-12-11). On
+  Core's wheels the rigid body now keeps it on the ground: the struts and tire grip go through
+  `bmkhs_fnc_utilAddForce` with every other force. Arma has it while it is held on its wheels, on
+  the ground without wheels, and for `RIGID_BODY_CONTACT_TIME` after a contact - collisions stay
+  Arma's - and a shut-down aircraft stays on the rigid body until it is held. While the rigid body
+  has it the wheels read Core's velocity, rates and position: Arma steps the aircraft once more
+  after each write. The position is the model center: the `getPosASL` point Arma places an aircraft
+  by rides on the gear animation (0.26 m over the UH-60's stroke), so the struts read their own
+  animation back through it. `bmkhs_fnc_suspensionCastor` takes the contact point's velocity and the yaw rate.
+  Arma's wheels (`hasArmaWheels`) are gone - the UH-60 was the one aircraft on them and is on Core's
+  wheels now - with `bmkhs_fnc_suspensionArmaWheels`, `bmkhs_wheelGroundVel`,
+  `bmkhs_wheelWeightShare` and `bmkhs_fnc_suspensionContact`, its ray back in
+  `bmkhs_fnc_suspensionWheel`.
 - **Struts hold roll at any frame rate.** At a low frame rate the strut's spring was eased for
   stability on every wheel alike, which took the main gear's roll stiffness below the weight's own
   tipping moment: at about 19 fps the AH-64D fell 7-8 degrees onto one main, and lower still it
@@ -453,6 +449,9 @@
 - **`loadFactorG`** - the load factor along the airframe's up axis, g: what a g-meter reads,
   `bmkhs_loadFactor # 2`, after `angAcc`.
 - **`fps`** - the logging machine's frame rate (`diag_fps`), after `rigidBody`.
+- **Frame cost.** `coreMs`, `controlMs` (trim, FMC, input), `physicsMs` (flight model, wheels, rigid
+  body), `frameMs` (the real clock) and `gameMs` (game time), after `fps`: ms per frame, averaged
+  since the last row. Empty on the first row after the log comes on.
 - **`rotorModel`** - the Rotor Model setting that frame, `Simple` or `BET`, after `type`. The setting
   can change in flight, so a log shows where it did.
 

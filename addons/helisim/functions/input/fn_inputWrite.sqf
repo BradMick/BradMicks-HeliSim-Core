@@ -59,8 +59,7 @@ if (_piloted) then {
     // Auto Taxi           /////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////////////////////
     private _onGround = [_heli] call bmkhs_fnc_stateOnGround;
-    //Core's wheels or Arma's
-    private _hasWheels = (_heli getVariable "bmkhs_numWheels") > 0 || {_heli getVariable "bmkhs_hasArmaWheels"};
+    private _hasWheels = (_heli getVariable "bmkhs_numWheels") > 0;
     private _autoTaxi = _ratePitch && {bmkhs_autoTaxi} && {_hasWheels};
     private _regime   = _heli getVariable "bmkhs_autoTaxiRegime";
     private _radAltFt = ((_heli getVariable "bmkhs_radAlt") * METERS_TO_FEET) max 0.0;

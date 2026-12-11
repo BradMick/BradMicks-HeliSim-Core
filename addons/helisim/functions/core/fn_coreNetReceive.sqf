@@ -23,7 +23,7 @@ _heli setVariable ["bmkhs_previousTime", diag_tickTime];
 //Core's rigid body stays where this machine draws the aircraft, so the first frame as owner moves it on from
 //there. Its velocity, rates and whether it is flying the aircraft arrive from the owner (netState.hpp).
 if (_heli getVariable "bmkhs_useCoreRigidBody") then {
-    _heli setVariable ["bmkhs_rigidBodyPos", getPosASL _heli];
+    _heli setVariable ["bmkhs_rigidBodyPos", getPosWorld _heli];
     _heli setVariable ["bmkhs_rigidBodyDir", vectorDir _heli];
     _heli setVariable ["bmkhs_rigidBodyUp",  vectorUp _heli];
 };

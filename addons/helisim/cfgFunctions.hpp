@@ -172,6 +172,8 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\controls";
             class control {R;};
             class controlAllowed {R;};
+            class controlCrewAllowed {R;};
+            class controlCrewSet {R;};
             class controlPublish {R;};
             class controlSet {R;};
             class controlsRelease {R;};
@@ -226,6 +228,7 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\util";
             class utilAddForce {R;};
             class utilConfigError {R;};
+            class utilCrewSeat {R;};
             class utilSmooth {R;};
             class utilNotify {R;};
             class utilNotifyRegister {R;};
@@ -291,9 +294,7 @@ class CfgFunctions
         };
         class suspension {
             file = "\bmkhs_helisim\functions\suspension";
-            class suspensionArmaWheels {R;};
             class suspensionCastor {R;};
-            class suspensionContact {R;};
             class suspensionDebug {R;};
             class suspensionPlace {R;};
             class suspensionPlane {R;};
