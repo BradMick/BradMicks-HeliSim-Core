@@ -6,7 +6,8 @@ Description:
     aircraft is not free to move - loading in, under time acceleration, idle with
     nobody aboard, or asleep on all wheels with the brake on and the collective
     down. Never reads and writes angular velocity while it is free: that throws
-    away the moments from every addForce.
+    away the moments from every addForce. While Core's rigid body has the
+    aircraft, the wheels work from its velocity and rates.
 
 Parameters:
     _heli - The helicopter [Object]
@@ -78,7 +79,7 @@ if (_isHeld && {_timeAccel || _idle || _steady >= 0.0 || {_brake && _collDown &&
             _deltaTime toFixed 3, isEngineOn _heli, ([_heli, "mainRotor"] call bmkhs_fnc_damageGet) toFixed 2];
     };
     _held params ["_posHeld", "_dirHeld", "_upHeld"];
-    _heli setPosASL _posHeld;
+    _heli setPosWorld _posHeld;
     _heli setVectorDirAndUp [_dirHeld, _upHeld];
     _heli setVelocity [0.0, 0.0, 0.0];
     _heli setAngularVelocity [0.0, 0.0, 0.0];
@@ -91,18 +92,25 @@ if (_isHeld) then {
     _heli setVariable ["bmkhs_wheelCompression", _compressed];
 };
 
+//Core's velocity and rates while its rigid body has the aircraft - Arma's step has been at the engine's since
+private _rigidBody   = _heli getVariable "bmkhs_rigidBodyActive";
+private _velWorld    = [velocity _heli, _heli getVariable "bmkhs_rigidBodyVel"] select _rigidBody;
+private _angVelModel = [angularVelocityModelSpace _heli, _heli getVariable "bmkhs_rigidBodyAngVel"] select _rigidBody;
+
 private _allDown  = (_compressed findIf {_x < 0.0}) < 0;
 private _settled  = _allDown && {_idle || {_brake && _collDown}};
 private _atRest   = _settled
-    && {vectorMagnitude (velocity _heli) < SUSP_REST_SPEED}
-    && {vectorMagnitude (angularVelocity _heli) < SUSP_REST_RATE};
+    && {vectorMagnitude _velWorld < SUSP_REST_SPEED}
+    && {vectorMagnitude _angVelModel < SUSP_REST_RATE};
 private _restTime = [0.0, (_heli getVariable "bmkhs_suspRestTime") + _deltaTime] select _atRest;
 _heli setVariable ["bmkhs_suspRestTime", _restTime];
 
 if (_restTime >= SUSP_REST_TIME || {_timeAccel && {(_compressed findIf {_x >= 0.0}) >= 0}}) exitWith {
     _heli setVelocity [0.0, 0.0, 0.0];
     _heli setAngularVelocity [0.0, 0.0, 0.0];
-    _heli setVariable ["bmkhs_suspHeldPose", [getPosASL _heli, vectorDir _heli, vectorUp _heli]];
+    //The model center, not getPosASL: that one reads a point that moves with the tilt, so writing it
+    //back shifts a leaning aircraft sideways
+    _heli setVariable ["bmkhs_suspHeldPose", [getPosWorld _heli, vectorDir _heli, vectorUp _heli]];
     _heli setVariable ["bmkhs_suspSleepMass", _mass];
 };
 
@@ -122,7 +130,23 @@ private _sum = 0.0;
 { _sum = _sum + _x } forEach _loads;
 _loads = _loads apply { _x * _mass / _sum };
 
+//How much of the roll each wheel holds, from its distance to the side of the center of mass:
+//0 on the centerline, 1 at the widest wheel
+private _rollShare = _wheels apply { abs (((_x get "position") select 0) - (_cg select 0)) };
+_rollShare = _rollShare apply { (_x / ((selectMax _rollShare) max 0.001)) ^ 2 };
+
+//Positive yaw is clockwise from above; Arma's rates are the inverse of the right hand rule
+private _velModel    = _heli vectorWorldToModel _velWorld;
+private _angVelWorld = _heli vectorModelToWorld _angVelModel;
+private _yawRate     = _angVelModel select 2;
+
 private _muLon   = [_settings get "muRoll", _settings get "muBrake"] select _brake;
+//The yaw torque that stops the turn this frame, on the declared yaw inertia (Core's rigid body), shared by
+//the wheels on the ground: each tire's twist holds its share, up to what its patch can
+private _izz       = ((_heli getVariable "bmkhs_inertiaTensor") param [2, []]) param [2, 0.0];
+private _onCount   = {_x >= 0.0} count _compressed;
+private _twistStop = 0.0;
+if (_onCount > 0) then { _twistStop = _izz * _yawRate / _deltaTime / _onCount };
 private _results = [];
 {
     private _wheel  = _x;
@@ -130,12 +154,23 @@ private _results = [];
     private _angle  = 0.0;
     private _muSide = _settings get "muSide";
     private _muRoll = [_settings get "muRoll", _muLon] select (_wheel get "braked");
+    private _twistHold = _twistStop;
+
+    //Velocity at the wheel: across and along the aircraft, and down
+    private _pos     = _wheel get "position";
+    private _velX    = (_velModel select 0) + (_yawRate * (_pos select 1));
+    private _velY    = (_velModel select 1) - (_yawRate * (_pos select 0));
+    private _arm     = _heli vectorModelToWorld (_pos vectorDiff _cg);
+    private _descent = -((_velWorld vectorDiff (_angVelWorld vectorCrossProduct _arm)) select 2);
+
     if (_wheel get "castors") then {
-        ([_heli, _i, (_compressed select _i) >= 0.0, _deltaTime] call bmkhs_fnc_suspensionCastor) params ["_castor", "_pinned"];
+        ([_heli, _i, (_compressed select _i) >= 0.0, _velX, _velY, _yawRate, _deltaTime] call bmkhs_fnc_suspensionCastor) params ["_castor", "_pinned"];
         _angle  = _castor;
         _muSide = [_settings get "muCastorFree", _settings get "muCastorLocked"] select _pinned;
+        //Swivelling, it turns on its swivel, not on the ground
+        if (!_pinned) then { _twistHold = 0.0 };
     };
-    _results pushBack ([_heli, _i, _loads select _i, _muSide, _muRoll, _angle, _deltaTime] call bmkhs_fnc_suspensionWheel);
+    _results pushBack ([_heli, _i, _loads select _i, _rollShare select _i, _muSide, _muRoll, _angle, _velX, _velY, _descent, _deltaTime, _twistHold] call bmkhs_fnc_suspensionWheel);
 } forEach _wheels;
 
 //One RPT line a frame while a wheel is on the ground, with Core's flight log, on its clock

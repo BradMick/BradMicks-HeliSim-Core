@@ -33,6 +33,12 @@ class CfgFunctions
             class actuatorLag {R;};
             class actuatorVariables {R;};
         };
+        class aeroSurface {
+            file = "\bmkhs_helisim\functions\aeroSurface";
+            class aeroSurface {R;};
+            class aeroSurfaceAddForce {R;};
+            class aeroSurfaceGroup {R;};
+        };
         class wing {
             file = "\bmkhs_helisim\functions\wing";
             class wing {R;};
@@ -166,6 +172,8 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\controls";
             class control {R;};
             class controlAllowed {R;};
+            class controlCrewAllowed {R;};
+            class controlCrewSet {R;};
             class controlPublish {R;};
             class controlSet {R;};
             class controlsRelease {R;};
@@ -218,7 +226,9 @@ class CfgFunctions
         };
         class util {
             file = "\bmkhs_helisim\functions\util";
+            class utilAddForce {R;};
             class utilConfigError {R;};
+            class utilCrewSeat {R;};
             class utilSmooth {R;};
             class utilNotify {R;};
             class utilNotifyRegister {R;};
@@ -265,6 +275,11 @@ class CfgFunctions
             class simpleRotorTorque {R;};
             class simpleRotorUpdate {R;};
             class simpleRotorVariables {R;};
+        };
+        class rigidBody {
+            file = "\bmkhs_helisim\functions\rigidBody";
+            class rigidBodyUpdate {R;};
+            class rigidBodyVariables {R;};
         };
         class state {
             file = "\bmkhs_helisim\functions\state";

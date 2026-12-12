@@ -18,7 +18,7 @@ Each quad's face points the way its force acts; flip the face to flip the force.
 A selection with no face - a point such as referenceDatum or a rotor pivot - is not an
 aerosurface and is passed over.
 
-    Fuselage:  fuselageTop  fuselageSide  fuselageFront
+    Fuselage:  fuselageFront  fuselageTop  fuselageSide
     Wings:     leftWing  rightWing  horizontalStabilizer  stabilator
                verticalFin  leftVerticalFin  rightVerticalFin
 
@@ -33,20 +33,25 @@ import re
 import struct
 import sys
 
-FUSELAGE = ['fuselageTop', 'fuselageSide', 'fuselageFront']
+FUSELAGE = ['fuselageFront', 'fuselageTop', 'fuselageSide']
 WINGS    = ['leftWing', 'rightWing', 'horizontalStabilizer', 'stabilator',
             'verticalFin', 'leftVerticalFin', 'rightVerticalFin']
 
-FUSELAGE_AIRFOIL = 'NACA 0012'
-WING_AIRFOIL     = 'NACA 4418'
-STAB_AIRFOIL     = 'NACA 0012'
-NUM_ELEMENTS     = 4
-CHORD_LINE_POS   = 0.25
+FUSELAGE_NUM_ELEMENTS   = 1
+FUSELAGE_CHORD_LINE_POS = 0.50
+WING_AIRFOIL            = 'NACA 4418'
+STAB_AIRFOIL            = 'NACA 0012'
+NUM_ELEMENTS            = 4
+CHORD_LINE_POS          = 0.25
 
-PANEL_DRAG_TABLE = [(0, 0.200), (2000, 0.270), (4000, 0.300), (6000, 0.520), (8000, 0.750)]
 FRONT_DRAG_TABLE = [(0, 0.800), (2000, 1.080), (4000, 1.200), (6000, 2.080), (8000, 3.000)]
-DRAG_TABLES      = {'fuselageTop': PANEL_DRAG_TABLE, 'fuselageSide': PANEL_DRAG_TABLE,
-                    'fuselageFront': FRONT_DRAG_TABLE}
+
+#Top and side, {angle deg, CL, CD over its 0 deg value} - Padfield, Helicopter Flight Dynamics, Table 4B.4.
+FUSELAGE_COEF_TABLE = [
+    (-180,  0.000, 0.020), (-160,  0.114, 0.046), (-120,  0.620, 1.063), ( -90,  0.000, 1.220),
+    ( -60, -0.620, 1.063), ( -30, -0.344, 0.199), ( -20, -0.116, 0.040), (   0,  0.000, 0.000),
+    (  20,  0.117, 0.037), (  30,  0.349, 0.191), (  60,  0.624, 1.061), (  90,  0.000, 1.220),
+    ( 120, -0.620, 1.063), ( 160, -0.114, 0.046), ( 180,  0.000, 0.020)]
 
 #Collective rows 0..1 against 30-180 kts, deg.
 STAB_TABLE = [
@@ -234,13 +239,16 @@ def header(title, placement, fields):
 def fuselage_hpp(built, values, placement):
     out = header('Fuselage', placement, [
         '//  fmPlacement[]   - the placement above, {turn, pitch, roll, yaw, forward, down, right}.',
-        '//  fuselageAirfoil - section the panels use.',
+        '//  numElements     - elements along the span.',
+        '//  chordLinePos    - chord fraction from the leading edge the force acts at.',
         '//  name            - "fuselageTop", "fuselageSide" or "fuselageFront".',
         '//  facing          - the way the force acts.',
-        '//  dragCoefTable[] - {key, CD}; front by pressure altitude ft, side by AoA deg, top unread.',
+        '//  coefTable[]     - fuselageTop, fuselageSide: {angle deg, CL, CD}, Padfield Table 4B.4.',
+        '//  dragCoefTable[] - fuselageFront only, {pressure altitude ft, CD}.',
         '//  panels[]        - quads, corners {right, forward, up} m.'])
     out += ['    fmPlacement[]   = {%d, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f};' % values,
-            '    fuselageAirfoil = "%s";' % FUSELAGE_AIRFOIL,
+            '    numElements     = %d;' % FUSELAGE_NUM_ELEMENTS,
+            '    chordLinePos    = %.2f;' % FUSELAGE_CHORD_LINE_POS,
             '']
     names = [s for s in FUSELAGE if s in built]
     out += ['    class FuselagePanels {']
@@ -248,11 +256,16 @@ def fuselage_hpp(built, values, placement):
         facing, quads = built[s]
         out += ['        class FuselagePanel%02d {' % i,
                 '            name   = "%s";' % s,
-                '            facing = "%s";' % facing,
-                '            dragCoefTable[] = {',
-                fmt_rows(['{%4d, %.3f}' % r for r in DRAG_TABLES[s]], '                '),
-                '            };',
-                '            panels[] = {',
+                '            facing = "%s";' % facing]
+        if s == 'fuselageFront':
+            out += ['            dragCoefTable[] = {',
+                    fmt_rows(['{%4d, %.3f}' % r for r in FRONT_DRAG_TABLE], '                '),
+                    '            };']
+        else:
+            out += ['            coefTable[] = {',
+                    fmt_rows(['{%4d, %6.3f, %5.3f}' % r for r in FUSELAGE_COEF_TABLE], '                '),
+                    '            };']
+        out += ['            panels[] = {',
                 fmt_rows([fmt_quad(q) for q in quads], '                '),
                 '            };',
                 '        };']

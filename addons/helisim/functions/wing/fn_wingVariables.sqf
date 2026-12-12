@@ -18,6 +18,7 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 params ["_heli", "_config"];
+#include "\bmkhs_helisim\functions\core\core.hpp"
 
 //Fields read straight off the surface's class. The key a reader asks for IS the config
 //property name, so grepping a knob finds the config, this list and every use of it.
@@ -25,7 +26,7 @@ private _numFields = [
      "numElements"
    , "chordLinePos"
 ];
-private _arrFields  = ["panels"];
+private _arrFields  = ["panels", "downwashTable"];
 private _textFields = ["name", "facing", "airfoil"];
 
 private _wings = [];
@@ -45,7 +46,12 @@ private _modelOffset = boundingCenter _heli;
     { _wing set [_x, getArray  (_w >> _x)]; } forEach _arrFields;
     { _wing set [_x, getText   (_w >> _x)]; } forEach _textFields;
     _wing set ["facing", toLower (_wing get "facing")];
+    //Rotor downwash, {airspeed kt, downwash fpm} - held in m/s
+    _wing set ["downwashTable", (_wing get "downwashTable") apply { [(_x select 0) * KNOTS_TO_MPS, (_x select 1) * FPM_TO_MPS] }];
+    //Dynamic pressure ratio - optional, 1.0 when not declared
+    _wing set ["dynPressureRatio", [1.0, getNumber (_w >> "dynPressureRatio")] select (isNumber (_w >> "dynPressureRatio"))];
     _wing set ["panels", (_wing get "panels") apply { _x apply { _x vectorDiff _modelOffset } }];
+    _wing set ["elements", [_wing get "panels", _wing get "facing", _wing get "numElements", _wing get "chordLinePos"] call bmkhs_fnc_aeroSurface];
 
     //The surface NAMES itself, so a table or a readout says "vertical fin" rather than
     //wing 3.

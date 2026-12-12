@@ -1,6 +1,7 @@
 """The whole airframe's aerodynamic forces, outside Arma - the virtual wind tunnel. A 1:1 port of
 fn_coreUpdateFlightModel's force path: every simple rotor (fn_simpleRotor, forward flight and
-all), the fuselage (fn_fuselageFront, fn_fuselageTop, fn_fuselageSide) and every wing (fn_wing).
+all), the fuselage (fn_fuselageFront, fn_fuselageTop, fn_fuselageSide) and every wing (fn_wing),
+each through fn_aeroSurface, fn_aeroSurfaceGroup and fn_aeroSurfaceAddForce.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/airframe.py trim --kt 134 --gwt 4923 [--pa 0 --fat 15] [--cyc 0.03]
@@ -23,6 +24,9 @@ neither --bc nor --cg; moments do. Both come from the game:
 
 The stabilator (a surface named "stabilator") sits where fn_wing's schedule settles it - trim is
 steady, so the 1.5 s lerp has arrived - undamaged and on a live DC bus.
+
+The aircraft's control mixing (ControlMixing) is applied as fn_inputWrite applies it: the controls
+every tool passes to forces() are the pilot's, with the SAS and holds, before the mixing.
 
 Not ported: ground effect (out of ground effect only), damage, rotation-rate terms (trim is
 steady, so they are zero).
@@ -48,6 +52,12 @@ FT = E.FEET_TO_METERS
 BLADE_PITCH_RANGE = 10.0  # rotor.hpp
 ROTOR_WEIGHT_LIFT_LOSS = 0.40  # core.hpp
 ROTOR_WEIGHT_LIFT_GAIN = 0.80  # core.hpp
+VEL_2D_MAX = 180.0 * KNOTS_TO_MPS  # fn_stateVelocities - the pitot reads 0 to 180 kt
+
+
+def kt_key(mps):
+    """An airspeed key to paste into a pack: held in m/s here, written in kt."""
+    return '%g' % round(mps * MPS_TO_KNOTS, 2)
 
 
 def _norm(v):
@@ -77,11 +87,15 @@ _WINGS = _load('helisim_wings.hpp')
 
 
 def fuselage_sets(bc):
-    """fn_fuselageVariables - panel sets by name, panels less boundingCenter."""
+    """fn_fuselageVariables - panel sets by name, panels less boundingCenter, each one group element."""
     out = {}
+    n, cp = int(_FUS['numElements']), _FUS['chordLinePos']
     for p in _FUS['FuselagePanels'].values():
-        out[p['name']] = dict(facing=p['facing'].lower(), dragCoefTable=p['dragCoefTable'],
-                              panels=[[_sub(v, bc) for v in q] for q in p['panels']])
+        panels = [[_sub(v, bc) for v in q] for q in p['panels']]
+        facing = p['facing'].lower()
+        out[p['name']] = dict(facing=facing, coefTable=p.get('coefTable', []),
+                              dragCoefTable=p.get('dragCoefTable', []), numElements=n, chordLinePos=cp,
+                              panels=panels, elements=[aero_surface_group(aero_surface(panels, facing, n, cp))])
     return out
 
 
@@ -89,10 +103,13 @@ def wings(bc):
     """fn_wingVariables."""
     out = []
     for i, w in enumerate(_WINGS['Wings'].values()):
-        out.append(dict(name=w.get('name') or 'wing %d' % (i + 1), facing=w['facing'].lower(),
-                        numElements=int(w['numElements']), chordLinePos=w['chordLinePos'],
-                        airfoilTable=AIRFOILS[w['airfoil']],
-                        panels=[[_sub(v, bc) for v in q] for q in w['panels']]))
+        panels = [[_sub(v, bc) for v in q] for q in w['panels']]
+        facing, n, cp = w['facing'].lower(), int(w['numElements']), w['chordLinePos']
+        out.append(dict(name=w.get('name') or 'wing %d' % (i + 1), facing=facing, numElements=n, chordLinePos=cp,
+                        airfoilTable=AIRFOILS[w['airfoil']], panels=panels,
+                        downwashTable=[[kt * KNOTS_TO_MPS, fpm * E.FPM_TO_MPS] for kt, fpm in (w.get('downwashTable') or [])],
+                        dynPressureRatio=float(w.get('dynPressureRatio', 1.0)),
+                        elements=aero_surface(panels, facing, n, cp)))
     return out
 
 
@@ -113,10 +130,11 @@ def density(paFt, fat):
 # fn_simpleRotor - the force path in full, and the rotor torque it hands on
 # ---------------------------------------------------------------------------------------------
 
-def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0):
+def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0.0, 0.0)):
     """One rotor: total force and moment about com (model space, N and Nm, no dt) and its shaft
-    torque (Nm at the rotor, as fn_simpleRotor sums it). vel is bmkhs_velModelSpace. weightRatio is
-    gross weight over the weight the tables were fitted at."""
+    torque (Nm at the rotor, as fn_simpleRotor sums it). vel is bmkhs_velModelSpace, angVel
+    bmkhs_angVelModelSpace (rad/s, left-handed, zero in a trim). weightRatio is gross weight over the
+    weight the tables were fitted at."""
     pitchOutput, rollOutput, collOutput, tandemPitch, tandemYaw, lct = ctl
     isTail = r['type'].lower() == 'tail'
     isCw = r['direction'].lower() == 'cw'
@@ -131,7 +149,9 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0):
     uVec = FO.math_vector_rotate([0.0, 0.0, 1.0], p, rr, y)
     pos = _add(r['pivot'], _mul(uVec, r['mastLength']))
 
-    velX, velY, velZ = _dot(vel, rVec), _dot(vel, fVec), _dot(vel, uVec)
+    #The hub's own velocity: the airframe's turning moves it through the air (the rates are left-handed)
+    velHub = _sub(vel, _cross(angVel, _sub(pos, com)))
+    velX, velY, velZ = _dot(velHub, rVec), _dot(velHub, fVec), _dot(velHub, uVec)
     velXY = min(math.hypot(velX, velY), E.VEL_VNE)
 
     rpm = xmsnRpm / r['gearRatio']
@@ -181,7 +201,8 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0):
         lam = (velZ + vi) / tipVel
         theta0 = math.radians(collOutput * BLADE_PITCH_RANGE)
         a1 = math.degrees(mu * ((8.0 / 3.0) * theta0 - 2.0 * lam) / (1.0 - 0.5 * mu * mu))
-        b1 = ((4.0 / 3.0) * mu * collCone / (1.0 + 0.5 * mu * mu)) * (-1.0 if isCw else 1.0)
+        #Toward the advancing side: counter-clockwise leans right (Padfield 4.2), clockwise left
+        b1 = ((4.0 / 3.0) * mu * collCone / (1.0 + 0.5 * mu * mu)) * (1.0 if isCw else -1.0)
         lonTilt += b1 * _sin(windAzimuth) - a1 * _cos(windAzimuth)
         latTilt += b1 * _cos(windAzimuth) + a1 * _sin(windAzimuth)
 
@@ -191,23 +212,24 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0):
     discUVec = rot(discUVec, discFVec, latTilt)
     discRVec = rot(rVec, discFVec, latTilt)
 
-    #Per-blade inflow - each blade's axial flow along its own lift, average held to the hub's
+    #Per-blade inflow - each blade's axial flow along its own lift, in the air at the blade's own point; average
+    #held to the hub's
     thrustSign = -1.0 if liftCoef < 0 else 1.0
     frames, inflow = [], []
     for i in range(4):
         lf = rot(discFVec, discUVec, i * 90.0)
         ld = rot(discUVec, lf, collCone)
-        frames.append((rot(discRVec, discUVec, i * 90.0), lf, ld))
-        inflow.append(-((_dot(vel, ld) * thrustSign) - axialVel) / E.VEL_VRS)
+        bladeOffset = rot(_mul(rot(discRVec, discUVec, i * 90.0), r['bladeRadius']), lf, collCone)
+        bladeThrustPos = _add(pos, _mul(bladeOffset, 0.75))
+        velBlade = _sub(vel, _cross(angVel, _sub(bladeThrustPos, com)))
+        frames.append((ld, bladeThrustPos))
+        inflow.append(-((_dot(velBlade, ld) * thrustSign) - axialVel) / E.VEL_VRS)
     inflowMean = sum(inflow) / 4
 
-    F, M, rotorTorque = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0
+    F, M, rotorTorque, thrust = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0, 0.0
     for i in range(4):
         psi = i * 90.0
-        locRVec, locFVec, liftDir = frames[i]
-        bladeFlap = collCone
-        bladeOffset = FO.math_vector_rotate_around_axis(_mul(locRVec, r['bladeRadius']), locFVec, bladeFlap)
-        bladeThrustPos = _add(pos, _mul(bladeOffset, 0.75))
+        liftDir, bladeThrustPos = frames[i]
 
         bladeLift = liftCoef * q * bladeScalar
         liftCoefDelta = sum(FO.simple_rotor_get_lift_coef_delta(r, psi, ctl, liftCoef))
@@ -220,74 +242,85 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0):
         gndEffScalar = 1.0  # out of ground effect
 
         bladeLift = (bladeLift * (viScalar + inflow[i] - inflowMean) * gndEffScalar) + bladeLiftDelta
+        thrust += bladeLift
         liftVec = _mul(liftDir, bladeLift)
-        dragVec = _mul(locFVec, -bladeDrag * torqueSign * r['reacTqScalar'])
+        #Drag in the mast's plane, at the blade's 75% point about the mast - the torque reaches the airframe about the mast
+        dragPos = _add(pos, _mul(rot(rVec, uVec, psi), bladeRad75))
+        dragVec = _mul(rot(fVec, uVec, psi), -bladeDrag * torqueSign * r['reacTqScalar'])
 
-        arm = _sub(bladeThrustPos, com)
-        for v in (liftVec, dragVec):
-            F = _add(F, v)
-            M = _add(M, _cross(arm, v))
+        F = _add(F, liftVec)
+        M = _add(M, _cross(_sub(bladeThrustPos, com), liftVec))
+        F = _add(F, dragVec)
+        M = _add(M, _cross(_sub(dragPos, com), dragVec))
+    #The pack's side force correction - a fraction of the thrust by airspeed, to the retreating side. A force only:
+    #no torque (fn_utilAddForce's _applyTorque false)
+    sfc = r.get('sideForceCorrection') or []
+    if sfc:
+        side = _mul(rVec, (1.0 if isCw else -1.0) * E.math_linear_interp(sfc, velXY)[1] * thrust)
+        F = _add(F, side)
     return F, M, rotorTorque
 
 
 # ---------------------------------------------------------------------------------------------
-# fn_fuselageFront, fn_fuselageTop, fn_fuselageSide
+# fn_aeroSurface, fn_aeroSurfaceGroup, fn_aeroSurfaceAddForce - every wing, fin and fuselage panel set
 # ---------------------------------------------------------------------------------------------
 
-def _quad(q):
-    a, b, c, d = q
-    f = _sub(d, _mul(_sub(d, c), 0.5))
-    g = _sub(a, _mul(_sub(a, b), 0.5))
-    e = _add(g, _mul(_sub(f, g), 0.5))
-    n = _norm(_cross(_sub(c, a), _sub(d, b)))
-    return a, b, c, d, e, n
+_FACINGS = {'right': [1.0, 0.0, 0.0], 'left': [-1.0, 0.0, 0.0], 'forward': [0.0, 1.0, 0.0],
+            'backward': [0.0, -1.0, 0.0], 'up': [0.0, 0.0, 1.0], 'down': [0.0, 0.0, -1.0]}
 
 
-def fuselage_front(s, vel, rho, paFt, com):
-    F = [0.0, 0.0, 0.0]
-    facing = [0.0, -1.0, 0.0] if s['facing'] == 'backward' else [0.0, 1.0, 0.0]
-    for q in s['panels']:
-        a, b, c, d, e, vecFwd = _quad(q)
-        if _dot(vecFwd, facing) < 0.0:
-            vecFwd = _mul(vecFwd, -1.0)
-        velFwd = _dot(vel, vecFwd)
-        v = E.clamp(velFwd, -E.VEL_VNE, E.VEL_VNE)
-        cd = E.math_linear_interp(s['dragCoefTable'], paFt)[1]
-        drag = cd * 0.5 * rho * get_area(a, b, c, d) * (v * v)
-        F = _add(F, _mul(vecFwd, drag * (1.0 if velFwd < 0.0 else -1.0)))
-    return F, [0.0, 0.0, 0.0]  # applied at the CoM
+def aero_surface(surface, facing, n, cp):
+    """Quads cut into elements (point, area, chord, normal) - always at least one per quad."""
+    facing = _FACINGS[facing]
+    n = max(int(n), 1)
+    out = []
+    for A, B, C, D in surface:
+        for j in range(n):
+            a = _add(A, _mul(_sub(B, A), j / n))
+            b = _add(A, _mul(_sub(B, A), (j + 1) / n))
+            c = _add(D, _mul(_sub(C, D), (j + 1) / n))
+            d = _add(D, _mul(_sub(C, D), j / n))
+            f = _add(d, _mul(_sub(a, d), 1.0 - cp))
+            g = _add(c, _mul(_sub(b, c), 1.0 - cp))
+            e = _add(f, _mul(_sub(g, f), 0.5))
+            chordLine = _norm(_sub(_add(a, _mul(_sub(b, a), 0.5)), _add(d, _mul(_sub(c, d), 0.5))))
+            up = _norm(_cross(_norm(_sub(g, f)), chordLine))
+            if _dot(up, facing) < 0.0:
+                up = _mul(up, -1.0)
+            out.append((e, get_area(a, b, c, d), chordLine, up))
+    return out
 
 
-def _lifting_panels(s, vel, rho, com, side):
-    """fn_fuselageTop (side False) and fn_fuselageSide (side True) - identical but for the
-    facing, which wind components they keep, and where the drag coefficient comes from."""
+def aero_surface_group(elements):
+    """fn_aeroSurfaceGroup - one element: summed area at the area-weighted point, chord and normal."""
+    area = sum(el[1] for el in elements)
+    point, chord, up = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+    for e, a, c, u in elements:
+        point, chord, up = _add(point, _mul(e, a)), _add(chord, _mul(c, a)), _add(up, _mul(u, a))
+    up = _norm(up)
+    chord = _norm(_sub(chord, _mul(up, _dot(chord, up))))
+    return (_mul(point, 1.0 / area), area, chord, up)
+
+
+def aero_surface_add_force(elements, coefTable, vel, rho, com, angVel=(0.0, 0.0, 0.0), downwash=(0.0, 0.0, 0.0),
+                           dynPressureRatio=1.0):
+    """fn_aeroSurfaceAddForce - force and moment about com. angVel is bmkhs_angVelModelSpace (left-handed).
+    downwash is air added to what each element meets, dynPressureRatio scales its dynamic pressure."""
     F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
-    if side:
-        facing = [-1.0, 0.0, 0.0] if s['facing'] == 'left' else [1.0, 0.0, 0.0]
-    else:
-        facing = [0.0, 0.0, -1.0] if s['facing'] == 'down' else [0.0, 0.0, 1.0]
-    table = AIRFOILS[_FUS['fuselageAirfoil']]
-    negVel = _mul(vel, -1.0)
-    for q in s['panels']:
-        a, b, c, d, e, up = _quad(q)
-        if _dot(up, facing) < 0.0:
-            up = _mul(up, -1.0)
-        chordLine = _norm(_sub([0.0, 1.0, 0.0], _mul(up, up[1])))
-        #Zero rotation rate: the local wind terms are zero.
-        relWind = [negVel[0], negVel[1], 0.0] if side else [0.0, negVel[1], negVel[2]]
+    rho = rho * dynPressureRatio
+    for e, area, chordLine, up in elements:
+        relWind = _add(_add(_mul(vel, -1.0), _cross(angVel, _sub(e, com))), downwash)
+        relWind = _add(_mul(chordLine, _dot(chordLine, relWind)), _mul(up, _dot(up, relWind)))
         rwN = _norm(relWind)
-        aoa = _atan2(_dot(rwN, up), _dot(rwN, chordLine))
-        area = get_area(a, b, c, d)
-        cl = E.math_linear_interp(table, aoa)[1]
+        aoa = math.degrees(math.acos(E.clamp(_dot(chordLine, _mul(rwN, -1.0)), -1.0, 1.0)))
+        if _dot(up, rwN) < 0.0:
+            aoa = -aoa
+        row = E.math_linear_interp(coefTable, aoa)
         vv = min(_mag(relWind), E.VEL_VNE)
-        lift = cl * 0.5 * rho * area * (vv * vv)
-        #fn_fuselageSide reads its drag coefficient from dragCoefTable keyed by AoA; the top
-        #from the airfoil.
-        cd = E.math_linear_interp(s['dragCoefTable'], aoa)[1] if side else E.math_linear_interp(table, aoa)[2]
-        relWindN = _dot(negVel, up)
-        drag = cd * 0.5 * rho * area * (relWindN * relWindN)
+        lift = row[1] * 0.5 * rho * area * (vv * vv)
+        drag = row[2] * 0.5 * rho * area * (vv * vv)
         liftVec = _mul(_norm(_cross(_cross(rwN, up), rwN)), lift)
-        dragVec = _mul(_norm(relWind), -drag)
+        dragVec = _mul(rwN, drag)
         arm = _sub(e, com)
         for v in (liftVec, dragVec):
             F = _add(F, v)
@@ -296,11 +329,23 @@ def _lifting_panels(s, vel, rho, com, side):
 
 
 # ---------------------------------------------------------------------------------------------
-# fn_wing
+# fn_fuselageFront, fn_fuselageTop, fn_fuselageSide
 # ---------------------------------------------------------------------------------------------
 
-_FACINGS = {'right': [1.0, 0.0, 0.0], 'left': [-1.0, 0.0, 0.0], 'forward': [0.0, 1.0, 0.0],
-            'backward': [0.0, -1.0, 0.0], 'up': [0.0, 0.0, 1.0], 'down': [0.0, 0.0, -1.0]}
+def fuselage_front(s, vel, rho, paFt, com, angVel=(0.0, 0.0, 0.0)):
+    """Drag only - CL 0 and the altitude's CD at every AoA."""
+    cd = E.math_linear_interp(s['dragCoefTable'], paFt)[1]
+    return aero_surface_add_force(s['elements'], [[0.0, 0.0, cd]], vel, rho, com, angVel)
+
+
+def fuselage_panels(s, vel, rho, com, angVel=(0.0, 0.0, 0.0)):
+    """fn_fuselageTop, fn_fuselageSide - the set's coefTable."""
+    return aero_surface_add_force(s['elements'], s['coefTable'], vel, rho, com, angVel)
+
+
+# ---------------------------------------------------------------------------------------------
+# fn_wing
+# ---------------------------------------------------------------------------------------------
 
 
 #heliSimStabTable's columns, as fn_wing keys them: 30 to 180 kt
@@ -314,47 +359,21 @@ def stabilator_theta(vel, coll):
     return E.math_linear_interp([[k, row[i + 1]] for i, k in enumerate(_STAB_SPEEDS)], vel2D)[1]
 
 
-def wing(w, vel, rho, com, coll):
-    F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
-    facing = _FACINGS[w['facing']]
-    n, cp = w['numElements'], w['chordLinePos']
-    isStab = w['name'] == 'stabilator'
-    stabTheta = stabilator_theta(vel, coll) if isStab else 0.0
-    for A, B, C, D in w['panels']:
-        if isStab:
-            #Trailing edges rotate about the leading edge
-            D = _sub(A, FO.math_vector_rotate_around_axis(_sub(A, D), [1.0, 0.0, 0.0], stabTheta))
-            C = _sub(B, FO.math_vector_rotate_around_axis(_sub(B, C), [1.0, 0.0, 0.0], stabTheta))
-        for j in range(n):
-            a = _add(A, _mul(_sub(B, A), j / n))
-            b = _add(A, _mul(_sub(B, A), (j + 1) / n))
-            c = _add(D, _mul(_sub(C, D), (j + 1) / n))
-            d = _add(D, _mul(_sub(C, D), j / n))
-            f = _add(d, _mul(_sub(a, d), 1.0 - cp))
-            g = _add(c, _mul(_sub(b, c), 1.0 - cp))
-            e = _add(f, _mul(_sub(g, f), 0.5))
-            chordLine = _norm(_sub(_add(a, _mul(_sub(b, a), 0.5)), _add(d, _mul(_sub(c, d), 0.5))))
-            relWind = _mul(vel, -1.0)  # zero rotation rate: no local wind
-            up = _norm(_cross(_norm(_sub(g, f)), chordLine))
-            if _dot(up, facing) < 0.0:
-                up = _mul(up, -1.0)
-            relWind = _add(_mul(chordLine, _dot(chordLine, relWind)), _mul(up, _dot(up, relWind)))
-            rwN = _norm(relWind)
-            aoa = math.degrees(math.acos(E.clamp(_dot(chordLine, _mul(rwN, -1.0)), -1.0, 1.0)))
-            if _dot(up, rwN) < 0.0:
-                aoa = -aoa
-            area = get_area(a, b, c, d)
-            row = E.math_linear_interp(w['airfoilTable'], aoa)
-            vv = _mag(relWind)
-            lift = row[1] * 0.5 * rho * area * (vv * vv)
-            drag = row[2] * 0.5 * rho * area * (vv * vv)
-            liftVec = _mul(_norm(_cross(_cross(rwN, up), rwN)), lift)
-            dragVec = _mul(rwN, -drag)
-            arm = _sub(e, com)
-            for v in (liftVec, dragVec):
-                F = _add(F, v)
-                M = _add(M, _cross(arm, v))
-    return F, M
+def wing(w, vel, rho, com, coll, angVel=(0.0, 0.0, 0.0)):
+    elements = w['elements']
+    if w['name'] == 'stabilator':
+        stabTheta = stabilator_theta(vel, coll)
+        #Trailing edges rotate about the leading edge
+        panels = [[A, B, _sub(B, FO.math_vector_rotate_around_axis(_sub(B, C), [1.0, 0.0, 0.0], stabTheta)),
+                   _sub(A, FO.math_vector_rotate_around_axis(_sub(A, D), [1.0, 0.0, 0.0], stabTheta))]
+                  for A, B, C, D in w['panels']]
+        elements = aero_surface(panels, w['facing'], w['numElements'], w['chordLinePos'])
+    #Rotor downwash at the surface, by airspeed - straight down
+    downwash = [0.0, 0.0, 0.0]
+    if w['downwashTable']:
+        vel2D = E.clamp(vel[1], 0.0, 180.0 * KNOTS_TO_MPS)  #fn_stateVelocities
+        downwash = [0.0, 0.0, -E.math_linear_interp(w['downwashTable'], vel2D)[1]]
+    return aero_surface_add_force(elements, w['airfoilTable'], vel, rho, com, angVel, downwash, w['dynPressureRatio'])
 
 
 # ---------------------------------------------------------------------------------------------
@@ -373,26 +392,49 @@ class Airframe:
         self.numEngines = E.num_engines(E.CFG)
         #fitGrossMass, kg - 0 when the pack names none, and lift takes no weight adjustment
         self.fitGwt = float(E.CFG.get('fitGrossMass', 0.0))
+        self.mixes = FO.control_mixes()
 
-    def forces(self, vel, pitch, roll, yaw, coll, rho, paFt, parts=False, gwt=None):
+    def control_outputs(self, pitch, roll, yaw, coll, vel, mixPedal=None, mix=True, trim=(0.0, 0.0, 0.0)):
+        """fn_inputWrite's sums to the rotors (bmkhs_fltCtrl*Out): pitch, roll and yaw - the pilot's over
+        the trim, the SAS and the holds - plus the mixing, each held to its trim +/- 1; the collective plus
+        the collective mixes. The mixing reads mixPedal, the pilot's pedal over its trim (the yaw given
+        when None), the collective held to 0..1, and the forward speed in vel (model space, m/s). mix
+        False: none - a rotor on its own. Returns (pitch, roll, yaw, the rotors' collective)."""
+        rotorColl = coll
+        if mix and self.mixes:
+            kts = E.clamp(vel[1], 0.0, VEL_2D_MAX) * MPS_TO_KNOTS
+            m = FO.fmc_control_mixing(self.mixes, E.clamp(coll, 0.0, 1.0), yaw if mixPedal is None else mixPedal, kts)
+            pitch, roll, yaw, rotorColl = pitch + m[0], roll + m[1], yaw + m[2], coll + m[3]
+        pitch, roll, yaw = (E.clamp(v, c - 1.0, c + 1.0) for v, c in zip((pitch, roll, yaw), trim))
+        return pitch, roll, yaw, rotorColl
+
+    def tail_command(self, pedal, coll, vel):
+        """The yaw the tail rotor gets for a pilot's pedal, no SAS or hold in it: the pedal and the mixing."""
+        return self.control_outputs(0.0, 0.0, pedal, coll, vel)[2]
+
+    def forces(self, vel, pitch, roll, yaw, coll, rho, paFt, parts=False, gwt=None, angVel=(0.0, 0.0, 0.0),
+               mixPedal=None, mix=True, trim=(0.0, 0.0, 0.0)):
         """Sum of every aerodynamic force and moment about the CoM, model space, and the gauge
-        torque per engine (fraction). parts returns each contributor too."""
+        torque per engine (fraction). parts returns each contributor too. The controls are before
+        the mixing; mixPedal, mix and trim as control_outputs()."""
         out = {}
         tq = 0.0
         #fn_simpleRotor: gross weight over the fitted weight, and the air the tables were fitted in -
         #sea level, 15 C - over the air it is flown in
         weightRatio = ((gwt / self.fitGwt) * (E.ISA_STD_DAY_AIR_DENSITY / rho)) if (gwt and self.fitGwt > 0.0) else 1.0
+        #The rotors take the mixed controls; the wings the pilot's collective, as fn_wing reads it
+        pitch, roll, yaw, rotorColl = self.control_outputs(pitch, roll, yaw, coll, vel, mixPedal, mix, trim)
         for r in self.rotors:
-            ctl = FO.simple_rotor_control(r, pitch, roll, yaw, coll, math.hypot(vel[0], vel[1]) * MPS_TO_KNOTS, paFt)
-            f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio)
+            ctl = FO.simple_rotor_control(r, pitch, roll, yaw, rotorColl, math.hypot(vel[0], vel[1]) * MPS_TO_KNOTS, paFt)
+            f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel)
             #A tandem has two main rotors - the position keeps their keys apart.
             out[r['type'] + ' rotor' + (' ' + r['position'] if r.get('position') else '')] = (f, m)
             tq += rt / r['gearRatio']
-        out['fuse front'] = fuselage_front(self.fus['fuselageFront'], vel, rho, paFt, self.cg)
-        out['fuse top'] = _lifting_panels(self.fus['fuselageTop'], vel, rho, self.cg, False)
-        out['fuse side'] = _lifting_panels(self.fus['fuselageSide'], vel, rho, self.cg, True)
+        out['fuse front'] = fuselage_front(self.fus['fuselageFront'], vel, rho, paFt, self.cg, angVel)
+        out['fuse top'] = fuselage_panels(self.fus['fuselageTop'], vel, rho, self.cg, angVel)
+        out['fuse side'] = fuselage_panels(self.fus['fuselageSide'], vel, rho, self.cg, angVel)
         for w in self.wings:
-            out[w['name']] = wing(w, vel, rho, self.cg, coll)
+            out[w['name']] = wing(w, vel, rho, self.cg, coll, angVel)
         F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
         for f, m in out.values():
             F, M = _add(F, f), _add(M, m)
@@ -497,10 +539,8 @@ def report_parts(af, a, kt):
 
 
 def input_interp(current, previous):
-    """fn_inputGetInterp - the stick deflected from the force trim position, as a fraction of the
-    way from the trim to the stop it points at."""
-    target = 1.0 if current > 0.0 else (-1.0 if current < 0.0 else previous)
-    return E.clamp(previous + (target - previous) * abs(current), -1.0, 1.0)
+    """fn_inputGetInterp - the input moves the control from the force trim position one for one."""
+    return previous + current
 
 
 def replay(af, path, gwt):
@@ -530,19 +570,22 @@ def replay(af, path, gwt):
         vz = -m('vsFpm') / 196.85 * 0.0  # level: vertical speed small, taken as zero
         vel = [0.0, vy, -vy * math.tan(math.radians(pitch))]
         down = [0.0, -_sin(pitch), -_cos(pitch)]
-        #fn_simpleRotorControl: the stick moves away from the force trim, then the FMC outputs add
+        #fn_inputWrite: the stick moves the control from the force trim and the FMC outputs add; the
+        #aircraft adds its mixing in forces(), from the pilot's pedal, and holds each to the trim ± 1
         def ctl(stick, trim, *adds):
-            return E.clamp(sum(input_interp(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds)
-                               for r in s) / len(s), -1.0, 1.0)
-        cycP = ctl('cyc', 'ftPitch', 'sasP', 'attP', 'mixP')
-        cycR = ctl('cycLR', 'ftRoll', 'sasR', 'attR', 'mixR')
-        yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY', 'mixY')
+            return sum(input_interp(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds) for r in s) / len(s)
+        cycP = ctl('cyc', 'ftPitch', 'sasP', 'attP')
+        cycR = ctl('cycLR', 'ftRoll', 'sasR', 'attR')
+        yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY')
+        pilotPedal = ctl('pedal', 'ftYaw')
+        trims = (m('ftPitch'), m('ftRoll'), m('ftYaw'))
         #The air as the log has it: pressure altitude and FAT, as the environment solved them
         paFt = m('baroAltFt')
         rho = density(paFt, m('fatC'))
-        F, M, g = af.forces(vel, cycP, cycR, yaw, m('coll'), rho, paFt, gwt=gwt)
+        F, M, g = af.forces(vel, cycP, cycR, yaw, m('coll'), rho, paFt, gwt=gwt, mixPedal=pilotPedal, trim=trims)
+        rotorCycP = af.control_outputs(cycP, cycR, yaw, m('coll'), vel, pilotPedal, trim=trims)[0]
         print('  %5.1f-%5.1f %6.1f  %+5.2f  %.3f  %+.3f  %5.1f   %5.1f   %+.4f  %+.4f' % (
-            fl(s[0], 't'), fl(s[-1], 't'), m('kts'), pitch, m('coll'), cycP, m('tq1') * 100, g * 100,
+            fl(s[0], 't'), fl(s[-1], 't'), m('kts'), pitch, m('coll'), rotorCycP, m('tq1') * 100, g * 100,
             (F[1] + W * down[1]) / W, (F[2] + W * down[2]) / W))
 
 

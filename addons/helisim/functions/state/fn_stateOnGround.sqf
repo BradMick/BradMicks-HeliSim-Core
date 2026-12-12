@@ -2,8 +2,8 @@
 Function: bmkhs_fnc_stateOnGround
 
 Description:
-    Returns true or false based on being in contact with the ground. With wheels
-    declared it is weight on wheels: a squat-switch wheel compressed.
+    Returns true or false based on being in contact with the ground. With declared
+    wheels, Core's or Arma's, it is weight on wheels: a squat-switch wheel compressed.
 
 Parameters:
     _heli - The helicopter to get information from [Unit].
@@ -21,6 +21,7 @@ params ["_heli"];
 
 private _onGround = false;
 
+//Declared wheels, Core's or Arma's: the squat switch
 if ((_heli getVariable "bmkhs_numWheels") > 0) then {
     private _compression = _heli getVariable "bmkhs_wheelCompression";
     private _wow         = _heli getVariable "bmkhs_wheelWow";

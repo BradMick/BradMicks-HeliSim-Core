@@ -20,6 +20,14 @@
     "bmkhs_aero_beta_deg", \
     "bmkhs_aero_beta_g", \
     "bmkhs_aero_beta_g_prev", \
+    "bmkhs_vel2D", \
+    "bmkhs_gndSpeed", \
+    "bmkhs_velWorldSpaceFiltered", \
+    "bmkhs_velWorldSpaceNoWindFiltered", \
+    "bmkhs_velModelSpaceNoWindFiltered", \
+    "bmkhs_rigidBodyActive", \
+    "bmkhs_rigidBodyVel", \
+    "bmkhs_rigidBodyAngVel", \
     "bmkhs_forceTrimPosPitch", \
     "bmkhs_forceTrimPosRoll", \
     "bmkhs_forceTrimPosYaw", \

@@ -50,6 +50,8 @@ class UserActionGroups {
             "bmkhs_altBeepUp",
             "bmkhs_altBeepDn",
             "bmkhs_stickyInterrupt",
+            "bmkhs_parkingBrake",
+            "bmkhs_tailWheelLock",
             "bmkhs_ctrlVisToggle",
             "bmkhs_fdRalt",
             "bmkhs_fdAlt",
@@ -118,7 +120,9 @@ class UserActionsConflictGroups {
             "bmkhs_beepTrimRight",
             "bmkhs_altBeepUp",
             "bmkhs_altBeepDn",
-            "bmkhs_stickyInterrupt"
+            "bmkhs_stickyInterrupt",
+            "bmkhs_parkingBrake",
+            "bmkhs_tailWheelLock"
         };
     };
 };

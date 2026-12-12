@@ -50,8 +50,12 @@ private _velGustModelSpace   = [
 //Held on its wheels the aircraft is not moving - the engine reports the fall the hold takes back out each frame
 private _held                = (_heli getVariable "bmkhs_suspHeldPose") isNotEqualTo [];
 private _still               = [0.0, 0.0, 0.0];
+//Core's own velocity and rates while its rigid body moves the aircraft - Arma's step has been at the engine's since
+private _rigidBody           = _heli getVariable "bmkhs_rigidBodyActive";
+private _velWorldEngine      = if (_rigidBody) then { _heli getVariable "bmkhs_rigidBodyVel" } else { velocity _heli };
+private _velModelEngine      = if (_rigidBody) then { _heli vectorWorldToModel _velWorldEngine } else { velocityModelSpace _heli };
 //Velocity model space
-([velocityModelSpace _heli, _still] select _held) params ["_velModelSpaceX", "_velModelSpaceY", "_velModelSpaceZ"];
+([_velModelEngine, _still] select _held) params ["_velModelSpaceX", "_velModelSpaceY", "_velModelSpaceZ"];
 private _velModelSpace       = ([_velModelSpaceX, _velModelSpaceY, _velModelSpaceZ] vectorDiff _velWindModelSpace) vectorDiff _velGustModelSpace;
 private _velModelSpaceNoWind = [_velModelSpaceX, _velModelSpaceY, _velModelSpaceZ];
 //Ground speed
@@ -61,19 +65,25 @@ private _vel3D               = vectorMagnitude _velModelSpace;
 //2D velocity of the aircraft - the pitot reads 0 to 180 kt
 private _vel2D               = [_velModelSpace select 1, 0.0, 180.0 * KNOTS_TO_MPS] call BIS_fnc_clamp;
 //Velocity world space
-([velocity _heli, _still] select _held) params ["_velWorldSpaceX", "_velWorldSpaceY", "_velWorldSpaceZ"];
+([_velWorldEngine, _still] select _held) params ["_velWorldSpaceX", "_velWorldSpaceY", "_velWorldSpaceZ"];
 private _velWorldSpace       = [_velWorldSpaceX, _velWorldSpaceY, _velWorldSpaceZ] vectorDiff _velWindWorldSpace;
 private _velWorldSpaceNoWind = [_velWorldSpaceX, _velWorldSpaceY, _velWorldSpaceZ];
 //Climb velocity
 private _velClimb              = _velWorldSpace select 2;
 //Angular velocity in model space
-private _angVelModelSpace      = [angularVelocityModelSpace _heli, _still] select _held;
+private _angVelModelSpace      = if (_rigidBody) then { _heli getVariable "bmkhs_rigidBodyAngVel" } else {
+    [angularVelocityModelSpace _heli, _still] select _held
+};
 //Angular velocity in world space
 private _angVelWorldSpace      = angularVelocity _heli;
 //Smoothed copies for display - the aircraft flies on the values above
 private _deltaTime                   = _heli getVariable "bmkhs_deltaTime";
 private _velModelSpaceNoWindFiltered = [_heli getVariable "bmkhs_velModelSpaceNoWindFiltered", _velModelSpaceNoWind, _deltaTime, VEL_SMOOTH_TIME] call bmkhs_fnc_utilSmooth;
 private _velWorldSpaceNoWindFiltered = [_heli getVariable "bmkhs_velWorldSpaceNoWindFiltered", _velWorldSpaceNoWind, _deltaTime, VEL_SMOOTH_TIME] call bmkhs_fnc_utilSmooth;
+//Angular acceleration in model space - the rate's change over the frame
+private _angAccModelSpace = if (_deltaTime > 0.0) then {
+    (_angVelModelSpace vectorDiff (_heli getVariable "bmkhs_angVelModelSpace")) vectorMultiply (1.0 / _deltaTime)
+} else { [0.0, 0.0, 0.0] };
 
 _heli setVariable ["bmkhs_gndSpeed",            _gndSpeed];
 _heli setVariable ["bmkhs_vel2D",               _vel2D];
@@ -85,6 +95,7 @@ _heli setVariable ["bmkhs_velWorldSpace",       _velWorldSpace];
 _heli setVariable ["bmkhs_velWorldSpaceNoWind", _velWorldSpaceNoWind];
 _heli setVariable ["bmkhs_velClimb",            _velClimb];
 _heli setVariable ["bmkhs_angVelModelSpace",    _angVelModelSpace];
+_heli setVariable ["bmkhs_angAccModelSpace",    _angAccModelSpace];
 _heli setVariable ["bmkhs_velModelSpaceNoWindFiltered", _velModelSpaceNoWindFiltered];
 _heli setVariable ["bmkhs_velWorldSpaceNoWindFiltered", _velWorldSpaceNoWindFiltered];
 _heli setVariable ["bmkhs_velWorldSpaceFiltered",       _velWorldSpaceNoWindFiltered vectorDiff _velWindWorldSpace];

@@ -4,7 +4,6 @@ Function: bmkhs_fnc_suspensionVariables
 Description:
     Loads class Wheels - every wheel the aircraft declares, or none - and seeds
     the suspension's state. Fits the static load split and the wheel plane once.
-    With hasArmaWheels the wheels are Arma's: Core runs none.
 
 Parameters:
     _heli   - The helicopter [Object]
@@ -31,11 +30,6 @@ private _settings = createHashMap;
     ["muRoll", "muBrake", "muSide", "muCastorFree", "muCastorLocked", "castorTrail", "castorPinAngle"];
 _settings set ["brakeControl",   getText (_cfg >> "brakeControl")];
 _settings set ["weightOnWheels", getText (_cfg >> "weightOnWheels")];
-//Arma runs these wheels - Core runs none, and what goes with wheels still applies
-private _armaWheels = getNumber (_cfg >> "hasArmaWheels") > 0;
-if (_armaWheels && {("true" configClasses _cfg) isNotEqualTo []}) then {
-    "[BMKHS] WHEELS CONFIG ERROR: hasArmaWheels is set and class Wheels declares wheels. Arma runs the wheels; Core's are off." call bmkhs_fnc_utilConfigError;
-};
 
 if ((_settings get "brakeControl") isNotEqualTo "" && {!((_settings get "brakeControl") in _ctrlIndex)}) then {
     [format [
@@ -44,6 +38,19 @@ if ((_settings get "brakeControl") isNotEqualTo "" && {!((_settings get "brakeCo
     ]] call bmkhs_fnc_utilConfigError;
     _settings set ["brakeControl", ""];
 };
+
+//The brake and lock controls are worked from the pilot seats, so they must say which
+private _ctrlList    = _heli getVariable "bmkhs_ctrlList";
+private _requireCrew = {
+    params ["_field", "_ctlName"];
+    private _ctl = _ctrlList select (_ctrlIndex get _ctlName);
+    if !("crew" in _ctl) then {
+        [format ["[BMKHS] WHEELS CONFIG ERROR: %1 '%2' declares no crew[]. Core refuses it from every seat.", _field, _ctlName]]
+            call bmkhs_fnc_utilConfigError;
+        _ctl set ["crew", []];
+    };
+};
+if ((_settings get "brakeControl") isNotEqualTo "") then { ["brakeControl", _settings get "brakeControl"] call _requireCrew };
 
 private _wheels = [];
 {
@@ -84,9 +91,10 @@ private _wheels = [];
             call bmkhs_fnc_utilConfigError;
         _wheel set ["lockControl", ""];
     };
+    if ((_wheel get "lockControl") isNotEqualTo "") then { ["lockControl", _wheel get "lockControl"] call _requireCrew };
 
     _wheels pushBack _wheel;
-} forEach ([("true" configClasses _cfg), []] select _armaWheels);
+} forEach ("true" configClasses _cfg);
 
 //The static load split and the wheel plane, about the wheels' centroid
 private _loadFit = [];
@@ -130,7 +138,6 @@ if (_wheels isNotEqualTo [] && {(_settings get "weightOnWheels") isNotEqualTo ""
 };
 
 _heli setVariable ["bmkhs_numWheels",           count _wheels];
-_heli setVariable ["bmkhs_hasArmaWheels",       _armaWheels];
 _heli setVariable ["bmkhs_wheels",              _wheels];
 _heli setVariable ["bmkhs_wheelWow",            _wow];
 _heli setVariable ["bmkhs_wheelSettings",       _settings];

@@ -12,6 +12,7 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 params ["_heli", "_config"];
+#include "\bmkhs_helisim\functions\core\core.hpp"
 
 //Cyclic and pedal input, per control scheme. The pedal's schemes are its own: a gamepad's
 //pedal is a button, with the keys, where its stick is an axis, with the HOTAS.
@@ -63,6 +64,9 @@ _heli setVariable ["bmkhs_flightControlLockOut", false];
 _heli setVariable ["bmkhs_kbHeliCollectiveRaiseOut", 0.0];
 _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 0.0];
 
+//Rate command resting: the FMC has the axis
+_heli setVariable ["bmkhs_rateCommandPitchRest", false];
+_heli setVariable ["bmkhs_rateCommandRollRest",  false];
 //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains
 {
     _heli setVariable ["bmkhs_rateCommand" + _x + "Ref",  0.0];
@@ -82,6 +86,7 @@ _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 0.0];
 _heli setVariable ["bmkhs_autoTaxiRegime",     "off"];   //off | taxi | takeoff | climb
 _heli setVariable ["bmkhs_autoTaxiSpd",        0.0];     //taxi speed held, m/s + forward
 _heli setVariable ["bmkhs_autoTaxiOut",        0.0];     //its cyclic
+_heli setVariable ["bmkhs_autoTaxiPitchFloor", getNumber (_config >> "autoTaxiPitchFloor")];   //deg
 private _taxiGains = getArray (_config >> "pidAutoTaxi");
 if (count _taxiGains != 4) then {
     if (isClass (_config >> "Wheels")) then {
@@ -89,7 +94,9 @@ if (count _taxiGains != 4) then {
     };
     _taxiGains = [0, 0, 0, 0];
 };
-_heli setVariable ["bmkhs_pid_autoTaxi", _taxiGains call bmkhs_fnc_pidCreate];
+//Declared per kt of taxi speed error; the loop runs in m/s
+_taxiGains params ["_taxiKp", "_taxiKi", "_taxiKd", "_taxiLimit"];
+_heli setVariable ["bmkhs_pid_autoTaxi", [_taxiKp * MPS_TO_KNOTS, _taxiKi * MPS_TO_KNOTS, _taxiKd * MPS_TO_KNOTS, _taxiLimit] call bmkhs_fnc_pidCreate];
 //Its roll, rolling on the wheels: the roll rate held at zero
 _heli setVariable ["bmkhs_autoTaxiRollOut",    0.0];     //its roll cyclic, + left
 private _taxiRollGains = getArray (_config >> "pidAutoTaxiRoll");
@@ -110,3 +117,4 @@ _heli setVariable ["bmkhs_autoPedalHdgSet",    true];    //heading captured
 _heli setVariable ["bmkhs_autoPedalEaseTime",  0.0];     //s since the pedal was released, until it is
 _heli setVariable ["bmkhs_autoPedalRawPrev",   0.0];     //pilot's raw pedal, last frame
 _heli setVariable ["bmkhs_autoPedalSprung",    false];   //analog pedal springing back - released
+_heli setVariable ["bmkhs_autoPedalClimb",     false];   //a pedal held through lift-off, until AUTOTAXI_BLEND_FT

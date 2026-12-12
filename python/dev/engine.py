@@ -32,6 +32,10 @@ VEL_VRS = 24.384
 VEL_ETL = 12.347
 METERS_TO_FEET = 3.28084
 FEET_TO_METERS = 0.3048
+MPS_TO_KNOTS = 1.94384
+MPS_TO_FPM = 196.85
+FPM_TO_MPS = 0.00508
+KNOTS_TO_MPS = 0.51444
 GRAVITY = 9.806
 DEG_C_TO_KELVIN = 273.15
 ISA_PRESSURE_HPA = 1013.25
@@ -161,7 +165,23 @@ def load_config():
     cfg = {}
     for f in ('helisim_engine.hpp', 'helisim_simpleRotor.hpp', 'helisim_rotor.hpp', 'helisim_airfoils.hpp'):
         cfg.update(parse_hpp(AH64_CONFIG + '\\' + f))
+    simple_rotor_units(cfg)
     return cfg
+
+
+def simple_rotor_units(cfg):
+    """fn_simpleRotorVariables' conversions: the pack's kt and fpm, held in m/s."""
+    for r in cfg.get('SimpleRotors', {}).values():
+        if not isinstance(r, dict):
+            continue
+        for k in ('liftCoefTable', 'dragCoefTable'):
+            if r.get(k):
+                r[k][0] = [c * KNOTS_TO_MPS if isinstance(c, (int, float)) else c for c in r[k][0]]
+        for k in ('sideForceCorrection',):
+            if r.get(k):
+                r[k] = [[row[0] * KNOTS_TO_MPS] + list(row[1:]) for row in r[k]]
+        if 'autoTorque' in r:
+            r['autoTorque'] = r['autoTorque'] * MPS_TO_FPM
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1189,7 +1209,8 @@ def simple_rotor(H, idx, rotor):
     if rotor['type'] == MAIN:
         collOutput = clamp(H['bmkhs_collectiveOutput'], 0.0, 1.0)
     else:
-        collOutput = clamp(H['pedal'], -1.0, 1.0)
+        #fn_simpleRotorControl: the pedal as fn_inputWrite limits it - the trim ± 1
+        collOutput = H['pedal']
     velXY = min(H['hubVelXY'], VEL_VNE)
     velZ = H['hubVelZ']
 

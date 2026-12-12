@@ -44,6 +44,8 @@ if (!local _heli) then {
 
 //Systems gate - all or nothing
 _heli setVariable ["bmkhs_useSystems",          getNumber (_config >> "useSystems")          > 0];
+//Core turns and moves the aircraft itself in flight - bmkhs_fnc_rigidBodyUpdate. Off: Arma's physics does.
+_heli setVariable ["bmkhs_useCoreRigidBody",    getNumber (_config >> "useCoreRigidBody")    > 0];
 
 [_heli] call bmkhs_fnc_environmentVariables;
 [_heli, _config] call bmkhs_fnc_damageVariables;
@@ -58,6 +60,7 @@ _heli setVariable ["bmkhs_useSystems",          getNumber (_config >> "useSystem
 [_heli, _config] call bmkhs_fnc_systemsComponents;
 [_heli, _config] call bmkhs_fnc_fuelVariables;
 [_heli, _config] call bmkhs_fnc_massVariables;
+[_heli, _config] call bmkhs_fnc_rigidBodyVariables;
 [_heli] call bmkhs_fnc_fuelSet;
 [_heli, _config] call bmkhs_fnc_engineVariables;
 [_heli, _config] call bmkhs_fnc_fuselageVariables;

@@ -32,6 +32,7 @@ _heli setVariable ["bmkhs_velModelSpaceNoWindFiltered", [0.0,0.0,0.0]];
 _heli setVariable ["bmkhs_velWorldSpaceNoWindFiltered", [0.0,0.0,0.0]];
 _heli setVariable ["bmkhs_velWorldSpaceFiltered",       [0.0,0.0,0.0]];
 _heli setVariable ["bmkhs_angVelModelSpace",    [0.0,0.0,0.0]];
+_heli setVariable ["bmkhs_angAccModelSpace",    [0.0,0.0,0.0]];
 
 _heli setVariable ["bmkhs_worldAccel",        [0.0,0.0,0.0]];
 _heli setVariable ["bmkhs_ballTerms",         [0.0,0.0,0.0]];

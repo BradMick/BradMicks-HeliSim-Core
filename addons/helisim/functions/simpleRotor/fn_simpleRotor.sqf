@@ -49,6 +49,7 @@ private _reacTqScalar     = _rotor get "reacTqScalar";
 private _gndEffValue      = _rotor get "gndEffValue";
 private _coneAngle        = _rotor get "coneAngle";
 private _controlMap       = _rotor get "controlMap";
+private _sideForceCorr    = _rotor get "sideForceCorrection";
 
 //Delta time
 private _deltaTime          = _heli getVariable "bmkhs_deltaTime";
@@ -84,12 +85,14 @@ private _altitude       = _heli getVariable "bmkhs_barAlt";
 private _temperature    = _heli getVariable "bmkhs_fat";
 private _airDensity     = _heli getVariable "bmkhs_rho";
 
-//Velocity in hub axes
+//Velocity in hub axes - the hub's own: the airframe's turning moves it through the air (the rates are left-handed).
+//Only while Core's rigid body turns the aircraft: under Arma's physics its own rate damping stands in for this.
 private _velModel    = _heli getVariable "bmkhs_velModelSpace";
-private _angVelModel = _heli getVariable "bmkhs_angVelModelSpace";
-private _velX        = _velModel vectorDotProduct _rVec;
-private _velY        = _velModel vectorDotProduct _fVec;
-private _velZ        = _velModel vectorDotProduct _uVec;
+private _angVelModel = if (_heli getVariable "bmkhs_rigidBodyActive") then { _heli getVariable "bmkhs_angVelModelSpace" } else { [0.0, 0.0, 0.0] };
+private _velHub      = _velModel vectorDiff (_angVelModel vectorCrossProduct (_pos vectorDiff _heliCom));
+private _velX        = _velHub vectorDotProduct _rVec;
+private _velY        = _velHub vectorDotProduct _fVec;
+private _velZ        = _velHub vectorDotProduct _uVec;
 private _velXY       = vectorMagnitude [_velX, _velY] min VEL_VNE;
 if ([_velX]  call bmkhs_fnc_mathIsNan || [_velX]  call bmkhs_fnc_mathIsInf) then { _velX  = 0.0; };
 if ([_velY]  call bmkhs_fnc_mathIsNan || [_velY]  call bmkhs_fnc_mathIsInf) then { _velY  = 0.0; };
@@ -218,8 +221,8 @@ if (_type == MAIN && {_tipVel > 1.0}) then {
     private _theta0      = rad (_collOutput * BLADE_PITCH_RANGE);
     //Aft, away from the relative wind
     private _a1          = deg (_mu * (((8.0 / 3.0) * _theta0) - (2.0 * _lambda)) / (1.0 - (0.5 * _mu * _mu)));
-    //Lateral - follows the advancing side, so a clockwise rotor's is mirrored
-    private _b1          = ((4.0 / 3.0) * _mu * _collCone / (1.0 + (0.5 * _mu * _mu))) * ([1.0, -1.0] select (_dir == CW));
+    //Lateral - toward the advancing side: counter-clockwise leans right (Padfield 4.2), clockwise left
+    private _b1          = ((4.0 / 3.0) * _mu * _collCone / (1.0 + (0.5 * _mu * _mu))) * ([-1.0, 1.0] select (_dir == CW));
     _lonTilt             = _lonTilt + (_b1 * (sin _windAzimuth)) - (_a1 * (cos _windAzimuth));
     _latTilt             = _latTilt + (_b1 * (cos _windAzimuth)) + (_a1 * (sin _windAzimuth));
 };
@@ -232,17 +235,20 @@ _discUVec               = [_discUVec, _discFVec, _latTilt] call bmkhs_fnc_mathVe
 private _discRVec       = [_rVec, _discFVec, _latTilt] call bmkhs_fnc_mathVectorRotateAroundAxis;
 
 //Blade frames in the tilted disc, lift coned along the blade, and each blade's axial flow along
-//its own lift - per-blade inflow
+//its own lift - per-blade inflow, in the air at the blade's own point: a pitching or rolling airframe is damped by it
 private _thrustSign     = [1.0, -1.0] select (_liftCoef < 0);
 private _bladeFrames    = [];
 private _bladeInflow    = [];
 for "_i" from 0 to 3 do {
-    private _psi        = _i * 90.0;
-    private _locRVec    = [_discRVec, _discUVec, _psi] call bmkhs_fnc_mathVectorRotateAroundAxis;
-    private _locFVec    = [_discFVec, _discUVec, _psi] call bmkhs_fnc_mathVectorRotateAroundAxis;
-    private _liftDir    = [_discUVec, _locFVec, _collCone] call bmkhs_fnc_mathVectorRotateAroundAxis;
-    _bladeFrames pushBack [_locRVec, _locFVec, _liftDir];
-    _bladeInflow pushBack (-((((_velModel vectorDotProduct _liftDir) * _thrustSign) - _axialVel) / VEL_VRS));
+    private _psi            = _i * 90.0;
+    private _locRVec        = [_discRVec, _discUVec, _psi] call bmkhs_fnc_mathVectorRotateAroundAxis;
+    private _locFVec        = [_discFVec, _discUVec, _psi] call bmkhs_fnc_mathVectorRotateAroundAxis;
+    private _liftDir        = [_discUVec, _locFVec, _collCone] call bmkhs_fnc_mathVectorRotateAroundAxis;
+    private _bladeOffset    = [_locRVec vectorMultiply _bladeRadius, _locFVec, _collCone] call bmkhs_fnc_mathVectorRotateAroundAxis;
+    private _bladeThrustPos = _pos vectorAdd (_bladeOffset vectorMultiply 0.75);
+    private _velBlade       = _velModel vectorDiff (_angVelModel vectorCrossProduct (_bladeThrustPos vectorDiff _heliCom));
+    _bladeFrames pushBack [_liftDir, _bladeOffset, _bladeThrustPos];
+    _bladeInflow pushBack (-((((_velBlade vectorDotProduct _liftDir) * _thrustSign) - _axialVel) / VEL_VRS));
 };
 //Average held to the hub's
 private _inflowMean     = 0.0;
@@ -256,14 +262,11 @@ private _cyclicScale    = if (_cyclicFade isEqualTo []) then { 1.0 } else {
     linearConversion [_collAtFloor, _collAtFull, _heli getVariable "bmkhs_collectiveOutput", _floorScale, 1.0, true]
 };
 
+private _rotorThrust = 0.0;
 for "_i" from 0 to 3 do {
     private _psi       = _i * 90.0;
-    (_bladeFrames select _i) params ["_locRVec", "_locFVec", "_liftDir"];
-    private _bladeFlap = _collCone;
-    //Build the blade and thrust position
-    private _bladeOffset       = [_locRVec vectorMultiply _bladeRadius, _locFVec, _bladeFlap] call bmkhs_fnc_mathVectorRotateAroundAxis;
+    (_bladeFrames select _i) params ["_liftDir", "_bladeOffset", "_bladeThrustPos"];
     private _blade             = _pos vectorAdd _bladeOffset;
-    private _bladeThrustPos    = _pos vectorAdd (_bladeOffset vectorMultiply 0.75);
 
     //Blade lift
     private _bladeLift      = ((_liftCoef * (_liftMults select _i)) + (_pcLiftCoef * (_pcShares select _i))) * _bladeDynPressure;
@@ -298,25 +301,44 @@ for "_i" from 0 to 3 do {
     //Build the lift vector
     _bladeLift               = (_bladeLift * (_viScalar + (_bladeInflow select _i) - _inflowMean) * _gndEffScalar) + _bladeLiftDelta;
     private _bladeLiftVector = _liftDir vectorMultiply (_bladeLift * _deltaTime);
-    //Build the drag vector
-    private _bladeDragVector = _locFVec vectorMultiply (-_bladeDrag * _deltaTime * _torqueSign * _reacTqScalar);
+    _rotorThrust             = _rotorThrust + _bladeLift;
+    //Build the drag vector - in the mast's plane, at the blade's 75% point about the mast: the rotor's torque
+    //reaches the airframe about the mast, whatever the disc's tilt
+    private _bladeDragPos    = _pos vectorAdd (([_rVec, _uVec, _psi] call bmkhs_fnc_mathVectorRotateAroundAxis) vectorMultiply _bladeRad_75);
+    private _bladeDragVector = ([_fVec, _uVec, _psi] call bmkhs_fnc_mathVectorRotateAroundAxis)
+                               vectorMultiply (-_bladeDrag * _deltaTime * _torqueSign * _reacTqScalar);
 
-    //Apply thrust at the thrust position
-    _heli addForce [_heli vectorModelToWorld _bladeLiftVector, _bladeThrustPos];
-    _heli addForce [_heli vectorModelToWorld _bladeDragVector, _bladeThrustPos];
+    //Thrust acts at the thrust position, drag at the drag position
+    [_heli, _bladeLiftVector, _bladeThrustPos] call bmkhs_fnc_utilAddForce;
+    [_heli, _bladeDragVector, _bladeDragPos] call bmkhs_fnc_utilAddForce;
 
     if (BMKHS_FM_DEBUG) then {
         [_heli, _pos, _blade, "white"] call bmkhs_fnc_debugDrawLine;
         [_heli, _bladeThrustPos, _bladeThrustPos vectorAdd (_bladeLiftVector vectorMultiply (1.0 / 100.0)), "green"] call bmkhs_fnc_debugDrawLine;
-        [_heli, _bladeThrustPos, _bladeThrustPos vectorAdd (_bladeDragVector vectorMultiply (1.0 / 100.0)), "red"] call bmkhs_fnc_debugDrawLine;
+        [_heli, _bladeDragPos, _bladeDragPos vectorAdd (_bladeDragVector vectorMultiply (1.0 / 100.0)), "red"] call bmkhs_fnc_debugDrawLine;
 		[_heli, _bladeThrustPos,   0.5, "red"] call bmkhs_fnc_debugDrawCross;
 	};
 
 	if (BMKHS_FORCES_DEBUG) then {
-		private _acc = _heli getVariable "bmkhs_dbgForces";
-		_acc pushBack [format ["%1%2 blade %3", ["main","tail"] select (_type == TAIL), _rotorIndex, _i], _bladeLiftVector vectorAdd _bladeDragVector, _bladeThrustPos vectorDiff _heliCom];
+		private _acc  = _heli getVariable "bmkhs_dbgForces";
+		private _name = format ["%1%2 blade %3", ["main","tail"] select (_type == TAIL), _rotorIndex, _i];
+		_acc pushBack [_name, _bladeLiftVector, _bladeThrustPos vectorDiff _heliCom];
+		_acc pushBack [_name, _bladeDragVector, _bladeDragPos vectorDiff _heliCom];
 		_heli setVariable ["bmkhs_dbgForces", _acc];
 	};
+};
+
+//The pack's side force correction - a fraction of the thrust by airspeed, to the retreating side. A force only:
+//no torque, it pushes without rolling the aircraft
+if (_sideForceCorr isNotEqualTo []) then {
+    private _sideForce = (_rVec vectorMultiply ([-1.0, 1.0] select (_dir == CW)))
+                         vectorMultiply ((([_sideForceCorr, _velXY] call bmkhs_fnc_mathLinearInterp) select 1) * _rotorThrust * _deltaTime);
+    [_heli, _sideForce, _pos, false] call bmkhs_fnc_utilAddForce;
+    if (BMKHS_FORCES_DEBUG) then {
+        private _acc = _heli getVariable "bmkhs_dbgForces";
+        _acc pushBack [format ["%1%2 side force", ["main","tail"] select (_type == TAIL), _rotorIndex], _sideForce, [0, 0, 0]];
+        _heli setVariable ["bmkhs_dbgForces", _acc];
+    };
 };
 
 //A separated blade's centrifugal pull is unopposed
@@ -329,7 +351,7 @@ if (_separated > 0) then {
             _imbalance = _imbalance vectorDiff (_radial vectorMultiply _pull);
         };
     } forEach _blades;
-    _heli addForce [_heli vectorModelToWorld (_imbalance vectorMultiply _deltaTime), _pos];
+    [_heli, _imbalance vectorMultiply _deltaTime, _pos] call bmkhs_fnc_utilAddForce;
     if (BMKHS_FORCES_DEBUG) then {
         private _acc = _heli getVariable "bmkhs_dbgForces";
         _acc pushBack [format ["%1%2 imbalance", ["main","tail"] select (_type == TAIL), _rotorIndex], _imbalance vectorMultiply _deltaTime, _pos vectorDiff _heliCom];
