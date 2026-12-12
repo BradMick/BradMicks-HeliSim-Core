@@ -639,11 +639,6 @@ The 1.6 line check (2026-12-12) - what is the sim's, the entries', or waits on a
   answers there - `x / 0`, `[] select -1`, NaN through `min`, `max` and `BIS_fnc_clamp`, `round`
   at a half, `vectorNormalized [0,0,0]` - are not sourced, nor whether SQF numbers are single
   precision; the DLL is double throughout.
-- One unsourced case is reached every frame: the main rotor's vortex ring scale,
-  `linearConversion [-7.62, -19.30, _axialVel, VEL_VRS, VEL_VRS * 0.1, true]`
-  (`fn_simpleRotor.sqf` 148), its output range running downward. The DLL and the rig hold it
-  between the two ends. Arma's debug console settles it:
-  `linearConversion [-7.62, -19.30, 0, 24.384, 2.4384, true]` - 24.384 in the DLL.
 - Core's `fn_mathIsNan.sqf` tests `isEqualType "SCALAR"`, true only for a string: it never catches
   a NaN number, and the SQF catches one through `fn_mathIsInf` alone. The DLL's are C++'s own. A
   Core fix, for its next release.
