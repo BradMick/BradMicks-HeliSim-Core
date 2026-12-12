@@ -53,6 +53,15 @@ Status: IN PROGRESS.
   `useCoreRigidBody` keep the sim's physics, no error; the OH-6A with it switched on and no inertia
   gives the config error and keeps the sim's. The idle gate and the frame's order, 15 cases by
   hand, all as the SQF.
+- Every C++ file on the flying path read line by line against its 1.6 SQF, and the C++-only files
+  against what they stand in for. On the paths the seven packs drive, the math is 1.6's. Ruled:
+  `coreForces` puts on the frame time Core flew the frame with, held to 0.1 s as 1.6's - the sim
+  feeds the time, and a fixed step under 0.1 s, as DCS and Unity step, is never held; config
+  errors reach the log, each once on an aircraft; the rotation sense is 1.6's (3.8). The DLL's
+  NaN and infinity checks are C++'s own, `std::isnan` and `std::isfinite`. On the AH-64D at a
+  caller's 0.25, 0.1, 0.02 and 0.006 s: the plain force the frame's, the impulse it times 0.1,
+  0.1, 0.02 and 0.006 s, exactly. In `coreLog` once each: an error raised twice, the mass note
+  over 50 frames, a pack that cannot be read. Stage 5's idle checks again, 15 of 15.
 
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
@@ -180,7 +189,11 @@ Decisions (user, 2026-12-12):
 - The flying path is brought to 1.6 whole - the rigid body included - with what 1.6 added to it.
 - `utilAddForce` is the force function of record. Its forces are plain, N: the frame time goes on
   once, where it is wanted - in `rigidBodyUpdate`, and in `coreForces` for a sim that takes impulses.
-- The DLL has a log: `diagLog` stands in for `diag_log`, `coreLog` hands its lines out.
+- The DLL has a log: `diagLog` stands in for `diag_log`, `coreLog` hands its lines out. Config
+  errors reach it, each once on an aircraft.
+- The frame time stays held to 0.1 s, as 1.6's `fn_stateDeltaTime`. `coreForces` puts that time on
+  for an impulse, not the caller's: a yes or no, not a time.
+- 1.6 is the reference for which way a rotation turns: Core's rates are Arma's, left-handed.
 
 ## 3. Target design
 
@@ -200,10 +213,11 @@ The same three calls as in Arma:
 
 `deltaTime` is the caller's: `fn_stateDeltaTime` reads Arma's clock, and the DLL reads no sim's.
 
-`coreConfigErrors(heli)` hands the caller the config errors for its own log. It stands in for the
-RPT line and the on-screen line `fn_utilConfigError` writes.
+`coreConfigErrors(heli)` hands the caller the config errors, each once. It stands in for the
+on-screen line `fn_utilConfigError` writes; each error is also a `diagLog` line, once, where the SQF
+writes its RPT line.
 
-`coreForces(heli, force, moment, deltaTime)` hands the caller the frame's force and moment (3.11).
+`coreForces(heli, force, moment, impulse)` hands the caller the frame's force and moment (3.11).
 
 `coreRigidBody(heli, posASL, velocity, vectorDir, vectorUp, angularVelocity)` hands the caller what
 Core's rigid body wrote to the aircraft this frame, to place it by (3.13).
@@ -320,9 +334,13 @@ They are the SQF's and every pack's.
 | DCS | x forward, y up, z right | x north, y up, z east | EFM API header; Eagle Dynamics, scripting engine "Basic terms and types" |
 | Unity | x right, y up, z forward | x east, y up, z north, as a scene is read | `Vector3.right`, `up`, `forward` |
 
-To check in each sim before its entry is trusted: that a positive rotation follows the right hand
-in Arma and DCS and the left in Unity, as the transform takes it; that DCS's EFM API world is the
-scripting engine's; and whether Unity's angular velocity is in world axes.
+Core's rates are Arma's, left-handed, as 1.6 has them (`fn_rigidBodyUpdate.sqf` 86, "Arma's rates
+are left-handed"); the moments Core makes are right-handed (3.11). Arma's go into the transform
+unturned.
+
+To check in each sim before its entry is trusted: which way DCS's and Unity's rates turn, and so
+whether the entry turns them to Arma's sense; that DCS's EFM API world is the scripting engine's;
+and whether Unity's angular velocity is in world axes.
 
 ### 3.9 The engine
 
@@ -389,9 +407,10 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   where it is wanted: `rigidBodyUpdate` integrates with it, and `coreForces` puts it on for a sim
   that takes impulses. The rigid body's pair is named for what it holds - the SQF's
   `bmkhs_rigidBodyForceImpulse` and `bmkhs_rigidBodyMomentImpulse` hold impulses.
-- `coreForces(heli, force, moment, deltaTime)` fills the caller's force and moment. With a frame
-  time each is the impulse, N s and N m s, as Arma's `addForce` and `addTorque` take; `nullptr` for
-  none, and each is plain, for DCS and Unity.
+- `coreForces(heli, force, moment, impulse)` fills the caller's force and moment. As an impulse each
+  is times the frame time Core flew the frame with - `stateDeltaTime`'s, held to 0.1 s, as the
+  SQF's `_deltaTime` - N s and N m s, as Arma's `addForce` and `addTorque` take. Otherwise each is
+  plain, for DCS and Unity. A fixed step under 0.1 s, as DCS and Unity step, is never held.
 - The turn into a game's own axes, through `frameFromCore`, is built with the first entry, item 4.
 
 ### 3.12 Airfoils, the fuselage and the wings
