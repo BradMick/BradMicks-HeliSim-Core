@@ -8,6 +8,7 @@
 #include "functions/fuselage/fuselage.h"
 #include "functions/mass/mass.h"
 #include "functions/math/math.h"
+#include "functions/rigidBody/rigidBody.h"
 #include "functions/simpleRotor/simpleRotor.h"
 #include "functions/state/state.h"
 #include "functions/suspension/suspension.h"
@@ -71,12 +72,6 @@ struct Settings {
     bool windDisabled = false;
 };
 
-//A force on the aircraft - what the SQF hands Arma's addForce, before the frame time is put on
-struct Force {
-    Vec3 force;                     //in the aircraft's axes, N
-    Vec3 position;                  //where it acts, in the aircraft's axes, m
-};
-
 //One helicopter - what the SQF keeps as variables on the aircraft
 struct Heli {
     bool initialised = false;
@@ -89,6 +84,7 @@ struct Heli {
     Environment environment;
     Mass mass;
     Suspension suspension;
+    RigidBody rigidBody;
 
     std::vector<Engine> engines;
     double engDesignRpm = 0.0;                  //power turbine rpm at 100% Np - the shaft reference
@@ -136,11 +132,17 @@ struct Heli {
     double fmcAltHoldCollOut = 0.0;             //fmc - what altitude hold adds to the collective
     double rotorBrakeVal = 0.0;                 //controls - the rotor brake: 0 off, 1 BRAKE, 2 LOCK
 
-    //The forces this frame made, for the caller to apply. coreUpdate empties it at the start of each frame.
-    std::vector<Force> forces;
+    //The frame's forces for the caller, where Core's rigid body does not take them - utilAddForce gathers
+    //them, coreForces hands them out. Model space: force at the center of mass, N; its moment about it, N m.
+    //coreUpdate zeroes both at the start of each frame.
+    Vec3 force;
+    Vec3 moment;
 
     std::vector<std::string> configErrors;      //each once, in the order found
     std::string configErrorsText;               //the same, one to a line - what coreConfigErrors hands out
+
+    std::vector<std::string> log;               //diagLog's lines since coreLog last handed them out
+    std::string logText;                        //the same, one to a line - what coreLog hands out
 };
 
 Heli& coreHeli(int heli);
@@ -152,7 +154,7 @@ void coreConfig(Heli& heli, const Config& config);
 void coreUpdate(Heli& heli, double deltaTime);
 void coreUpdateFlightModel(Heli& heli);
 
-void addForce(Heli& heli, const Vec3& force, const Vec3& position);
+void diagLog(Heli& heli, const std::string& text);
 
 }
 

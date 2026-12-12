@@ -96,6 +96,7 @@
     <ClInclude Include="functions\mass\mass.h" />
     <ClInclude Include="functions\math\math.h" />
     <ClInclude Include="functions\pid\pid.h" />
+    <ClInclude Include="functions\rigidBody\rigidBody.h" />
     <ClInclude Include="functions\simpleRotor\simpleRotor.h" />
     <ClInclude Include="functions\state\state.h" />
     <ClInclude Include="functions\suspension\suspension.h" />
@@ -112,15 +113,17 @@
     <ClCompile Include="functions\config\configPreprocess.cpp" />
     <ClCompile Include="functions\config\configProperty.cpp" />
     <ClCompile Include="functions\config\configRead.cpp" />
-    <ClCompile Include="functions\core\addForce.cpp" />
     <ClCompile Include="functions\core\coreConfig.cpp" />
     <ClCompile Include="functions\core\coreConfigErrors.cpp" />
+    <ClCompile Include="functions\core\coreForces.cpp" />
     <ClCompile Include="functions\core\coreHeli.cpp" />
     <ClCompile Include="functions\core\coreInit.cpp" />
+    <ClCompile Include="functions\core\coreLog.cpp" />
     <ClCompile Include="functions\core\coreMission.cpp" />
     <ClCompile Include="functions\core\coreSettings.cpp" />
     <ClCompile Include="functions\core\coreUpdate.cpp" />
     <ClCompile Include="functions\core\coreUpdateFlightModel.cpp" />
+    <ClCompile Include="functions\core\diagLog.cpp" />
     <ClCompile Include="functions\damage\damageGet.cpp" />
     <ClCompile Include="functions\engine\engineGovernor.cpp" />
     <ClCompile Include="functions\engine\engineUpdate.cpp" />
@@ -176,6 +179,7 @@
     <ClCompile Include="functions\systems\systemsVariables.cpp" />
     <ClCompile Include="functions\transmission\transmissionUpdate.cpp" />
     <ClCompile Include="functions\transmission\transmissionVariables.cpp" />
+    <ClCompile Include="functions\util\utilAddForce.cpp" />
     <ClCompile Include="functions\util\utilConfigError.cpp" />
     <ClCompile Include="functions\util\utilGateOpen.cpp" />
     <ClCompile Include="functions\util\utilSmooth.cpp" />

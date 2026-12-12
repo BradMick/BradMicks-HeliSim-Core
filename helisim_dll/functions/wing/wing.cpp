@@ -22,6 +22,7 @@ Returns:
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
 #include "functions/damage/damage.h"
+#include "functions/util/util.h"
 
 #include <algorithm>
 #include <array>
@@ -162,8 +163,8 @@ void wing(Heli& heli, int /*wingIndex*/, const Wing& wing) {
             Vec3 dragVector = vectorNormalized(relativeWind) * -1.0;
             dragVector      = dragVector * drag;
 
-            addForce(heli, liftVector, e);
-            addForce(heli, dragVector, e);
+            utilAddForce(heli, liftVector, e);
+            utilAddForce(heli, dragVector, e);
         }
     }
 }

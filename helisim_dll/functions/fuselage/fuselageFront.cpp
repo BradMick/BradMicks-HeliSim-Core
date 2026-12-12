@@ -13,6 +13,7 @@ Returns:
     Nothing. Adds each panel's drag.
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
+#include "functions/util/util.h"
 
 #include <algorithm>
 
@@ -50,7 +51,7 @@ void fuselageFront(Heli& heli) {
         dragVector      = dragVector * drag;
 
         //Applied AT the CoM, so the arm is zero and this makes no moment
-        addForce(heli, dragVector, heliCom);
+        utilAddForce(heli, dragVector, heliCom);
     }
 }
 

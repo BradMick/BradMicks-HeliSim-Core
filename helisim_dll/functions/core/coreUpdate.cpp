@@ -19,7 +19,8 @@ namespace bmkhs {
 
 void coreUpdate(Heli& heli, double deltaTime) {
     //Last frame's forces have been taken
-    heli.forces.clear();
+    heli.force  = Vec3{};
+    heli.moment = Vec3{};
 
     stateDeltaTime(heli, deltaTime);
 

@@ -43,6 +43,9 @@
     <Filter Include="functions\pid">
       <UniqueIdentifier>{8E0F4F46-274C-422B-995A-0FCE969F6F48}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\rigidBody">
+      <UniqueIdentifier>{4F705EE3-0614-4C40-9B41-81CDD599DB95}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\simpleRotor">
       <UniqueIdentifier>{14120E91-6450-4B00-9B13-EAD231EA1B7A}</UniqueIdentifier>
     </Filter>
@@ -100,6 +103,9 @@
     <ClInclude Include="functions\pid\pid.h">
       <Filter>functions\pid</Filter>
     </ClInclude>
+    <ClInclude Include="functions\rigidBody\rigidBody.h">
+      <Filter>functions\rigidBody</Filter>
+    </ClInclude>
     <ClInclude Include="functions\simpleRotor\simpleRotor.h">
       <Filter>functions\simpleRotor</Filter>
     </ClInclude>
@@ -144,19 +150,22 @@
     <ClCompile Include="functions\config\configRead.cpp">
       <Filter>functions\config</Filter>
     </ClCompile>
-    <ClCompile Include="functions\core\addForce.cpp">
-      <Filter>functions\core</Filter>
-    </ClCompile>
     <ClCompile Include="functions\core\coreConfig.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
     <ClCompile Include="functions\core\coreConfigErrors.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
+    <ClCompile Include="functions\core\coreForces.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
     <ClCompile Include="functions\core\coreHeli.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
     <ClCompile Include="functions\core\coreInit.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\coreLog.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
     <ClCompile Include="functions\core\coreMission.cpp">
@@ -169,6 +178,9 @@
       <Filter>functions\core</Filter>
     </ClCompile>
     <ClCompile Include="functions\core\coreUpdateFlightModel.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\diagLog.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
     <ClCompile Include="functions\damage\damageGet.cpp">
@@ -335,6 +347,9 @@
     </ClCompile>
     <ClCompile Include="functions\transmission\transmissionVariables.cpp">
       <Filter>functions\transmission</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\util\utilAddForce.cpp">
+      <Filter>functions\util</Filter>
     </ClCompile>
     <ClCompile Include="functions\util\utilConfigError.cpp">
       <Filter>functions\util</Filter>

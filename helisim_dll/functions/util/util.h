@@ -10,6 +10,7 @@ namespace bmkhs {
 
 struct Heli;
 
+void utilAddForce(Heli& heli, const Vec3& force, const Vec3& point, bool applyTorque = true);
 void utilConfigError(Heli& heli, const std::string& msg);
 bool utilGateOpen(const Heli& heli, const ConfigArray& gate);
 

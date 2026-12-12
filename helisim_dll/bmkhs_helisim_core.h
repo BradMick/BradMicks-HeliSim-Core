@@ -13,5 +13,10 @@ BMKHS_API void coreInit(int heli);
 BMKHS_API void coreConfig(int heli, const char* config);
 BMKHS_API void coreUpdate(int heli, double deltaTime);
 BMKHS_API const char* coreConfigErrors(int heli);
+//The frame's force at the center of mass and its moment, Core's model axes. deltaTime nullptr: plain, N and N m;
+//a frame time: the impulse, N s and N m s, as Arma's addForce and addTorque take.
+BMKHS_API void coreForces(int heli, double force[3], double moment[3], const double* deltaTime);
+//diagLog's lines since the last call, one to a line
+BMKHS_API const char* coreLog(int heli);
 
 #endif

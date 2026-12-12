@@ -2,6 +2,18 @@
 
 Status: IN PROGRESS.
 
+## 2026-12-12 session - 1.6 merged; the flying path brought to it, 1:1
+
+- 1.6 is finished and on `master` (`c288ec8`, 1.6.0.0). It is merged into this branch (`bf93285`),
+  not rebased: the save points keep their history. The DLL built against 1.6's headers unchanged.
+- The DLL is now ported from `c288ec8`. The flying path is brought to it 1:1, stage by stage, each a
+  save point once it builds and its check passes.
+- `utilAddForce`, the force function of record, replaces the `addForce` stand-in; `coreForces` hands
+  the frame's force and moment out, `diagLog` and `coreLog` give the DLL a log (3.2, 3.11). The
+  rigid body's fields are on `Heli`, so `utilAddForce` can feed it. Every caller moved over. On all
+  seven packs, 3,000 drawn states each, the force and moment are those the old list summed to:
+  126,000 values, identical. The exports, and the rigid body taking the forces, checked by hand.
+
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
 - Branch `feature/helisim-dll`, off `release/1.6.0` (`d4fd525`, 1.6.0.0).
@@ -111,13 +123,24 @@ what it is checked against.
 - A pack declares in the existing `.hpp` structure - `class BMKHS_HeliSim`, one file per domain,
   the same field names. It does not diverge.
 - Force output takes an optional delta time: with it the force is multiplied by the frame time,
-  as Core does before Arma's `addForce`; without it the force is plain, for DCS and Unity.
+  as Core does before Arma's `addForce`; without it the force is plain, for DCS and Unity. It is
+  `coreForces` (3.11).
 - Rigid bodies are handled differently in DCS and Unity than in Arma.
 - In DCS the aircraft flies on DCS's own air. The environment module is ported whole all the same:
   Arma and Unity need it.
 - The source is top-level `helisim_dll/`. Under `addons/` HEMTT (1.18.3) takes the folder for an
   addon: it stops on the missing prefix, then reads each `.cpp` as a config and stops there.
 - First aircraft: the AH-6J in DCS, on the OH-6A pack's data to begin with.
+
+Decisions (user, 2026-12-12):
+
+- The DLL is a 1:1 port of the SQF - of 1.6 as finished, `c288ec8`. No divergence, but solid C++
+  where a word-for-word port would make no sense. Work already done is redone where 1.6 changed it.
+- 1.6 comes in by a merge, so no save point's history is lost.
+- The flying path is brought to 1.6 whole - the rigid body included - with what 1.6 added to it.
+- `utilAddForce` is the force function of record. Its forces are plain, N: the frame time goes on
+  once, where it is wanted - in `rigidBodyUpdate`, and in `coreForces` for a sim that takes impulses.
+- The DLL has a log: `diagLog` stands in for `diag_log`, `coreLog` hands its lines out.
 
 ## 3. Target design
 
@@ -137,14 +160,19 @@ The same three calls as in Arma:
 
 `deltaTime` is the caller's: `fn_stateDeltaTime` reads Arma's clock, and the DLL reads no sim's.
 
-`coreConfigErrors(heli)` hands the caller the config errors for its own log - the DLL has none. It
-stands in for the RPT line and the on-screen line `fn_utilConfigError` writes.
+`coreConfigErrors(heli)` hands the caller the config errors for its own log. It stands in for the
+RPT line and the on-screen line `fn_utilConfigError` writes.
+
+`coreForces(heli, force, moment, deltaTime)` hands the caller the frame's force and moment (3.11).
+
+`coreLog(heli)` hands the caller the lines written with `diagLog` since its last call, for its own
+log. It stands in for the RPT lines the SQF writes with `diag_log`.
 
 The header a pack includes is `helisim_dll/bmkhs_helisim_core.h`.
 
 ### 3.3 The DLL calls no sim
 
-The SQF reads Arma and pushes forces itself (`addForce`, 12 calls outside the BET rotor). The DLL
+The SQF reads Arma and pushes forces itself (`addForce` and `addTorque`, in `utilAddForce`). The DLL
 cannot, with three callers. Every caller passes the aircraft's state in and takes forces out; in
 Arma a thin SQF layer does it.
 
@@ -284,16 +312,21 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 
 ### 3.11 Forces
 
-- Where the SQF calls Arma's `addForce`, the C++ calls `addForce(heli, force, position)`. It keeps
-  the force on the helicopter, `Heli.forces`, for the caller to take and apply - the DLL calls no
-  sim (3.3). `coreUpdate` empties the list at the start of each frame.
-- A force is in newtons, in the aircraft's axes, at a position in the aircraft's axes - what the
-  SQF hands `addForce` before `vectorModelToWorld`.
-- The frame time is not on it. The SQF multiplies each force by `_deltaTime` first, as Arma's
-  `addForce` wants; the DLL puts it on where a sim wants it, as the forces are handed out. DCS and
-  Unity take them plain.
-- How a caller takes them - the call, and the turn into its own axes through `frameFromCore` - is
-  built with the first entry, item 4.
+- Every force goes through `utilAddForce(heli, force, point, applyTorque)`, as in the SQF: the force
+  at the center of mass, and its moment about it unless `applyTorque` is false.
+- While Core's rigid body moves the aircraft, the forces are gathered for it,
+  `RigidBody.rigidBodyForce` and `rigidBodyMoment`. Otherwise they are gathered for the caller,
+  `Heli.force` and `Heli.moment` - where the SQF calls Arma's `addForce` and `addTorque`; the DLL
+  calls no sim (3.3). `coreUpdate` zeroes the caller's pair at the start of each frame.
+- A force is plain, N; a moment N m; both in the aircraft's axes, right-handed. The SQF multiplies
+  each force by `_deltaTime` before `utilAddForce`; the DLL does not. The frame time goes on once,
+  where it is wanted: `rigidBodyUpdate` integrates with it, and `coreForces` puts it on for a sim
+  that takes impulses. The rigid body's pair is named for what it holds - the SQF's
+  `bmkhs_rigidBodyForceImpulse` and `bmkhs_rigidBodyMomentImpulse` hold impulses.
+- `coreForces(heli, force, moment, deltaTime)` fills the caller's force and moment. With a frame
+  time each is the impulse, N s and N m s, as Arma's `addForce` and `addTorque` take; `nullptr` for
+  none, and each is plain, for DCS and Unity.
+- The turn into a game's own axes, through `frameFromCore`, is built with the first entry, item 4.
 
 ### 3.12 Airfoils, the fuselage and the wings
 
@@ -370,7 +403,9 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 - What is read of groups not ported yet are fields on `Heli`, started as those groups seed them:
   `collectiveOutput`, `fltCtrlPitchOut`, `fltCtrlRollOut`, `fltCtrlYawOut`, `fltCtrlCollOut`,
   `fmcAltHoldCollOut`, `rotorBrakeVal`. Nothing writes them yet. Each moves in with its group.
-- The forces have no way out of the DLL yet (3.11).
+- `coreForces` hands the moment out right-handed, in Core's axes. The SQF hands Arma's `addTorque`
+  the moment turned round (`fn_utilAddForce.sqf` 17: "addTorque is world space and left-handed").
+  That turn, and the world axes, are the Arma entry's.
 - `rotorEffects`, the rotor's sounds and shake, is the sim's and is not ported. Nor are the debug
   lines and the force log, `BMKHS_FM_DEBUG` and `BMKHS_FORCES_DEBUG`.
 - The DLL has no `bmkhs_rotorModel` setting; the blade element rotor is not in it.

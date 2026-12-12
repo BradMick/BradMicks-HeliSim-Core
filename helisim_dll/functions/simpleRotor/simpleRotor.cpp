@@ -6,8 +6,8 @@ Description:
     helicopters rotor. Translational Lift, Ground Effect and Vortex Ring State
     are all simulated.
 
-    The forces are handed to addForce as they are, in newtons. The frame time
-    the SQF multiplies each by is put on where a sim wants it, on the way out.
+    The forces are handed to utilAddForce plain, in newtons. The frame time
+    the SQF multiplies each by is put on by rigidBodyUpdate and coreForces.
 
 Parameters:
     heli       - The helicopter [Heli]
@@ -20,6 +20,7 @@ Returns:
     azimuth and imbalance.
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
+#include "functions/util/util.h"
 
 #include <algorithm>
 #include <array>
@@ -279,8 +280,8 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         const Vec3 bladeDragVector = frame.locFVec * (-bladeDrag * torqueSign * rotor.reacTqScalar);
 
         //Apply thrust at the thrust position
-        addForce(heli, bladeLiftVector, bladeThrustPos);
-        addForce(heli, bladeDragVector, bladeThrustPos);
+        utilAddForce(heli, bladeLiftVector, bladeThrustPos);
+        utilAddForce(heli, bladeDragVector, bladeThrustPos);
     }
 
     //A separated blade's centrifugal pull is unopposed
@@ -293,7 +294,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
                 imbalance = imbalance - (radial * pull);
             }
         }
-        addForce(heli, imbalance, pos);
+        utilAddForce(heli, imbalance, pos);
     }
     runtime.rtrImbalance = vectorMagnitude(imbalance);
 

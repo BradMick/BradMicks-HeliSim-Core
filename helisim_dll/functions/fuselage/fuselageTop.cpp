@@ -13,6 +13,7 @@ Returns:
     Nothing. Adds each panel's lift and drag at its centre.
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
+#include "functions/util/util.h"
 
 #include <algorithm>
 
@@ -76,8 +77,8 @@ void fuselageTop(Heli& heli) {
         Vec3 dragVector = vectorNormalized(relWind) * -1.0;
         dragVector      = dragVector * drag;
 
-        addForce(heli, liftVector, e);
-        addForce(heli, dragVector, e);
+        utilAddForce(heli, liftVector, e);
+        utilAddForce(heli, dragVector, e);
     }
 }
 
