@@ -61,6 +61,11 @@
   with the aircraft's tilt, so a leaning aircraft stepped sideways each time the parking brake was
   set. The held pose is the model center now (`getPosWorld` / `setPosWorld`), in the hold and in
   the placing at load-in.
+- **Aircraft guide: Core's wheels match the model.** "Wheels and suspension" gives the process:
+  `extended[]` and `position[]` are the Memory LOD axle swung about its strut's pivot to the gear's
+  own animation angles, extended and static, and `model.cfg` runs 0 to 2 at the same rate, so Core's
+  wheels and the drawn ones meet in flight and at rest. The AH-64D's and UH-60's pivots and angles
+  are tabled.
 
 ### Flight controls
 - **The airspeed hold captures the airspeed once it settles.** On entry above `spdAboveKts`, an

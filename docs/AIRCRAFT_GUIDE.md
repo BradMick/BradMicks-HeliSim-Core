@@ -2041,20 +2041,53 @@ class Wheels {
 user animation source Core drives with the stroke as a fraction of `sag`: 0 at full extension,
 1 at static, above 1 compressed past static, and 0 off the ground. Declare it in your
 `AnimationSources` and point the gear's `model.cfg` rotation at it (`minValue = 0`,
-`maxValue = 2`, `angle0` the extended angle, `angle1` twice the static angle). One source per
-wheel, so the model needs a selection and axis per leg for the wheels to move independently.
+`maxValue = 2`, its angles as below). One source per wheel, so the model needs a selection and
+axis per leg for the wheels to move independently.
 
 **Any number of wheels, three at least and not in a line.** Core splits the static load across
 them from the centre of mass each frame, so a four-wheel aircraft needs no more than four
 classes. Fewer than three, or three in a row, is a WHEELS CONFIG ERROR and the suspension is off.
 
 **`position[]` is the axle at static load and `extended[]` the axle at full extension, both in
-the model frame**, like every other position (Core subtracts `boundingCenter`). `extended[]` is
-the Memory LOD axle as the p3d draws it; `position[]` is that axle swung to the gear's static
-stop about its pivot. The vector between them is the stroke: the drawn wheel and the gear
-animation follow it, and its vertical part is the strut's sag, the compression at which it
-carries the static load. The strut is soft near full extension and stiffens as it compresses.
-`extended[]` must be below `position[]`, or it is a WHEELS CONFIG ERROR and the suspension is off.
+the model frame**, like every other position (Core subtracts `boundingCenter`). The vector
+between them is the stroke: Core's debug wheel moves along it, and its vertical part is the
+strut's sag, the compression at which it carries the static load. The strut is soft near full
+extension and stiffens as it compresses; its stiffness follows the sag. The forces, the ground
+ray and the load split are at `position[]`. `extended[]` must be below `position[]`, or it is a
+WHEELS CONFIG ERROR and the suspension is off.
+
+**Core matches the model, never the other way round.** A strut swings its wheel on an arc about
+a pivot, so both axles are where the model's own strut animation puts its axle. Axles taken
+straight up and down from the drawn one part from the model's wheels.
+
+1. **Read the model.** From the p3d's Memory LOD: the wheel's axle point, and the two points of
+   its strut animation's `axis`, the pivot. The model frame is x right, y forward, z up; the MLOD
+   file stores a point as (-x, z, -y). The AH-64D's and UH-60's p3ds both read that way against
+   their configs.
+2. **Take the strut's two angles from its own animation**, the gear's original one: the angle at
+   full extension and at static, from the pose the p3d draws.
+3. **Swing the axle about the pivot to each angle**, in the plane of y and z. With the pivot at
+   (py, pz) and the drawn axle at (ay, az), L = √((ay − py)² + (az − pz)²) and
+   α = atan2(az − pz, ay − py); a swing of θ puts the axle at (py + L·cos(α + θ), pz + L·sin(α + θ)).
+   x stays the axle's. θ goes the way the animation moves the wheel: down to full extension, up
+   to static.
+4. **`extended[]` is the axle at the extended angle, `position[]` the axle at the static angle.**
+5. **In `model.cfg`, `angle0` is the extended angle and `angle1` the angle at 2**: the swing from
+   extended to static once more past static, 2 × static − extended.
+6. **Check with the wheel debug draw.** Core's circles sit on the model's wheels in flight (0) and
+   at rest (1). Core moves the axle in a straight line while the strut swings an arc, so between
+   them they part a little, and past static more.
+
+| | Pivot | Extended | Static | `angle0` / `angle1` |
+|---|---|---|---|---|
+| AH-64D mains | `osa_maingear_l` / `_r` | 0, as drawn | +15°, its old `altRadar` animation on the ground | 0 / +30° |
+| AH-64D tail | `osa_twsus` | 0, as drawn | +10° | 0 / +20° |
+| UH-60 mains | `wheel_1_1_damper_axis` | +0.31 rad, its old `damper` animation | -0.2 rad | +0.31 / -0.71 rad |
+| UH-60 tail | `wheel_2_1_damper_axis` | -0.07 rad | +0.2 rad | -0.07 / +0.47 rad |
+
+Each model's angle signs are its own: check them by eye. An aircraft already flown on axles taken
+straight up and down moves its sag and contact points when they are matched, so fly it again: the
+UH-60's sag went from 0.35 to 0.369 m on the mains and from 0.25 to 0.232 m on the tail.
 
 **The brake and the lock are controls, declared in `class Controls` like any other** (Step 6),
 and named here by `variableName`. Core reads `bmkhs_<name>On`. A `braked` wheel with no
