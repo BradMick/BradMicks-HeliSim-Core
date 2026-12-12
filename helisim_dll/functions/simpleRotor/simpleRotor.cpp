@@ -16,8 +16,9 @@ Parameters:
     destroyed  - The rotor has come apart [Boolean]
 
 Returns:
-    Nothing. Adds the blades' forces and the side force correction, and
-    publishes the rotor's torque, azimuth and imbalance.
+    Nothing. Adds the blades' forces, the side force correction and a
+    separated blade's imbalance, and publishes the rotor's torque, azimuth
+    and imbalance.
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
 #include "functions/util/util.h"

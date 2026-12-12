@@ -10,7 +10,8 @@ Description:
     while it is undamaged and the DC bus is up. It moves, so its elements are
     cut every frame.
 
-    The stabilator's animation is the sim's; its position is published.
+    The stabilator's animation is the sim's; its position is kept for it,
+    stabilatorPosition.
 
 Parameters:
     heli      - The helicopter [Heli]

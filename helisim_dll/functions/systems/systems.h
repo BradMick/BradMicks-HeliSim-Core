@@ -8,8 +8,8 @@ namespace bmkhs {
 
 struct Heli;
 
-//The aircraft's systems. Only what the engine reads and writes is here; the rest comes with the
-//systems' own functions. systemsVariables seeds it.
+//The aircraft's systems. Only what the engine and the idle gate read and write is here; the rest comes
+//with the systems' own functions. systemsVariables seeds it.
 struct Systems {
     bool systemsInitialised = false;
 

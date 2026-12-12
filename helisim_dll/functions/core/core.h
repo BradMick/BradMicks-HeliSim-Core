@@ -70,7 +70,7 @@ struct Mission {
     Vec3 wind;                      //wind - world space, m/s
 };
 
-//Core's settings. coreSettings starts them where the SQF's are by default.
+//Core's settings. coreSettings starts them where the SQF's are by default, not these defaults.
 struct Settings {
     int helisimEnvironment = 0;     //the environment setting, as core.hpp numbers them
     bool windDisabled = false;

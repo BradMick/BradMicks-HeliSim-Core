@@ -31,17 +31,23 @@ void coreConfig(Heli& heli, const Config& config) {
     heli.useCoreRigidBody = getNumber(config, "useCoreRigidBody") > 0;
 
     environmentVariables(heli);
+    //damageVariables - not ported yet
     airfoilVariables(heli, config);
     stateVariables(heli);
+    //inputVariables, fmcVariables, trimVariables - not ported yet
     systemsVariables(heli);
+    //apuVariables, controlsVariables, systemsComponents, fuelVariables, massVariables - not ported yet
     rigidBodyVariables(heli, config);
+    //fuelSet - not ported yet
     engineVariables(heli, config);
     fuselageVariables(heli, config);
     wingVariables(heli, config);
+    //suspensionVariables - not ported yet
     transmissionVariables(heli);
     simpleRotorVariables(heli, config);
+    //actuatorVariables, prestonVariables - not ported yet
 
-    //The other groups' variables follow here as they are ported, in fn_coreConfig's order
+    //rotorVariables is the blade element rotor, not in the DLL; fmDebugVariables is the sim's debug readout
 }
 
 }

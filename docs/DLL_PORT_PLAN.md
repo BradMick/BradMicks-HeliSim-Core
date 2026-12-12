@@ -529,7 +529,8 @@ and whether Unity's angular velocity is in world axes.
   value. For the AH-6J's declarations: 3.0.
 - A gate entry can also name a variable on the aircraft - `"bmkhs_ignitionOn"`, a control's
   `bmkhs_<variableName>On`. The DLL keeps typed fields and reads nothing by name yet, so such an
-  entry does not hold, as a variable never set does not in the SQF. `engineVariables` says so for
+  entry does not hold - even one naming a variable Core sets, `bmkhs_dcBusOn` or `bmkhs_pneuAvail`,
+  which holds in the SQF. Only the AH-64D and UH-60, both `useSystems = 1`, declare one. `engineVariables` says so for
   an engine that declares a gate. How a name reaches a field is to settle with the controls and
   systems.
 - What is read of groups not ported yet are fields on `Heli`, started as those groups seed them:
@@ -600,3 +601,49 @@ and whether Unity's angular velocity is in world axes.
   line - name the sim's.
 - `fn_coreUpdate`'s frame cost tally (`diag_tickTime`, for the flight log) is not ported, with
   the flight log.
+
+The 1.6 line check (2026-12-12) - what is the sim's, the entries', or waits on a group:
+
+- Paused and mission start are the sim's: it does not call `coreUpdate` then (`fn_coreUpdate.sqf`
+  22). `fn_coreUpdate`'s and `fn_coreConfig`'s calls not ported are marked where they go.
+- `fn_eventPreInit` seeds the weather every mission; the DLL once, when it loads. A game that keeps
+  the DLL loaded into a second mission flies the last one's weather until it solves again. The
+  entries' to settle.
+- Under a sim's own air, `environmentGiven`, Standard Day takes the sim's air, and the wind's
+  vertical part counts in `windSpeed`. To settle with the DCS entry.
+- `massGiven`'s `cg` is the sim's center of mass along the aircraft's axis; 1.6's `bmkhs_cg` is the
+  arm in the pack's datum. Nothing in the DLL reads it.
+- A pack that cannot be read, or has no `class BMKHS_HeliSim`, leaves the aircraft unconfigured:
+  `coreUpdate` does not run it, and the error says why. 1.6 reads every value as 0 and flies.
+- Waiting on damage and repair: `partsLost` - a lost stabilator, fin or tail still makes force - and
+  each blade's `failureMode` and `trackError` - no blade fails, `rtrImbalance` stays 0.
+- Waiting on the systems: the drivetrain's torque limits. `fn_systemsUpdate` runs
+  `fn_systemTorque` with or without systems - the transmission rated for the engines' twin
+  limits and, on a twin, a nose gearbox each: overtorque damages them, a damaged drive slips
+  (`engClutchSlip`), a broken one takes the rotors and overspeeds the engines. Also the systems'
+  seeds nothing on the flying path reads (`battSwitchOn`, `apuBtnOn` and eight more).
+- Without a mass from the sim the gross weight is 0, so a pack's rotor weight ratio over
+  `fitGrossMass` is 0 (`simpleRotor`).
+- Nothing sets `Frame.armaBoundingCenter` yet, and it must be in place before `coreConfig`; nothing
+  hands `stabilatorPosition` out for the sim to animate (`fn_wing.sqf` 48 animates `Hstab`). Both
+  the Arma entry's.
+- `Sim.epeContactStart` is the caller's for the one frame: the DLL does not clear it, and left on,
+  the sim keeps the aircraft.
+- An `engineType` can name any addon's `bmkhs_fnc_<engineType>` in the SQF; the DLL runs
+  `turboShaftEngine` only. The HOTDIAG and XMDIAG debug lines are not ported.
+- A second `coreConfig` on one aircraft: a changed engine count and the transmission's 20900 rpm
+  default go as the DLL's, where 1.6's own arrays disagree in length.
+- Reached by no pack: a short or text table entry or a missing corner reads as 0 where 1.6 stops
+  on a script error; a pack value of 0 divided by, a surface of no area, or an empty
+  `airflowTable`, `oilPsiLimits` or `heliSimStabTable` give C++'s inf, NaN or zeros. Arma's own
+  answers there - `x / 0`, `[] select -1`, NaN through `min`, `max` and `BIS_fnc_clamp`, `round`
+  at a half, `vectorNormalized [0,0,0]` - are not sourced, nor whether SQF numbers are single
+  precision; the DLL is double throughout.
+- One unsourced case is reached every frame: the main rotor's vortex ring scale,
+  `linearConversion [-7.62, -19.30, _axialVel, VEL_VRS, VEL_VRS * 0.1, true]`
+  (`fn_simpleRotor.sqf` 148), its output range running downward. The DLL and the rig hold it
+  between the two ends. Arma's debug console settles it:
+  `linearConversion [-7.62, -19.30, 0, 24.384, 2.4384, true]` - 24.384 in the DLL.
+- Core's `fn_mathIsNan.sqf` tests `isEqualType "SCALAR"`, true only for a string: it never catches
+  a NaN number, and the SQF catches one through `fn_mathIsInf` alone. The DLL's are C++'s own. A
+  Core fix, for its next release.

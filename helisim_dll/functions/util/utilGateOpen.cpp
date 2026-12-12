@@ -5,8 +5,8 @@ Description:
     Whether a gate[] holds - the same form as a component gate: each entry a
     variable name, or {circuit, threshold}; all must hold. An empty gate holds.
 
-    A variable name does not hold yet: the controls and systems that publish
-    those are not in the DLL, so one reads as the SQF reads a variable never set.
+    A variable name does not hold yet, whatever Core has set: the DLL keeps
+    typed fields and reads none by name until the controls and systems are in.
 
 Parameters:
     heli - The helicopter [Heli]

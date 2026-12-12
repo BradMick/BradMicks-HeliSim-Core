@@ -2,9 +2,10 @@
 Function: systemsVariables
 
 Description:
-    Seeds the aircraft's systems. Only the part the engine reads and writes is
-    here - the buses, bleed air, hydraulic pressure, the rotor brake's start
-    latch and engine bleed. The rest comes with the systems' own functions.
+    Seeds the aircraft's systems. Only the part the engine and the idle gate
+    read and write is here - the buses, the APU, bleed air, hydraulic pressure,
+    the rotor brake's start latch and engine bleed. The rest comes with the
+    systems' own functions.
 
 Parameters:
     heli - The helicopter [Heli]

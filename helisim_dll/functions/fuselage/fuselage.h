@@ -23,7 +23,7 @@ struct FuselagePanelSet {
     double numElements = 0.0;                       //the aircraft's, one entry for every set
     double chordLinePos = 0.0;
     std::vector<std::array<Vec3, 4>> panels;        //each its four corners, in the aircraft's axes, m
-    //The set acts as one: its summed area at its area-weighted center. None where it has no panels.
+    //The set acts as one: its summed area at its area-weighted center. None where it has no panels, or faces none of the six.
     std::vector<AeroElement> elements;
 };
 

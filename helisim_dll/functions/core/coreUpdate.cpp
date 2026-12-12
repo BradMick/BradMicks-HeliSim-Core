@@ -24,6 +24,9 @@ void coreUpdate(Heli& heli, double deltaTime) {
     heli.force  = Vec3{};
     heli.moment = Vec3{};
 
+    //Repair - before the idle gate: a shut-down aircraft is repaired with nobody aboard
+    //repair - not ported yet
+
     //Idle gate - no player aboard and nothing left running
     const bool engineRunning = std::any_of(heli.engineRuntime.begin(), heli.engineRuntime.end(),
         [](const EngineRuntime& engine) { return engine.engState != EngState::off; });
@@ -50,7 +53,16 @@ void coreUpdate(Heli& heli, double deltaTime) {
     stateAccelerations(heli);
     stateAltitude(heli);
 
+    //G-stress fatigue
+    //damageGStress - not ported yet
+
+    //Input
+    //trimUpdate, fmc, inputUpdate - not ported yet
+
     stateAeroValues(heli);
+
+    //Fuel
+    //fuelUpdate, fuelMgmtUpdate - not ported yet
 
     //Mass and Balance
     massUpdate(heli);
@@ -64,6 +76,9 @@ void coreUpdate(Heli& heli, double deltaTime) {
     //Nr, from the RPM the transmission just published
     stateRtrRpm(heli);
 
+    //Systems
+    //systemsUpdate - not ported yet
+
     //Flight Model
     coreUpdateFlightModel(heli);
 
@@ -72,7 +87,7 @@ void coreUpdate(Heli& heli, double deltaTime) {
     //Core's rigid body - after every force of the frame
     rigidBodyUpdate(heli);
 
-    //The other modules follow here as they are ported, in fn_coreUpdate's order
+    //The rest of fn_coreUpdate is the sim's: damageEffects' camera shake, the network, the displays and the debug readouts
 }
 
 }
