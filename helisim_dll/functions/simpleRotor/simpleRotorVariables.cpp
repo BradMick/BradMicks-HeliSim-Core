@@ -85,14 +85,27 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
         rotor.pivot      = Vec3{entry(pivot, 0), entry(pivot, 1), entry(pivot, 2)};
         rotor.rotation   = {entry(rotation, 0), entry(rotation, 1), entry(rotation, 2)};
         rotor.controlMap = configRows<2>(getArray(r, "controlMap"));
+        //{airspeed kt, value} rows - optional, held in m/s
+        rotor.sideForceCorrection = configRows<2>(getArray(r, "sideForceCorrection"));
+        for (std::array<double, 2>& row : rotor.sideForceCorrection) row[0] = row[0] * KNOTS_TO_MPS;
+        //Autorotation torque, per fpm of descent - held per m/s
+        rotor.autoTorque = rotor.autoTorque * MPS_TO_FPM;
 
         //Never-exceed speed, kts - optional, 180 when not declared; held in m/s
         rotor.vne = (isNumber(r, "vne") ? getNumber(r, "vne") : 180) * KNOTS_TO_MPS;
 
         //Authored grids, header row and all - the builder validates them and reports by name.
+        //Header row in kt, held in m/s
+        const auto headerInMetres = [](ConfigArray grid) {
+            ConfigArray* header = grid.empty() ? nullptr : std::get_if<ConfigArray>(&grid[0].value);
+            for (std::size_t cell = 0; header && cell < header->size(); ++cell) {
+                if (double* value = std::get_if<double>(&(*header)[cell].value)) *value = *value * KNOTS_TO_MPS;
+            }
+            return grid;
+        };
         const std::string named = "simple rotor " + std::to_string(i - 1) + " ";
-        rotor.liftCoefTable = mathBuildInterpGrid(heli, getArray(r, "liftCoefTable"), named + "liftCoefTable");
-        rotor.dragCoefTable = mathBuildInterpGrid(heli, getArray(r, "dragCoefTable"), named + "dragCoefTable");
+        rotor.liftCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "liftCoefTable")), named + "liftCoefTable");
+        rotor.dragCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "dragCoefTable")), named + "dragCoefTable");
 
         //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is
         //the actuator's full travel, so lctTime sets its rate.

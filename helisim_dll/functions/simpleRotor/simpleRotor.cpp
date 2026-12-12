@@ -16,8 +16,8 @@ Parameters:
     destroyed  - The rotor has come apart [Boolean]
 
 Returns:
-    Nothing. Adds the blades' forces, and publishes the rotor's torque,
-    azimuth and imbalance.
+    Nothing. Adds the blades' forces and the side force correction, and
+    publishes the rotor's torque, azimuth and imbalance.
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
 #include "functions/util/util.h"
@@ -67,15 +67,19 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const Vec3 rVec = mathVectorRotate({1.0, 0.0, 0.0}, p, r, y);
     const Vec3 uVec = mathVectorRotate({0.0, 0.0, 1.0}, p, r, y);
     //Calculate positions
-    const Vec3 pos = rotor.pivot + (uVec * rotor.mastLength);
+    const Vec3 pos     = rotor.pivot + (uVec * rotor.mastLength);
+    const Vec3 heliCom = heli.sim.centerOfMass;
     //Environment
     const double airDensity = heli.environment.rho;
 
-    //Velocity in hub axes
-    const Vec3 velModel = heli.state.velModelSpace;
-    double velX  = vectorDotProduct(velModel, rVec);
-    double velY  = vectorDotProduct(velModel, fVec);
-    double velZ  = vectorDotProduct(velModel, uVec);
+    //Velocity in hub axes - the hub's own: the airframe's turning moves it through the air (the rates are left-handed).
+    //Only while Core's rigid body turns the aircraft: under Arma's physics its own rate damping stands in for this.
+    const Vec3 velModel    = heli.state.velModelSpace;
+    const Vec3 angVelModel = heli.rigidBody.rigidBodyActive ? heli.state.angVelModelSpace : Vec3{0.0, 0.0, 0.0};
+    const Vec3 velHub      = velModel - vectorCrossProduct(angVelModel, pos - heliCom);
+    double velX  = vectorDotProduct(velHub, rVec);
+    double velY  = vectorDotProduct(velHub, fVec);
+    double velZ  = vectorDotProduct(velHub, uVec);
     double velXY = std::min(vectorMagnitude({velX, velY, 0.0}), VEL_VNE);
     if (mathIsNan(velX)  || mathIsInf(velX))  velX  = 0.0;
     if (mathIsNan(velY)  || mathIsInf(velY))  velY  = 0.0;
@@ -200,8 +204,8 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         const double theta0 = rad(collOutput * BLADE_PITCH_RANGE);
         //Aft, away from the relative wind
         const double a1     = deg(mu * (((8.0 / 3.0) * theta0) - (2.0 * lambda)) / (1.0 - (0.5 * mu * mu)));
-        //Lateral - follows the advancing side, so a clockwise rotor's is mirrored
-        const double b1     = ((4.0 / 3.0) * mu * collCone / (1.0 + (0.5 * mu * mu))) * ((dir == CW) ? -1.0 : 1.0);
+        //Lateral - toward the advancing side: counter-clockwise leans right (Padfield 4.2), clockwise left
+        const double b1     = ((4.0 / 3.0) * mu * collCone / (1.0 + (0.5 * mu * mu))) * ((dir == CW) ? 1.0 : -1.0);
         lonTilt             = lonTilt + (b1 * sinDeg(windAzimuth)) - (a1 * cosDeg(windAzimuth));
         latTilt             = latTilt + (b1 * cosDeg(windAzimuth)) + (a1 * sinDeg(windAzimuth));
     }
@@ -214,18 +218,21 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const Vec3 discRVec = mathVectorRotateAroundAxis(rVec, discFVec, latTilt);
 
     //Blade frames in the tilted disc, lift coned along the blade, and each blade's axial flow along
-    //its own lift - per-blade inflow
+    //its own lift - per-blade inflow, in the air at the blade's own point: a pitching or rolling airframe is damped by it
     const double thrustSign = (liftCoef < 0) ? -1.0 : 1.0;
-    struct BladeFrame { Vec3 locRVec; Vec3 locFVec; Vec3 liftDir; };
+    struct BladeFrame { Vec3 liftDir; Vec3 bladeThrustPos; };
     std::array<BladeFrame, 4> bladeFrames;
     std::array<double, 4> bladeInflow{};
     for (int i = 0; i < 4; ++i) {
-        const double psi   = i * 90.0;
-        const Vec3 locRVec = mathVectorRotateAroundAxis(discRVec, discUVec, psi);
-        const Vec3 locFVec = mathVectorRotateAroundAxis(discFVec, discUVec, psi);
-        const Vec3 liftDir = mathVectorRotateAroundAxis(discUVec, locFVec, collCone);
-        bladeFrames[i] = {locRVec, locFVec, liftDir};
-        bladeInflow[i] = -(((vectorDotProduct(velModel, liftDir) * thrustSign) - axialVel) / VEL_VRS);
+        const double psi          = i * 90.0;
+        const Vec3 locRVec        = mathVectorRotateAroundAxis(discRVec, discUVec, psi);
+        const Vec3 locFVec        = mathVectorRotateAroundAxis(discFVec, discUVec, psi);
+        const Vec3 liftDir        = mathVectorRotateAroundAxis(discUVec, locFVec, collCone);
+        const Vec3 bladeOffset    = mathVectorRotateAroundAxis(locRVec * bladeRadius, locFVec, collCone);
+        const Vec3 bladeThrustPos = pos + (bladeOffset * 0.75);
+        const Vec3 velBlade       = velModel - vectorCrossProduct(angVelModel, bladeThrustPos - heliCom);
+        bladeFrames[i] = {liftDir, bladeThrustPos};
+        bladeInflow[i] = -(((vectorDotProduct(velBlade, liftDir) * thrustSign) - axialVel) / VEL_VRS);
     }
     //Average held to the hub's
     double inflowMean = 0.0;
@@ -237,13 +244,10 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const double cyclicScale = cyclicFade.empty() ? 1.0
         : linearConversion(cyclicFade[1], cyclicFade[2], heli.collectiveOutput, cyclicFade[0], 1.0, true);
 
+    double rotorThrust = 0.0;
     for (int i = 0; i < 4; ++i) {
         const double psi = i * 90.0;
         const BladeFrame& frame = bladeFrames[i];
-        const double bladeFlap  = collCone;
-        //Build the blade and thrust position
-        const Vec3 bladeOffset    = mathVectorRotateAroundAxis(frame.locRVec * bladeRadius, frame.locFVec, bladeFlap);
-        const Vec3 bladeThrustPos = pos + (bladeOffset * 0.75);
 
         //Blade lift
         double bladeLift = ((liftCoef * liftMults[i]) + (pcLiftCoef * pcShares[i])) * bladeDynPressure;
@@ -276,12 +280,23 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         //Build the lift vector
         bladeLift                  = (bladeLift * (viScalar + bladeInflow[i] - inflowMean) * gndEffScalar) + bladeLiftDelta;
         const Vec3 bladeLiftVector = frame.liftDir * bladeLift;
-        //Build the drag vector
-        const Vec3 bladeDragVector = frame.locFVec * (-bladeDrag * torqueSign * rotor.reacTqScalar);
+        rotorThrust                = rotorThrust + bladeLift;
+        //Build the drag vector - in the mast's plane, at the blade's 75% point about the mast: the rotor's torque
+        //reaches the airframe about the mast, whatever the disc's tilt
+        const Vec3 bladeDragPos    = pos + (mathVectorRotateAroundAxis(rVec, uVec, psi) * bladeRad_75);
+        const Vec3 bladeDragVector = mathVectorRotateAroundAxis(fVec, uVec, psi) * (-bladeDrag * torqueSign * rotor.reacTqScalar);
 
-        //Apply thrust at the thrust position
-        utilAddForce(heli, bladeLiftVector, bladeThrustPos);
-        utilAddForce(heli, bladeDragVector, bladeThrustPos);
+        //Thrust acts at the thrust position, drag at the drag position
+        utilAddForce(heli, bladeLiftVector, frame.bladeThrustPos);
+        utilAddForce(heli, bladeDragVector, bladeDragPos);
+    }
+
+    //The pack's side force correction - a fraction of the thrust by airspeed, to the retreating side. A force only:
+    //no torque, it pushes without rolling the aircraft
+    if (!rotor.sideForceCorrection.empty()) {
+        const Vec3 sideForce = (rVec * ((dir == CW) ? 1.0 : -1.0))
+                             * (mathLinearInterp(rotor.sideForceCorrection, velXY)[1] * rotorThrust);
+        utilAddForce(heli, sideForce, pos, false);
     }
 
     //A separated blade's centrifugal pull is unopposed

@@ -21,6 +21,18 @@ Status: IN PROGRESS.
   `aero_surface_add_force`), 3,000 drawn states a pack: 738,000 values on the seven packs, the
   largest difference 6.0e-13 of the part's own scale (UH-60, side panels); the stabilator's
   position identical. The five packs not yet at 1.6 make no top or side fuselage force (5).
+- The simple rotor is 1.6's (3.10): the hub's and each blade's own velocity while the rigid body
+  turns the aircraft, the lateral flap toward the advancing side, the blades' drag in the mast's
+  plane, the side force correction, the pack's kt and fpm, and cyclic and pedal no longer clamped
+  to ±1. Against the rig's `airframe.py` `simple_rotor`, with what it leaves out added from the SQF
+  - the cyclic fade, the rate terms only under the rigid body, a destroyed rotor - and
+  `fn_simpleRotorControl` and `fn_simpleRotorTorque` written again: 3,000 drawn states a pack,
+  each rotor's controls, force, moment, torque and inertia, 588,000 values on the seven packs, the
+  largest difference 3.5e-11 of the output's own scale (UH-60, main rotor force). The same check on
+  the build before this stage is off by up to 3.6e+05. Out of ground effect, every blade sound, as
+  the rig is: those lines are unchanged since the 2026-11-28 check. The AH-64D is read at
+  `origin/Suspenion-Work-2.0` (`b1e7d8363`, its config in 1.6's units); the copy checked out is two
+  commits behind it.
 
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
@@ -316,6 +328,17 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   writes to the log; it reads as 0 after that.
 - `mathLinearInterp2D` reads a grid as the SQF does - the rows, then the columns, each as
   `mathLinearInterp` reads a table - but works out only the two columns either side of the key.
+- A pack writes its rotors in pilot units, and `simpleRotorVariables` holds them in m/s, as
+  `fn_simpleRotorVariables` does: the lift and drag tables' header row in kt, `autoTorque` per fpm
+  of descent, `sideForceCorrection[]` by kt. The LCT schedule is read in kt, as its key is.
+- `sideForceCorrection[]`, where a rotor declares it, is a fraction of the rotor's thrust by
+  airspeed, to the retreating side, applied at the hub with no moment (`utilAddForce`'s
+  `applyTorque` false).
+- The hub's velocity, and each blade's for its inflow, take the aircraft's rotation only while
+  Core's rigid body moves it, as `fn_simpleRotor` does; under a sim's own physics the sim's rate
+  damping stands in. The rotor reads the rigid body's `rigidBodyActive` for it.
+- A blade's drag acts in the mast's plane, at its 75% point about the mast, so the rotor's torque
+  reaches the airframe about the mast whatever the disc's tilt.
 - `damageGet` reads a role's hitpoints from `Heli.damagePoints` and their damage from
   `Sim.hitPointDamage`, the SQF's `getHitPointDamage`. No role is declared until the damage group
   is ported, so everything reads undamaged.
@@ -402,6 +425,12 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 - The five packs not yet at 1.6 - AH-1G, Bo 105, EC665, MH-47G, OH-6A - declare no `coefTable` on
   their top and side fuselage sets, so those sets make no force in the DLL: an empty table reads as
   0. The SQF's result there - `[] select -1` in `fn_mathLinearInterp` - is not sourced.
+- Those five packs also write their rotor tables' header row in m/s and `autoTorque` per m/s. 1.6
+  reads both as kt and fpm, and the DLL with it, so their rotors are not as fitted until the packs
+  are brought to 1.6's units. The AH-1G's rotors are the OH-6A's, a placeholder its pack marks.
+- The rig's lift delta (`forces.py` `simple_rotor_get_lift_coef_delta`) has no cyclic fade, and
+  its `simple_rotor` takes the rotation rates whether or not the rigid body is active. The stage 3
+  check adds both from the SQF.
 - A fuselage set with no panels has no element in the DLL; the SQF's `fn_aeroSurfaceGroup` divides
   by its area, 0. Not sourced. No pack declares one.
 - A surface facing none of the six has no elements in the DLL; the SQF's `find` gives -1 and

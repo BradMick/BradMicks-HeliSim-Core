@@ -40,7 +40,7 @@ struct SimpleRotor {
     double pitchLiftCoef = 0.0;
     double gndEffValue = 0.0;
     double reacTqScalar = 0.0;
-    double autoTorque = 0.0;
+    double autoTorque = 0.0;            //per m/s of descent; per fpm in the pack
     double tandemPitchLiftCoef = 0.0;
     double tandemYawLiftCoef = 0.0;
     double lctTime = 0.0;               //s
@@ -49,10 +49,12 @@ struct SimpleRotor {
     std::array<double, 3> rotation{};   //disc orientation, {pitch, roll, yaw} in deg
     //Optional - shapes the control's response between the table's rows, {control, table key}
     std::vector<std::array<double, 2>> controlMap;
+    //Optional - {in-plane airspeed m/s, fraction of thrust}: a side force to the retreating side. kt in the pack
+    std::vector<std::array<double, 2>> sideForceCorrection;
 
     double vne = 0.0;                   //never-exceed speed, m/s; 180 kts when not declared
 
-    //Rows are the control axis that loads this rotor, columns the airspeeds, m/s
+    //Rows are the control axis that loads this rotor, columns the airspeeds, m/s - kt in the pack
     InterpGrid liftCoefTable;
     InterpGrid dragCoefTable;
 

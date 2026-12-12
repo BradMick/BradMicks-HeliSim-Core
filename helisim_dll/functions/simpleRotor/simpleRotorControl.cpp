@@ -36,14 +36,15 @@ SimpleRotorControls simpleRotorControl(Heli& heli, int rotorIndex, const SimpleR
     switch (heli.controlScheme) {
         case CONVENTIONAL: {
             switch (rotor.type) {
+                //Pitch, roll and yaw as inputWrite limits them - the trim ± 1
                 case MAIN: {
-                    controls.pitchOutput = clamp(pitchInput, -1.0, 1.0);
-                    controls.rollOutput  = clamp(rollInput, -1.0, 1.0);
+                    controls.pitchOutput = pitchInput;
+                    controls.rollOutput  = rollInput;
                     controls.collOutput  = clamp(collInput, 0.0, 1.0);
                     break;
                 }
                 case TAIL: {
-                    controls.collOutput = clamp(yawInput, -1.0, 1.0);
+                    controls.collOutput = yawInput;
                     break;
                 }
                 default: break;
@@ -59,7 +60,7 @@ SimpleRotorControls simpleRotorControl(Heli& heli, int rotorIndex, const SimpleR
             const double sign = (rotor.position == FRONT) ? -1.0
                               : (rotor.position == REAR)  ?  1.0
                               : 0.0;
-            controls.rollOutput        = clamp(rollInput, -1.0, 1.0);
+            controls.rollOutput        = rollInput;
             controls.collOutput        = clamp(collInput, 0.0, 1.0);
             controls.tandemPitchOutput = sign * pitchInput;
             controls.tandemYawOutput   = sign * yawInput;
