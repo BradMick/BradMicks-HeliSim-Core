@@ -2,8 +2,8 @@
 Function: stateOnGround
 
 Description:
-    Returns true or false based on being in contact with the ground. With wheels
-    declared it is weight on wheels: a squat-switch wheel compressed.
+    Returns true or false based on being in contact with the ground. With declared
+    wheels, Core's or the sim's, it is weight on wheels: a squat-switch wheel compressed.
 
 Parameters:
     heli - The helicopter [Heli]
@@ -18,6 +18,7 @@ Returns:
 namespace bmkhs {
 
 bool stateOnGround(const Heli& heli) {
+    //Declared wheels, Core's or the sim's: the squat switch
     if (heli.suspension.numWheels > 0) {
         const std::vector<double>& compression = heli.suspension.wheelCompression;
         const int wow = heli.suspension.wheelWow;

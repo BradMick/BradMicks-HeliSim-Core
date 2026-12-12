@@ -25,7 +25,8 @@ struct State {
     Vec3 velModelSpaceNoWindFiltered;
     Vec3 velWorldSpaceNoWindFiltered;
     Vec3 velWorldSpaceFiltered;
-    Vec3 angVelModelSpace;
+    Vec3 angVelModelSpace;              //rad/s
+    Vec3 angAccModelSpace;              //rad/s2 - the rate's change over the frame
 
     Vec3 worldAccel;
     Vec3 ballTerms;

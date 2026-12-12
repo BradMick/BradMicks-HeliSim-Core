@@ -18,7 +18,7 @@ struct Pid {
 };
 
 Pid pidCreate(double kp, double ki, double kd, double limit);
-double pidRun(Pid& pid, double deltaTime, double desiredVal, double actualVal);
+double pidRun(Pid& pid, double deltaTime, double desiredVal, double actualVal, bool integrate = true);
 void pidReset(Pid& pid);
 
 }

@@ -9,6 +9,8 @@ Parameters:
     deltaTime  - Frame time, s [Number]
     desiredVal - What it is to hold [Number]
     actualVal  - Where it is [Number]
+    integrate  - false holds the integral at zero: proportional and derivative
+                 only [Boolean]
 
 Returns:
     The loop's output [Number]
@@ -19,11 +21,11 @@ Returns:
 
 namespace bmkhs {
 
-double pidRun(Pid& pid, double deltaTime, double desiredVal, double actualVal) {
+double pidRun(Pid& pid, double deltaTime, double desiredVal, double actualVal, bool integrate) {
     const double error = desiredVal - actualVal;
     //Fresh from create or reset, the loop starts from where it is - no derivative kick
     const double prevError = pid.prevError.value_or(error);
-    const double integral  = std::min(std::max(pid.integral + (error * deltaTime), -pid.ki_clamp), pid.ki_clamp);
+    const double integral  = integrate ? std::min(std::max(pid.integral + (error * deltaTime), -pid.ki_clamp), pid.ki_clamp) : 0.0;
     const double rawDeriv  = (deltaTime == 0) ? 0.0 : (error - prevError) / deltaTime;
 
     //Derivative low-pass filter. Raw (error - prevError) / dt divides frame-to-frame error noise by a

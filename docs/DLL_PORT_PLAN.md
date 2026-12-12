@@ -33,6 +33,15 @@ Status: IN PROGRESS.
   the rig is: those lines are unchanged since the 2026-11-28 check. The AH-64D is read at
   `origin/Suspenion-Work-2.0` (`b1e7d8363`, its config in 1.6's units); the copy checked out is two
   commits behind it.
+- The state group and the PID are 1.6's: while Core's rigid body moves the aircraft,
+  `stateVelocities` reads its velocity and rates - `rigidBodyVel` turned into the aircraft's axes,
+  `rigidBodyAngVel` - and it publishes `angAccModelSpace`, the rate's change over the frame.
+  `pidRun` takes `integrate`, true unless a caller says; false holds the integral at 0.
+  `stateOnGround` changed in its comments only. The rig has no state functions and its `pid_run`
+  no `integrate`, so the reference is `fn_stateVelocities` and `fn_pidRun` written again, the PID
+  checked against the rig's wherever it integrates: 50 runs of 400 frames, the rigid body, the
+  wheels' hold, a frame time of 0 and the held integral each coming and going - 760,000 values,
+  the largest difference 3.4e-15 of the output's own scale; the PID against the rig's, identical.
 
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
@@ -207,6 +216,9 @@ calls a command:
 
 They must be in place before `coreConfig`: `environmentVariables` solves the air once there. A
 helicopter's motion comes in through `frameMotion` (3.8), never set axis by axis.
+
+Arma's `vectorWorldToModel` is a vector's parts along the aircraft's right (forward × up), forward
+and up axes, from `Sim.vectorDir` and `Sim.vectorUp`, written where it is read (`stateVelocities`).
 
 ### 3.4 Declarations
 
