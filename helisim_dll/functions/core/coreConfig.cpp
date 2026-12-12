@@ -27,11 +27,14 @@ void coreConfig(Heli& heli, const Config& config) {
 
     //Systems gate - all or nothing
     heli.useSystems = getNumber(config, "useSystems") > 0;
+    //Core turns and moves the aircraft itself in flight - rigidBodyUpdate. Off: the sim's physics does.
+    heli.useCoreRigidBody = getNumber(config, "useCoreRigidBody") > 0;
 
     environmentVariables(heli);
     airfoilVariables(heli, config);
     stateVariables(heli);
     systemsVariables(heli);
+    rigidBodyVariables(heli, config);
     engineVariables(heli, config);
     fuselageVariables(heli, config);
     wingVariables(heli, config);

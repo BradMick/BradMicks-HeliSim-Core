@@ -1,9 +1,12 @@
 #ifndef BMKHS_HELISIM_DLL_RIGID_BODY_H
 #define BMKHS_HELISIM_DLL_RIGID_BODY_H
 
+#include "functions/config/config.h"
 #include "functions/math/math.h"
 
 namespace bmkhs {
+
+struct Heli;
 
 //Core's rigid body: the airframe's inertia and what Core keeps while it moves and turns the aircraft itself.
 //Seeded as rigidBodyVariables seeds it.
@@ -26,7 +29,16 @@ struct RigidBody {
     Vec3 rigidBodyAngVel;
     //When it last touched something, s
     double rigidBodyContactTime = -1.0e9;
+
+    //What rigidBodyUpdate wrote to the aircraft this frame - the SQF's setVelocityTransformation and
+    //setAngularVelocity. coreRigidBody hands it out. World space.
+    bool rigidBodyWritten = false;
+    Vec3 writtenPosASL;                 //the getPosASL point, m
+    Vec3 writtenAngularVelocity;        //rad/s, in Arma's own sense
 };
+
+void rigidBodyVariables(Heli& heli, const Config& config);
+void rigidBodyUpdate(Heli& heli);
 
 }
 

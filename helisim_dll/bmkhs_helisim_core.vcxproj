@@ -124,6 +124,7 @@
     <ClCompile Include="functions\core\coreInit.cpp" />
     <ClCompile Include="functions\core\coreLog.cpp" />
     <ClCompile Include="functions\core\coreMission.cpp" />
+    <ClCompile Include="functions\core\coreRigidBody.cpp" />
     <ClCompile Include="functions\core\coreSettings.cpp" />
     <ClCompile Include="functions\core\coreUpdate.cpp" />
     <ClCompile Include="functions\core\coreUpdateFlightModel.cpp" />
@@ -165,6 +166,8 @@
     <ClCompile Include="functions\pid\pidCreate.cpp" />
     <ClCompile Include="functions\pid\pidReset.cpp" />
     <ClCompile Include="functions\pid\pidRun.cpp" />
+    <ClCompile Include="functions\rigidBody\rigidBodyUpdate.cpp" />
+    <ClCompile Include="functions\rigidBody\rigidBodyVariables.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotor.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotorControl.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotorGetLiftCoefDelta.cpp" />

@@ -18,6 +18,8 @@ struct Systems {
     bool acBusOn = false;
     bool dcBusOn = false;
 
+    bool apuOn = false;                 //the APU is running
+
     bool pneuAvail = true;              //bleed air, whatever is supplying it
     double priHydPsi = 0.0;
     double utilHydPsi = 0.0;

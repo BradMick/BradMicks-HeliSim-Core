@@ -42,6 +42,17 @@ Status: IN PROGRESS.
   checked against the rig's wherever it integrates: 50 runs of 400 frames, the rigid body, the
   wheels' hold, a frame time of 0 and the held integral each coming and going - 760,000 values,
   the largest difference 3.4e-15 of the output's own scale; the PID against the rig's, identical.
+- Core's rigid body is in (3.13): `rigidBodyVariables`, `rigidBodyUpdate`, `useCoreRigidBody` read
+  in `coreConfig`, the `coreRigidBody` export, and `coreUpdate`'s idle gate with the rigid body in
+  1.6's two places. Against the rig's `sixdof.py` (`inertia`, `step`), with what it leaves out
+  added from the SQF - the gate, the take-over, the position, the discard, the `getPosASL` offset
+  and the angular velocity written: the AH-64D and the UH-60, 60 runs of 300 frames each, half of
+  them pushed to the limits - 237 take-overs, 4,308 frames written, 48 discarded, the rate limit
+  reached on 505 and 788 frames and the speed limit on 44 and 52 - the largest difference 2.4e-15 of
+  the output's own scale; the tensor and its inverse the same. The five packs without
+  `useCoreRigidBody` keep the sim's physics, no error; the OH-6A with it switched on and no inertia
+  gives the config error and keeps the sim's. The idle gate and the frame's order, 15 cases by
+  hand, all as the SQF.
 
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
@@ -194,6 +205,9 @@ RPT line and the on-screen line `fn_utilConfigError` writes.
 
 `coreForces(heli, force, moment, deltaTime)` hands the caller the frame's force and moment (3.11).
 
+`coreRigidBody(heli, posASL, velocity, vectorDir, vectorUp, angularVelocity)` hands the caller what
+Core's rigid body wrote to the aircraft this frame, to place it by (3.13).
+
 `coreLog(heli)` hands the caller the lines written with `diagLog` since its last call, for its own
 log. It stands in for the RPT lines the SQF writes with `diag_log`.
 
@@ -218,7 +232,12 @@ They must be in place before `coreConfig`: `environmentVariables` solves the air
 helicopter's motion comes in through `frameMotion` (3.8), never set axis by axis.
 
 Arma's `vectorWorldToModel` is a vector's parts along the aircraft's right (forward × up), forward
-and up axes, from `Sim.vectorDir` and `Sim.vectorUp`, written where it is read (`stateVelocities`).
+and up axes, from `Sim.vectorDir` and `Sim.vectorUp`, written where it is read (`stateVelocities`,
+`rigidBodyUpdate`).
+
+Arma's events are what the sim says of the frame too: `Sim.epeContactStart` - it touched something
+since the last frame - stands in for the `EpeContactStart` handler `fn_rigidBodyVariables` adds.
+`Sim.crewHasPlayer` is the idle gate's `crew` and `isPlayer`; false is an empty aircraft.
 
 ### 3.4 Declarations
 
@@ -403,6 +422,32 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
   its leading edge by its incidence, and it is cut again each frame.
 - The stabilator's position is `Heli.stabilatorPosition`. Animating it is the sim's.
 
+### 3.13 Core's rigid body, and the frame
+
+- A pack's `useCoreRigidBody = 1` has Core move and turn the aircraft itself in flight, as 1.6's
+  SQF does; off, the sim's physics does. `rigidBodyVariables` takes its tensor from `inertia[]` and
+  `inertiaProducts[]`, in `fn_coreConfig`'s order - where `massVariables` will sit, before the
+  engines. Without them it is a config error, and the sim's physics moves the aircraft.
+- `rigidBodyUpdate` runs once a frame, after every force of the frame: the forces over the mass
+  and gravity, the moments through the tensor, the attitude turned by the rates, the position moved
+  on - Padfield 3.1-3.6 and 3A.42, as `fn_rigidBodyUpdate`. The sim has the aircraft while it is
+  held on its wheels, on the ground without wheels, and for `RIGID_BODY_CONTACT_TIME` after a
+  contact; the frame it takes it back, Core starts from the sim's own position, velocity,
+  attitude and rates.
+- What the sim's commands give it: `Sim.posWorld` (`getPosWorld`, the model center), `Sim.posASL`
+  (`getPosASL`, the point Arma places the aircraft by), `Sim.mass` (`getMass`), the attitude and
+  rates `frameMotion` gives, and `Sim.epeContactStart`.
+- What it writes - the SQF's `setVelocityTransformation` and `setAngularVelocity` - is kept for
+  `coreRigidBody`: the `getPosASL` point, the velocity, forward and up, in Core's world axes, and
+  the angular velocity in Arma's own sense, left-handed. On a frame it writes nothing it says so,
+  and the sim's physics has the aircraft.
+- A frame whose result is not a number is thrown away, the aircraft handed to the sim, and a line
+  written with `diagLog`.
+- `coreUpdate` has `fn_coreUpdate`'s idle gate: nobody aboard (`Sim.crewHasPlayer`), no engine but
+  OFF, Nr at 0.01 or under, the APU and the battery bus off. Idle, it runs the frame clock and the
+  rigid body only. `suspensionUpdate`, before the rigid body in both places, is marked where it
+  goes; it is not ported.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
@@ -413,7 +458,8 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
    frame time, the environment, the state group, the mass as a sim gives it, the engine - its
    config, PID, starter, governor, four stages, `turboShaftEngine` and `engineUpdate` - the
    drivetrain - the rotors' declarations and torque, the transmission and Nr - the simple
-   rotor, with its forces, the airfoils, the fuselage and the wings. DONE, but for what it waits
+   rotor, with its forces, the airfoils, the fuselage and the wings - and 1.6's aero surfaces and
+   Core's rigid body. DONE, but for what it waits
    on from item 7: the controls and inputs, fuel, damage and Core's own mass.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
@@ -523,3 +569,15 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 - Pack positions are measured from the Arma model's origin; a DCS model has its own.
 - The OH-6A pack is on Core 1.4.3: it has no `pidRateCommandPitch[]`, `pidRateCommandRoll[]` or
   `pidRateCommandYaw[]`, which 1.6 requires. Needed once the keyboard input is ported.
+- `frameMotion` gives `Sim.posWorld` and `Sim.posASL` the same point, the game's position: only
+  Arma places an aircraft by a second point on the gear animation. The Arma entry gives its
+  `getPosASL` apart.
+- A rate that is not a number: the DLL's clamp keeps it, and the frame is thrown away. What
+  Arma's `max` and `min` give for one is not sourced. The stage 5 check drew a not-a-number force,
+  which both throw away.
+- The angular velocity `coreRigidBody` hands out is in Arma's own sense, left-handed, as the SQF
+  writes it. DCS's and Unity's are the entries' to turn.
+- Messages the SQF writes about Arma's physics - the rigid body's config error and its discard
+  line - name the sim's.
+- `fn_coreUpdate`'s frame cost tally (`diag_tickTime`, for the flight log) is not ported, with
+  the flight log.

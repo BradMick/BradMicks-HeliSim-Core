@@ -27,6 +27,8 @@ void frameMotion(Heli& heli, Game game, const FrameMotion& motion) {
     Sim& sim = heli.sim;
 
     sim.posASL    = frameToCore(game, Axes::world, Quantity::vector, motion.position);
+    //One point: Arma alone places an aircraft by a second, getPosASL, that rides on the gear animation
+    sim.posWorld  = sim.posASL;
     sim.velocity  = frameToCore(game, Axes::world, Quantity::vector, motion.velocity);
     sim.vectorDir = frameToCore(game, Axes::world, Quantity::vector, motion.forward);
     sim.vectorUp  = frameToCore(game, Axes::world, Quantity::vector, motion.up);

@@ -28,6 +28,9 @@ void systemsVariables(Heli& heli) {
         systems.acBusOn   = false;
         systems.dcBusOn   = false;
 
+        //APU - an aircraft with no systems has no APU to be on, so it reads OFF.
+        systems.apuOn = false;
+
         //Bleed air defaults available without systems, so nothing that needs it is blocked.
         systems.pneuAvail = !heli.useSystems;
 

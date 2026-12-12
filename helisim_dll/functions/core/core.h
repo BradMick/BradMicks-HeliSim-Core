@@ -28,6 +28,7 @@ struct Config;
 //What the caller's sim says of one helicopter. Each is named for the command the SQF reads it with.
 struct Sim {
     Vec3 posASL;                    //getPosASL, m
+    Vec3 posWorld;                  //getPosWorld - its model center, ASL, m
     double terrainHeightASL = 0.0;  //getTerrainHeightASL under it, m
     Vec3 velocity;                  //velocity - world space, m/s
     Vec3 velocityModelSpace;        //velocityModelSpace, m/s
@@ -37,6 +38,8 @@ struct Sim {
     Vec3 vectorUp;                  //vectorUp - its up axis in world space
     Vec3 pos;                       //getPos - z is its height above the ground under it, m
     bool isTouchingGround = false;  //isTouchingGround
+    bool epeContactStart = false;   //EpeContactStart - it touched something since the last frame
+    bool crewHasPlayer = false;     //crew and isPlayer - a player is aboard
     bool isEngineOn = false;        //isEngineOn - without systems, what wakes the aircraft and its engines
     //getHitPointDamage, by hitpoint. One the sim does not name reads -1.
     std::unordered_map<std::string, double> hitPointDamage;
@@ -78,6 +81,7 @@ struct Heli {
     bool initialised = false;
     bool configured  = false;
     bool useSystems  = false;
+    bool useCoreRigidBody = false;      //Core turns and moves the aircraft itself in flight; off, the sim's physics does
 
     Sim sim;
     Frame frame;
