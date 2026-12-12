@@ -6,8 +6,7 @@ bmkhs_nudgeAeroOff = [0, 0, 0];
 bmkhs_nudgeAeroRot = [0, 0, 0];
 bmkhs_nudgeStart   = [
     ((vehicle player) getVariable ["bmkhs_simpleRotors", []]) apply { [+(_x get "pivot"), +(_x get "rotation"), _x get "mastLength"] },
-    +((vehicle player) getVariable ["bmkhs_comCorrection", [0, 0, 0]]),
-    +((vehicle player) getVariable ["bmkhs_casualModeCom", [0, 0, 0]])
+    +((vehicle player) getVariable ["bmkhs_comCorrection", [0, 0, 0]])
 ];
 
 bmkhs_nudgePlacement = getArray (configOf (vehicle player) >> "BMKHS_HeliSim" >> "fmPlacement");
@@ -34,8 +33,14 @@ bmkhs_nudgeAeroApply = {
     private _a = bmkhs_nudgeAngles vectorAdd bmkhs_nudgeAeroRot;
     private _o = bmkhs_nudgeOrigin vectorAdd bmkhs_nudgeAeroOff;
     private _place = { _this apply { _x apply { ([_x, _a select 0, _a select 1, _a select 2] call bmkhs_fnc_mathVectorRotate) vectorAdd _o } } };
-    { _y set ["panels", ((bmkhs_nudgeAeroRaw select 0) get _x) call _place] } forEach (_heli getVariable ["bmkhs_fuselagePanels", createHashMap]);
-    { _x set ["panels", ((bmkhs_nudgeAeroRaw select 1) select _forEachIndex) call _place] } forEach (_heli getVariable ["bmkhs_wings", []]);
+    {
+        _y set ["panels", ((bmkhs_nudgeAeroRaw select 0) get _x) call _place];
+        _y set ["elements", [[[_y get "panels", _y get "facing", _y get "numElements", _y get "chordLinePos"] call bmkhs_fnc_aeroSurface] call bmkhs_fnc_aeroSurfaceGroup]];
+    } forEach (_heli getVariable ["bmkhs_fuselagePanels", createHashMap]);
+    {
+        _x set ["panels", ((bmkhs_nudgeAeroRaw select 1) select _forEachIndex) call _place];
+        _x set ["elements", [_x get "panels", _x get "facing", _x get "numElements", _x get "chordLinePos"] call bmkhs_fnc_aeroSurface];
+    } forEach (_heli getVariable ["bmkhs_wings", []]);
 };
 
 bmkhs_nudgeNum = { private _v = parseNumber (_this toFixed 3); (_v + 0) toFixed 3 };
@@ -86,12 +91,9 @@ bmkhs_nudgeLines = {
             }]
         };
         case "cg": {
-            private _real = bmkhs_helisimRealismSetting == 2;
-            private _var  = ["bmkhs_casualModeCom", "bmkhs_comCorrection"] select _real;
-            private _now  = (_heli getVariable _var) call bmkhs_nudgeFmt;
-            private _was  = (bmkhs_nudgeStart select ([2, 1] select _real)) call bmkhs_nudgeFmt;
-            private _line = ["casualModeCom[] = %1;   //centre of mass, casual modes - helisim_mass.hpp", "comCorrection[] = %1;   //centre of mass, Realistic - helisim_mass.hpp"] select _real;
-            [["Centre of mass (casual)", "Centre of mass (Realistic)"] select _real, [[format [_line, _now], _now != _was]]]
+            private _now  = (_heli getVariable "bmkhs_comCorrection") call bmkhs_nudgeFmt;
+            private _was  = (bmkhs_nudgeStart select 1) call bmkhs_nudgeFmt;
+            ["Centre of mass", [[format ["comCorrection[] = %1;   //centre of mass - helisim_mass.hpp", _now], _now != _was]]]
         };
     };
 };
@@ -161,8 +163,7 @@ bmkhs_nudgeEH = (findDisplay 46) displayAddEventHandler ["KeyDown", {
                 };
             };
             case "cg": {
-                private _var = ["bmkhs_casualModeCom", "bmkhs_comCorrection"] select (bmkhs_helisimRealismSetting == 2);
-                _heli setVariable [_var, (_heli getVariable _var) vectorAdd _d];
+                _heli setVariable ["bmkhs_comCorrection", (_heli getVariable "bmkhs_comCorrection") vectorAdd _d];
             };
         };
     };

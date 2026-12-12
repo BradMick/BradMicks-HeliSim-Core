@@ -89,6 +89,9 @@
 //  networked     publish through the change-gated network helper. Same rule as components:
 //                anything a crew station displays or acts on, or it is frozen for everyone
 //                but the pilot and looks perfect in singleplayer
+//  crew[]        the pilot seats that can reach it: "pilot", "copilot". Required on the
+//                controls Wheels names (brakeControl, lockControl); a control without it is
+//                not checked. bmkhs_fnc_controlCrewAllowed
 //
 //  Positions:
 //  displayName   what the player reads in the bindings menu. The designer's words; Core
@@ -171,6 +174,9 @@
 //Two tokens for the position, not one: `##` cannot paste a bare number into a class name,
 //so ptok is an identifier for the class name and pnum a number for the dispatch. They must
 //agree - nothing checks them.
+//
+//A row calls bmkhs_fnc_controlCrewSet, so crew[] holds and a bind from another seat reaches
+//the owner.
 //
 //That row table is INCLUDED TWICE - once inside CfgUserActions to emit the classes, then
 //with the macros redefined inside a group[] array to emit the group list. One data table,

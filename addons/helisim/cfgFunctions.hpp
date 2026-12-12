@@ -33,6 +33,12 @@ class CfgFunctions
             class actuatorLag {R;};
             class actuatorVariables {R;};
         };
+        class aeroSurface {
+            file = "\bmkhs_helisim\functions\aeroSurface";
+            class aeroSurface {R;};
+            class aeroSurfaceAddForce {R;};
+            class aeroSurfaceGroup {R;};
+        };
         class wing {
             file = "\bmkhs_helisim\functions\wing";
             class wing {R;};
@@ -103,7 +109,10 @@ class CfgFunctions
         class environment {
             file = "\bmkhs_helisim\functions\environment";
             class environment {R;};
+            class environmentGusts {R;};
             class environmentVariables {R;};
+            class environmentWeather {R;};
+            class environmentWetBulb {R;};
         };
         class fmc  {
             file = "\bmkhs_helisim\functions\fmc";
@@ -163,6 +172,8 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\controls";
             class control {R;};
             class controlAllowed {R;};
+            class controlCrewAllowed {R;};
+            class controlCrewSet {R;};
             class controlPublish {R;};
             class controlSet {R;};
             class controlsRelease {R;};
@@ -172,15 +183,21 @@ class CfgFunctions
         class input {
             file = "\bmkhs_helisim\functions\input";
             class inputAnalogHandler {R;};
-            class inputAutoAttitude {R;};
-            class inputAutoPedal {R;};
             class inputCenterTrimMode {R;};
             class inputControlHandle {R;};
+            class inputWrite {R;};
+            class inputRead {R;};
             class inputUpdate {R;};
             class inputGetInterp {R;};
             class inputVariables {R;};
             class inputNonAnalogHandler {R;};
             class stickyInterrupt {R;};
+        };
+        class inputKeyboard {
+            file = "\bmkhs_helisim\functions\input\keyboard";
+            class inputAutoPedal {R;};
+            class inputAutoTaxi {R;};
+            class inputRateCommand {R;};
         };
         class mass {
             file = "\bmkhs_helisim\functions\mass";
@@ -209,8 +226,10 @@ class CfgFunctions
         };
         class util {
             file = "\bmkhs_helisim\functions\util";
+            class utilAddForce {R;};
             class utilConfigError {R;};
-            class utilSmoothAverage {R;};
+            class utilCrewSeat {R;};
+            class utilSmooth {R;};
             class utilNotify {R;};
             class utilNotifyRegister {R;};
             class utilGateOpen {R;};
@@ -233,12 +252,6 @@ class CfgFunctions
             class quaternionFromVec3 {R;};
             class quaternionMultiply {R;};
             class quaternionNormalize {R;};
-        };
-        class mathSmoothAverage {
-            file = "\bmkhs_helisim\functions\math\smoothAverage";
-            class smoothAverageAdd {R;};
-            class smoothAverageGet {R;};
-            class smoothAverageInit {R;};
         };
         class rotor {
             file = "\bmkhs_helisim\functions\rotor";
@@ -263,6 +276,11 @@ class CfgFunctions
             class simpleRotorUpdate {R;};
             class simpleRotorVariables {R;};
         };
+        class rigidBody {
+            file = "\bmkhs_helisim\functions\rigidBody";
+            class rigidBodyUpdate {R;};
+            class rigidBodyVariables {R;};
+        };
         class state {
             file = "\bmkhs_helisim\functions\state";
             class stateAeroValues {R;};
@@ -273,6 +291,16 @@ class CfgFunctions
             class stateRtrRpm {R;};
             class stateVelocities {R;};
             class stateOnGround {R;};
+        };
+        class suspension {
+            file = "\bmkhs_helisim\functions\suspension";
+            class suspensionCastor {R;};
+            class suspensionDebug {R;};
+            class suspensionPlace {R;};
+            class suspensionPlane {R;};
+            class suspensionUpdate {R;};
+            class suspensionVariables {R;};
+            class suspensionWheel {R;};
         };
         class systems {
             file = "\bmkhs_helisim\functions\systems";

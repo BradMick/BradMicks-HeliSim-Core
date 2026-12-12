@@ -1,14 +1,19 @@
-"""The HeliSim engine, drivetrain and simple rotors, outside Arma. A 1:1 port of Core.
+"""The HeliSim engine, drivetrain and rotors - simple and blade element - outside Arma. A 1:1
+port of Core.
 
-Run it:  python python/dev/engine.py
+Run it:  python python/dev/engine.py          simple rotors
+         python python/dev/engine.py bet      blade element rotors
 
 Every function below is named after the SQF function it ports and carries its inputs, outputs
 and expressions line for line. The frame runs in fn_coreUpdate's order: environment ->
-engineUpdate -> transmissionUpdate -> simpleRotorUpdate. Values are read from the AH-64D's
-own config files, so there is no third copy of any number.
+engineUpdate -> transmissionUpdate -> coreUpdateFlightModel, which runs the rotor model that
+bmkhs_rotorModel selects, as Core's setting does. Values are read from the AH-64D's own config
+files, so there is no third copy of any number.
 
 Not ported, because nothing on the engine's path reads it: systems circuits (gates are
-scenario inputs), damage, torque jitter and the rotor's lift/force path.
+scenario inputs), damage, torque jitter and the simple rotor's lift/force path. The blade
+element rotor's torque comes out of its force path, so that is ported whole; what it hands to
+addForce is summed per rotor in rotorForceN / rotorMomentNm for reading.
 
 If this file and the SQF ever disagree, the SQF is right and this file is the bug.
 """
@@ -27,13 +32,40 @@ VEL_VRS = 24.384
 VEL_ETL = 12.347
 METERS_TO_FEET = 3.28084
 FEET_TO_METERS = 0.3048
+MPS_TO_KNOTS = 1.94384
+MPS_TO_FPM = 196.85
+FPM_TO_MPS = 0.00508
+KNOTS_TO_MPS = 0.51444
 GRAVITY = 9.806
-MOLAR_MASS_OF_AIR = 0.0289644
-UNIVERSAL_GAS_CONSTANT = 8.31432
 DEG_C_TO_KELVIN = 273.15
-SEA_LEVEL_PRESSURE = 29.92
-STANDARD_TEMP = 15
-IN_MG_TO_HPA = 33.8639
+ISA_PRESSURE_HPA = 1013.25
+ISA_TEMP_K = 288.15
+ISA_LAPSE = 0.0065
+ISA_EXPONENT = 5.25588
+DRY_ADIABATIC_LAPSE = 0.0098
+GAS_CONSTANT_DRY_AIR = 287.05
+VAPOUR_DENSITY_DEFICIT = 0.378
+VAPOUR_MASS_RATIO = 0.622
+LATENT_HEAT_VAPOUR = 2.5e6
+SPECIFIC_HEAT_AIR = 1004.0
+ENV_WEATHER_PERIOD = 1.0
+ENV_CLOUD_DAY = 0.7
+ENV_CLOUD_NIGHT = 0.3
+ENV_NIGHT_LAYER_A = 0.15
+ENV_NIGHT_WIND_MIN = 1.0
+ENV_FOG_TOP = 91.44
+ENV_RAIN_LIGHT = 2.5
+ENV_RAIN_MODERATE = 7.6
+ENV_RAIN_TOP = 50.0
+ENV_RAIN_RECOVERY = 1800.0
+ENV_AGL_TIME = 3.0
+ENV_WIND_TIME = 5.0
+GUST_HEIGHT_MIN = 3.048
+GUST_LOW_TOP = 304.8
+GUST_HIGH_BASE = 609.6
+GUST_HIGH_SIZE = 533.4
+GUST_WIND_STEP = 7.717
+GUST_AIRSPEED_MIN = 1.0
 #engine.hpp
 GT_OIL_PSI_SCALE = 0.90
 GT_SINGLE_ENG_TQ_RATIO = 0.51
@@ -59,6 +91,8 @@ GT_PT_STALL_TQ = 2.5
 GT_SPOOL_UNIT_LOAD = 2.91244
 #rotor.hpp
 MAIN, TAIL, PROPELLER, PROPROTOR = 0, 1, 2, 3
+#The CBA setting bmkhs_rotorModel (fn_eventPreInit): 0 Simple, 1 BET. fn_coreUpdateFlightModel reads it.
+bmkhs_rotorModel = 0
 
 
 def rotor_type(name):
@@ -129,9 +163,25 @@ def parse_hpp(path):
 
 def load_config():
     cfg = {}
-    for f in ('helisim_engine.hpp', 'helisim_simpleRotor.hpp'):
+    for f in ('helisim_engine.hpp', 'helisim_simpleRotor.hpp', 'helisim_rotor.hpp', 'helisim_airfoils.hpp'):
         cfg.update(parse_hpp(AH64_CONFIG + '\\' + f))
+    simple_rotor_units(cfg)
     return cfg
+
+
+def simple_rotor_units(cfg):
+    """fn_simpleRotorVariables' conversions: the pack's kt and fpm, held in m/s."""
+    for r in cfg.get('SimpleRotors', {}).values():
+        if not isinstance(r, dict):
+            continue
+        for k in ('liftCoefTable', 'dragCoefTable'):
+            if r.get(k):
+                r[k][0] = [c * KNOTS_TO_MPS if isinstance(c, (int, float)) else c for c in r[k][0]]
+        for k in ('sideForceCorrection',):
+            if r.get(k):
+                r[k] = [[row[0] * KNOTS_TO_MPS] + list(row[1:]) for row in r[k]]
+        if 'autoTorque' in r:
+            r['autoTorque'] = r['autoTorque'] * MPS_TO_FPM
 
 
 # ---------------------------------------------------------------------------------------------
@@ -154,6 +204,14 @@ def linear_conversion(lo, hi, v, a, b, clip):
 
 def sqf_round(x):
     return math.floor(x + 0.5)
+
+
+def util_smooth(previous, new, deltaTime, time):
+    """fn_utilSmooth."""
+    share = 1 - math.exp(-deltaTime / time)
+    if isinstance(new, (list, tuple)):
+        return [p + (n - p) * share for p, n in zip(previous, new)]
+    return previous + (new - previous) * share
 
 
 def math_linear_interp(arr, key):
@@ -201,6 +259,61 @@ def pid_reset(pid):
     """fn_pidReset."""
     pid.pop('prevError', None)
     pid['integral'], pid['derivFilt'] = 0.0, 0.0
+
+
+#Arma's vector commands and trigonometry - degrees, as SQF.
+def sqf_sin(d): return math.sin(math.radians(d))
+def sqf_cos(d): return math.cos(math.radians(d))
+def sqf_acos(x): return math.degrees(math.acos(x))
+def vector_add(a, b): return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
+def vector_diff(a, b): return [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
+def vector_multiply(a, k): return [a[0] * k, a[1] * k, a[2] * k]
+def vector_dot_product(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+def vector_magnitude(a): return math.sqrt(a[0] * a[0] + a[1] * a[1] + a[2] * a[2])
+
+
+def vector_cross_product(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def vector_normalized(a):
+    m = vector_magnitude(a)
+    return [0.0, 0.0, 0.0] if m == 0.0 else [a[0] / m, a[1] / m, a[2] / m]
+
+
+def math_vector_rotate(v, p, r, y):
+    """fn_mathVectorRotate."""
+    sinP, sinY, sinR = sqf_sin(p), sqf_sin(y), sqf_sin(r)
+    cosP, cosY, cosR = sqf_cos(p), sqf_cos(y), sqf_cos(r)
+    m = [[cosR * cosY + sinR * sinP * sinY, -cosR * sinY + sinR * sinP * cosY, sinR * cosP],
+         [cosP * sinY, cosP * cosY, -sinP],
+         [-sinR * cosY + cosR * sinP * sinY, sinR * sinY + cosR * sinP * cosY, cosR * cosP]]
+    return [vector_dot_product(row, v) for row in m]
+
+
+def math_vector_rotate_around_axis(v, axis, angle):
+    """fn_mathVectorRotateAroundAxis."""
+    s, c = sqf_sin(angle), sqf_cos(angle)
+    dot = vector_dot_product(v, axis)
+    cross = vector_cross_product(v, axis)
+    return [v[i] * c + cross[i] * s + axis[i] * dot * (1 - c) for i in range(3)]
+
+
+def math_get_area(A, B, C, D):
+    """fn_mathGetArea."""
+    AB = vector_magnitude(vector_diff(B, A))
+    BC = vector_magnitude(vector_diff(B, C))
+    CD = vector_magnitude(vector_diff(C, D))
+    DA = vector_magnitude(vector_diff(A, D))
+    s = (AB + BC + CD + DA) * 0.5
+    return math.sqrt((s - AB) * (s - BC) * (s - CD) * (s - DA))
+
+
+def math_linear_interp_from_center(inMin, inMax, x, outMin, outMid, outMax):
+    """fn_mathLinearInterpFromCenter."""
+    if x < 0:
+        return linear_conversion(inMin, 0, x, outMin, outMid, True)
+    return linear_conversion(0, inMax, x, outMid, outMax, True)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -332,40 +445,462 @@ def simple_rotor_variables(H, cfg):
     H['bmkhs_simpleRotors'] = rotors
     H['bmkhs_drivetrainDrag'] = float(CFG.get('drivetrainDrag', 0.0))
     H['bmkhs_reqEngTorque'] = [0.0] * len(rotors)
+    H['bmkhs_rtrThrust'] = [0.0] * len(rotors)
     H['bmkhs_rtrMoi'] = [0.0] * len(rotors)
 
 
+#fn_rotorVariables' config reads - the aircraft variable and the config array it mirrors.
+ROTOR_CONFIG = [('bmkhs_rotorType', 'rotorType'), ('bmkhs_rotorDirection', 'rotorDirection'),
+                ('bmkhs_rotorNumBlades', 'rotorNumBlades'), ('bmkhs_rotorNumElements', 'rotorNumElements'),
+                ('bmkhs_rotorMastLength', 'rotorMastLength'), ('bmkhs_rotorGearRatioArr', 'rotorGearRatio'),
+                ('bmkhs_rotorPivot', 'rotorPivot'), ('bmkhs_rotorRotation', 'rotorRotation'),
+                ('bmkhs_rotorFlapTimeConst', 'rotorFlapTimeConst'), ('bmkhs_rotorAirfoil', 'rotorAirfoil'),
+                ('bmkhs_rotorBladeCutout', 'rotorBladeCutout'), ('bmkhs_rotorBladeLength', 'rotorBladeLength'),
+                ('bmkhs_rotorBladeChordArr', 'rotorBladeChord'), ('bmkhs_rotorBladeTwist', 'rotorBladeTwist'),
+                ('bmkhs_rotorBladeMassArr', 'rotorBladeMass'), ('bmkhs_rotorDelta3', 'rotorDelta3'),
+                ('bmkhs_rotorPitchMin', 'rotorPitchMin'), ('bmkhs_rotorPitchMid', 'rotorPitchMid'),
+                ('bmkhs_rotorPitchMax', 'rotorPitchMax'), ('bmkhs_rotorRollMin', 'rotorRollMin'),
+                ('bmkhs_rotorRollMid', 'rotorRollMid'), ('bmkhs_rotorRollMax', 'rotorRollMax'),
+                ('bmkhs_rotorCollMin', 'rotorCollMin'), ('bmkhs_rotorCollMid', 'rotorCollMid'),
+                ('bmkhs_rotorCollMax', 'rotorCollMax'), ('bmkhs_rotorAnimSource', 'rotorAnimSource'),
+                ('bmkhs_rotorHitPoint', 'rotorHitPoint')]
+
+
+def airfoil_variables(H, cfg):
+    """fn_airfoilVariables - config errors omitted, the config is known good."""
+    airfoils = {}
+    for i in range(1, int(cfg['numAirfoils']) + 1):
+        a = cfg['Airfoils']['Airfoil%02d' % i]
+        airfoils[a['name']] = a['table']
+    H['bmkhs_airfoils'] = airfoils
+
+
+def airfoil_get(H, name):
+    """fn_airfoilGet - a name that matches nothing returns an empty table, as Core does after its error."""
+    return H['bmkhs_airfoils'].get(name, [])
+
+
+def rotor_variables(H, cfg):
+    """fn_rotorVariables."""
+    H['bmkhs_numRotors'] = cfg['numRotors']
+    for var, key in ROTOR_CONFIG:
+        H[var] = cfg[key]
+    for k in ('bmkhs_rotorFlapMoment', 'bmkhs_rotorBladeAzimuth', 'bmkhs_rotorInducedFlow',
+              'bmkhs_rotorInducedFlowAccum'):
+        H[k] = [[0.0, 0.0, 0.0, 0.0] for _ in range(6)]
+    H['bmkhs_rotorReactionTorque'] = [0.0] * 6
+    H['bmkhs_rotorThrustAccum'] = [0.0] * 6
+    H['bmkhs_rotorRateDampScalar'] = 0.1
+    betBands = [0.00, 10.29, 20.58, 36.01, 46.30, 51.44, 61.73, 66.88, 72.02]
+    H['bmkhs_betMainLiftTable'] = [[x, 1.0] for x in betBands]
+    H['bmkhs_betTailLiftTable'] = [[x, 1.0] for x in betBands]
+    for k in ('bmkhs_rotorBeta0', 'bmkhs_rotorA1', 'bmkhs_rotorB1',
+              'bmkhs_rotorBeta0Target', 'bmkhs_rotorA1Target', 'bmkhs_rotorB1Target'):
+        H[k] = [0.0] * 6
+    #Rig only. Arma turns the rotor animation source and holds the hitpoints and the centre of mass;
+    #here the phase turns at the rotor's own rpm and nothing is damaged. What the rotor hands to
+    #addForce and addTorque is summed per rotor, in N and in Nm about the centre of mass.
+    H['rotorAnimPhase'] = [0.0] * 6
+    H['hitPointDamage'] = {}
+    H['centerOfMass'] = [0.0, 0.0, 0.0]
+    H['rotorForceN'] = [[0.0, 0.0, 0.0] for _ in range(6)]
+    H['rotorMomentNm'] = [[0.0, 0.0, 0.0] for _ in range(6)]
+
+
 # ---------------------------------------------------------------------------------------------
-# fn_environment
+# fn_environmentWeather, fn_environment, fn_environmentGusts
 # ---------------------------------------------------------------------------------------------
 
-#The CBA environment setting - {name: (base altitude ft, base FAT C)}, as fn_environment's switch.
+#The CBA environment setting, in its own order - as fn_environmentWeather's table:
+#{name: (base altitude ft, mean FAT C, swing C, dew point C, average wind m/s, average cloud 0..1)}
 ENVIRONMENTS = {
-    'ISA_STD': (0, 15.0),
-    'EUROPE_SUMMER': (800, 20.0),
-    'EUROPE_WINTER': (800, 0.0),
-    'MIDDLE_EAST': (1800, 30.0),
-    'CENTRAL_ASIA_SUMMER': (5000, 30.0),
-    'CENTRAL_ASIA_WINTER': (5000, -5.0),
-    'ASIA': (3100, 25.0),
+    'ISA_STD':             (0,    15.0, 0.0,   0.0, 0.0, 0.00),
+    'EUROPE_SUMMER':       (800,  18.0, 5.0,  12.0, 2.7, 0.55),
+    'EUROPE_WINTER':       (800,  -3.0, 3.0,  -4.0, 3.6, 0.79),
+    'MIDDLE_EAST_SUMMER':  (1800, 31.0, 7.0,  14.0, 3.2, 0.25),
+    'MIDDLE_EAST_WINTER':  (1800, 14.0, 5.0,   6.0, 2.7, 0.41),
+    'CENTRAL_ASIA_SUMMER': (5000, 22.0, 7.0,   8.0, 2.5, 0.31),
+    'CENTRAL_ASIA_WINTER': (5000, -4.0, 5.0, -10.0, 2.4, 0.61),
+    'ASIA_SUMMER':         (3100, 21.0, 5.0,  16.0, 1.9, 0.63),
+    'ASIA_WINTER':         (3100, -2.0, 5.0,  -7.0, 2.5, 0.43),
 }
-#The base in use; ISA_STD unless a scenario sets another.
-BASE_ALT, BASE_FAT = ENVIRONMENTS['ISA_STD']
+#The setting in use; Standard Day unless a scenario sets another with set_environment().
+ENVIRONMENT = 'ISA_STD'
+#Its base altitude and mean FAT, which a scenario may move - pulled() puts a FAT at a pressure altitude.
+BASE_ALT, BASE_FAT = ENVIRONMENTS[ENVIRONMENT][:2]
+#What the environment reads from Arma - the rig's own, there being no Arma here: dayTime, the sunrise
+#and sunset of BIS_fnc_sunriseSunsetTime, overcast, wind (m/s, the way it blows), gusts, fog, and the
+#settings bmkhs_windDisabled.
+WEATHER = {'dayTime': 12.0, 'sunrise': 6.0, 'sunset': 18.0, 'overcast': 0.0, 'wind': [0.0, 0.0, 0.0],
+           'gusts': 0.0, 'fog': 0.0, 'windDisabled': False,
+           #rain, 0..1, and CBA_missionTime, s - the rain is stepped by it
+           'rain': 0.0, 'time': 0.0}
+#fn_eventPreInit's globals - the environment's weather, one for every aircraft: the setting's base
+#altitude (ft), base FAT, swing and dew point (deg C) and average wind (m/s), where the day is in its
+#cycle, what the overcast makes of it, and the rain - how far it has taken the air to saturation
+#(0..1), its rate (mm/h) and when it was last stepped (never, until the first solve).
+#environment_weather() solves it.
+bmkhs_envRain = 0.0
+bmkhs_envRainRate = 0.0
+bmkhs_envRainT = -1.0
+bmkhs_envBaseAlt = 0.0
+bmkhs_envBaseFat = 0.0
+bmkhs_envSwing = 0.0
+bmkhs_envDewPoint = 0.0
+bmkhs_envAvgWind = 0.0
+bmkhs_envCycle = False
+bmkhs_envIsDay = True
+bmkhs_envShare = 0.0
+bmkhs_envLayerSec = 0.0
+bmkhs_envCloudDay = 1.0
+bmkhs_envCloudNight = 1.0
+#The gusts' own random numbers, seeded so a run repeats.
+GUST_RNG = random.Random(1)
+
+
+def set_environment(name):
+    """Selects the setting and puts the base on its own altitude and mean FAT."""
+    global ENVIRONMENT, BASE_ALT, BASE_FAT
+    ENVIRONMENT = name
+    BASE_ALT, BASE_FAT = ENVIRONMENTS[name][:2]
+
+
+def environment_weather():
+    """fn_environmentWeather: the setting's numbers, and what the clock and sky make of the day."""
+    global bmkhs_envBaseAlt, bmkhs_envBaseFat, bmkhs_envSwing, bmkhs_envDewPoint, bmkhs_envAvgWind
+    global bmkhs_envCycle, bmkhs_envIsDay, bmkhs_envShare, bmkhs_envLayerSec
+    global bmkhs_envCloudDay, bmkhs_envCloudNight
+    global bmkhs_envRain, bmkhs_envRainRate, bmkhs_envRainT
+    #The setting: fn_environmentWeather's switch, with the base a scenario may have moved
+    swing, dewPoint, avgWind, avgCloud = ENVIRONMENTS[ENVIRONMENT][2:]
+    baseAlt, baseFAT = BASE_ALT, BASE_FAT
+
+    #The day. No sunrise or no sunset, as inside a polar circle, is no daily cycle.
+    dayTime, sunrise, sunset = WEATHER['dayTime'], WEATHER['sunrise'], WEATHER['sunset']
+    cycle = sunrise >= 0.0 and sunset > sunrise
+    isDay = True
+    share = 0.0
+    layerSec = 0.0
+    if cycle:
+        dayLength = sunset - sunrise
+        nightLength = 24.0 - dayLength
+        isDay = dayTime >= sunrise and dayTime < sunset
+        if isDay:
+            #The sun's heating so far, as a share of the day's (Stull 18.2), burns the night's cold
+            #layer off from the ground up: 1 - u + u ln u of its heat is gone when u of the dawn
+            #drop is left at the surface.
+            heat = (1.0 - math.cos(math.radians(180.0 * (dayTime - sunrise) / dayLength))) / 2.0
+            lo, hi = 0.0, 1.0
+            for _ in range(20):
+                mid = (lo + hi) / 2.0
+                if (1.0 - mid) + (mid * math.log(mid)) > heat:
+                    lo = mid
+                else:
+                    hi = mid
+            share = (lo + hi) / 2.0
+            layerSec = nightLength * 3600.0
+        else:
+            #The surface cools as the square root of the time since sunset (Stull 18.1, 18.4, 18.5)
+            since = dayTime - sunset
+            if since < 0.0:
+                since = since + 24.0
+            share = math.sqrt(since / nightLength)
+            layerSec = since * 3600.0
+
+    #Cloud against the region's average: the day's warming by the sunlight it lets through, the
+    #night's cooling by the heat it lets out (Stull 2.35, 2.39, overcast taken as middle cloud)
+    overcast = WEATHER['overcast']
+    cloudDay = (1.0 - (ENV_CLOUD_DAY * overcast)) / (1.0 - (ENV_CLOUD_DAY * avgCloud))
+    cloudNight = (1.0 - (ENV_CLOUD_NIGHT * overcast)) / (1.0 - (ENV_CLOUD_NIGHT * avgCloud))
+
+    #Rain. The mission's rain, 0..1, is a rain rate through three even bands - light, moderate and
+    #heavy. The rain water that rate holds in the air, and what it evaporates into the air, are the
+    #Kessler scheme's (Klemp and Wilhelmson 1978, as the WRF model's module_mp_kessler has them).
+    #Evaporating, it takes the air cooler and wetter toward its wet-bulb temperature, while the air
+    #mixes back out at ENV_RAIN_RECOVERY: bmkhs_envRain is how far it is there, 0..1. Solved in the
+    #setting's own air - its mean FAT and dew point at its base altitude. Standard Day has none.
+    rainRate = 0.0
+    if ENVIRONMENT == 'ISA_STD':
+        bmkhs_envRain = 0.0
+        bmkhs_envRainT = -1.0
+    else:
+        rainRate = math_linear_interp([[0.0, 0.0], [1.0 / 3.0, ENV_RAIN_LIGHT], [2.0 / 3.0, ENV_RAIN_MODERATE],
+                                       [1.0, ENV_RAIN_TOP]], WEATHER['rain'])[1]
+        #The setting's air, and its wet-bulb: pressure hPa, mixing ratios kg/kg
+        pressure = environment_pressure(baseAlt * FEET_TO_METERS)
+        vapour = min(environment_saturation(dewPoint), environment_saturation(baseFAT))
+        mixing = (VAPOUR_MASS_RATIO * vapour) / (pressure - vapour)
+        wetBulb = environment_wet_bulb(baseFAT, vapour, pressure)
+        wetBulbVapour = environment_saturation(wetBulb)
+        toSaturate = max(((VAPOUR_MASS_RATIO * wetBulbVapour) / (pressure - wetBulbVapour)) - mixing, 1.0e-9)
+
+        def closing(this):
+            """The rate, 1/s, at which the rain closes what is left to saturation, with the air
+            `this` of the way there."""
+            far = min(this, 0.999)
+            temp = baseFAT - (far * (baseFAT - wetBulb))
+            mix = mixing + (far * toSaturate)
+            saturated = environment_saturation(temp)
+            mixSat = (VAPOUR_MASS_RATIO * saturated) / (pressure - saturated)
+            rho = (pressure * 100.0) / (GAS_CONSTANT_DRY_AIR * (temp + DEG_C_TO_KELVIN))
+            #Rain water, g/cm3, for the rate: the rate is the water times its fall speed,
+            #36.34 (water)^0.1364 sqrt(sea level density / density) m/s, turned round
+            water = 0.001 * ((rainRate / (3600.0 * 36.34 * (0.001 ** 0.1364) * math.sqrt(ISA_STD_DAY_AIR_DENSITY / rho))) ** (1.0 / 1.1364))
+            #What it evaporates, kg/kg s - pressure in Pa and density in g/cm3, as the scheme has them
+            evaporated = (((1.6 + (124.9 * (water ** 0.2046))) * (water ** 0.525)) / ((2.55e8 / ((pressure * 100.0) * mixSat)) + 5.4e5)) * (max(mixSat - mix, 0.0) / ((0.001 * rho) * mixSat))
+            return evaporated / (toSaturate * (1.0 - far))
+
+        if bmkhs_envRainT < 0.0:
+            #The first solve: a mission that opens in rain has been in it a while, so the air starts
+            #settled, where the rain's closing and the mixing balance
+            lo, hi = 0.0, 1.0
+            for _ in range(20):
+                mid = (lo + hi) / 2.0
+                if (closing(mid) * (1.0 - mid)) > (mid / ENV_RAIN_RECOVERY):
+                    lo = mid
+                else:
+                    hi = mid
+            bmkhs_envRain = (lo + hi) / 2.0
+        else:
+            #Toward where the two balance, at the rate of the two together
+            rate = closing(bmkhs_envRain) + (1.0 / ENV_RAIN_RECOVERY)
+            bmkhs_envRain = util_smooth(bmkhs_envRain, 1.0 - (1.0 / (ENV_RAIN_RECOVERY * rate)),
+                                        WEATHER['time'] - bmkhs_envRainT, 1.0 / rate)
+        bmkhs_envRainT = WEATHER['time']
+
+    bmkhs_envRainRate = rainRate
+    bmkhs_envBaseAlt = baseAlt
+    bmkhs_envBaseFat = baseFAT
+    bmkhs_envSwing = swing
+    bmkhs_envDewPoint = dewPoint
+    bmkhs_envAvgWind = avgWind
+    bmkhs_envCycle = cycle
+    bmkhs_envIsDay = isDay
+    bmkhs_envShare = share
+    bmkhs_envLayerSec = layerSec
+    bmkhs_envCloudDay = cloudDay
+    bmkhs_envCloudNight = cloudNight
+
+
+def environment_saturation(t):
+    """fn_environment's _saturation: saturation vapour pressure, hPa, at t deg C (WMO-No. 8)."""
+    return 6.112 * math.exp((17.62 * t) / (243.12 + t))
+
+
+def environment_pressure(altitudeM):
+    """fn_environment's _isaPressure: the standard atmosphere's pressure, hPa, at a pressure altitude in m."""
+    return ISA_PRESSURE_HPA * ((1.0 - ((ISA_LAPSE * altitudeM) / ISA_TEMP_K)) ** ISA_EXPONENT)
+
+
+def environment_wet_bulb(temperature, vapour, pressure):
+    """fn_environmentWetBulb: the wet-bulb temperature, deg C, of air at a temperature (deg C), vapour
+    pressure and pressure (hPa) - where it ends up once rain has saturated it (Stull 4.17, 4.18)."""
+    mixing = (VAPOUR_MASS_RATIO * vapour) / (pressure - vapour)
+    lo, hi = temperature - 40.0, temperature
+    for _ in range(14):
+        mid = (lo + hi) / 2.0
+        saturated = 6.112 * math.exp((17.62 * mid) / (243.12 + mid))
+        if (SPECIFIC_HEAT_AIR * (temperature - mid)) > (LATENT_HEAT_VAPOUR * (((VAPOUR_MASS_RATIO * saturated) / (pressure - saturated)) - mixing)):
+            lo = mid
+        else:
+            hi = mid
+    return (lo + hi) / 2.0
+
+
+def environment_dew_point(vapour):
+    """fn_environment's _dewPointOf: the dew point, deg C, of a vapour pressure in hPa - absolute zero in dry air."""
+    if vapour <= 0.0:
+        return -DEG_C_TO_KELVIN
+    g = math.log(vapour / 6.112)
+    return (243.12 * g) / (17.62 - g)
 
 
 def environment(H):
-    baroAlt = H['baroAltM'] * METERS_TO_FEET
-    baseAlt, baseFAT = BASE_ALT, BASE_FAT
-    altitude = baseAlt + baroAlt                     # exact, as fn_environment
-    altimeter = 29.92
-    temperature = baseFAT - ((baroAlt / 1000) * 2)
-    refPressure = altimeter * IN_MG_TO_HPA
-    exp_ = (-GRAVITY * MOLAR_MASS_OF_AIR * ((altitude - 0) * FEET_TO_METERS)
-            / (UNIVERSAL_GAS_CONSTANT * (temperature + DEG_C_TO_KELVIN)))
-    pressure = ((refPressure / 0.01) * math.exp(exp_)) * 0.01
+    #Core solves the weather once every ENV_WEATHER_PERIOD, by bmkhs_envWeatherT, for every aircraft.
+    #The rig has no mission clock, so it solves it on every call.
+    environment_weather()
+    baseAlt = bmkhs_envBaseAlt
+    baseFAT = bmkhs_envBaseFat
+    swing = bmkhs_envSwing
+    dewPoint = bmkhs_envDewPoint
+    avgWind = bmkhs_envAvgWind
+    cycle = bmkhs_envCycle
+    isDay = bmkhs_envIsDay
+    share = bmkhs_envShare
+    layerSec = bmkhs_envLayerSec
+    cloudDay = bmkhs_envCloudDay
+    cloudNight = bmkhs_envCloudNight
+    rain = bmkhs_envRain
+    standardDay = ENVIRONMENT == 'ISA_STD'
+    deltaTime = H.get('bmkhs_deltaTime', 0.0)
+
+    #Height above the map's sea level, and above the ground - the sea where there is no ground. The
+    #height above ground is eased, so a cliff edge is a drift in temperature and not a step.
+    asl = H['baroAltM']
+    aglNow = max(asl - max(H.get('terrainAslM', 0.0), 0.0), 0.0)
+    agl = util_smooth(H.get('bmkhs_envAgl', aglNow), aglNow, deltaTime, ENV_AGL_TIME)
+    H['bmkhs_envAgl'] = agl
+    groundAsl = asl - agl
+
+    #The steady wind: the mission's, its jumps eased
+    windNow = [WEATHER['wind'][0], WEATHER['wind'][1], 0.0]
+    windSteady = util_smooth(H.get('bmkhs_windSteady', windNow), windNow, deltaTime, ENV_WIND_TIME)
+    H['bmkhs_windSteady'] = windSteady
+    windSteadySpeed = math.sqrt(sum(c * c for c in windSteady))
+
+    #Pressure altitude and the standard atmosphere's pressure there
+    altitude = baseAlt + (asl * METERS_TO_FEET)
+    pressure = environment_pressure(altitude * FEET_TO_METERS)
+
+    #Free air: the preset's mean, lapsed
+    temperature = baseFAT - (ISA_LAPSE * asl)
+
+    #The preset's vapour at its base thins with pressure
+    pressureBase = environment_pressure(baseAlt * FEET_TO_METERS)
+    vapourBase = environment_saturation(dewPoint)
+
+    if (not standardDay) and cycle:
+        #The afternoon's surface above the mean and the dawn's below it are the measured swing at
+        #the region's average cloud, each narrowed or widened by the cloud there is. The night's
+        #whole drop from the afternoon is deeper in less wind than the region's average and
+        #shallower in more (Stull 18.4, 18.5).
+        windNight = max(windSteadySpeed, ENV_NIGHT_WIND_MIN)
+        rise = swing * cloudDay
+        drop = (rise + (swing * cloudNight)) * ((avgWind / windNight) ** 0.75)
+        #A calm night cools the surface no further than its dew point - or the average dawn, where
+        #that is the colder
+        groundFree = baseFAT - (ISA_LAPSE * groundAsl)
+        dewGround = environment_dew_point(
+            vapourBase * environment_pressure((baseAlt * FEET_TO_METERS) + groundAsl) / pressureBase)
+        dropLimit = max((groundFree + rise) - min(dewGround, groundFree - swing), 0.0)
+        #The night layer's e-folding height (Stull 18.4)
+        layerHeight = max(ENV_NIGHT_LAYER_A * (windNight ** 0.75) * math.sqrt(layerSec), 0.1)
+        if isDay:
+            dawn = min(drop, dropLimit)
+            deficit = min(share * dawn, dawn * math.exp(-agl / layerHeight))
+        else:
+            deficit = min(drop * share, dropLimit) * math.exp(-agl / layerHeight)
+        #The afternoon's air falls at the dry adiabatic rate above the ground until it meets the free air
+        temperature = temperature + max(rise - ((DRY_ADIABATIC_LAPSE - ISA_LAPSE) * agl), 0.0) - deficit
+
+    #Vapour: none on a standard day; saturated in fog; never more than the air can hold
+    vapour = 0.0
+    #What the rain has taken off the temperature, deg C
+    rainCooling = 0.0
+    if not standardDay:
+        vapour = min(vapourBase * pressure / pressureBase, environment_saturation(temperature))
+        #Rain: the air here is `rain` of the way to its wet-bulb temperature - cooler, and wetter by
+        #the vapour whose evaporation cooled it. Before the fog, so the air is as cool under the
+        #fog's top as over it.
+        if rain > 0.0:
+            wetBulb = environment_wet_bulb(temperature, vapour, pressure)
+            wetBulbVapour = environment_saturation(wetBulb)
+            mixing = (VAPOUR_MASS_RATIO * vapour) / (pressure - vapour)
+            mixing = mixing + (rain * (((VAPOUR_MASS_RATIO * wetBulbVapour) / (pressure - wetBulbVapour)) - mixing))
+            rainCooling = rain * (temperature - wetBulb)
+            temperature = temperature - rainCooling
+            vapour = min((mixing * pressure) / (VAPOUR_MASS_RATIO + mixing), environment_saturation(temperature))
+        #Fog: saturated below its top
+        if agl < WEATHER['fog'] * ENV_FOG_TOP:
+            vapour = environment_saturation(temperature)
+
+    H['bmkhs_rainCooling'] = rainCooling
     H['bmkhs_barAlt'] = altitude
     H['bmkhs_fat'] = temperature
-    H['bmkhs_rho'] = (pressure / 0.01) / (287.05 * (temperature + DEG_C_TO_KELVIN))
+    H['bmkhs_pressure'] = pressure
+    H['bmkhs_dewPoint'] = environment_dew_point(vapour)
+    H['bmkhs_rho'] = ((pressure - (VAPOUR_DENSITY_DEFICIT * vapour)) * 100.0) / (GAS_CONSTANT_DRY_AIR * (temperature + DEG_C_TO_KELVIN))
+
+    #What the cockpit reads and the airframe feels: the steady wind, none with wind disabled
+    windFelt = [0.0, 0.0, 0.0] if WEATHER['windDisabled'] else windSteady
+    windSpeed = math.sqrt(sum(c * c for c in windFelt))
+    H['bmkhs_windSpeed'] = windSpeed
+    H['bmkhs_windDirFrom'] = (sqf_round((math.degrees(math.atan2(windFelt[0], windFelt[1])) + 540.0) % 360.0) % 360
+                              if windSpeed > 0.0 else 0)
+    velWindWorldSpace = [0.0, 0.0, 0.0]
+    velGustWorldSpace = [0.0, 0.0, 0.0]
+    if bmkhs_rotorModel == 0:
+        velWindWorldSpace = windFelt
+        velGustWorldSpace = environment_gusts(H, windFelt, agl, deltaTime)
+    H['bmkhs_velWindWorldSpace'] = velWindWorldSpace
+    H['bmkhs_velGustWorldSpace'] = velGustWorldSpace
+
+
+#fn_environmentGusts' table - MIL-F-8785C figure 7, gust strength above 2,000 ft:
+#[height ft, light, moderate, severe], ft/s
+GUST_INTENSITY = [
+    [500.0,    6.6,  8.6, 15.6],
+    [1750.0,   6.9,  9.6, 17.6],
+    [3750.0,   7.4, 10.6, 23.0],
+    [7500.0,   6.7, 10.1, 23.6],
+    [15000.0,  4.6,  8.0, 22.1],
+    [25000.0,  2.7,  6.6, 20.0],
+    [35000.0,  0.4,  5.0, 16.0],
+    [45000.0,  0.0,  4.2, 15.1],
+    [55000.0,  0.0,  2.7, 12.1],
+    [65000.0,  0.0,  0.0,  7.9],
+    [75000.0,  0.0,  0.0,  6.2],
+    [80000.0,  0.0,  0.0,  5.1],
+]
+
+
+def environment_gusts(H, wind, agl, deltaTime):
+    """fn_environmentGusts: the gust on the steady wind, world space m/s."""
+    state = H.get('bmkhs_gustState', [0.0, 0.0, 0.0])
+    windSpeed = math.sqrt(sum(c * c for c in wind))
+    severity = WEATHER['gusts']
+    if severity <= 0.0 or windSpeed <= 0.0:
+        H['bmkhs_gustState'] = [0.0, 0.0, 0.0]
+        return [0.0, 0.0, 0.0]
+
+    #Height above ground, and the speed through the air mass
+    h = max(agl, GUST_HEIGHT_MIN)
+    vel = H.get('velWorld', [0.0, 0.0, 0.0])
+    v = max(math.sqrt(sum((a - b) ** 2 for a, b in zip(vel, wind))), GUST_AIRSPEED_MIN)
+
+    #Below 1,000 ft: strength from the wind, size from the height. The specification's shape is per foot.
+    low = min(h, GUST_LOW_TOP)
+    shape = 0.177 + (0.000823 * METERS_TO_FEET * low)
+    lu = low / (shape ** 1.2)
+    lw = low
+    sw = 0.1 * windSpeed
+    su = sw / (shape ** 0.4)
+    if h > GUST_LOW_TOP:
+        #Above 2,000 ft: the specification's table, in ft and ft/s, read at this height and between
+        #its rows by the wind; from 1,000 to 2,000 ft, between the two
+        row = math_linear_interp(GUST_INTENSITY, h * METERS_TO_FEET)
+        steps = [0.0, row[1] * FEET_TO_METERS, row[2] * FEET_TO_METERS, row[3] * FEET_TO_METERS]
+        at = clamp(windSpeed / GUST_WIND_STEP, 0.0, 3.0)
+        lowStep = min(math.floor(at), 2)
+        high = steps[lowStep] + ((steps[lowStep + 1] - steps[lowStep]) * (at - lowStep))
+        blend = clamp((h - GUST_LOW_TOP) / (GUST_HIGH_BASE - GUST_LOW_TOP), 0.0, 1.0)
+        lu = GUST_LOW_TOP + (blend * (GUST_HIGH_SIZE - GUST_LOW_TOP))
+        lw = lu
+        su = sw + (blend * (high - sw))
+        sw = su
+    su = su * severity
+    sw = sw * severity
+
+    #Each component eases toward zero and is pushed by its own noise, at a rate set by how fast the
+    #aircraft crosses a gust: the specification's filters (Yeager, NASA CR-1998-206937, eq. 30-32),
+    #stepped exactly so the gusts are the same at any frame rate
+    keepU = math.exp(-deltaTime * v / lu)
+    keepV = math.exp(-2.0 * deltaTime * v / lu)
+    keepW = math.exp(-2.0 * deltaTime * v / lw)
+    state = [
+        (keepU * state[0]) + (su * math.sqrt(1.0 - (keepU * keepU)) * GUST_RNG.gauss(0.0, 1.0)),
+        (keepV * state[1]) + (su * math.sqrt(1.0 - (keepV * keepV)) * GUST_RNG.gauss(0.0, 1.0)),
+        (keepW * state[2]) + (sw * math.sqrt(1.0 - (keepW * keepW)) * GUST_RNG.gauss(0.0, 1.0)),
+    ]
+    H['bmkhs_gustState'] = state
+
+    #Along the wind, across it, and vertical
+    along = [wind[0] / windSpeed, wind[1] / windSpeed]
+    return [
+        (along[0] * state[0]) + (along[1] * state[1]),
+        (along[1] * state[0]) - (along[0] * state[1]),
+        state[2],
+    ]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -537,7 +1072,7 @@ def turbo_shaft_power_turbine(eng, t45, p45, p2, mDot, running, np_, nrFrac, dt)
 def turbo_shaft_engine(H, i, eng):
     dt = H['bmkhs_deltaTime']
     fat = H['bmkhs_fat']
-    p2 = H['bmkhs_rho'] * GT_R_AIR * (fat + DEG_C_TO_KELVIN)
+    p2 = H['bmkhs_pressure'] * 0.1
     velY = H['bmkhs_velModelSpace'][1]
 
     ng = H['bmkhs_engPctNg'][i]
@@ -674,7 +1209,8 @@ def simple_rotor(H, idx, rotor):
     if rotor['type'] == MAIN:
         collOutput = clamp(H['bmkhs_collectiveOutput'], 0.0, 1.0)
     else:
-        collOutput = clamp(H['pedal'], -1.0, 1.0)
+        #fn_simpleRotorControl: the pedal as fn_inputWrite limits it - the trim ± 1
+        collOutput = H['pedal']
     velXY = min(H['hubVelXY'], VEL_VNE)
     velZ = H['hubVelZ']
 
@@ -736,6 +1272,371 @@ def simple_rotor_update(H):
 
 
 # ---------------------------------------------------------------------------------------------
+# rotor/ - the blade element rotor: fn_rotorControl, fn_rotorFlapDynamics, fn_rotorBlade, fn_rotor,
+# fn_rotorUpdate. The debug drawing and the systemChat readout are not ported.
+# ---------------------------------------------------------------------------------------------
+
+def rotor_control(H, type_, pitchMin, pitchMid, pitchMax, rollMin, rollMid, rollMax, collMin, collMid, collMax):
+    """fn_rotorControl."""
+    pitchInput = H['bmkhs_fltCtrlPitchOut']
+    pitchFeather = 0.0
+    rollInput = H['bmkhs_fltCtrlRollOut']
+    rollFeather = 0.0
+    yawInput = H['bmkhs_fltCtrlYawOut']
+    collInput = H['bmkhs_fltCtrlCollOut']
+    collFeather = 0.0
+    if type_ == MAIN:
+        pitchFeather = math_linear_interp_from_center(-1, 1, pitchInput, pitchMin, pitchMid, pitchMax)
+        rollFeather = math_linear_interp_from_center(-1, 1, rollInput, rollMin, rollMid, rollMax)
+        collFeather = linear_conversion(0, 1, collInput, collMin, collMax, True)
+    elif type_ == TAIL:
+        collFeather = math_linear_interp_from_center(-1, 1, -yawInput, collMin, collMid, collMax)
+    return pitchFeather, rollFeather, collFeather
+
+
+def rotor_flap_dynamics(H, rotorIndex, type_, deltaTime, numBlades, omega, bladeMass, bladeLength,
+                        bladeCutout, flapTimeConst, rVec, fVec, uVec):
+    """fn_rotorFlapDynamics."""
+    flapTimeConstPitch = flapTimeConst[0]
+    flapTimeConstRoll = flapTimeConst[1]
+
+    Ib = (1.0 / 3.0) * bladeMass * (bladeLength * bladeLength)
+    bladeCGR = bladeCutout + ((bladeLength - bladeCutout) * 0.5)
+    M_grav = -bladeMass * 9.806 * bladeCGR
+    denom = Ib * (omega * omega) if omega > 1.0 else 0.0
+
+    flapMoments = H['bmkhs_rotorFlapMoment'][rotorIndex]
+    bladeAzimuths = H['bmkhs_rotorBladeAzimuth'][rotorIndex]
+    M0 = Mlat = Mlon = 0.0
+    for bladeIndex in range(int(numBlades)):
+        bDir_i = math_vector_rotate_around_axis(rVec, uVec, bladeAzimuths[bladeIndex])
+        m = flapMoments[bladeIndex]
+        M0 = M0 + m
+        Mlat = Mlat + (m * vector_dot_product(bDir_i, rVec))
+        Mlon = Mlon + (m * vector_dot_product(bDir_i, fVec))
+    M0 = M0 / numBlades
+    Mlat = Mlat / (numBlades / 2.0)
+    Mlon = Mlon / (numBlades / 2.0)
+
+    beta0Raw = clamp((M0 / denom + M_grav / denom) * (180 / math.pi), -15.0, 15.0) if denom > 0.0 else 0.0
+    a1Raw = clamp(Mlat / denom * (180 / math.pi), -15.0, 15.0) if denom > 0.0 else 0.0
+    b1Raw = clamp(Mlon / denom * (180 / math.pi), -15.0, 15.0) if denom > 0.0 else 0.0
+
+    isTeetering = (type_ == MAIN) and (numBlades == 2)
+
+    revPeriod = (2.0 * math.pi) / omega if omega > 1.0 else flapTimeConstPitch
+    if isTeetering:
+        bladePeriod = revPeriod
+    else:
+        bladePeriod = revPeriod / numBlades if numBlades > 0 else revPeriod
+    bladeAlpha = clamp(deltaTime / bladePeriod, 0.0, 1.0) if bladePeriod > 0.0 else 1.0
+    beta0Target = beta0Raw if isTeetering else lerp(H['bmkhs_rotorBeta0Target'][rotorIndex], beta0Raw, bladeAlpha)
+    a1Target = a1Raw if isTeetering else lerp(H['bmkhs_rotorA1Target'][rotorIndex], a1Raw, bladeAlpha)
+    b1Target = b1Raw if isTeetering else lerp(H['bmkhs_rotorB1Target'][rotorIndex], b1Raw, bladeAlpha)
+    H['bmkhs_rotorBeta0Target'][rotorIndex] = beta0Target
+    H['bmkhs_rotorA1Target'][rotorIndex] = a1Target
+    H['bmkhs_rotorB1Target'][rotorIndex] = b1Target
+
+    if type_ == TAIL or isTeetering:
+        beta0 = 0.0
+    else:
+        beta0 = lerp(H['bmkhs_rotorBeta0'][rotorIndex], beta0Target, deltaTime / flapTimeConstPitch)
+    if type_ == TAIL:
+        a1 = 0.0
+        b1 = 0.0
+    else:
+        a1 = a1Target if isTeetering else lerp(H['bmkhs_rotorA1'][rotorIndex], a1Target, deltaTime / flapTimeConstPitch)
+        b1 = b1Target if isTeetering else lerp(H['bmkhs_rotorB1'][rotorIndex], b1Target, deltaTime / flapTimeConstRoll)
+    H['bmkhs_rotorBeta0'][rotorIndex] = beta0
+    H['bmkhs_rotorA1'][rotorIndex] = a1
+    H['bmkhs_rotorB1'][rotorIndex] = b1
+
+    return beta0, a1, b1
+
+
+def rotor_blade(H, bladeIndex, rotorIndex, deltaTime, numElements, numBlades, pos, uVec, omega, airfoilTable,
+                bladeCutout, bladeLength, inflowAlpha, a_rootPos, b_tipPos, c_rootLeadingEdge,
+                d_tipLeadingEdge, e_tipTrailingEdge, f_rootTrailingEdge):
+    """fn_rotorBlade."""
+    rho = H['bmkhs_rho']
+    dissymetryOfLift = False
+    totalFlapMoment = 0.0
+    totalPower = H['bmkhs_rotorReactionTorque'][rotorIndex]
+
+    velBet = vector_magnitude([H['bmkhs_velModelSpace'][0], H['bmkhs_velModelSpace'][1], 0.0])
+    isTail = rotorIndex == 1
+    liftTbl = H['bmkhs_betTailLiftTable'] if isTail else H['bmkhs_betMainLiftTable']
+    bladeScale = 1.0 if liftTbl == [] else math_linear_interp(liftTbl, velBet)[1]
+    H['bmkhs_rotorFlapMoment'][rotorIndex][bladeIndex] = 0.0
+
+    numElements = int(numElements)
+    for i in range(numElements):
+        spanInboard = i / numElements
+        spanOutboard = (i + 1) / numElements
+
+        a = vector_add(a_rootPos, vector_multiply(vector_diff(b_tipPos, a_rootPos), spanInboard))
+        b = vector_add(a_rootPos, vector_multiply(vector_diff(b_tipPos, a_rootPos), spanOutboard))
+
+        c = vector_add(c_rootLeadingEdge, vector_multiply(vector_diff(d_tipLeadingEdge, c_rootLeadingEdge), spanInboard))
+        d = vector_add(c_rootLeadingEdge, vector_multiply(vector_diff(d_tipLeadingEdge, c_rootLeadingEdge), spanOutboard))
+        e = vector_add(f_rootTrailingEdge, vector_multiply(vector_diff(e_tipTrailingEdge, f_rootTrailingEdge), spanOutboard))
+        f = vector_add(f_rootTrailingEdge, vector_multiply(vector_diff(e_tipTrailingEdge, f_rootTrailingEdge), spanInboard))
+
+        liftFraction = 0.75 if numElements == 1 else 0.5
+        liftPos = vector_add(a, vector_multiply(vector_diff(b, a), liftFraction))
+
+        chordLine = vector_diff(vector_add(c, vector_multiply(vector_diff(d, c), 0.5)),
+                                vector_add(f, vector_multiply(vector_diff(e, f), 0.5)))
+        chordLine = vector_normalized(chordLine)
+
+        #Induced inflow from the previous frame
+        vi = H['bmkhs_rotorInducedFlow'][rotorIndex][i]
+
+        velModel = H['bmkhs_velModelSpace']
+        if dissymetryOfLift:
+            relWind = vector_multiply(velModel, -1.0)
+        else:
+            relWind = [0.0, 0.0, -velModel[2]]
+
+        spanDir = vector_normalized(vector_diff(b, a))
+
+        fromHub = vector_diff(liftPos, pos)
+        radialVec = vector_diff(fromHub, vector_multiply(uVec, vector_dot_product(fromHub, uVec)))
+        r = vector_magnitude(radialVec)
+        rotRelWind = vector_multiply(vector_cross_product(uVec, spanDir), r * omega * -1.0)
+
+        up = vector_normalized(vector_cross_product(spanDir, chordLine))
+        if vector_dot_product(up, uVec) < 0.0:
+            up = vector_multiply(up, -1.0)
+
+        bodyRate = H['bmkhs_angVelModelSpace']
+        rateDampScalar = H['bmkhs_rotorRateDampScalar']
+        bodyRateWind = vector_multiply(vector_cross_product(bodyRate, vector_diff(liftPos, H['centerOfMass'])),
+                                       rateDampScalar)
+
+        localWind = vector_add(vector_add(relWind, rotRelWind), bodyRateWind)
+
+        vc = vector_dot_product(uVec, relWind)
+        localAxial = vector_multiply(uVec, vc)
+        localLatVel = vector_magnitude(vector_diff(relWind, localAxial))
+
+        inducedWind = vector_multiply(uVec, -vi)
+        relWind = vector_add(localWind, inducedWind)
+
+        relWindY = vector_dot_product(chordLine, relWind)
+        relWindZ = vector_dot_product(up, relWind)
+        relWind = vector_add(vector_multiply(chordLine, relWindY), vector_multiply(up, relWindZ))
+
+        relWindNormalized = vector_normalized(relWind)
+        AoA = vector_dot_product(chordLine, vector_multiply(relWindNormalized, -1.0))
+        AoA = clamp(AoA, -1.0, 1.0)
+        AoA = sqf_acos(AoA)
+
+        if vector_dot_product(up, relWindNormalized) < 0.0:
+            AoA = AoA * -1.0
+
+        area = math_get_area(c, d, e, f)
+        v = vector_magnitude(relWind)
+        q = 0.5 * rho * area * (v * v)
+
+        _, CL, CD = math_linear_interp(airfoilTable, AoA)
+
+        lift = CL * q
+        drag = min(CD, 0.15) * q
+
+        r_in = bladeCutout + (spanInboard * (bladeLength - bladeCutout))
+        r_out = bladeCutout + (spanOutboard * (bladeLength - bladeCutout))
+        annularArea = math.pi * ((r_out * r_out) - (r_in * r_in))
+        if annularArea > 0.0 and rho > 0.0:
+            T_elem = lift * bladeScale
+            denom = 2.0 * rho * annularArea * math.sqrt(((vc + vi) * (vc + vi)) + (localLatVel * localLatVel))
+            raw = T_elem / denom if denom > 0.0 else 0.0
+            viRaw = clamp(raw, -25.0, 25.0)
+        else:
+            viRaw = 0.0
+        H['bmkhs_rotorInducedFlowAccum'][rotorIndex][i] += viRaw
+
+        totalFlapMoment = totalFlapMoment + (lift * r)
+
+        liftVector = vector_cross_product(relWindNormalized, up)
+        liftVector = vector_cross_product(liftVector, relWindNormalized)
+        liftDir = vector_normalized(liftVector)
+        dragDir = vector_normalized(relWind)
+
+        vTangential = r * omega
+        P_induced = lift * vi
+        P_profile = drag * vTangential
+        totalPower = totalPower + (P_induced + P_profile)
+
+        H['bmkhs_rotorThrustAccum'][rotorIndex] += lift * bladeScale
+
+        liftVector = vector_multiply(liftDir, lift * deltaTime * bladeScale)
+        dragVector = vector_multiply(dragDir, drag * deltaTime * bladeScale)
+
+        #addForce [liftVector, liftPos] and [dragVector, liftPos] - the rig sums them, per second
+        if deltaTime > 0.0:
+            arm = vector_diff(liftPos, H['centerOfMass'])
+            for impulse in (liftVector, dragVector):
+                force = vector_multiply(impulse, 1.0 / deltaTime)
+                H['rotorForceN'][rotorIndex] = vector_add(H['rotorForceN'][rotorIndex], force)
+                H['rotorMomentNm'][rotorIndex] = vector_add(H['rotorMomentNm'][rotorIndex],
+                                                            vector_cross_product(arm, force))
+
+    H['bmkhs_rotorFlapMoment'][rotorIndex][bladeIndex] = totalFlapMoment
+
+    H['bmkhs_rotorReactionTorque'][rotorIndex] = totalPower
+
+
+def rotor(H, rotorIndex, pivot, rot, type_, dir_, numBlades, numElements, mastLength, gearRatio, flapTimeConst,
+          inflowAlpha, delta3, airfoilTable, bladeCutout, bladeLength, bladeChord, bladeTwist, bladeMass,
+          pitchMin, pitchMid, pitchMax, rollMin, rollMid, rollMax, collMin, collMid, collMax,
+          animSource, hitPoint, dmgThreshold):
+    """fn_rotor."""
+    deltaTime = H['bmkhs_deltaTime']
+
+    pitchFeather, rollFeather, collFeather = rotor_control(
+        H, type_, pitchMin, pitchMid, pitchMax, rollMin, rollMid, rollMax, collMin, collMid, collMax)
+
+    p, r, y = rot
+
+    fVec = math_vector_rotate([0.0, 1.0, 0.0], p, r, y)
+    rVec = math_vector_rotate([1.0, 0.0, 0.0], p, r, y)
+    uVec = math_vector_rotate([0.0, 0.0, 1.0], p, r, y)
+
+    pos = vector_add(pivot, vector_multiply(uVec, mastLength))
+    xmsnRpm = H['bmkhs_xmsnOutputRpm']
+    rpm = xmsnRpm / gearRatio
+    omega = 0.0 if rpm == 0.0 else (2.0 * math.pi) * (rpm / 60.0)
+    #animationSourcePhase animSource - rig: the phase turns at the rotor's own rpm
+    H['rotorAnimPhase'][rotorIndex] = (H['rotorAnimPhase'][rotorIndex] + ((rpm / 60.0) * deltaTime)) % 1.0
+    rotorAzimuth = H['rotorAnimPhase'][rotorIndex] * 360.0 * (1 if dir_ == CW else -1)
+
+    H['rotorForceN'][rotorIndex] = [0.0, 0.0, 0.0]
+    H['rotorMomentNm'][rotorIndex] = [0.0, 0.0, 0.0]
+
+    if H['hitPointDamage'].get(hitPoint, 0.0) < dmgThreshold:
+
+        H['bmkhs_rotorReactionTorque'][rotorIndex] = 0.0
+        H['bmkhs_rotorThrustAccum'][rotorIndex] = 0.0
+        for ei in range(int(numElements)):
+            H['bmkhs_rotorInducedFlowAccum'][rotorIndex][ei] = 0.0
+
+        beta0, a1, b1 = rotor_flap_dynamics(H, rotorIndex, type_, deltaTime, numBlades, omega, bladeMass,
+                                            bladeLength, bladeCutout, flapTimeConst, rVec, fVec, uVec)
+
+        if type_ == TAIL:
+            beta0 = 0.0
+            a1 = 0.0
+            b1 = 0.0
+
+        bladeSpacing = 360.0 / numBlades
+        for bladeIndex in range(int(numBlades)):
+            psi = rotorAzimuth + (bladeSpacing * bladeIndex)
+
+            bladeDir = math_vector_rotate_around_axis(rVec, uVec, psi)
+            chordDir = math_vector_rotate_around_axis(fVec, uVec, psi)
+            if dir_ == CW:
+                chordDir = vector_multiply(chordDir, -1)
+                dirSign = -1
+            else:
+                dirSign = 1
+
+            flapAngle = (beta0 + (a1 * vector_dot_product(bladeDir, fVec))
+                         + (b1 * vector_dot_product(bladeDir, rVec)))
+            featherAngle = dirSign * (rollFeather * sqf_cos(psi) + pitchFeather * sqf_sin(psi) + collFeather
+                                      - (flapAngle * delta3))
+
+            tipTwist = bladeTwist * dirSign
+
+            rootIncidence = -tipTwist * 0.5 if type_ == MAIN else 0.0
+
+            a_rootPos = vector_add(pos, math_vector_rotate_around_axis(
+                vector_multiply(bladeDir, bladeCutout), chordDir, flapAngle))
+            b_tipPos = vector_add(pos, math_vector_rotate_around_axis(
+                vector_multiply(bladeDir, bladeLength), chordDir, flapAngle))
+            c_rootLeadingEdge = vector_add(a_rootPos, math_vector_rotate_around_axis(
+                vector_multiply(chordDir, bladeChord * 0.25), bladeDir, -(featherAngle + rootIncidence)))
+            d_tipLeadingEdge = vector_add(b_tipPos, math_vector_rotate_around_axis(
+                vector_multiply(chordDir, bladeChord * 0.25), bladeDir, -(featherAngle + rootIncidence + tipTwist)))
+            e_tipTrailingEdge = vector_diff(b_tipPos, math_vector_rotate_around_axis(
+                vector_multiply(chordDir, bladeChord * 0.75), bladeDir, -(featherAngle + rootIncidence + tipTwist)))
+            f_rootTrailingEdge = vector_diff(a_rootPos, math_vector_rotate_around_axis(
+                vector_multiply(chordDir, bladeChord * 0.75), bladeDir, -(featherAngle + rootIncidence)))
+
+            H['bmkhs_rotorBladeAzimuth'][rotorIndex][bladeIndex] = psi
+
+            rotor_blade(H, bladeIndex, rotorIndex, deltaTime, numElements, numBlades, pos, uVec, omega,
+                        airfoilTable, bladeCutout, bladeLength, inflowAlpha, a_rootPos, b_tipPos,
+                        c_rootLeadingEdge, d_tipLeadingEdge, e_tipTrailingEdge, f_rootTrailingEdge)
+
+        viAccum = H['bmkhs_rotorInducedFlowAccum'][rotorIndex]
+        for ei in range(int(numElements)):
+            viRawAvg = viAccum[ei]
+            viPrev = H['bmkhs_rotorInducedFlow'][rotorIndex][ei]
+            viNext = lerp(viPrev, viRawAvg, inflowAlpha)
+            H['bmkhs_rotorInducedFlow'][rotorIndex][ei] = viNext
+
+        totalPower = H['bmkhs_rotorReactionTorque'][rotorIndex]
+        reactionTorque = totalPower / omega if omega > 0.0 else 0.0
+        reqEngTorque = reactionTorque / gearRatio if gearRatio > 0.0 else 0.0
+
+        tqSmoothed = H['bmkhs_reqEngTorque'][rotorIndex]
+        tqAlpha = 1.0 - math.exp(-deltaTime / 0.1)
+        tqSmoothed = tqSmoothed + (reqEngTorque - tqSmoothed) * tqAlpha
+        H['bmkhs_reqEngTorque'][rotorIndex] = tqSmoothed
+
+        rotorThrust = H['bmkhs_rotorThrustAccum'][rotorIndex]
+        H['bmkhs_rtrThrust'][rotorIndex] = rotorThrust
+
+        Icm = (1.0 / 3.0) * bladeMass * (bladeLength * bladeLength)
+        Iy = (1.0 / 12.0) * bladeMass * (bladeChord * bladeChord)
+        Itot = Icm
+        Jtot = (Iy + Itot) * numBlades
+        H['bmkhs_rtrMoi'][rotorIndex] = Jtot
+
+        #The torque reaction on the fuselage needs no addTorque: the blade forces carry it
+
+
+def rotor_update(H):
+    """fn_rotorUpdate."""
+    numRotor = int(H['bmkhs_numRotors'])
+    inflowAlpha = [0.05, 0.01]
+    airfoilTable = [airfoil_get(H, name) for name in H['bmkhs_rotorAirfoil']]
+    dmgThreshold = [0.99, 0.85]
+
+    for rotorIndex in range(numRotor):
+        rotor(H, rotorIndex,
+              H['bmkhs_rotorPivot'][rotorIndex], H['bmkhs_rotorRotation'][rotorIndex],
+              H['bmkhs_rotorType'][rotorIndex], H['bmkhs_rotorDirection'][rotorIndex],
+              H['bmkhs_rotorNumBlades'][rotorIndex], H['bmkhs_rotorNumElements'][rotorIndex],
+              H['bmkhs_rotorMastLength'][rotorIndex], H['bmkhs_rotorGearRatioArr'][rotorIndex],
+              H['bmkhs_rotorFlapTimeConst'][rotorIndex], inflowAlpha[rotorIndex],
+              H['bmkhs_rotorDelta3'][rotorIndex], airfoilTable[rotorIndex],
+              H['bmkhs_rotorBladeCutout'][rotorIndex], H['bmkhs_rotorBladeLength'][rotorIndex],
+              H['bmkhs_rotorBladeChordArr'][rotorIndex], H['bmkhs_rotorBladeTwist'][rotorIndex],
+              H['bmkhs_rotorBladeMassArr'][rotorIndex],
+              H['bmkhs_rotorPitchMin'][rotorIndex], H['bmkhs_rotorPitchMid'][rotorIndex],
+              H['bmkhs_rotorPitchMax'][rotorIndex],
+              H['bmkhs_rotorRollMin'][rotorIndex], H['bmkhs_rotorRollMid'][rotorIndex],
+              H['bmkhs_rotorRollMax'][rotorIndex],
+              H['bmkhs_rotorCollMin'][rotorIndex], H['bmkhs_rotorCollMid'][rotorIndex],
+              H['bmkhs_rotorCollMax'][rotorIndex],
+              H['bmkhs_rotorAnimSource'][rotorIndex], H['bmkhs_rotorHitPoint'][rotorIndex],
+              dmgThreshold[rotorIndex])
+
+
+# ---------------------------------------------------------------------------------------------
+# fn_coreUpdateFlightModel - the rotors; the fuselage and wings are not on the engine's path
+# ---------------------------------------------------------------------------------------------
+
+def core_update_flight_model(H):
+    if bmkhs_rotorModel == 1:
+        rotor_update(H)
+    else:
+        simple_rotor_update(H)
+
+
+# ---------------------------------------------------------------------------------------------
 # The aircraft, and one frame in fn_coreUpdate's order
 # ---------------------------------------------------------------------------------------------
 
@@ -752,13 +1653,19 @@ class Heli:
         H['baroAltM'] = baroAltM
         environment(H)
         engine_variables(H, CFG, dict(OVERRIDES, **(overrides or {})))
+        airfoil_variables(H, CFG)
         simple_rotor_variables(H, CFG)
+        rotor_variables(H, CFG)
         H['bmkhs_xmsnOutputRpm'] = 0.0
         H['bmkhs_xmsnDeltaRpm'] = 0.0
         H['bmkhs_collectiveOutput'] = 0.0
         H['bmkhs_velModelSpace'] = [0.0, 0.0, 0.0]
+        H['bmkhs_angVelModelSpace'] = [0.0, 0.0, 0.0]
         H['hubVelXY'] = H['hubVelZ'] = 0.0
         H['pedal'] = 0.0
+        #fn_inputWrite's sums, which the blade element rotor's control reads. The rig flies no cyclic.
+        H['bmkhs_fltCtrlPitchOut'] = H['bmkhs_fltCtrlRollOut'] = 0.0
+        H['bmkhs_fltCtrlYawOut'] = H['bmkhs_fltCtrlCollOut'] = 0.0
         n = len(H['bmkhs_engines'])
         H['startSw'] = [0] * n
         H['pwrLvr'] = [0.0] * n
@@ -785,9 +1692,11 @@ class Heli:
         if velZ is not None:
             H['hubVelZ'] = velZ
             H['bmkhs_velModelSpace'][2] = velZ
+        H['bmkhs_fltCtrlCollOut'] = H['bmkhs_collectiveOutput']
+        H['bmkhs_fltCtrlYawOut'] = H['pedal']
         engine_controller(H, CFG)
         transmission_update(H)
-        simple_rotor_update(H)
+        core_update_flight_model(H)
         self.t += dt
 
     #Readouts, engine i.
@@ -1118,10 +2027,11 @@ def collective_for(tqPerEngine):
         a = Heli()
         e = a.H['bmkhs_engines'][0]
         a.H['bmkhs_xmsnOutputRpm'] = e['designRpm'] * e['npFly']
-        a.H['bmkhs_collectiveOutput'] = mid
+        a.H['bmkhs_collectiveOutput'] = a.H['bmkhs_fltCtrlCollOut'] = mid
         a.H['bmkhs_deltaTime'] = DT
-        for _ in range(300):
-            simple_rotor_update(a.H)
+        #The blade element rotor's inflow and coning take longer to settle than the torque filter
+        for _ in range(300 if bmkhs_rotorModel == 0 else 900):
+            core_update_flight_model(a.H)
         if a.demand() < tqPerEngine:
             lo = mid
         else:
@@ -1316,6 +2226,18 @@ def level_flight(v):
     return v * math.cos(pitch), -v * math.sin(pitch), pitch
 
 
+def main_rotor_thrust(H, main):
+    """Main rotor thrust from the rotor model selected. The simple rotor's is its blade lift summed;
+    the blade element rotor's is bmkhs_rtrThrust once its inflow and coning have settled."""
+    if bmkhs_rotorModel == 0:
+        return simple_rotor_thrust(H, main)
+    H['bmkhs_velModelSpace'] = [0.0, H['hubVelXY'], H['hubVelZ']]
+    H['bmkhs_deltaTime'] = DT
+    for _ in range(900):
+        rotor_update(H)
+    return H['bmkhs_rtrThrust'][0]
+
+
 def trim_collective(velXY, velZ=0.0, pitch=0.0, weightLb=GROSS_WEIGHT_LB):
     """Collective at which main rotor thrust, on governed speed, carries the weight."""
     a = Heli()
@@ -1326,9 +2248,9 @@ def trim_collective(velXY, velZ=0.0, pitch=0.0, weightLb=GROSS_WEIGHT_LB):
     main = a.H['bmkhs_simpleRotors'][0]
     need = weightLb * LB_TO_N / math.cos(pitch)
     lo, hi = 0.0, 1.0
-    for _ in range(40):
-        a.H['bmkhs_collectiveOutput'] = (lo + hi) / 2.0
-        if simple_rotor_thrust(a.H, main) < need:
+    for _ in range(40 if bmkhs_rotorModel == 0 else 14):
+        a.H['bmkhs_collectiveOutput'] = a.H['bmkhs_fltCtrlCollOut'] = (lo + hi) / 2.0
+        if main_rotor_thrust(a.H, main) < need:
             lo = a.H['bmkhs_collectiveOutput']
         else:
             hi = a.H['bmkhs_collectiveOutput']
@@ -1435,8 +2357,8 @@ def pulled(pa, fat, single=False, coll=1.0, secs=100.0):
     Single engine: engine 2 lever OFF before the pull, on an aircraft that has one."""
     global BASE_FAT
     saved = BASE_FAT
-    #The environment lapses 2 C per 1,000 ft from its base, so the base that lands on fat.
-    BASE_FAT = fat + sqf_round(pa / 1000.0 * 2)
+    #The environment lapses at the standard rate from its base, so the base that lands on fat.
+    BASE_FAT = fat + (ISA_LAPSE * pa * FEET_TO_METERS)
     try:
         alt = pa * FEET_TO_METERS
         a = Heli(baroAltM=alt)
@@ -1532,8 +2454,97 @@ def perf_report(jsonPath=None):
             json.dump(results, f, indent=1)
 
 
+def environment_report():
+    """python engine.py env - what each environment setting gives: FAT by hour and height above
+    ground on its average day, and its dawn and afternoon under other skies and winds."""
+    global ENVIRONMENT
+    saved = (ENVIRONMENT, BASE_ALT, BASE_FAT, dict(WEATHER))
+    heights = [0, 100, 500, 1000, 2000, 4000, 8000]
+
+    def at(hour, aglFt, terrainFt=0.0):
+        WEATHER['dayTime'] = hour
+        H = {'baroAltM': (terrainFt + aglFt) * FEET_TO_METERS, 'terrainAslM': terrainFt * FEET_TO_METERS}
+        environment(H)
+        return H
+
+    try:
+        set_environment('ISA_STD')
+        H = at(12.0, 0)
+        print('ENVIRONMENT')
+        print('   Standard Day, sea level: FAT %.2f C, %.2f hPa, rho %.4f, dew point %.1f'
+              % (H['bmkhs_fat'], H['bmkhs_pressure'], H['bmkhs_rho'], H['bmkhs_dewPoint']))
+        H = at(3.0, 5000)
+        print('   Standard Day, 5,000 ft at 03:00: FAT %.2f C, %.2f hPa, rho %.4f' % (H['bmkhs_fat'], H['bmkhs_pressure'], H['bmkhs_rho']))
+        for name, row in ENVIRONMENTS.items():
+            if name == 'ISA_STD':
+                continue
+            set_environment(name)
+            baseAlt, baseFAT, swing, dewPoint, avgWind, avgCloud = row
+            WEATHER.update(sunrise=5.0, sunset=19.0) if name.endswith('SUMMER') else WEATHER.update(sunrise=7.0, sunset=17.0)
+            WEATHER.update(overcast=avgCloud, wind=[avgWind, 0.0, 0.0], fog=0.0)
+            hours = [0.0, 3.0, WEATHER['sunrise'], 9.0, 12.0, 15.0, WEATHER['sunset'], 21.0]
+            print()
+            print('   %s - base %d ft, mean %g C, swing %g, dew point %g C, average wind %g m/s and cloud %d%%'
+                  % (name, baseAlt, baseFAT, swing, dewPoint, avgWind, round(avgCloud * 100)))
+            print('   FAT, C, on the average day, sunrise %02d:00 sunset %02d:00' % (WEATHER['sunrise'], WEATHER['sunset']))
+            print('      ft AGL ' + ''.join('  %02d:00' % h for h in hours))
+            for ft in heights:
+                print('      %6d ' % ft + ''.join('%7.1f' % at(h, ft)['bmkhs_fat'] for h in hours))
+            dawn, noon = at(WEATHER['sunrise'], 0), at(15.0, 0)
+            print('      surface at dawn: dew point %.1f C, rho %.4f;  at 15:00: dew point %.1f C, rho %.4f'
+                  % (dawn['bmkhs_dewPoint'], dawn['bmkhs_rho'], noon['bmkhs_dewPoint'], noon['bmkhs_rho']))
+            print('      surface FAT under other skies and winds     dawn   15:00')
+            for label, oc, w in (('clear, average wind', 0.0, avgWind), ('overcast, average wind', 1.0, avgWind),
+                                 ('average cloud, calm', avgCloud, 0.0), ('average cloud, 5 m/s', avgCloud, 5.0),
+                                 ('average cloud, 10 m/s', avgCloud, 10.0)):
+                WEATHER.update(overcast=oc, wind=[w, 0.0, 0.0])
+                print('         %-38s %6.1f  %6.1f' % (label, at(WEATHER['sunrise'], 0)['bmkhs_fat'], at(15.0, 0)['bmkhs_fat']))
+            #Rain on the average afternoon: a mission that opens in it starts settled
+            WEATHER.update(overcast=avgCloud, wind=[avgWind, 0.0, 0.0])
+            dry = at(15.0, 0)
+            print('      rain at 15:00, surface (dry: FAT %.1f, dew point %.1f, rho %.4f)' % (dry['bmkhs_fat'], dry['bmkhs_dewPoint'], dry['bmkhs_rho']))
+            print('         settled in rain          mm/h     FAT  dew point     rho   to saturation')
+            for label, slider in (('light, 17%', 1.0 / 6.0), ('moderate, 50%', 0.5), ('heavy, 83%', 5.0 / 6.0), ('full, 100%', 1.0)):
+                WEATHER.update(rain=slider, time=0.0)
+                globals().update(bmkhs_envRainT=-1.0)
+                H = at(15.0, 0)
+                print('         %-22s %6.1f  %6.1f     %6.1f  %.4f   %3d%%' % (
+                    label, bmkhs_envRainRate, H['bmkhs_fat'], H['bmkhs_dewPoint'], H['bmkhs_rho'], round(bmkhs_envRain * 100)))
+            #Moderate rain starting on dry air, stepped once a second, then stopping after an hour
+            WEATHER.update(rain=0.0, time=0.0)
+            globals().update(bmkhs_envRainT=-1.0)
+            at(15.0, 0)
+            line = '         moderate rain from dry, FAT after'
+            for t in range(1, 10801):
+                WEATHER.update(rain=0.5 if t <= 3600 else 0.0, time=float(t))
+                environment_weather()
+                if t in (300, 600, 1200, 1800, 3600):
+                    line += '  %d min %.1f' % (t // 60, at(15.0, 0)['bmkhs_fat'])
+                if t == 3600:
+                    print(line)
+                    line = '         and after it stops, FAT after   '
+                if t in (4500, 5400, 7200, 9000, 10800):
+                    line += '  %d min %.1f' % ((t - 3600) // 60, at(15.0, 0)['bmkhs_fat'])
+            print(line)
+            WEATHER.update(rain=0.0, time=0.0)
+            globals().update(bmkhs_envRainT=-1.0)
+    finally:
+        ENVIRONMENT = saved[0]
+        globals().update(BASE_ALT=saved[1], BASE_FAT=saved[2], bmkhs_envRain=0.0, bmkhs_envRainT=-1.0)
+        WEATHER.clear()
+        WEATHER.update(saved[3])
+
+
 if __name__ == '__main__':
     import sys
+    if 'bet' in sys.argv:
+        #python engine.py bet [...] - the blade element rotors in place of the simple ones
+        bmkhs_rotorModel = 1
+        print('ROTOR MODEL: BET (bmkhs_rotorModel = 1)')
+    if 'env' in sys.argv:
+        #python engine.py env
+        environment_report()
+        sys.exit()
     if 'perf' in sys.argv:
         #python engine.py perf [results.json]
         i = sys.argv.index('perf')

@@ -25,6 +25,8 @@ against Core's headers" in `docs/AIRCRAFT_GUIDE.md`.
 | `docs/AIRCRAFT_GUIDE.md` | step by step: taking an aircraft from nothing to full systems, including how your mod builds against Core's headers |
 | `addons/helisim/components.hpp` | field reference for components |
 | `addons/helisim/controls.hpp` | field reference for switches, buttons and levers |
+| `python/dev/` | the rig: the flight model outside the game, and the tools that fit an aircraft's tables to its real numbers. Each file opens with how to run it; the guide's "Fitting the main rotor tables" and "Fitting the whole aircraft" give the order |
+| `python/dev/fits/` | per aircraft: the fit record, and the targets file the whole-aircraft fit is solved against |
 
 Start with the guide. The two `.hpp` files are the authority on what each field
 means, and they sit beside the code so they stay honest.

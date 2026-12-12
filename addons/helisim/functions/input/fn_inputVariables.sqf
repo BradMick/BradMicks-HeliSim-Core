@@ -12,18 +12,37 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 params ["_heli", "_config"];
+#include "\bmkhs_helisim\functions\core\core.hpp"
 
-//Cyclic input
-_heli setVariable ["bmkhs_heliCyclicForwardOut",   0.0];
-_heli setVariable ["bmkhs_heliCyclicBackwardOut",  0.0];
-_heli setVariable ["bmkhs_heliCyclicLeftOut",      0.0];
-_heli setVariable ["bmkhs_heliCyclicRightOut",     0.0];
-//Pedal input
-_heli setVariable ["bmkhs_heliRudderLeftOut",      0.0];
-_heli setVariable ["bmkhs_heliRudderRightOut",     0.0];
+//Cyclic and pedal input, per control scheme. The pedal's schemes are its own: a gamepad's
+//pedal is a button, with the keys, where its stick is an axis, with the HOTAS.
+{
+    _x params ["_schemes", "_binds"];
+    {
+        private _scheme = _x;
+        {
+            _heli setVariable ["bmkhs_" + _scheme + _x + "Out", 0.0];
+        } forEach _binds;
+    } forEach _schemes;
+} forEach [
+    [["kb", "hotasGamepad", "mouse"], ["PitchForward", "PitchBackward", "RollLeft", "RollRight"]],
+    [["kbGamepad", "hotas", "mouse"], ["PedalLeft", "PedalRight"]]
+];
 //Collective input
 _heli setVariable ["bmkhs_heliCollectiveRaiseOut", 0.0];
 _heli setVariable ["bmkhs_heliCollectiveLowerOut", 0.0];
+
+//What the player is asking for
+_heli setVariable ["bmkhs_inputPitch",            0.0];
+_heli setVariable ["bmkhs_inputRoll",             0.0];
+_heli setVariable ["bmkhs_inputPedal",            0.0];
+_heli setVariable ["bmkhs_inputCollective",       0.0];
+_heli setVariable ["bmkhs_inputCollectiveMoved",  false];
+//What the rotors get
+_heli setVariable ["bmkhs_fltCtrlPitchOut",       0.0];
+_heli setVariable ["bmkhs_fltCtrlRollOut",        0.0];
+_heli setVariable ["bmkhs_fltCtrlYawOut",         0.0];
+_heli setVariable ["bmkhs_fltCtrlCollOut",        0.0];
 
 _heli setVariable ["bmkhs_cyclicFwdAft",          0.0];
 _heli setVariable ["bmkhs_cyclicPitchValue",      0.0];
@@ -45,14 +64,57 @@ _heli setVariable ["bmkhs_flightControlLockOut", false];
 _heli setVariable ["bmkhs_kbHeliCollectiveRaiseOut", 0.0];
 _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 0.0];
 
-//Auto attitude and auto pedal
-_heli setVariable ["bmkhs_autoAttCycRollOut",  0.0];
-_heli setVariable ["bmkhs_autoAttRollTarget",  0.0];
+//Rate command resting: the FMC has the axis
+_heli setVariable ["bmkhs_rateCommandPitchRest", false];
+_heli setVariable ["bmkhs_rateCommandRollRest",  false];
+//Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains
+{
+    _heli setVariable ["bmkhs_rateCommand" + _x + "Ref",  0.0];
+    _heli setVariable ["bmkhs_rateCommand" + _x + "Held", 0.0];
+    _heli setVariable ["bmkhs_rateCommand" + _x + "On",   false];
+    _heli setVariable ["bmkhs_rateCommand" + _x + "Rate", 0.0];
+    _heli setVariable ["bmkhs_rateCommand" + _x + "Settled", 0.0];
+    private _gains = getArray (_config >> ("pidRateCommand" + _x));
+    if (count _gains != 4) then {
+        format ["[BMKHS] INPUT CONFIG ERROR: pidRateCommand%1[] {kp, ki, kd, limit} is missing. The rate command does nothing on that axis.", _x] call bmkhs_fnc_utilConfigError;
+        _gains = [0, 0, 0, 0];
+    };
+    _heli setVariable ["bmkhs_pid_rateCommand" + _x, _gains call bmkhs_fnc_pidCreate];
+} forEach ["Pitch", "Roll", "Yaw"];
+
+//Auto taxi. The gains matter only with wheels; wheels declared without the row is a config error.
+_heli setVariable ["bmkhs_autoTaxiRegime",     "off"];   //off | taxi | takeoff | climb
+_heli setVariable ["bmkhs_autoTaxiSpd",        0.0];     //taxi speed held, m/s + forward
+_heli setVariable ["bmkhs_autoTaxiOut",        0.0];     //its cyclic
+_heli setVariable ["bmkhs_autoTaxiPitchFloor", getNumber (_config >> "autoTaxiPitchFloor")];   //deg
+private _taxiGains = getArray (_config >> "pidAutoTaxi");
+if (count _taxiGains != 4) then {
+    if (isClass (_config >> "Wheels")) then {
+        "[BMKHS] INPUT CONFIG ERROR: Wheels declared but pidAutoTaxi[] {kp, ki, kd, limit} is missing. Auto taxi does nothing." call bmkhs_fnc_utilConfigError;
+    };
+    _taxiGains = [0, 0, 0, 0];
+};
+//Declared per kt of taxi speed error; the loop runs in m/s
+_taxiGains params ["_taxiKp", "_taxiKi", "_taxiKd", "_taxiLimit"];
+_heli setVariable ["bmkhs_pid_autoTaxi", [_taxiKp * MPS_TO_KNOTS, _taxiKi * MPS_TO_KNOTS, _taxiKd * MPS_TO_KNOTS, _taxiLimit] call bmkhs_fnc_pidCreate];
+//Its roll, rolling on the wheels: the roll rate held at zero
+_heli setVariable ["bmkhs_autoTaxiRollOut",    0.0];     //its roll cyclic, + left
+private _taxiRollGains = getArray (_config >> "pidAutoTaxiRoll");
+if (count _taxiRollGains != 4) then {
+    if (isClass (_config >> "Wheels")) then {
+        "[BMKHS] INPUT CONFIG ERROR: Wheels declared but pidAutoTaxiRoll[] {kp, ki, kd, limit} is missing. Auto taxi does not level the aircraft in a turn." call bmkhs_fnc_utilConfigError;
+    };
+    _taxiRollGains = [0, 0, 0, 0];
+};
+_heli setVariable ["bmkhs_pid_autoTaxiRoll", _taxiRollGains call bmkhs_fnc_pidCreate];
+
+//Auto pedal
 _heli setVariable ["bmkhs_autoPedalHdg",       getDir _heli];
-_heli setVariable ["bmkhs_autoPedalRegime",    "hdg"];   //hdg | ntt | aero (live regime)
+_heli setVariable ["bmkhs_autoPedalRegime",    "hdg"];   //hdg | ntt | aero | taxi (live regime)
 _heli setVariable ["bmkhs_autoPedalPos",       0.0];     //where the feet have the pedals
-_heli setVariable ["bmkhs_autoPedalVel",       0.0];     //foot speed, per s
 _heli setVariable ["bmkhs_autoPedalTrim",      0.0];     //pedal before the pilot's turn
-_heli setVariable ["bmkhs_autoPedalHdgSet",    true];    //hover heading captured
+_heli setVariable ["bmkhs_autoPedalHdgSet",    true];    //heading captured
+_heli setVariable ["bmkhs_autoPedalEaseTime",  0.0];     //s since the pedal was released, until it is
 _heli setVariable ["bmkhs_autoPedalRawPrev",   0.0];     //pilot's raw pedal, last frame
 _heli setVariable ["bmkhs_autoPedalSprung",    false];   //analog pedal springing back - released
+_heli setVariable ["bmkhs_autoPedalClimb",     false];   //a pedal held through lift-off, until AUTOTAXI_BLEND_FT

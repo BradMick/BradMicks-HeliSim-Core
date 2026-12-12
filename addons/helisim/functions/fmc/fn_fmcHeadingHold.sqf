@@ -43,8 +43,11 @@ private _hdgError      = [_curHdg - _desiredHdg] call CBA_fnc_simplifyAngle180;
 //No CBA_fnc_simplifyAngle180 either: beta_g is a g-load, not an angle in degrees, so wrapping it
 //to +-180 is meaningless (the gauge value was being wrapped as though it were an angle).
 //ERROR SENSE: (actual - desired), passed as the setpoint against measurement 0.
+//On Core's rigid body the nose is free: pedal turns it and the ball follows the sideslip, so right pedal
+//moves the ball positive and the error is turned about. Under Arma's physics the tail rotor's own force leads.
 private _desiredSlip   = _heli getVariable "bmkhs_hdgHoldDesiredSideslip";
-private _sideslipError = (_heli getVariable ["bmkhs_aero_beta_g", 0.0]) - _desiredSlip;
+private _sideslipError = ((_heli getVariable ["bmkhs_aero_beta_g", 0.0]) - _desiredSlip)
+                         * ([1.0, -1.0] select (_heli getVariable "bmkhs_useCoreRigidBody"));
 private _subMode       = _heli getVariable "bmkhs_hdgHoldSubMode";
 private _hdgOutput     = 0.0;
 private _trnOutput     = 0.0;
@@ -60,6 +63,8 @@ private _breakoutValue = (_hh get "breakout") select ((["pos", "vel", "att"] fin
 //the breakout values for the pedals, then heading hold is not active (doing work)
 //otherwise, heading hold is ALWAYS active
 private _breakout = false;
+//Auto pedal is ignored while HOTAS pedals are in use
+private _autoPedal = bmkhs_autoPedal && {bmkhs_pedalScheme != "hotas"};
 if ((_heli getVariable "bmkhs_pedalLeftRight") <= -_breakoutValue && (_heli getVariable "bmkhs_pedalLeftRight") < 0.0) then {
     _breakout = true;
 };
@@ -83,8 +88,8 @@ if (   !_on
             _heli setVariable ["bmkhs_hdgHoldActive", false, true];
         };
         //Pedals or force trim in flight - yaw SAS; auto pedal - aut
-        private _idle = ["yaw", "aut"] select bmkhs_autoPedal;
-        if (_on && {!_onGnd} && {_turn != "hdg" || {bmkhs_autoPedal}} && {_subMode != _idle}) then {
+        private _idle = ["yaw", "aut"] select _autoPedal;
+        if (_on && {!_onGnd} && {_turn != "hdg" || {_autoPedal}} && {_subMode != _idle}) then {
             _heli setVariable ["bmkhs_hdgHoldSubMode", _idle, true];
         };
 } else {
@@ -99,7 +104,7 @@ if (   !_on
         [_pidTrn] call bmkhs_fnc_pidReset;
         call _resetYaw;
         //Heading captured once settled
-        if (_turn != "hdg" && {!bmkhs_autoPedal}) then {
+        if (_turn != "hdg" && {!_autoPedal}) then {
             _heli setVariable ["bmkhs_hdgHoldSubMode", "yaw", true];
             _heli setVariable ["bmkhs_hdgHoldTrnSettle", 0.0];
             _subMode = "yaw";
@@ -121,7 +126,7 @@ if (_heli getVariable "bmkhs_hdgHoldActive") then {
     private _out       = ["yaw", _turn] select _fast;
     private _yawRateOk = abs (_angVelZ * RAD_TO_DEG) < _exitRate;
     private _targetSubMode = switch (true) do {
-        case (bmkhs_autoPedal):                                     { "aut" };
+        case (_autoPedal):                                     { "aut" };
         case (_turn == "hdg"):                                      { "hdg" };
         case (!_attHoldOn && {_fast}):                              { _turn };
         case (_subMode == "hdg"):                                   { ["hdg", _out] select (_attHoldOn && _action) };
@@ -163,7 +168,7 @@ if (_heli getVariable "bmkhs_hdgHoldActive") then {
     };
     //Ball on the pedals
     if (_subMode != "aut" && {_w > 0}) then {
-        //Right pedal moves the ball negative
+        //Right pedal moves the ball negative - positive on Core's rigid body, in _sideslipError
         _trnOutput = [_pidTrn, _deltaTime, _sideslipError, 0.0] call bmkhs_fnc_pidRun;
         _trnOutput = [_trnOutput, -1.0, 1.0] call BIS_fnc_clamp;
     } else {

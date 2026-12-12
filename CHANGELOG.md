@@ -1,5 +1,509 @@
 # Changelog
 
+## 1.6.0.0
+
+### Wheels
+- **Suspension in Core.** An aircraft declares its wheels in `class Wheels` - any number, each an
+  axle position, radius and static sag, braked or not, castoring or not - and Core runs them: a gas
+  strut and damper per wheel, tire grip that holds a steady force at rest, a castoring wheel that
+  trails its motion and pins when its lock is selected, and the aircraft placed on its wheels at
+  load-in and held while parked. The AH-64D's suspension, ported from its pack and made general;
+  the pack's own suspension code is gone.
+- **Brake and lock are controls.** The wheels name a declared control for the parking brake
+  (`brakeControl`) and each castoring wheel one for its lock (`lockControl`), so they bind, animate
+  and network like every other switch.
+- **Parking brake and tail wheel binds in Core.** "Parking Brake - Release/Set"
+  (`bmkhs_parkingBrake`) and "Tail Wheel - Unlock/Lock" (`bmkhs_tailWheelLock`) step the controls
+  `brakeControl` and `lockControl` name, in the "HeliSim Flight Controls" group. The packs' own
+  toggle binds are gone.
+- **Tires resist a turn.** Each tire touched the ground at a point, so nothing on the wheels stopped
+  a turn - the tail rotor did it all. Now each tire's contact patch has twist friction, as a physics
+  engine's torsional friction: each frame the torque that stops the turn, shared by the wheels on
+  the ground, up to (2/3) x friction x load x patch radius per tire. The patch is the full wheel
+  radius (`SUSP_TWIST_RADIUS`), more than a real tire, so a released turn stops and stays stopped. A
+  swivelling castor turns on its swivel and has none; pinned, it has it. Needs the declared
+  `inertia[]` (Core's rigid body).
+- **Crew seats.** A control's `crew[]` names the pilot seats that can reach it - `"pilot"`, the
+  driver, and `"copilot"`, the turret Arma marks `isCopilot` - required on the controls Wheels
+  names. `bmkhs_fnc_controlCrewSet` is a crew member's move: refused from a seat not named,
+  otherwise `controlSet` on the owner, sent from another seat as the CBA event `bmkhs_controlSet`.
+  Core's bind rows call it. `bmkhs_fnc_controlCrewAllowed` asks the seat alone;
+  `bmkhs_fnc_utilCrewSeat` names the seat.
+- **Weight on wheels.** On an aircraft with wheels, `bmkhs_fnc_stateOnGround` is the squat
+  switch: true while the wheel `weightOnWheels` names is compressed, or any wheel if none is named.
+  Aircraft without wheels keep the `isTouchingGround` / radar altitude test.
+  `bmkhs_wheelCompression` rides in the net state, so the answer holds on the crew's machines.
+- **Core's rigid body has the aircraft on its wheels.** With `useCoreRigidBody` it handed an
+  aircraft to Arma's physics on the ground, and Arma's damping held the yaw: a taxiing UH-60 turned
+  at 3.4 deg/s on full right pedal against 35 kN m, the same at 3 kt as at 6 kt (2026-12-11). On
+  Core's wheels the rigid body now keeps it on the ground: the struts and tire grip go through
+  `bmkhs_fnc_utilAddForce` with every other force. Arma has it while it is held on its wheels, on
+  the ground without wheels, and for `RIGID_BODY_CONTACT_TIME` after a contact - collisions stay
+  Arma's - and a shut-down aircraft stays on the rigid body until it is held. While the rigid body
+  has it the wheels read Core's velocity, rates and position: Arma steps the aircraft once more
+  after each write. The position is the model center: the `getPosASL` point Arma places an aircraft
+  by rides on the gear animation (0.26 m over the UH-60's stroke), so the struts read their own
+  animation back through it. `bmkhs_fnc_suspensionCastor` takes the contact point's velocity and the yaw rate.
+  Arma's wheels (`hasArmaWheels`) are gone - the UH-60 was the one aircraft on them and is on Core's
+  wheels now - with `bmkhs_fnc_suspensionArmaWheels`, `bmkhs_wheelGroundVel`,
+  `bmkhs_wheelWeightShare` and `bmkhs_fnc_suspensionContact`, its ray back in
+  `bmkhs_fnc_suspensionWheel`.
+- **Struts hold roll at any frame rate.** At a low frame rate the strut's spring was eased for
+  stability on every wheel alike, which took the main gear's roll stiffness below the weight's own
+  tipping moment: at about 19 fps the AH-64D fell 7-8 degrees onto one main, and lower still it
+  went over. Each wheel now has a roll share, from its distance to the side of the center of mass -
+  0 on the centerline, 1 at the widest wheel. A wheel that holds roll is not eased and takes the
+  damper limit `SUSP_ROLL_DAMP_DT_LIMIT`; a wheel on the centerline keeps the ease and
+  `SUSP_DAMP_DT_LIMIT`; one in between blends. The wheel grip's frame-time limits are its own
+  constants, `SUSP_WHEEL_GRIP_STIFFNESS_DT_LIMIT` and `SUSP_WHEEL_GRIP_DAMPING_DT_LIMIT`, unchanged
+  in value.
+- **A held aircraft stays where it is.** The hold read and wrote its position at a point that moves
+  with the aircraft's tilt, so a leaning aircraft stepped sideways each time the parking brake was
+  set. The held pose is the model center now (`getPosWorld` / `setPosWorld`), in the hold and in
+  the placing at load-in.
+- **Aircraft guide: Core's wheels match the model.** "Wheels and suspension" gives the process:
+  `extended[]` and `position[]` are the Memory LOD axle swung about its strut's pivot to the gear's
+  own animation angles, extended and static, and `model.cfg` runs 0 to 2 at the same rate, so Core's
+  wheels and the drawn ones meet in flight and at rest. The AH-64D's and UH-60's pivots and angles
+  are tabled.
+
+### Flight controls
+- **The airspeed hold captures the airspeed once it settles.** On entry above `spdAboveKts`, an
+  engage, a force trim release or a beep, it took the airspeed of that moment - mid-acceleration,
+  so it pitched the nose up to slow back to it (UH-60 bench, 2026-12-10: -16.3 to -8.2 deg in 2.5
+  s after the 50 kt switch). It now holds the attitude until the airspeed changes by less than
+  `FMC_ATT_SPD_SETTLE_KTS` (0.5 kt/s), then holds that airspeed. One rule for all four;
+  `FMC_ATT_SPD_DELAY_S`, the beep's 0.1 s timeout, is gone. Flown 2026-12-10 on the UH-60.
+- **The airspeed hold eases in to its pitch limit.** A capture past 10 deg from level - accelerating
+  nose down through `spdAboveKts`, an engage or a force trim release - stepped the reference to 10
+  deg in one frame and put the attitude hold at its full authority: a pitch jolt (UH-60, 2026-12-10:
+  -13.2 and -14.3 deg captured, 4.8 and 6.2 deg/s nose up). The reference now starts at the captured
+  pitch and the limit closes in at `FMC_ATT_SPD_EASE_DPS` (1 deg/s), where the attitude loop's
+  derivative (UH-60 kd 0.0457 x 1) stays under its 0.1 authority. Flown 2026-12-10 on the UH-60: the
+  capture still gives attP -0.087 for a frame through the speed loop, and the climb-out kick is not this.
+- **The input moves the control from its trim one for one.** `bmkhs_fnc_inputGetInterp` is now
+  the trim plus the input, for pitch, roll and pedal alike, held to the trim ± 1 in `fn_inputWrite`.
+  It stretched each input over the travel left on its side of the trim, so at a 0.65 forward trim a
+  unit of aft input moved the control 1.65 and a unit of forward 0.35. The same push now does the
+  same both ways at any trim; full input from a trim off center goes past that side's stop, where
+  the disc tilt and the lift tables stop and the cyclic's differential lift keeps growing
+  (`fn_simpleRotorControl` no longer clamps to ±1). The trim stays within ±1. The control display
+  (`fn_ctrlVisUpdate`) holds the stick at the stop. Mirrored in the rig (`airframe.py`, `forces.py`,
+  `engine.py`, `loopbench.py`, `tailfit.py`).
+- **Auto pedal taxis.** A fourth regime, `taxi`, in and out on the squat switch, on the air's
+  loops. Under 10 kt it holds the heading on the hover's `pidAutoPedalHdg[]`, against the torque
+  as the collective comes up - the heading a released pedal turn stops on, held with no dead band,
+  so the aircraft rolls straight on a castoring tail wheel; above 10 kt, on a takeoff or landing
+  roll, it holds the nose on the direction of travel on `pidAutoPedalNtt[]`. The heading is held
+  at every speed on the wheels, stopped included; a released turn's heading is taken once the yaw
+  is under 2 deg/s and the foot is on its stopping pedal, or 2 s after the release if the turn has
+  not stopped (`AUTOPEDAL_TAXI_STOP_TIME`), and the loop stops it there. A held pedal asks one steady rate of yaw,
+  20 deg/s with no tap (`AUTOPEDAL_TAXI_RATE`), as a pilot taxis. Held through lift-off it is a
+  rolling takeoff, as the forward key's: up to 50 ft it blends from that rate into the air's by the
+  square of the height, on the same share, so the pedal does not change meaning in one step; lifting
+  off with no pedal held, the air's rates. By weight on wheels - the value
+  at static load, the air's as the squat strut unloads - the foot works three times harder and
+  faster (`AUTOPEDAL_TAXI_FOOT_GAIN`): on its wheels the pedal turns the aircraft a third as hard
+  as in the hover and a castoring tail wheel leaves it no yaw damping, so the foot supplies it and
+  a released turn stops as briskly as in the hover. A rolling takeoff or landing hands the foot
+  across the stroke rather than at the switch. Leaving the wheels it drops into heading hold or
+  nose-to-tail by speed, through the same hand-off as the other regimes.
+- **Auto pedal moves like feet.** The foot's speed is set by how far it has to go - a nudge is
+  brisk, a full stroke takes about a second - fitted to measured pedal work, and it stops on the
+  pedal without overshooting. The pilot's pedal key rides the same foot, so a key press is a
+  pedal stroke rather than a step to full pedal, in every regime. The old critically damped foot
+  and its speed state are gone.
+- **A set of binds per control scheme.** Cyclic and pedals are now bound separately for keyboard,
+  mouse and HOTAS or gamepad - `Keyboard Pitch Forward`, `Mouse Pitch Forward`,
+  `HOTAS/Gamepad Pitch Forward` and so on, for pitch and roll. The pedal's are
+  `Keyboard/Gamepad Pedal Left`, `HOTAS Pedal Left` and `Mouse Pedal Left`, and their rights: a
+  gamepad's pedal is a button, pressed or not, so it binds with the keys and auto pedal works it,
+  where on a pedal axis bind every press is full pedal. Whichever scheme was last used on an axis has that axis, as the
+  collective already works, so any mix flies. **The old Cyclic / Pedal binds are gone: rebind
+  HOTAS, gamepad and mouse axes on the new binds.** The keyboard binds default to W/S/A/D and Q/E.
+- **Mouse as Joystick setting removed.** Binding the Mouse binds is the switch.
+  Mouse Sensitivity and the freelook cut-out act only on an axis those binds have, never
+  on keyboard, HOTAS or gamepad input.
+- **Input is read, then output.** `bmkhs_fnc_inputUpdate` is now two steps: `bmkhs_fnc_inputRead`
+  reads the player and publishes `bmkhs_inputPitch/Roll/Pedal/Collective`, and
+  `bmkhs_fnc_inputWrite` runs the assists and the actuator lag, sets the control positions and
+  sums what the rotors get (`bmkhs_fltCtrlPitchOut/RollOut/YawOut/CollOut`).
+- **Lost hydraulics freeze the controls.** With flight-control hydraulics unsupplied the cyclic,
+  pedals and collective stay where they were, and so does what the rotors get - trim, SAS, the
+  holds, mixing and auto pedal no longer move them. The cyclic used to snap to its trim position.
+  An aircraft with `class HydraulicBoost` is mechanical and never freezes. The tail rotor freezes
+  on its own when unpowered or undriven, auto pedal included.
+- **Emergency hydraulics come through the supply.** Core no longer reads `bmkhs_emerHydOn`: the
+  controls are live while `bmkhs_fltCtrlsSupplied` is, so emergency pressure lasts as long as the
+  pack's emergency supply does. A pack must feed that supply into its `FlightControls` consumer.
+- **Keyboard and mouse cyclic are a rate command.** A pitch or roll key, or the mouse, no longer is
+  the stick. A key's tap commands a slow rate and its hold a quick one; the mouse commands a rate in
+  proportion to its travel. On release the aircraft holds the pitch and bank it has.
+  Core flies the cyclic from the difference between the commanded rate and the aircraft's measured
+  rate, as a pilot would - through the primary control, not trim or the SAS. Gains are the aircraft's `pidRateCommandPitch[]` and `pidRateCommandRoll[]`
+  {kp, ki, kd, limit}, sized to its control authority and **required in every pack**: a missing
+  row is a config error and the keyboard cyclic does nothing on that axis. The rates are Core's
+  (`RATECMD_*`, `core.hpp`).
+- **Auto pitch and auto roll are gone**, with their settings and the pack rows only they read
+  (`pidAutoAttPitch[]`, `pidAutoAttRoll[]`, `autoAttRollLimit`). The rate command replaces them.
+  `autoAttLevelPitch` is now `autoTaxiPitchFloor` - only auto taxi reads it. **Rename it in the pack.**
+- **The rate command trims itself.** Once the aircraft has settled with the key or mouse released,
+  the cyclic the rate command is holding is moved into the force trim and its stick centres. A
+  crew member taking the controls - on a stick, or on keys - starts from the same control position
+  instead of a jump. The force trim switch does nothing on an axis the rate command has, and the
+  trim eases to neutral on the ground.
+- **The pedal is a rate command too, and the feet work the pedal.** With auto pedal on, a held
+  pedal asks for a rate of yaw - a key's or gamepad button's tap 15 deg/s, its hold 45, the mouse
+  in proportion to travel, on the wheels a steady 20 - and the foot strokes to the
+  pedal that gives it, from the measured yaw rate. Released, the regimes carry on as before:
+  heading hold in the hover, nose-to-tail, ball centred, taxi. The foot
+  now moves the primary pedal, not the yaw trim; once settled its pedal is moved into the trim, as
+  the cyclic's is. Gains are the aircraft's `pidRateCommandYaw[]` {kp, ki, kd, limit}, **required
+  in every pack**. The setting is now "Keyboard/Gamepad & Mouse Auto Pedal". It is ignored
+  while the HOTAS pedal binds have the pedals - the pedals are then the pilot's and the FMC's, as
+  with it off - and it takes the pedal back from where it is when a key, a gamepad button or the
+  mouse does. Selecting sticky yaw clears it, as selecting it clears sticky yaw. Sticky yaw is now
+  "Keyboard/Gamepad Sticky Yaw" (`bmkhs_keyboardGamepadStickyYaw`), as it acts on those binds.
+  **It is a new setting: a saved Keyboard Sticky Yaw choice returns to off - set it again.**
+- **Keyboard and mouse auto taxi.** On the wheels a pitch key or the mouse was a rate of pitch the aircraft could not give
+  on its gear, and it put in full cyclic and tipped the aircraft. On the wheels the forward key now
+  holds 6 kt of taxi speed, the back key 6 kt backward, and released the aircraft is brought to a
+  stop; parking brake set, the cyclic is neutral. Above 40% torque the aircraft is taking off (taxi
+  again under 35%): no key leaves the cyclic neutral, the forward key holds the pitch floor
+  (`autoTaxiPitchFloor`) on the rate command's pitch loop, and the back key is aft cyclic. On all
+  its wheels the loop has no integral, so it cannot nose over or force the nose down against the
+  gear; once the tail is up, a wheel off the ground, its integral gives the aircraft the trim to
+  reach the floor and hold it to lift-off, where before it stopped 2 to 3 deg short. The hold's
+  loop moves the cyclic itself, unsmoothed: the hand's ease inside it swung the nose 3 deg either
+  side of the floor. Aft cyclic backs off as the squat strut unloads. Lifting off with the forward
+  key held is a rolling takeoff: the rate command carries on with the hold's loop, and up to 50 ft
+  the key blends from that hold into the rate command's nose-down rate, by the square of the
+  height, so the key does not change meaning in one step. A pedal held through lift-off blends the
+  same way, on the same share (auto pedal). The setting is
+  "Keyboard & Mouse Auto Taxi", on by default; it and sticky pitch clear each
+  other. Gains are the aircraft's `pidAutoTaxi[]` {kp, ki, kd, limit}, cyclic per m/s, **required
+  in every pack with wheels**. Rolling with the roll key or mouse at rest it also holds the roll rate
+  at zero, so the cyclic goes into a turn as the aircraft leans out of it: `pidAutoTaxiRoll[]`
+  {kp, ki, kd, limit}, cyclic per deg/s, required the same way. A roll key on the ground is
+  unchanged.
+- **Keyboard and mouse hand the cyclic to the holds and the flight director.** The rate command
+  held the attitude it was released at with the pilot's own cyclic, at full authority, against
+  whatever the FMC was doing: the attitude hold's position, velocity and airspeed sub-modes and
+  the flight director's IAS, HDG, NAV and HVR could not move the aircraft, and its cyclic read to
+  them as a pilot flying through - on the H-60 the director's pitch reset about twice a second
+  and the nose bobbed with it. Now a cyclic key or the mouse in use is the pilot holding force
+  trim: the holds and the director stand aside and the rate command flies, as before. Released
+  and settled, it lets go of force trim - the holds take the attitude, velocity, position and
+  speed the aircraft was left at as their references, the director goes back to its selected
+  targets - and the rate command rests on every axis the FMC has, its cyclic on its trim. With
+  no hold and no director on an axis, and with force trim off, nothing changes. New:
+  `bmkhs_rateCommandPitchRest`, `bmkhs_rateCommandRollRest`; flight log columns `rcPitchRest`,
+  `rcRollRest`.
+- **Sticky keys are the keyboard's only.** Sticky pitch, roll and yaw apply only while the keyboard
+  has that axis, and each turns the rate command off on its axis. A keyboard or mouse axis takes
+  no force trim.
+- **A pedal mix reads the pilot's pedal.** A `ControlMixing` mix with `source = "pedal"` reads the
+  pilot's pedal over its trim, auto pedal's included, before any mix - as the UH-60's mixing unit
+  takes it (NASA CR-166309 figs. 5.1.6(c)-(d)); the aircraft's sum also carries the FPS and SAS
+  actuator inputs (fig. 5.1.6(d)'s XPOLS and XPILS, as the report's Flight Control System Module
+  description, item (e), names them on the pitch channel), which Core's leaves out. It read the
+  tail rotor's command: the pedal plus what the collective mixes added. **A pack with pedal mixes
+  fitted to the old reading must refit them.** The guide's "Control mixing" now says how to map a
+  published mixing unit onto Core's travels. Mirrored in the rig (`airframe.py`, `forces.py`).
+
+### Flight model
+- **Core's rigid body - `useCoreRigidBody`** (optional, per aircraft, with the inertia tensor:
+  `inertia[] = {pitch, roll, yaw}` and `inertiaProducts[] = {xy, xz, yz}`, kg m2). In flight Core
+  integrates the airframe's six degrees of freedom itself (Padfield, *Helicopter Flight Dynamics*,
+  Eqs. 3.1-3.6): the forces over the mass plus gravity into velocity, the moments through the whole
+  inertia tensor with the gyroscopic coupling into body rates, then attitude and position, and
+  writes all four to the aircraft. Nothing but Core's own forces moves or turns it. Arma's
+  helicopter classes set an aircraft's rates toward its velocity vector on every step - about 4 kNm
+  per degree of sideslip at 90 kt on the AH-64D that no logged force accounted for - and an angular
+  velocity write does not hold against it. Nothing damps the rates but the aircraft's own parts, and
+  Arma's rate damping no longer acts - so pitch, roll and yaw response change, and a pack that turns
+  this on refits its cyclic coefficients and tail rotor rows. On the ground, and for a second after
+  touching anything, Arma's physics has the aircraft. `bmkhs_fnc_utilAddForce` gathers the forces
+  and moments in place of `addForce` / `addTorque` while it is active; airspeed, sideslip, SAS, the
+  holds and the rate command read Core's own velocity and rates. Not with the blade element rotor.
+  Flight log column `rigidBody`.
+- **On Core's rigid body the pedals chase the ball the other way.** With the nose free, pedal turns
+  it against the airstream and the ball follows the sideslip: right pedal moves the ball
+  (`bmkhs_aero_beta_g`, + = acceleration right) positive, where under Arma's physics the tail
+  rotor's own side force led and moved it negative. Heading hold's turn coordination and auto
+  pedal's ball channel take the opposite pedal sense with `useCoreRigidBody`; as they were, they
+  walked the pedal away from trim - an AH-64D at 89 kt went from 2.8 to 5.3 deg of sideslip in 100 s
+  hands off. A pack's ball display follows: the ball sits to the low side at every speed.
+- **On Core's rigid body, auto pedal in forward flight holds the nose against a swing.** With
+  `useCoreRigidBody` the third value of `pidAutoPedalAero[]` is pedal per deg/s of yaw rate - what
+  the third value of the hover and nose-to-tail rows already is in effect - where it is pedal per
+  g/s of the ball's rate. There the ball answers the pedal late, and the wrong way first, so a
+  foot that read only the ball lagged a torque change: dropping the collective at 80 kt and
+  raising it again sent an AH-64D into a 100 deg/s yaw swing. With the yaw damped the row's ki can
+  be raised for a quicker foot. An aircraft under Arma's physics is unchanged; **one that turns
+  `useCoreRigidBody` on resizes the row's third value** (the AH-64D: 1.6 to 0.03).
+- **Core's rigid body hands over in multiplayer.** Its velocity, rates and whether it is flying the
+  aircraft ride in the packed running state; a machine that does not own the aircraft keeps the
+  rigid body's position and attitude where it draws the aircraft, so the first frame as owner moves
+  it on from there. The inertia tensor is config, built on every machine.
+- **Core's rigid body writes the aircraft in one go.** Position, velocity and attitude go in
+  together (`setVelocityTransformation`) in place of three writes. The attitude write on its own
+  stopped the aircraft until the velocity write restarted it, and in multiplayer every other
+  machine saw the aircraft stutter; with the rigid body off it was smooth.
+- **Core's rigid body has limits.** Each body rate is held inside a maximum - 240 deg/s in pitch,
+  roll and yaw (`RIGID_BODY_RATE_MAX_PITCH` / `_ROLL` / `_YAW`) - and the speed inside 250 kt
+  (`RIGID_BODY_SPEED_MAX`). They sit above what an aircraft is fitted to reach, so normal flight
+  never meets them; a runaway stops there - a held full pedal in the hover had no ceiling, and an
+  upset swung an AH-64D past 100 deg/s in yaw. A frame whose result is not a number is thrown
+  away, with a line in the RPT, and Arma has the aircraft as after a contact.
+- **Core's rigid body leaves the aircraft to Arma while any wheel is on the ground.** It went by
+  the squat switch alone, so with that one wheel unloaded and the others still down Core took the
+  aircraft back - and the struts' forces, which go to Arma, were lost. At touchdown it switched
+  several times a second and the aircraft rocked on its gear (32 deg of bank in one landing).
+  Any wheel's compression now counts as a contact, and Core takes over once every wheel has been
+  clear for `RIGID_BODY_CONTACT_TIME`.
+- **Under Core's rigid body a simple rotor meets the air at its own points.** The hub reads the
+  velocity at the hub, and each blade position's inflow the velocity at that position - the center
+  of mass's plus the airframe's turning. A yawing tail rotor and a pitching or rolling main rotor
+  then resist the rate, as the fuselage, wings, fin and stabilator already did. Steady flight is
+  unchanged, and so is an aircraft Arma's physics turns.
+- **Forces act at the center of mass; their moments go in through `addTorque`.** New
+  `bmkhs_fnc_utilAddForce` takes a force and the point it acts at, applies the force at the center
+  of mass and the moment it makes about it as a torque - Core works out every moment itself, rather
+  than leaving it to Arma from the point. The simple rotor and every aero surface use it; the
+  suspension still applies its own forces at the wheels. Its optional `_applyTorque` (default
+  true) set false applies the force alone, with no moment.
+- **One flight model.** The "Aircraft Realism Settings" selection is gone, and Casual with it.
+  Every aircraft flies what Realistic was: a canted tail rotor keeps its cant, the disc flaps back
+  with speed, blade inflow counts, control mixing applies, and the centre of mass is worked out
+  from the load. `casualModeCom[]` is no longer read and can come out of a pack. The flight log
+  loses its `realism` column.
+- **Every aerodynamic surface runs the same code.** `fn_aeroSurface` cuts a surface's quads into
+  elements - `numElements` strips along the span, each a point at `chordLinePos`, an area, a chord
+  and a normal; `fn_aeroSurfaceAddForce` works each element's angle of attack (its chord against
+  the relative wind less the spanwise part), lift across that wind and drag along it, on a speed
+  capped at VEL_VNE. Surfaces that do not move are cut once at init; the stabilator every frame.
+- **Rotor downwash on a horizontal tail - `downwashTable[]`, `dynPressureRatio`** (optional, per
+  surface in `class Wings`). A stabilator scheduled trailing edge down at low speed is lined up
+  with the rotor's downwash on the aircraft; with none in Core it lifted the tail, trimmed the
+  aircraft nose low and stalled out of its stabilizing range. `downwashTable[]` is
+  {airspeed m/s, downwash m/s}, added straight down to the air the surface meets;
+  `dynPressureRatio` scales the dynamic pressure it works in. A surface that declares neither is
+  unchanged. AIRCRAFT_GUIDE, "The stabilator's downwash"; the rig's `airframe.py` carries both.
+- **Each fuselage set acts as one.** `fn_aeroSurfaceGroup` sums the set's quads into one element:
+  their summed area at their area-weighted center, chord and normal. Its one angle is the one the
+  quads' slope gives - on the AH-64D's top, 5 deg above the fuselage's.
+- **Fuselage lift and side force are measured values.** The top and side read their own
+  `coefTable[]` - {angle deg, CL, CD} on the set's area - written from Padfield's generalized
+  fuselage coefficients (*Helicopter Flight Dynamics*, Table 4B.4); the side uses its vertical
+  force rows, which he gives the same shape. About 0.006 CL per deg near 0, against the 0.1 per deg
+  of the NACA 0012 they read before, and in line with UH-60 (GenHel) and Bo 105 wind tunnel data.
+  CD is the rise over its 0 deg value: the base drag stays the front's. `fuselageAirfoil` is gone.
+- **Drag opposes the motion.** Wing, fin and stabilator drag pushed along the flight path, and the
+  fuselage side's pushed the way the aircraft slid.
+- **The fuselage top and side read their angle of attack the wing's way.** It read 180 deg off -
+  about 175 deg on the top in level flight - which put their lift backwards.
+- **The air from rotation follows the left-handed rates.** An element meets `ω × r` from the
+  aircraft rotating; the wing's term was reversed on all three axes, and the fuselage side's yaw
+  term.
+- **The front's drag acts at its set's center,** along the relative wind, not at the center of mass
+  against forward speed, so it now makes a moment.
+- **Pack config: `helisim_fuselage.hpp`.** `numElements = 1;` and `chordLinePos = 0.50;` at the top
+  of the file - one entry for every set. A surface always has at least one element. `fuselageFront`
+  is the first class. `coefTable[]` in the top's and side's classes. `fuselageAirfoil` and the top's and side's `dragCoefTable[]` are
+  no longer read and come out. Quads are read in the generator's order, leading edge first; the
+  generator writes the new layout, and `airframe.py` ports all three functions.
+- **Every pack needs refitting** - its main rotor tables and front drag rows (AIRCRAFT_GUIDE,
+  "Fitting the main rotor tables"). The force on every surface has changed.
+
+### Rotor
+- **`sideForceCorrection[]`** (optional, per simple rotor) - {in-plane airspeed m/s, fraction of the
+  rotor's thrust}: a side force toward the retreating side (left for a counter-clockwise rotor). It
+  is a force only, applied with no torque: it pushes the aircraft without rolling it. It carries the
+  side force a four-position rotor cannot make, fitted per aircraft to its ball-centered sideslip
+  and hover bank. The flight log's `forces` column shows it as its own row.
+- **Coning leans the disc toward the advancing side.** A counter-clockwise rotor leans right, a
+  clockwise one left (Padfield, *Helicopter Flight Dynamics* 4.2: "tilt to starboard for anticlockwise
+  rotors"). It leaned the other way, and that lean carried most of the main rotor's side force.
+- **A simple rotor's torque reaches the airframe about the mast.** Blade drag is applied in the
+  mast's plane, at each blade's 75% point about the mast, in place of the tilted disc's. With the
+  disc tilted forward at speed, part of the torque came out as roll toward the retreating side
+  (4.9 kNm at 130 kt on the AH-64D), held with opposite lateral cyclic. The yaw reaction now equals
+  the torque the transmission carries; thrust still follows the disc. Packs with a side force
+  correction or a fitted tail rotor refit them.
+- **Torque follows gross weight in forward flight.** A pack names the weight its main rotor tables
+  were fitted at, `fitGrossMass` (kg), and Core adjusts a lifting rotor's lift from it: the
+  collective lost to air coming down through the disc scales with the square root of gross weight
+  over that weight; above it lift falls 0.40% for each 1% of excess and below it rises 0.80% for
+  each 1% short, brought in from the hover over the first 24 kt. Torque still reads only collective
+  and airspeed. Before, a heavier aircraft trimmed on less torque above about 100 kt. The numbers
+  are set against the AH-64D's charts at 15,000 and 21,000 lb, within 5 points of torque from 75 to
+  140 kt. The fitted weight and the hover at every weight are unchanged, and no table needs
+  refitting. A pack that does not declare it flies as before.
+- **Thin air counts as weight.** That adjustment is now by gross weight over air density, against
+  the fitted weight at sea level and 15 deg C. Before, torque at a given speed fell with the air's
+  density and an aircraft cruised far faster at altitude than its charts. **Every pack that
+  declares `fitGrossMass` flies differently away from sea level, 15 deg C**: more torque at speed
+  in thin air, less in dense. Standard Day at sea level and the hover are unchanged.
+- **`rotortables.py` no longer flattens the front drag table.** With `--cruise-pitch` it solved the
+  sea level front drag and wrote it into every pressure-altitude row, so a refitted aircraft lost
+  its altitude rows and flew fast at altitude. It now solves the 0 ft row only.
+- **New `drag_trim.py`: the front drag rows above 0 ft.** Those rows are the altitude fit. It
+  solves each against the aircraft's max range chart at `fitGrossMass` - the mean across the
+  chart's FATs - and never moves the 0 ft row; `check` flies the pack as declared (AIRCRAFT_GUIDE,
+  "Fitting the main rotor tables", step 7).
+- **Fit record: the AH-64D's, refit on the rigid body.** `python/dev/fits/ah64d.txt` carries the
+  2026-12-04 fit: cyclic coefficients for about 117 deg/s at full throw in the hover (pitch and
+  roll, SAS at its limits), front drag 1.528 with its altitude rows, every aerodynamic part at
+  its own values, pitch stability checked - and what was tried and taken out. It also records
+  the 2026-12-05 tail refit to the corrected real pedal (hover out of ground effect 0.33 left,
+  90 kt 0.275 right).
+- **Fit records: the OH-6A's and the UH-60's altitude rows are stand-ins.** Neither has a max
+  range chart to solve against yet, so their packs' front drag rows above 0 ft are the 0 ft row
+  raised as the AH-64D's fitted rows rise over its own (+20.4, +27.4, +37.5, +53.3 %). Recorded in
+  `python/dev/fits/oh6a.txt` and `uh60.txt` with the speeds the rig gives.
+- **Cyclic authority fades with collective.** A pack declares `cyclicFade[]` - {scale at the
+  floor, collective at the floor, collective at full} - and Core scales the cyclic lift
+  coefficients by it, so full authority at taxi power does not lift a wheel while an autorotation
+  keeps the floor. Required with `class Wheels`, a config error without it; optional otherwise,
+  and a pack that does not declare it flies as before. The AH-64D's, moved out of its pack.
+- **Pack speeds in pilot units.** The rotor tables' airspeed columns and `sideForceCorrection[]` in
+  kt, `autoTorque` per fpm of descent, a wing's `downwashTable[]` in kt and fpm, `pidAutoTaxi[]` per
+  kt of taxi speed error. Core converts them as it reads the config and works in m/s inside. **A
+  pack written in m/s reads wrong until converted**; the AH-64D's is. The rig reads and prints the
+  same units (`engine.py`, `airframe.py`, `rotortables.py`, `sidefit.py`, `tailfit.py`).
+
+### Tools
+- **The whole aircraft is fitted on the rig.** Eight tools in `python/dev`, each reading the pack
+  as it is written (`BMKHS_CONFIG`) and the aircraft's real numbers from a targets file
+  (`fits/<pack>_targets.txt`: conditions, then pedal, sideslip, bank, torque, attitude and stick by
+  airspeed). None writes to the pack; they print rows to paste.
+  - `trim6.py` - six-axis level trim at every speed, the rig beside the real numbers. Marched up
+    from the hover, so it needs no starting guess. The check to run after every change.
+  - `windtunnel.py` - the real sideslip, bank, pedal and torque imposed at every speed, and what
+    the aircraft needs to hold them; what-if on the cyclic coefficients and the front drag.
+  - `ratefit.py` - `pitchLiftCoef` / `rollLiftCoef` for the full-stick rate, the SAS in the loop.
+  - `sidefit.py` - the `sideForceCorrection[]` rows for the real sideslip and hover bank.
+  - `tailfit.py` - the tail rotor rows for the real pedal and its yaw power per inch, with its
+    check: every trim against the real pedal, and the hover's yaw by pilot input each way.
+  - `stability.py` - pitch and yaw stability at every speed, static and flown controls-fixed.
+  - `sixdof.py` - Core's rigid body on the rig, a 1:1 port of `fn_rigidBodyUpdate` with its limits.
+  - `loopbench.py` - a window of a logged flight re-flown with auto pedal's forward-flight law
+    in the pilot's place, for tuning `pidAutoPedalAero[]` against real flights.
+- **The rig flies the aircraft with its control mixing.** `airframe.py` applies the pack's
+  `ControlMixing` as `fn_fmcControlMixing` and `fn_inputWrite` do - each mix on the collective the
+  rotor gets or the pilot's pedal, each axis held to its trim ± 1, gated mixes open - so every
+  tool's stick and pedal are the pilot's, the same as the real aircraft's numbers. `windtunnel.py`
+  and `tailfit.py` read the tail rotor's table where it sits with the mixing, and `tailfit.py` sets
+  its rows for the yaw power per inch of the pilot's pedal, the mixing's share of the tail rotor's
+  travel divided out. `rotortables.py` flies the mixing in its trims and its peak-lift step. A pack
+  with no `ControlMixing` gets none. Until now the UH-60's canted tail rotor flew on the rig without
+  its mixing unit.
+- **Aircraft guide: the whole-aircraft fit.** New sections "Fitting the whole aircraft" (every
+  target at once, stability as a target, the order, reading a miss, the AH-64D worked) and
+  "Tuning auto pedal from a flight"; the rigid body section says what to refit when turning it
+  on; the control map and side force sections name their fits; Step 8 gains the flight model
+  check; and "Things that will catch you" gains what this fit taught - pedal inches and their
+  zero, the input stretched over the trim, the ball that barely answers the pedal, ground track
+  against sideslip, torque moving the pedal, replays against the pack as flown.
+- **The AH-64D's targets file**, `python/dev/fits/ah64d_targets.txt`, beside its fit record.
+- **The UH-60's targets file and whole-aircraft fit record**, `python/dev/fits/uh60_targets.txt` and
+  `uh60.txt`: flight test trim positions and ball-centered sideslip, the published yaw inertias
+  beside the pack's unsourced one, what the fit stands on, its misses, and the three stabilator
+  arrangements that did not hold stable. Its pedal travel and its control mixing are the published
+  aircraft's (NASA CR-166309, TM-85890). The fit anchors its front drag at max range, 129 kt.
+
+### Engine
+- **Torque reads what reaches the rotor.** `bmkhs_engPctTq` is the torque passed through the
+  freewheel, not the gas torque on the turbine. With the rotor overrunning the engines - an
+  autorotation at FLY - it reads 0%, where it sat at the released turbine's own drag (`ptDrag`, 6%
+  on the AH-64D), and it reaches 0% as the air takes the rotor over, before the collective is fully
+  down. Readings with the engines driving are unchanged.
+
+### Environment
+- **Nine selections, and the numbers changed. Check your setting.** Every region now has a summer
+  and a winter, in order - Standard Day, Europe, Middle East, Central Asia, Asia, summer then
+  winter - so a saved Middle East, Central Asia or Asia setting may now select a different one.
+  Each selection's mean temperature is its region's measured mean, where some were nearer the
+  daily maximum: Europe 18 and -3 deg C, the Middle East 31 and 14, Central Asia 22 and -4,
+  Asia 21 and -2. Base altitudes are unchanged. `MIDDLE_EAST` and `ASIA` are now
+  `MIDDLE_EAST_SUMMER` / `MIDDLE_EAST_WINTER` and `ASIA_SUMMER` / `ASIA_WINTER`.
+- **The environment is the server's.** The setting is now shared by every client, so every
+  aircraft in a mission is in the same environment. A player no longer picks their own.
+- **Standard Day is fixed.** Sea level and 15 deg C, dry, whatever the mission's time or weather:
+  the test and fitting reference.
+- **Temperature follows the time of day.** Every other selection carries its region's measured
+  daily swing. The surface is warmest through the afternoon and coldest at sunrise, by the
+  mission's clock and its sunrise and sunset.
+- **The swing is in the air near the ground.** By day the heated air falls 3 deg C per 1,000 ft
+  above the ground until it meets the free air; at night the ground cools a layer a few hundred
+  feet deep under it, so at dawn it is colder on the pad than at 500 ft, and the air at altitude
+  hardly changes with the clock. The free air lapses 1.98 deg C per 1,000 ft, where it was 2.
+- **Overcast and wind set the size of the swing.** More overcast than the region's average cools
+  the afternoon and keeps the night milder. More wind keeps the night milder too, and a calm
+  night is colder - no colder than the dew point.
+- **Moisture.** Each selection carries its region's dew point, and density is that of the moist
+  air: up to about 1% less on a warm humid day. In fog the air is saturated below a top that
+  rises with the fog, 300 ft above the ground at full fog. New: `bmkhs_dewPoint`.
+- **Rain.** Rain cools the air and wets it, toward the temperature it is saturated at. The
+  mission's rain setting is a rain rate - light to 2.5 mm/h at one third, moderate to 7.6 mm/h at
+  two thirds, heavy to 50 mm/h at full - and the heavier it is the faster and further the air
+  goes: about a third of the way to saturation in light rain, a little over half in moderate,
+  four fifths in heavy, settling in 5 to 20 minutes and mixing back out over 1.5 hours once it
+  stops. On a Middle East summer afternoon that is 5, 9 and 13 deg C cooler, and up to 4% more
+  air density. A mission that opens in rain starts settled. New: `bmkhs_rainCooling`.
+- **Pressure is the standard atmosphere's at the pressure altitude**, where it was worked from the
+  temperature. On a hot day at 5,000 ft that was 1 to 2% too much density, and as much too little
+  on a cold one. New: `bmkhs_pressure`, hPa, which the engine now reads.
+- **Gusts.** Core generates them - the Dryden turbulence of MIL-F-8785C - on the mission's wind.
+  Their strength follows the wind's speed and the height above ground, scaled by the mission's
+  gusts setting, none at 0. They reach the rotors, fuselage, wings and airspeed, not the
+  cockpit's wind readout. Disable Wind removes them with the wind. New:
+  `bmkhs_velGustWorldSpace`.
+- **The wind is eased.** A jump in the mission's wind reaches the aircraft over about 5 seconds.
+
+### Flight log
+- **Every control scheme's input.** `kbPitch` / `kbRoll` / `kbGamepadPedal`, `hotasGamepadPitch` /
+  `hotasGamepadRoll` / `hotasPedal` and `mousePitch` / `mouseRoll` / `mousePedal`: each
+  scheme's own cyclic and pedal, whichever scheme has the axis (+ forward, + left, + right pedal).
+- **The air.** `pressHpa`, `rho`, `dewC`, `gustKts` (east|north|up), `rainMmH` and `rainC` - the rain
+  rate and what it has taken off the FAT - follow `fatC`.
+- **`angAcc`** - the airframe's angular acceleration that frame, deg/s² model space x|y|z, after the
+  rates: what the moments in `forces` actually did. Core keeps it as `bmkhs_angAccModelSpace`.
+- **`loadFactorG`** - the load factor along the airframe's up axis, g: what a g-meter reads,
+  `bmkhs_loadFactor # 2`, after `angAcc`.
+- **`fps`** - the logging machine's frame rate (`diag_fps`), after `rigidBody`.
+- **Frame cost.** `coreMs`, `controlMs` (trim, FMC, input), `physicsMs` (flight model, wheels, rigid
+  body), `frameMs` (the real clock) and `gameMs` (game time), after `fps`: ms per frame, averaged
+  since the last row. Empty on the first row after the log comes on.
+- **`rotorModel`** - the Rotor Model setting that frame, `Simple` or `BET`, after `type`. The setting
+  can change in flight, so a log shows where it did.
+
+### State
+- **The aircraft flies on this frame's values.** The 10-frame moving average is gone. It was a
+  window in frames, so its delay grew as the frame rate fell - 75 ms at 60 fps, 150 ms at 30 - and
+  the flight model and every loop flew on stale data. `bmkhs_velModelSpace`, `bmkhs_velWorldSpace`,
+  `bmkhs_angVelModelSpace` and what derives from them are now the engine's values for the frame.
+- **Displays read smoothed copies.** `bmkhs_velModelSpaceNoWindFiltered`,
+  `bmkhs_velWorldSpaceNoWindFiltered` and `bmkhs_velWorldSpaceFiltered` are the velocities smoothed
+  over `VEL_SMOOTH_TIME` (0.15 s), as the trim ball's `bmkhs_worldAccelFiltered` already was.
+  **A pack's velocity vector, flight path vector and vertical speed should read these**; read raw
+  they flicker.
+- **The other crew station has its airspeed.** `bmkhs_vel2D`, `bmkhs_gndSpeed` and the three smoothed
+  display velocities ride in the packed running state. They were worked out on the owner's machine
+  only, so in multiplayer the other seat's airspeed, ground speed, vertical speed, velocity vector
+  and flight path vector read zero.
+- **Parked is still.** While the aircraft is held on its wheels its velocities and body rates read
+  zero. The engine reports the fall gravity gives it each frame before the hold takes it back out,
+  which showed as a vertical speed of about -150 ft/min on the ground.
+- **Smoothing is over time, not frames.** The new `bmkhs_fnc_utilSmooth` does it, the same at any
+  frame rate. Accelerations use it over `ACCEL_SMOOTH_TIME` (0.20 s).
+- Removed: `bmkhs_fnc_smoothAverageAdd/Get/Init`, `bmkhs_fnc_utilSmoothAverage`, the sixteen `_avg`
+  buffers and `bmkhs_movingAverageSize`.
+- **Body rates are left-handed.** The guide now gives `bmkhs_angVelModelSpace`'s signs - + x nose down,
+  + y roll left, + z nose right - the air a point meets from the rotation, `ω × r`, and that `addTorque`
+  is left-handed the same way.
+
 ## 1.5.0.0
 
 ### Damage

@@ -3,15 +3,6 @@
 #define BMKHS_SETTINGS_CATEGORY "BradMick's HeliSim"
 
 [
-    "bmkhs_helisimRealismSetting",
-    "LIST",
-    ["Aircraft Realism Settings", "Switch helisim between different realism levels, Casual recomneded for keyboard"],
-    [BMKHS_SETTINGS_CATEGORY, "Flight model"],
-    [[CASUAL, REALISTIC],["Casual", "Realistic"],0],
-    0
-] call CBA_fnc_addSetting;
-
-[
     "bmkhs_cyclicCenterTrimMode",
     "CHECKBOX",
     ["Cyclic Center Trim Mode", "When enabled, the cyclic is locked out until re-centered"],
@@ -50,7 +41,7 @@
 [
     "bmkhs_keyboardStickyPitch",
     "CHECKBOX",
-    ["Keyboard Sticky Pitch", "DO NOT USE THIS IF USING HOTAS OR GAMEPAD! When enabled, keyboard input is continously updated while the input key is held down"],
+    ["Keyboard Sticky Pitch", "Keyboard only. When enabled, the key accumulates control position while held, in place of the rate command on this axis"],
     [BMKHS_SETTINGS_CATEGORY, "Keyboard"],
     [false],
     2
@@ -59,16 +50,16 @@
 [
     "bmkhs_keyboardStickyRoll",
     "CHECKBOX",
-    ["Keyboard Sticky Roll", "DO NOT USE THIS IF USING HOTAS OR GAMEPAD! When enabled, keyboard input is continously updated while the input key is held down"],
+    ["Keyboard Sticky Roll", "Keyboard only. When enabled, the key accumulates control position while held, in place of the rate command on this axis"],
     [BMKHS_SETTINGS_CATEGORY, "Keyboard"],
     [false],
     2
 ] call CBA_fnc_addSetting;
 
 [
-    "bmkhs_keyboardStickyYaw",
+    "bmkhs_keyboardGamepadStickyYaw",
     "CHECKBOX",
-    ["Keyboard Sticky Yaw", "DO NOT USE THIS IF USING HOTAS OR GAMEPAD! When enabled, keyboard input is continously updated while the input key is held down"],
+    ["Keyboard/Gamepad Sticky Yaw", "Keyboard/Gamepad pedals only. When enabled, the key or button accumulates control position while held, in place of the rate command on this axis"],
     [BMKHS_SETTINGS_CATEGORY, "Keyboard"],
     [false],
     2
@@ -77,43 +68,25 @@
 [
     "bmkhs_autoPedal",
     "CHECKBOX",
-    ["Keyboard Auto Pedal", "DOES NOT WORK WITH STICKY YAW! When enabled, the pedals are automatically managed by AI"],
+    ["Keyboard/Gamepad & Mouse Auto Pedal", "Keyboard/Gamepad and Mouse pedals only - ignored while HOTAS pedals are in use. DOES NOT WORK WITH STICKY YAW! When enabled, the pedals are automatically managed by AI"],
     [BMKHS_SETTINGS_CATEGORY, "Keyboard"],
     [true],
     2
 ] call CBA_fnc_addSetting;
 
 [
-    "bmkhs_autoPitch",
+    "bmkhs_autoTaxi",
     "CHECKBOX",
-    ["Keyboard Auto Pitch", "When enabled, the aircraft is held at its level flight pitch attitude. CASUAL only."],
+    ["Keyboard & Mouse Auto Taxi", "Keyboard and Mouse only. DOES NOT WORK WITH STICKY PITCH! When enabled, on the wheels the pitch keys or mouse hold a taxi speed - 6 kt forward or backward - and released they stop the aircraft"],
     [BMKHS_SETTINGS_CATEGORY, "Keyboard"],
     [true],
-    2
-] call CBA_fnc_addSetting;
-
-[
-    "bmkhs_autoRoll",
-    "CHECKBOX",
-    ["Keyboard Auto Roll", "When enabled, the roll key commands a bank angle up to the airframe's limit and returns to wings level on release. CASUAL only."],
-    [BMKHS_SETTINGS_CATEGORY, "Keyboard"],
-    [false],
-    2
-] call CBA_fnc_addSetting;
-
-[
-    "bmkhs_mouseAsJoystick",
-    "CHECKBOX",
-    ["Mouse as Joystick", "DO NOT USE THIS IF USING HOTAS OR GAMEPAD! Enables the mouse sensitivity option and stops input in freelook"],
-    [BMKHS_SETTINGS_CATEGORY, "Controls"],
-    [false],
     2
 ] call CBA_fnc_addSetting;
 
 [
     "bmkhs_mouseSense",
     "SLIDER",
-    ["Mouse Sensitivity", "Controls the sensitivity of the Mouse when used as a Joystick"],
+    ["Mouse Sensitivity", "Controls the sensitivity of the Mouse Pitch / Roll / Pedal binds"],
     [BMKHS_SETTINGS_CATEGORY, "Controls"],
     [0.1, 1.0, 1.0, 1],
     2
@@ -122,10 +95,22 @@
 [
     "bmkhs_helisimEnvironment",
     "LIST",
-    ["Aircraft Environmental Settings", "Standard day is Sea Level and 15 deg C.\nEurope is a base altitude of 800ft, with a Summer temperature of 20 deg C and a Winter temperature of 0 deg C.\nThe Middle East is a base altitude of 1,800ft and a temperature of 30 deg C.\nCentral Asia is a base altitude of 5000ft, with a Summer temperature of 30 deg C and a winter temperature of -5 deg C.\nAsia is a base altitude of 3100ft and a temperature of 25 deg C."],
+    ["Aircraft Environmental Settings", "Standard day is Sea Level and 15 deg C.\nEurope is a base altitude of 800ft, with a Summer temperature of 18 deg C and a Winter temperature of -3 deg C.\nThe Middle East is a base altitude of 1,800ft, with a Summer temperature of 31 deg C and a Winter temperature of 14 deg C.\nCentral Asia is a base altitude of 5000ft, with a Summer temperature of 22 deg C and a winter temperature of -4 deg C.\nAsia is a base altitude of 3100ft, with a Summer temperature of 21 deg C and a Winter temperature of -2 deg C."],
     [BMKHS_SETTINGS_CATEGORY, "Flight model"],
-    [[ISA_STD, EUROPE_SUMMER, EUROPE_WINTER, MIDDLE_EAST, CENTRAL_ASIA_SUMMER, CENTRAL_ASIA_WINTER, ASIA],["Standard Day", "Europe - Summer", "Europe - Winter", "Middle East", "Central Asia - Summer", "Central Asia - Winter", "Asia"],1],
-    0
+    //Each selection carries its own tooltip - without one the list shows the selection's number
+    [[ISA_STD, EUROPE_SUMMER, EUROPE_WINTER, MIDDLE_EAST_SUMMER, MIDDLE_EAST_WINTER, CENTRAL_ASIA_SUMMER, CENTRAL_ASIA_WINTER, ASIA_SUMMER, ASIA_WINTER], [
+        ["Standard Day",          "Sea Level and 15 deg C."],
+        ["Europe - Summer",       "A base altitude of 800ft and a temperature of 18 deg C."],
+        ["Europe - Winter",       "A base altitude of 800ft and a temperature of -3 deg C."],
+        ["Middle East - Summer",  "A base altitude of 1,800ft and a temperature of 31 deg C."],
+        ["Middle East - Winter",  "A base altitude of 1,800ft and a temperature of 14 deg C."],
+        ["Central Asia - Summer", "A base altitude of 5000ft and a temperature of 22 deg C."],
+        ["Central Asia - Winter", "A base altitude of 5000ft and a temperature of -4 deg C."],
+        ["Asia - Summer",         "A base altitude of 3100ft and a temperature of 21 deg C."],
+        ["Asia - Winter",         "A base altitude of 3100ft and a temperature of -2 deg C."]
+    ], 1],
+    //The server's, for every client: every aircraft in the mission is in the same environment
+    1
 ] call CBA_fnc_addSetting;
 
 [
@@ -235,32 +220,63 @@
     2
 ] call CBA_fnc_addSetting;
 
-//An auto assist and a sticky axis cannot both own the same control, so selecting an auto
-//clears the sticky settings it conflicts with.
-["bmkhs_autoPitch", {
+//Auto pedal and sticky yaw cannot both own the pedals, so selecting one clears the other.
+["bmkhs_autoPedal", {
+    params ["_value"];
+    if (_value) then {
+        ["bmkhs_keyboardGamepadStickyYaw", false, false, true] call CBA_settings_fnc_set;
+    };
+}] call CBA_settings_fnc_addEventHandler;
+["bmkhs_keyboardGamepadStickyYaw", {
+    params ["_value"];
+    if (_value) then {
+        ["bmkhs_autoPedal", false, false, true] call CBA_settings_fnc_set;
+    };
+}] call CBA_settings_fnc_addEventHandler;
+//Auto taxi and sticky pitch cannot both own the pitch keys on the wheels, the same.
+["bmkhs_autoTaxi", {
     params ["_value"];
     if (_value) then {
         ["bmkhs_keyboardStickyPitch", false, false, true] call CBA_settings_fnc_set;
     };
 }] call CBA_settings_fnc_addEventHandler;
-
-["bmkhs_autoRoll", {
+["bmkhs_keyboardStickyPitch", {
     params ["_value"];
     if (_value) then {
-        ["bmkhs_keyboardStickyRoll", false, false, true] call CBA_settings_fnc_set;
-    };
-}] call CBA_settings_fnc_addEventHandler;
-
-["bmkhs_autoPedal", {
-    params ["_value"];
-    if (_value) then {
-        ["bmkhs_keyboardStickyYaw", false, false, true] call CBA_settings_fnc_set;
+        ["bmkhs_autoTaxi", false, false, true] call CBA_settings_fnc_set;
     };
 }] call CBA_settings_fnc_addEventHandler;
 
 bmkhs_keyboardCollective         = true;
 bmkhs_keyboardCollectivePrevious = true;
-bmkhs_lastFrameGetIn             = false;
+//Control scheme last used on each axis: kb | hotasGamepad | mouse - the pedal's, kbGamepad | hotas | mouse
+bmkhs_pitchScheme                = "kb";
+bmkhs_rollScheme                 = "kb";
+bmkhs_pedalScheme                = "kbGamepad";
+bmkhs_lastFrameGetIn            = false;
+//The environment's weather, one for every aircraft this machine flies: when it was last solved, the
+//setting's base altitude (ft), base FAT, swing and dew point (deg C) and average wind (m/s), where the
+//day is in its cycle, what the overcast makes of it, and the rain - how far it has taken the air to
+//saturation (0..1), its rate (mm/h) and when it was last stepped (never, until the first solve).
+//fn_environmentWeather solves it.
+bmkhs_envWeatherT                = -ENV_WEATHER_PERIOD;
+bmkhs_envBaseAlt                 = 0.0;
+bmkhs_envBaseFat                 = 0.0;
+bmkhs_envSwing                   = 0.0;
+bmkhs_envDewPoint                = 0.0;
+bmkhs_envAvgWind                 = 0.0;
+bmkhs_envCycle                   = false;
+bmkhs_envIsDay                   = true;
+bmkhs_envShare                   = 0.0;
+bmkhs_envLayerSec                = 0.0;
+bmkhs_envCloudDay                = 1.0;
+bmkhs_envCloudNight              = 1.0;
+bmkhs_envRain                    = 0.0;
+bmkhs_envRainRate                = 0.0;
+bmkhs_envRainT                   = -1.0;
+
+//A crew member's control move, sent to the aircraft's owner by bmkhs_fnc_controlCrewSet
+["bmkhs_controlSet", {_this call bmkhs_fnc_controlSet}] call CBA_fnc_addEventHandler;
 
 //The aircraft this player crews but does not own. A pack ticks only what its machine owns, so
 //Core hands this one to coreUpdate itself - there is nothing for a pack to add.

@@ -1,4 +1,5 @@
-params ["_pid", "_deltaTime", "_desiredVal", "_actualVal"];
+//_integrate false holds the integral at zero: proportional and derivative only
+params ["_pid", "_deltaTime", "_desiredVal", "_actualVal", ["_integrate", true]];
 
 private _kp        = _pid get "kp";
 private _ki        = _pid get "ki";
@@ -9,8 +10,7 @@ private _integral  = _pid get "integral";
 private _error      = _desiredVal - _actualVal;
 //Fresh from create or reset, the loop starts from where it is - no derivative kick
 private _prevError  = _pid getOrDefault ["prevError", _error];
-_integral           = _integral + (_error * _deltaTime);
-_integral           = [_integral, -_ki_clamp, _ki_clamp] call BIS_fnc_clamp;
+_integral           = [0.0, [_integral + (_error * _deltaTime), -_ki_clamp, _ki_clamp] call BIS_fnc_clamp] select _integrate;
 private _rawDeriv    = if (_deltaTime == 0) then { 0.0; } else { (_error - _prevError) / _deltaTime; };
 
 //Derivative LOW-PASS FILTER. Raw (error-prevError)/dt divides frame-to-frame error noise by a jittery

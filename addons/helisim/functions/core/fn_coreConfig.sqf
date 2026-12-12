@@ -21,7 +21,6 @@ params ["_heli", ["_configIn", configNull]];
 
 //Caller supplies the config; fall back to the vehicle class for legacy callers
 private _config = if (isNull _configIn) then { configOf _heli >> "BMKHS_HeliSim" } else { _configIn };
-bmkhs_movingAverageSize = 10;
 
 //Built on this machine - every machine builds its own copy, the config is never sent.
 _heli setVariable ["bmkhs_configured", true];
@@ -45,6 +44,8 @@ if (!local _heli) then {
 
 //Systems gate - all or nothing
 _heli setVariable ["bmkhs_useSystems",          getNumber (_config >> "useSystems")          > 0];
+//Core turns and moves the aircraft itself in flight - bmkhs_fnc_rigidBodyUpdate. Off: Arma's physics does.
+_heli setVariable ["bmkhs_useCoreRigidBody",    getNumber (_config >> "useCoreRigidBody")    > 0];
 
 [_heli] call bmkhs_fnc_environmentVariables;
 [_heli, _config] call bmkhs_fnc_damageVariables;
@@ -59,10 +60,13 @@ _heli setVariable ["bmkhs_useSystems",          getNumber (_config >> "useSystem
 [_heli, _config] call bmkhs_fnc_systemsComponents;
 [_heli, _config] call bmkhs_fnc_fuelVariables;
 [_heli, _config] call bmkhs_fnc_massVariables;
+[_heli, _config] call bmkhs_fnc_rigidBodyVariables;
 [_heli] call bmkhs_fnc_fuelSet;
 [_heli, _config] call bmkhs_fnc_engineVariables;
 [_heli, _config] call bmkhs_fnc_fuselageVariables;
 [_heli, _config] call bmkhs_fnc_wingVariables;
+//After the controls: the brake and lock controls it names must be declared
+[_heli, _config] call bmkhs_fnc_suspensionVariables;
 [_heli] call bmkhs_fnc_transmissionVariables;
 [_heli, _config] call bmkhs_fnc_simpleRotorVariables;
 [_heli, _config] call bmkhs_fnc_rotorVariables;

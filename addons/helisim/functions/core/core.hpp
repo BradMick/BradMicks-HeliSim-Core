@@ -13,16 +13,16 @@
 #define ROTOR_BRAKE_STOP_SEC    45
 #define ROTOR_BRAKE_MAX_NR      0.5
 
+//The environment setting bmkhs_helisimEnvironment, in the order of fn_environmentWeather's table
 #define ISA_STD                 0
 #define EUROPE_SUMMER           1
 #define EUROPE_WINTER           2
-#define MIDDLE_EAST             3
-#define CENTRAL_ASIA_SUMMER     4
-#define CENTRAL_ASIA_WINTER     5
-#define ASIA                    6
-
-#define CASUAL					0
-#define REALISTIC				2
+#define MIDDLE_EAST_SUMMER      3
+#define MIDDLE_EAST_WINTER      4
+#define CENTRAL_ASIA_SUMMER     5
+#define CENTRAL_ASIA_WINTER     6
+#define ASIA_SUMMER             7
+#define ASIA_WINTER             8
 
 #define MIN_TIME_BETWEEN_UPDATES 0.3
 
@@ -38,17 +38,54 @@
 #define RAD_TO_DEG              57.29578
 
 #define GRAVITY                 9.806
-#define MOLAR_MASS_OF_AIR       0.0289644
-#define UNIVERSAL_GAS_CONSTANT  8.31432
 #define DEG_C_TO_KELVIN         273.15
-#define SEA_LEVEL_PRESSURE      29.92
-#define STANDARD_TEMP           15
-#define IN_MG_TO_HPA            33.8639
+
+//The standard atmosphere (U.S. Standard Atmosphere 1976), which pressure altitude is read against
+#define ISA_PRESSURE_HPA        1013.25
+#define ISA_TEMP_K              288.15
+#define ISA_LAPSE               0.0065  //K per m - 1.98 C per 1,000 ft
+#define ISA_EXPONENT            5.25588
+#define DRY_ADIABATIC_LAPSE     0.0098  //K per m - 3 C per 1,000 ft, the afternoon's air above the ground
+#define GAS_CONSTANT_DRY_AIR    287.05  //J/kg K
+#define VAPOUR_DENSITY_DEFICIT  0.378   //the share of its own pressure by which vapour lightens the air
+#define VAPOUR_MASS_RATIO       0.622   //water vapour's molar mass over dry air's
+#define LATENT_HEAT_VAPOUR      2.5e6   //J/kg, taken from the air by the water it evaporates
+#define SPECIFIC_HEAT_AIR       1004.0  //J/kg K
+
+//The environment's day. fn_environmentWeather solves the clock and the sky once every WEATHER_PERIOD.
+//Arma's overcast is read as middle cloud: the share of sunlight a full cover stops by day and of the
+//ground's heat it keeps in by night (Stull, Practical Meteorology, eq. 2.35 and 2.39).
+#define ENV_WEATHER_PERIOD      1.0     //s
+#define ENV_CLOUD_DAY           0.7
+#define ENV_CLOUD_NIGHT         0.3
+//The night's cold layer above the ground (Stull 18.4): its constant, and the least wind it is solved for
+#define ENV_NIGHT_LAYER_A       0.15    //m^1/4 s^1/4
+#define ENV_NIGHT_WIND_MIN      1.0     //m/s
+#define ENV_FOG_TOP             91.44   //m - 300 ft above the ground, the top of full fog
+//Rain. The mission's rain, 0..1, is three even bands - light, moderate and heavy - smooth through their
+//edges: the AMS Glossary's limits for light and moderate, and the rate at full rain.
+#define ENV_RAIN_LIGHT          2.5     //mm/h - 0.10 in/h, the top of light rain
+#define ENV_RAIN_MODERATE       7.6     //mm/h - 0.30 in/h, the top of moderate rain
+#define ENV_RAIN_TOP            50.0    //mm/h at full rain
+#define ENV_RAIN_RECOVERY       1800.0  //s - rain-cooled air mixes back out to within 5% in 1.5 h
+//Height above ground and the mission's wind are eased, so a cliff edge or a jump in the wind is a drift
+#define ENV_AGL_TIME            3.0     //s
+#define ENV_WIND_TIME           5.0     //s
+//Gusts (MIL-F-8785C). Metres and metres per second, because the flight model works in metres - the feet
+//and knots are what the specification gives them in.
+#define GUST_HEIGHT_MIN         3.048   //10 ft - its height functions stop here
+#define GUST_LOW_TOP            304.8   //1,000 ft - below it the gusts' strength is the wind's
+#define GUST_HIGH_BASE          609.6   //2,000 ft - above it their strength is its table's
+#define GUST_HIGH_SIZE          533.4   //1,750 ft - a gust's size above it
+#define GUST_WIND_STEP          7.717   //15 kt - the wind between its table's none, light, moderate and severe
+#define GUST_AIRSPEED_MIN       1.0     //m/s - a gust is crossed no slower than this
 
 #define VEL_ETL                 12.347
 #define VEL_VBE                 38.583  //75 kts
 #define VEL_VNE                 128.611 //250 kts
 #define VEL_VRS                 24.384
+#define ROTOR_WEIGHT_LIFT_LOSS  0.40    //lift lost per unit of gross weight over the rotor tables' fitted weight
+#define ROTOR_WEIGHT_LIFT_GAIN  0.80    //lift gained per unit of gross weight under it
 #define ISA_STD_DAY_AIR_DENSITY 1.225
 
 #define VRS_SCALAR_EXPONENT     0.3
@@ -282,28 +319,69 @@
 #define AUTOPEDAL_AERO_OUT_KTS        45.0    //kt ground speed
 
 //Auto-pedal deadbands - error inside is ignored (a pilot accepts a small standing skid); the band
-//is subtracted outside it so the response has no step at the edge.
+//is subtracted outside it so the response has no step at the edge. The slip channels only: a held
+//heading has no band, in the hover or on the wheels.
 #define AUTOPEDAL_AERO_DEADBAND_G     0.004
 #define AUTOPEDAL_NTT_DEADBAND_DEG    0.750
 //Forward speed at which the pedals hand over from heading hold to nose-to-tail trim
 #define AUTOPEDAL_NTT_SPD             5.144   //10kt forward
-#define AUTOPEDAL_FOOT_TIME           1.5     //s - foot covers 95% of any move
-#define AUTOPEDAL_FOOT_95PCT          4.74    //critically damped: 95% at w*t = 4.74
-#define AUTOPEDAL_FEEL                0.01    //pedal per deg/s of yaw left - foot settles where the yaw stops
-#define AUTOPEDAL_FOOT_ARRIVED        0.01    //foot this close to the pedal it eases to = turn done
-#define AUTOPEDAL_HDG_SETTLE_DPS      2.0     //deg/s - hover heading captured once the turn stops
+//The foot moves like a pilot's: brisk for a nudge, faster the further it has to go, a full stroke
+//in about a second. Its speed is FOOT_RATE_PER x the pedal still to go, never below FOOT_RATE_MIN
+//nor above FOOT_RATE_MAX, and it stops on the pedal - no overshoot. Fitted to measured pedal work
+//(2026-11-10 flight log): 0.08 of pedal in 0.24 s, 0.3 in 0.47 s, 0.48 in 0.65 s. The pilot's
+//key rides the same foot - a key is 0 or 1, and it is the foot that makes a stroke of it.
+#define AUTOPEDAL_FOOT_RATE_MIN       0.2     //pedal/s - a nudge
+#define AUTOPEDAL_FOOT_RATE_PER       8.0     //pedal/s per unit of pedal still to go
+#define AUTOPEDAL_FOOT_RATE_MAX       1.0     //pedal/s - a full stroke
+#define AUTOPEDAL_FEEL               0.01    //pedal per deg/s of yaw left - foot settles where the yaw stops
+#define AUTOPEDAL_FOOT_ARRIVED        0.01    //foot this close to the pedal it eases to is on it
+#define AUTOPEDAL_HDG_SETTLE_DPS      2.0     //deg/s - under it the yaw has stopped
+//Auto-pedal on the wheels (TAXI, by the squat switch), on the air's loops: the heading held under NTT_SPD,
+//the nose on the direction of travel above it. A held pedal asks one steady rate, no tap; held through lift-off
+//it blends into the air's by AUTOTAXI_BLEND_FT. FOOT_GAIN goes by weight on wheels, the value at static load to
+//the air's as the squat strut unloads: the pedal turns the UH-60 107 deg/s2 per pedal in the hover, 37 on its
+//wheels, with no yaw damping there (2026-12-11 flight logs).
+//The heading held is the one a released turn stops on: the foot on the pedal it eases to AND the yaw
+//stopped, where the hover takes either.
+#define AUTOPEDAL_TAXI_RATE           20.0    //deg/s a held pedal asks for on the wheels
+#define AUTOPEDAL_TAXI_FOOT_GAIN      3.0     //the foot's loops, ease and pace at static load, times the air's
+#define AUTOPEDAL_TAXI_SPD            1.0     //m/s ground speed - below it the aircraft is stopped
+#define AUTOPEDAL_TAXI_STOP_TIME      2.0     //s after release - a turn still going is held where it is
 
-//AUTO ATTITUDE (CASUAL + KEYBOARD). Drives the aircraft to wings level so a keyboard player is
-//not fighting the pitch-up the airframe develops with forward airspeed. There is no attitude
-//TARGET and no capture - the setpoint is always zero, so there is nothing to snap.
-//It never fights an input: authority fades out with stick deflection and returns as it centres.
-#define AUTOATT_KEY_DEADBAND          0.10    //below this the key counts as released
-#define AUTOATT_SPD_LO                7.717   //15kt GS - assist starts fading in
-#define AUTOATT_SPD_HI                15.433  //30kt GS - assist at full authority
-#define AUTOATT_ROLL_IN_TIME          0.250   //s, roll target sweep into the bank
-#define AUTOATT_ROLL_OUT_TIME         1.000   //s, roll target sweep back to level
-#define AUTOATT_PITCH_OUT_CLAMP       0.07    //max share of the cyclic the pitch assist may command
-#define AUTOATT_ROLL_OUT_CLAMP        0.80    //max share of the cyclic the roll assist may command
+//The aircraft flies on velocities and body rates as the engine gives them. The copies a display
+//reads (bmkhs_vel*Filtered) and the accelerations are smoothed over a time, the same at any frame rate.
+#define VEL_SMOOTH_TIME               0.15    //s
+#define ACCEL_SMOOTH_TIME             0.20    //s
+
+//Core's rigid body (useCoreRigidBody): after touching anything in flight Arma's physics has the aircraft this long
+#define RIGID_BODY_CONTACT_TIME       1.0     //s
+//Its limits, set above what an aircraft is fitted to reach: a runaway stops at them
+#define RIGID_BODY_RATE_MAX_PITCH     240.0   //deg/s
+#define RIGID_BODY_RATE_MAX_ROLL      240.0   //deg/s
+#define RIGID_BODY_RATE_MAX_YAW       240.0    //deg/s
+#define RIGID_BODY_SPEED_MAX          128.6   //m/s, 250 kt - the rotor and drag tables stop at 180 kt
+//RATE COMMAND, keyboard and mouse cyclic, and the pedal under auto pedal. The control commands a rate and
+//releasing it holds the attitude. It is driven from the error between the commanded rate and the measured body rate.
+#define RATECMD_TAP_TIME              0.15    //s - a key down no longer than this is a tap
+#define RATECMD_RATE_TAP              15.0    //deg/s while it is a tap
+#define RATECMD_RATE_HOLD_PITCH       60.0    //deg/s once it is a hold, and at full mouse travel
+#define RATECMD_RATE_HOLD_ROLL        120.0   //deg/s
+#define RATECMD_RATE_HOLD_YAW         45.0    //deg/s
+#define RATECMD_DEADBAND              0.02    //control travel below this is released
+#define RATECMD_HOLD_GAIN             2.0     //deg/s commanded per deg off the held attitude
+#define RATECMD_COAST                 0.2     //s of the rate at release added to the held attitude
+#define RATECMD_TRIM_RATE             1.0     //deg/s - below this, commanded and measured, the aircraft is settled
+#define RATECMD_TRIM_TIME             0.5     //s settled before the stick's position becomes the trim
+
+//AUTO TAXI, the keyboard's pitch on the wheels. Under the takeoff torque a pitch key is a taxi speed the
+//cyclic holds; over it the forward key holds the pack's autoTaxiPitchFloor on the rate command's pitch loop.
+//Gains are the pack's pidAutoTaxi[].
+#define AUTOTAXI_SPD                  3.087   //m/s - 6 kt, forward or backward
+#define AUTOTAXI_TQ_TAKEOFF           0.40    //highest engine torque at which the aircraft is taking off
+#define AUTOTAXI_TQ_TAXI              0.35    //and back under which it is taxiing again
+#define AUTOTAXI_CYCLIC_MAX           0.30    //most cyclic the taxi speed is held with
+#define AUTOTAXI_HAND_TIME            0.25    //s - the hand moves the cyclic over this, but for the takeoff hold's loop
+#define AUTOTAXI_BLEND_FT             50.0    //ft AGL - by here a rolling takeoff's forward key, and a pedal held through lift-off, is all the air's rate
 
 //Force-vector debug drawing. This was previously #ifdef __A3_DEBUG__, which is dead
 //code under HEMTT - that macro is hardcoded to 0 in a lookup the #ifdef existence

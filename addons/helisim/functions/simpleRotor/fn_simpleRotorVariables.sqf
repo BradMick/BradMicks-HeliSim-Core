@@ -54,6 +54,9 @@ private _numFields = [
    , "lctTime"
 ];
 private _arrFields   = ["pivot", "rotation", "controlMap"];
+//{airspeed kt, value} rows - optional, held in m/s
+private _ktFields    = ["sideForceCorrection"];
+//Header row in kt, held in m/s
 private _gridFields  = ["liftCoefTable", "dragCoefTable"];
 
 private _numSimpleRotors = getNumber (_config >> "numSimpleRotors");
@@ -76,13 +79,21 @@ for "_i" from 1 to _numSimpleRotors do {
 
     { _rotor set [_x, getNumber (_r >> _x)]; } forEach _numFields;
     { _rotor set [_x, getArray  (_r >> _x)]; } forEach _arrFields;
+    { _rotor set [_x, (getArray (_r >> _x)) apply { [(_x select 0) * KNOTS_TO_MPS] + (_x select [1]) }]; } forEach _ktFields;
+    //Autorotation torque, per fpm of descent - held per m/s
+    _rotor set ["autoTorque", (_rotor get "autoTorque") * MPS_TO_FPM];
 
     //Never-exceed speed, kts - optional, 180 when not declared; held in m/s
     _rotor set ["vne", ([180, getNumber (_r >> "vne")] select (isNumber (_r >> "vne"))) * KNOTS_TO_MPS];
 
     //Authored grids, header row and all - the builder validates them and reports by name.
     {
-        _rotor set [_x, [getArray (_r >> _x), format ["simple rotor %1 %2", _i - 1, _x]] call bmkhs_fnc_mathBuildInterpGrid];
+        private _field = _x;
+        private _grid  = getArray (_r >> _field);
+        if (_grid isNotEqualTo [] && {(_grid select 0) isEqualType []}) then {
+            _grid set [0, (_grid select 0) apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }];
+        };
+        _rotor set [_field, [_grid, format ["simple rotor %1 %2", _i - 1, _field]] call bmkhs_fnc_mathBuildInterpGrid];
     } forEach _gridFields;
 
     //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is
@@ -106,6 +117,18 @@ _heli setVariable ["bmkhs_simpleRotors",    _rotors];
 _heli setVariable ["bmkhs_controlScheme",   (["conventional", "tandem", "coaxial", "tiltrotor", "compound"] find (toLower getText (_config >> "controlScheme"))) max CONVENTIONAL];
 //{normal low, normal high, high rotor, maximum}
 _heli setVariable ["bmkhs_nrLimits",        getArray (_config >> "nrLimits")];
+//Gross mass the rotor tables were fitted at, kg - 0 when not declared, and lift takes no weight adjustment
+_heli setVariable ["bmkhs_fitGrossMass",    getNumber (_config >> "fitGrossMass")];
+//Cyclic lift coefficients against collective - {scale at the floor, collective at the floor, collective at full}.
+//Empty when not declared, and they do not fade. Wheels declared without it is a config error.
+private _cyclicFade = getArray (_config >> "cyclicFade");
+if (count _cyclicFade != 3) then {
+    if (isClass (_config >> "Wheels")) then {
+        "[BMKHS] ROTOR CONFIG ERROR: Wheels declared but cyclicFade[] {scale at floor, collective at floor, collective at full} is missing. Cyclic authority does not fade." call bmkhs_fnc_utilConfigError;
+    };
+    _cyclicFade = [];
+};
+_heli setVariable ["bmkhs_cyclicFade",      _cyclicFade];
 //Drivetrain drag - constant torque, as a fraction of each engine's 100% torque. 0 when not declared
 _heli setVariable ["bmkhs_drivetrainDrag",  getNumber (_config >> "drivetrainDrag")];
 

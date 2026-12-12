@@ -21,7 +21,6 @@ params ["_heli"];
 
 if (isGamePaused || CBA_missionTime < 0.1) exitWith {
     _heli setVariable ["bmkhs_previousTime",  diag_tickTime];
-    _heli setVariable ["bmkhs_deltaTime_avg", [bmkhs_movingAverageSize] call bmkhs_fnc_smoothAverageInit];
 };
 
 //Not this machine's - its owner solves it. This copy is kept current from what the owner
@@ -32,6 +31,9 @@ if (!local _heli) exitWith {
     [_heli] call bmkhs_fnc_coreNetReceive;
     [_heli] call bmkhs_fnc_damageEffects;
 };
+
+//Core's cost this frame, for the flight log
+private _frameStart = diag_tickTime;
 
 //Repair - before the idle gate: a shut-down aircraft is repaired with nobody aboard
 [_heli] call bmkhs_fnc_repair;
@@ -44,7 +46,11 @@ if (((crew _heli) findIf {isPlayer _x}) < 0
     && {(_heli getVariable "bmkhs_rtrRpm") <= 0.01}
     && {!(_heli getVariable "bmkhs_apuOn")}
     && {!(_heli getVariable "bmkhs_battBusOn")}) exitWith {
-    _heli setVariable ["bmkhs_previousTime", diag_tickTime];
+    //The frame clock keeps running: the wheels need the frame time, and the first frame awake does not see the whole wait
+    [_heli] call bmkhs_fnc_stateDeltaTime;
+    //The wheels hold a parked aircraft; Core's rigid body has it until they do
+    [_heli] call bmkhs_fnc_suspensionUpdate;
+    [_heli] call bmkhs_fnc_rigidBodyUpdate;
 };
 
 if (isAutoHoverOn _heli) then {
@@ -65,9 +71,11 @@ if (isAutoHoverOn _heli) then {
 [_heli] call bmkhs_fnc_damageGStress;
 
 //Input
+private _controlTime = diag_tickTime;
 [_heli] call bmkhs_fnc_trimUpdate;
 [_heli] call bmkhs_fnc_fmc;
 [_heli] call bmkhs_fnc_inputUpdate;
+_controlTime = diag_tickTime - _controlTime;
 
 //Preston AI Pilot
 [_heli] call bmkhs_fnc_stateAeroValues;
@@ -95,7 +103,14 @@ if (isAutoHoverOn _heli) then {
 [_heli] call bmkhs_fnc_systemsUpdate;
 
 //Flight Model
+private _physicsTime = diag_tickTime;
 [_heli] call bmkhs_fnc_coreUpdateFlightModel;
+
+//Wheels - after the flight model's forces, before the state goes out
+[_heli] call bmkhs_fnc_suspensionUpdate;
+//Core's rigid body - after every force of the frame
+[_heli] call bmkhs_fnc_rigidBodyUpdate;
+_physicsTime = diag_tickTime - _physicsTime;
 [_heli] call bmkhs_fnc_damageEffects;
 
 //The running state, packed, for everyone else - after the flight model, so it is all one frame
@@ -135,7 +150,7 @@ if (bmkhs_fmDebug && {!bmkhs_sysDebug} && {vehicle player == _heli}) then {
     \n_cyclicCenterTrimMode = %12
     \n_pedalCenterTrimMode = %13
     \n--------------------
-    \n_mouseAsJoystick = %14
+    \n_scheme pitch|roll|pedal = %14
     \n_kbStickyInterupt = %15
     \n_forceTrimInterupted = %16
     \n--------------------
@@ -168,9 +183,8 @@ if (bmkhs_fmDebug && {!bmkhs_sysDebug} && {vehicle player == _heli}) then {
     \nPitch = %38 Roll = %39
     \nYaw = %41  Sideslip = %40
     \n--------------------
-    \nAutoAtt = %42
-    \nPitchActive = %43 APTarget = %44
-    \nRollActive = %45  ARTarget = %46
+    \nPitchActive = %42 APTarget = %43
+    \nRollActive = %44  ARTarget = %45
     ",
     _heli getVariable "bmkhs_cyclicFwdAft" toFixed 3,                    //1
     _heli getVariable "bmkhs_cyclicLeftRight" toFixed 3,                 //2
@@ -181,11 +195,11 @@ if (bmkhs_fmDebug && {!bmkhs_sysDebug} && {vehicle player == _heli}) then {
     bmkhs_springlessPedals,                                          //7
     bmkhs_keyboardStickyPitch,                                       //8
     bmkhs_keyboardStickyRoll,                                        //9
-    bmkhs_keyboardStickyYaw,                                         //10
+    bmkhs_keyboardGamepadStickyYaw,                                  //10
     bmkhs_autoPedal,                                                 //11
     bmkhs_cyclicCenterTrimMode,                                          //12
     bmkhs_pedalCenterTrimMode,                                           //13
-    bmkhs_mouseAsJoystick,                                           //14
+    [bmkhs_pitchScheme, bmkhs_rollScheme, bmkhs_pedalScheme] joinString "|", //14
     _heli getVariable "bmkhs_kbStickyInterupt",                          //15
     _heli getVariable "bmkhs_forceTrimInterupted",                          //16
     _heli getVariable "bmkhs_fmcAttHoldCycPitchOut" toFixed 3,          //17
@@ -213,10 +227,19 @@ if (bmkhs_fmDebug && {!bmkhs_sysDebug} && {vehicle player == _heli}) then {
     _heli call BIS_fnc_getPitchBank select 1 toFixed 2,                       //39
     _heli getVariable "bmkhs_aero_beta_deg" toFixed 2,                  //40
     ([player getRelDir _heli] call CBA_fnc_simplifyAngle180) toFixed 2,       //41
-    bmkhs_helisimRealismSetting != REALISTIC,                              //42
-    _heli getVariable "bmkhs_prestonPitchActive",                          //43
-    _heli getVariable "bmkhs_prestonPitchTarget" toFixed 1,                //44
-    _heli getVariable "bmkhs_prestonRollActive",                           //45
-    _heli getVariable "bmkhs_prestonRollTarget" toFixed 1                  //46
+    _heli getVariable "bmkhs_prestonPitchActive",                          //42
+    _heli getVariable "bmkhs_prestonPitchTarget" toFixed 1,                //43
+    _heli getVariable "bmkhs_prestonRollActive",                           //44
+    _heli getVariable "bmkhs_prestonRollTarget" toFixed 1                  //45
     ];
+};
+
+//Added to the flight log's tally, which it starts and reads at each row
+private _cost = _heli getVariable ["bmkhs_frameCost", []];
+if (_cost isNotEqualTo []) then {
+    _cost params ["_frames", "_coreSum", "_controlSum", "_physicsSum", "_sinceTick", "_sinceTime"];
+    _heli setVariable ["bmkhs_frameCost", [
+        _frames + 1, _coreSum + diag_tickTime - _frameStart, _controlSum + _controlTime, _physicsSum + _physicsTime,
+        _sinceTick, _sinceTime
+    ]];
 };

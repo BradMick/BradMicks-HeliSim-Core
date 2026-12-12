@@ -25,12 +25,27 @@ class vname {\
 #include "\bmkhs_helisim\controlMacros.hpp"
 
 class CfgUserActions {
-    BMKHS_ANALOG(bmkhs_cyclicForward,"Cyclic Forward","Cyclic Forward");
-    BMKHS_ANALOG(bmkhs_cyclicBackward,"Cyclic Backward","Cyclic Backward");
-    BMKHS_ANALOG(bmkhs_cyclicLeft,"Cyclic Left","Cyclic Left");
-    BMKHS_ANALOG(bmkhs_cyclicRight,"Cyclic Right","Cyclic Right");
-    BMKHS_ANALOG(bmkhs_pedalLeft,"Pedal Left","Pedal Left");
-    BMKHS_ANALOG(bmkhs_pedalRight,"Pedal Right","Pedal Right");
+    //Cyclic and pedals, a set per control scheme - the last one used on an axis has it.
+    //A gamepad's stick is an axis, so its cyclic binds with the HOTAS. Its pedal is a button -
+    //pressed or not - so it binds with the keys, and the pedal axis binds are the HOTAS's alone.
+    BMKHS_NONANALOG(bmkhs_kbPitchForward,"Keyboard Pitch Forward","Keyboard Pitch Forward");
+    BMKHS_NONANALOG(bmkhs_kbPitchBackward,"Keyboard Pitch Backward","Keyboard Pitch Backward");
+    BMKHS_NONANALOG(bmkhs_kbRollLeft,"Keyboard Roll Left","Keyboard Roll Left");
+    BMKHS_NONANALOG(bmkhs_kbRollRight,"Keyboard Roll Right","Keyboard Roll Right");
+    BMKHS_NONANALOG(bmkhs_kbGamepadPedalLeft,"Keyboard/Gamepad Pedal Left","Keyboard/Gamepad Pedal Left");
+    BMKHS_NONANALOG(bmkhs_kbGamepadPedalRight,"Keyboard/Gamepad Pedal Right","Keyboard/Gamepad Pedal Right");
+    BMKHS_ANALOG(bmkhs_hotasGamepadPitchForward,"HOTAS/Gamepad Pitch Forward","HOTAS/Gamepad Pitch Forward");
+    BMKHS_ANALOG(bmkhs_hotasGamepadPitchBackward,"HOTAS/Gamepad Pitch Backward","HOTAS/Gamepad Pitch Backward");
+    BMKHS_ANALOG(bmkhs_hotasGamepadRollLeft,"HOTAS/Gamepad Roll Left","HOTAS/Gamepad Roll Left");
+    BMKHS_ANALOG(bmkhs_hotasGamepadRollRight,"HOTAS/Gamepad Roll Right","HOTAS/Gamepad Roll Right");
+    BMKHS_ANALOG(bmkhs_hotasPedalLeft,"HOTAS Pedal Left","HOTAS Pedal Left");
+    BMKHS_ANALOG(bmkhs_hotasPedalRight,"HOTAS Pedal Right","HOTAS Pedal Right");
+    BMKHS_ANALOG(bmkhs_mousePitchForward,"Mouse Pitch Forward","Mouse Pitch Forward");
+    BMKHS_ANALOG(bmkhs_mousePitchBackward,"Mouse Pitch Backward","Mouse Pitch Backward");
+    BMKHS_ANALOG(bmkhs_mouseRollLeft,"Mouse Roll Left","Mouse Roll Left");
+    BMKHS_ANALOG(bmkhs_mouseRollRight,"Mouse Roll Right","Mouse Roll Right");
+    BMKHS_ANALOG(bmkhs_mousePedalLeft,"Mouse Pedal Left","Mouse Pedal Left");
+    BMKHS_ANALOG(bmkhs_mousePedalRight,"Mouse Pedal Right","Mouse Pedal Right");
     BMKHS_ANALOG(bmkhs_collectiveUp,"Collective Up","Collective Up");
     BMKHS_ANALOG(bmkhs_collectiveDn,"Collective Down","Collective Down");
     BMKHS_NONANALOG(bmkhs_kbCollectiveUp,"Keyboard Collective Up","Keyboard Collective Up");
@@ -49,6 +64,10 @@ class CfgUserActions {
     BMKHS_ACTION(bmkhs_altBeepUp,"Altitude Beep Up","Tap to raise the altitude hold reference a step, hold to climb");
     BMKHS_ACTION(bmkhs_altBeepDn,"Altitude Beep Down","Tap to lower the altitude hold reference a step, hold to descend");
     BMKHS_ACTION(bmkhs_stickyInterrupt,"Sticky Control Interrupt","Hold to stop keyboard cyclic/pedal accumulating");
+
+    //Wheels - step the control Wheels names as brakeControl, and each wheel's lockControl
+    BMKHS_ACTION(bmkhs_parkingBrake,"Parking Brake - Release/Set","Release or set the parking brake");
+    BMKHS_ACTION(bmkhs_tailWheelLock,"Tail Wheel - Unlock/Lock","Unlock or lock the tail wheel");
 
     //The control input visualiser is Core's display of Core's own inputs, so its bind is too
     BMKHS_ACTION(bmkhs_ctrlVisToggle,"Control Input Visualiser: Toggle","Show or hide the control input visualiser");

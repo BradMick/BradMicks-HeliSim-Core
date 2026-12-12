@@ -22,7 +22,10 @@ Author:
 params ["_heli"];
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
-if (!bmkhs_flightLog) exitWith { _heli setVariable ["bmkhs_flightLogHdr", false] };
+if (!bmkhs_flightLog) exitWith {
+    _heli setVariable ["bmkhs_flightLogHdr", false];
+    _heli setVariable ["bmkhs_frameCost", nil];
+};
 if (time < (_heli getVariable ["bmkhs_flightLogLast", -1]) + 0.1) exitWith {};
 _heli setVariable ["bmkhs_flightLogLast", time];
 
@@ -51,17 +54,24 @@ private _sysVars = [];
     forEach ["bmkhs_sysProducers", "bmkhs_sysConverters", "bmkhs_sysStorage", "bmkhs_sysNamed", "bmkhs_sysConsumers"];
 
 private _cols = [
-    "t", "id", "type", "realism",
-    "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "vsFpm", "pitch", "bank", "hdg", "betaG", "betaDeg",
-    "pRateDps", "rRateDps", "yRateDps",
+    "t", "id", "type", "rotorModel",
+    "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "pressHpa", "rho", "dewC", "gustKts", "rainMmH", "rainC",
+    "vsFpm", "pitch", "bank", "hdg", "betaG", "betaDeg",
+    "pRateDps", "rRateDps", "yRateDps", "angAcc", "loadFactorG",
     "tq1", "tq2", "np1", "np2", "nr",
     "cyc", "cycLR", "pedal", "coll", "ftPitch", "ftRoll", "ftYaw", "pedalInL", "pedalInR",
+    "pitchScheme", "rollScheme", "pedalScheme",
+    "kbPitch", "kbRoll", "kbGamepadPedal", "hotasGamepadPitch", "hotasGamepadRoll", "hotasPedal",
+    "mousePitch", "mouseRoll", "mousePedal",
     "sasP", "sasR", "sasY", "attP", "attR", "hdgY", "altC", "mixP", "mixR", "mixY",
     "sasAv", "attAv", "altAv", "hdgAv", "fdAv",
     "attOn", "attSub", "altOn", "altSub", "hdgOn", "hdgSub", "ftInt",
     "apOn", "apMode", "apHdgSet", "apHdg", "apPos",
+    "rcPitchOn", "rcPitchRest", "rcPitchRef", "rcPitchCmd", "rcRollOn", "rcRollRest", "rcRollRef", "rcRollCmd", "rcYawOn", "rcYawCmd",
+    "atMode", "atSpdKts", "atCyc", "atRoll",
     "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
-    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "forces"
+    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps",
+    "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs", "forces"
 ] + (_fdTargets apply {"tgt_" + _x})
   + (_dmgCols apply {"dmg_" + (_x select 0) + ([str (_x select 2), ""] select ((_x select 2) isEqualTo ""))})
   + (_ownDmg apply {"dmg_" + ((_x select 0) select [6])})
@@ -119,27 +129,65 @@ private _forceItems = [];
     _forceItems pushBack (_x + ":" + (((_fv + _mv) apply {_x toFixed 0}) joinString "|"));
 } forEach _fNames;
 private _forces = _forceItems joinString ";";
+//Every control scheme's own cyclic and pedal, whichever scheme has the axis, summed as
+//fn_inputRead sums them: + forward, + left, + right pedal. [the cyclic's scheme, the pedal's]
+private _schemeIn = [];
+{
+    _x params ["_cyclicScheme", "_pedalScheme"];
+    private _in    = "bmkhs_" + _cyclicScheme;
+    private _pedIn = "bmkhs_" + _pedalScheme;
+    _schemeIn append [
+        ((_heli getVariable (_in + "PitchForwardOut")) - (_heli getVariable (_in + "PitchBackwardOut"))) call _f,
+        ((_heli getVariable (_in + "RollLeftOut"))     - (_heli getVariable (_in + "RollRightOut")))     call _f,
+        ((_heli getVariable (_pedIn + "PedalRightOut")) - (_heli getVariable (_pedIn + "PedalLeftOut"))) call _f
+    ];
+} forEach [["kb", "kbGamepad"], ["hotasGamepad", "hotas"], ["mouse", "mouse"]];
+//Per frame since the last row, ms: Core, its controls, its physics, the frame by the real clock
+//and by game time. fn_coreUpdate adds to the tally; empty on the first row after the log comes on.
+private _cost      = _heli getVariable ["bmkhs_frameCost", []];
+private _costItems = ["", "", "", "", ""];
+if (_cost isNotEqualTo []) then {
+    _cost params ["_frames", "_coreSum", "_controlSum", "_physicsSum", "_sinceTick", "_sinceTime"];
+    _costItems = [_coreSum, _controlSum, _physicsSum, diag_tickTime - _sinceTick, time - _sinceTime]
+                    apply {(_x * 1000 / _frames) toFixed 2};
+};
+_heli setVariable ["bmkhs_frameCost", [0, 0, 0, 0, diag_tickTime, time]];
 //Targets in ft and kt, like the rest of the log
 private _tgtUnits = createHashMapFromArray [["ralt", METERS_TO_FEET], ["alt", METERS_TO_FEET], ["altp", METERS_TO_FEET], ["ias", MPS_TO_KNOTS]];
 
 private _row = [
-    time toFixed 2, netId _heli, typeOf _heli, str bmkhs_helisimRealismSetting,
+    time toFixed 2, netId _heli, typeOf _heli,
+    //The Rotor Model setting this frame - it can change in flight
+    ["Simple", "BET"] select bmkhs_rotorModel,
     (((_heli getVariable "bmkhs_velModelSpace") select 1) * MPS_TO_KNOTS) toFixed 1,
     ((_heli getVariable "bmkhs_gndSpeed") * MPS_TO_KNOTS) toFixed 1,
     (((getPosASL _heli) select 2) * METERS_TO_FEET) toFixed 1,
     ((_heli getVariable "bmkhs_radAlt") * METERS_TO_FEET) toFixed 1,
     //Pressure altitude and FAT as the environment solves them - already ft and deg C
     (_heli getVariable "bmkhs_barAlt") toFixed 1, (_heli getVariable "bmkhs_fat") toFixed 1,
+    //The air there: pressure hPa, density kg/m3, dew point deg C, and the gust on the wind, kt east|north|up
+    (_heli getVariable "bmkhs_pressure") toFixed 1, (_heli getVariable "bmkhs_rho") toFixed 4,
+    (_heli getVariable "bmkhs_dewPoint") toFixed 1,
+    ((_heli getVariable "bmkhs_velGustWorldSpace") apply {(_x * MPS_TO_KNOTS) toFixed 1}) joinString "|",
+    //The rain: its rate, mm/h, and what it has taken off the FAT here, deg C
+    bmkhs_envRainRate toFixed 1, (_heli getVariable "bmkhs_rainCooling") toFixed 1,
     ((_heli getVariable "bmkhs_velClimb") * MPS_TO_FPM) toFixed 0,
     _pitch toFixed 2, _bank toFixed 2, (getDir _heli) toFixed 2,
     (_heli getVariable "bmkhs_aero_beta_g") call _f, (_heli getVariable "bmkhs_aero_beta_deg") toFixed 2,
     (deg _wx) toFixed 2, (deg _wy) toFixed 2, (deg _wz) toFixed 2,
+    //Angular acceleration this frame, deg/s2 model space x|y|z - against the moments in forces
+    ((_heli getVariable "bmkhs_angAccModelSpace") apply {(deg _x) toFixed 1}) joinString "|",
+    //Load factor, g along the airframe's up axis
+    ((_heli getVariable "bmkhs_loadFactor") select 2) toFixed 2,
     _tq1 call _f, _tq2 call _f, _np1 call _f, _np2 call _f, (_heli getVariable "bmkhs_rtrRpm") call _f,
     (_heli getVariable "bmkhs_cyclicFwdAft") call _f, (_heli getVariable "bmkhs_cyclicLeftRight") call _f,
     (_heli getVariable "bmkhs_pedalLeftRight") call _f, (_heli getVariable "bmkhs_collectiveOutput") call _f,
     (_heli getVariable "bmkhs_forceTrimPosPitch") call _f, (_heli getVariable "bmkhs_forceTrimPosRoll") call _f,
     (_heli getVariable "bmkhs_forceTrimPosYaw") call _f,
-    (_heli getVariable "bmkhs_heliRudderLeftOut") call _f, (_heli getVariable "bmkhs_heliRudderRightOut") call _f,
+    (_heli getVariable ("bmkhs_" + bmkhs_pedalScheme + "PedalLeftOut")) call _f, (_heli getVariable ("bmkhs_" + bmkhs_pedalScheme + "PedalRightOut")) call _f,
+    //The control scheme that has each axis: kb / hotasGamepad / mouse - the pedal's, kbGamepad / hotas / mouse
+    bmkhs_pitchScheme, bmkhs_rollScheme, bmkhs_pedalScheme
+] + _schemeIn + [
     (_heli getVariable "bmkhs_fmcSasPitchOut") call _f, (_heli getVariable "bmkhs_fmcSasRollOut") call _f,
     (_heli getVariable "bmkhs_fmcSasYawOut") call _f,
     (_heli getVariable "bmkhs_fmcAttHoldCycPitchOut") call _f, (_heli getVariable "bmkhs_fmcAttHoldCycRollOut") call _f,
@@ -154,9 +202,18 @@ private _row = [
     str ((_heli getVariable "bmkhs_hdgHoldActive") call _b), _heli getVariable "bmkhs_hdgHoldSubMode",
     str ((_heli getVariable "bmkhs_forceTrimInterupted") call _b),
     //Auto pedal: on, regime (hdg / ntt / aero), hover heading captured, that heading, the foot's pedal
-    str (bmkhs_autoPedal call _b), _heli getVariable ["bmkhs_autoPedalRegime", ""],
+    str ((bmkhs_autoPedal && {bmkhs_pedalScheme != "hotas"}) call _b), _heli getVariable ["bmkhs_autoPedalRegime", ""],
     str ((_heli getVariable ["bmkhs_autoPedalHdgSet", false]) call _b),
     (_heli getVariable ["bmkhs_autoPedalHdg", 0]) toFixed 1, (_heli getVariable ["bmkhs_autoPedalPos", 0]) call _f,
+    //Rate command: on, resting, attitude held (deg), rate asked (deg/s)
+    str ((_heli getVariable "bmkhs_rateCommandPitchOn") call _b), str ((_heli getVariable "bmkhs_rateCommandPitchRest") call _b), (_heli getVariable "bmkhs_rateCommandPitchRef") toFixed 2,
+    (_heli getVariable "bmkhs_rateCommandPitchRate") toFixed 2,
+    str ((_heli getVariable "bmkhs_rateCommandRollOn") call _b), str ((_heli getVariable "bmkhs_rateCommandRollRest") call _b), (_heli getVariable "bmkhs_rateCommandRollRef") toFixed 2,
+    (_heli getVariable "bmkhs_rateCommandRollRate") toFixed 2,
+    str ((_heli getVariable "bmkhs_rateCommandYawOn") call _b), (_heli getVariable "bmkhs_rateCommandYawRate") toFixed 2,
+    //Auto taxi: regime (off / taxi / takeoff / climb), the taxi speed it holds (kt, + forward), its cyclic, its roll cyclic (+ left)
+    _heli getVariable "bmkhs_autoTaxiRegime", ((_heli getVariable "bmkhs_autoTaxiSpd") * MPS_TO_KNOTS) toFixed 1,
+    (_heli getVariable "bmkhs_autoTaxiOut") call _f, (_heli getVariable "bmkhs_autoTaxiRollOut") call _f,
     ((_fdModes select {_heli getVariable ["bmkhs_fd_" + _x, false]}) joinString "|"),
     (_climb * MPS_TO_FPM) toFixed 0, _wantPitch toFixed 2, _wantBank toFixed 2, _tqRoom call _f,
     str (isEngineOn _heli call _b),
@@ -170,6 +227,11 @@ private _row = [
     ((getCenterOfMass _heli) apply {_x toFixed 3}) joinString "|",
     ((boundingCenter _heli) apply {_x toFixed 3}) joinString "|",
     (_heli getVariable ["bmkhs_stabilatorPosition", 0]) toFixed 2,
+    //Core's rigid body is turning the aircraft this frame
+    str ((_heli getVariable "bmkhs_rigidBodyActive") call _b),
+    //This machine's frame rate, averaged by the engine over its last frames
+    diag_fps toFixed 0
+] + _costItems + [
     _forces
 ] + (_fdTargets apply { ((_heli getVariable ["bmkhs_fdTgt_" + _x, 0]) * (_tgtUnits getOrDefault [_x, 1])) toFixed 0 })
   + (_dmgCols apply { ([_heli, _x select 0, _x select 1] call bmkhs_fnc_damageGet) call _f })

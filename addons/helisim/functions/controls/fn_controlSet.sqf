@@ -2,8 +2,9 @@
 Function: bmkhs_fnc_controlSet
 
 Description:
-    Moves a control by name. This is the keybind target and the public API -
-    every generated cockpit bind dispatches here.
+    Moves a control by name, where the aircraft is local. The public API - a
+    crew member's move (every generated cockpit bind) comes through
+    bmkhs_fnc_controlCrewSet, which ends here on the owner.
 
     Resolve the name, refuse if an axis owns this control outright, translate a
     step into an index, and hand off to fn_control.
