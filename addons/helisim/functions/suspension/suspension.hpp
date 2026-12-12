@@ -29,6 +29,10 @@
 #define SUSP_WHEEL_GRIP_STIFFNESS_DT_LIMIT  0.05
 #define SUSP_WHEEL_GRIP_DAMPING_DT_LIMIT    0.2
 
+//The tire's twist: its contact patch resists the aircraft turning over it, (2/3) mu N r for a round
+//patch of this share of the wheel radius - the full radius, more than a real tire, so a turn stops on the wheels
+#define SUSP_TWIST_RADIUS       1.0
+
 #define SUSP_CASTOR_ANIM_STEP   0.5     //deg, change needed to update the animation
 #define SUSP_STROKE_ANIM_STEP   0.01    //of sag, change needed to update the animation
 

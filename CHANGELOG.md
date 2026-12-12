@@ -16,6 +16,13 @@
   (`bmkhs_parkingBrake`) and "Tail Wheel - Unlock/Lock" (`bmkhs_tailWheelLock`) step the controls
   `brakeControl` and `lockControl` name, in the "HeliSim Flight Controls" group. The packs' own
   toggle binds are gone.
+- **Tires resist a turn.** Each tire touched the ground at a point, so nothing on the wheels stopped
+  a turn - the tail rotor did it all. Now each tire's contact patch has twist friction, as a physics
+  engine's torsional friction: each frame the torque that stops the turn, shared by the wheels on
+  the ground, up to (2/3) x friction x load x patch radius per tire. The patch is the full wheel
+  radius (`SUSP_TWIST_RADIUS`), more than a real tire, so a released turn stops and stays stopped. A
+  swivelling castor turns on its swivel and has none; pinned, it has it. Needs the declared
+  `inertia[]` (Core's rigid body).
 - **Crew seats.** A control's `crew[]` names the pilot seats that can reach it - `"pilot"`, the
   driver, and `"copilot"`, the turret Arma marks `isCopilot` - required on the controls Wheels
   names. `bmkhs_fnc_controlCrewSet` is a crew member's move: refused from a seat not named,
@@ -78,18 +85,24 @@
   (`fn_simpleRotorControl` no longer clamps to ±1). The trim stays within ±1. The control display
   (`fn_ctrlVisUpdate`) holds the stick at the stop. Mirrored in the rig (`airframe.py`, `forces.py`,
   `engine.py`, `loopbench.py`, `tailfit.py`).
-- **Auto pedal taxis.** A fourth regime, `taxi`, in and out on the squat switch. Under 10 kt it
-  holds the heading, as the hover regime does, against the torque as the collective comes up - the
-  heading a released pedal turn stops on, held with no dead band, so the aircraft rolls straight on
-  a castoring tail wheel;
-  above 10 kt, on a takeoff or landing roll, it holds the nose on the direction of travel. Stopped
-  with the collective down, the feet rest at neutral. The pilot's pedal is scaled by weight on wheels, half at static load and full as the
-  squat strut unloads, so pedal turns on the ground are steady and a rolling takeoff or landing
-  hands the pedal across the stroke rather than at the switch. Leaving the wheels it drops into
-  heading hold or nose-to-tail by speed, through the same hand-off as the other regimes. Gains
-  are the aircraft's `pidAutoPedalTaxiHdg[]` (heading) and `pidAutoPedalTaxi[]` (direction of
-  travel), both required when the aircraft declares wheels - a config error names the one
-  missing - and not needed otherwise.
+- **Auto pedal taxis.** A fourth regime, `taxi`, in and out on the squat switch, on the air's
+  loops. Under 10 kt it holds the heading on the hover's `pidAutoPedalHdg[]`, against the torque
+  as the collective comes up - the heading a released pedal turn stops on, held with no dead band,
+  so the aircraft rolls straight on a castoring tail wheel; above 10 kt, on a takeoff or landing
+  roll, it holds the nose on the direction of travel on `pidAutoPedalNtt[]`. The heading is held
+  at every speed on the wheels, stopped included; a released turn's heading is taken once the yaw
+  is under 2 deg/s and the foot is on its stopping pedal, or 2 s after the release if the turn has
+  not stopped (`AUTOPEDAL_TAXI_STOP_TIME`), and the loop stops it there. A held pedal asks one steady rate of yaw,
+  20 deg/s with no tap (`AUTOPEDAL_TAXI_RATE`), as a pilot taxis. Held through lift-off it is a
+  rolling takeoff, as the forward key's: up to 50 ft it blends from that rate into the air's by the
+  square of the height, on the same share, so the pedal does not change meaning in one step; lifting
+  off with no pedal held, the air's rates. By weight on wheels - the value
+  at static load, the air's as the squat strut unloads - the foot works three times harder and
+  faster (`AUTOPEDAL_TAXI_FOOT_GAIN`): on its wheels the pedal turns the aircraft a third as hard
+  as in the hover and a castoring tail wheel leaves it no yaw damping, so the foot supplies it and
+  a released turn stops as briskly as in the hover. A rolling takeoff or landing hands the foot
+  across the stroke rather than at the switch. Leaving the wheels it drops into heading hold or
+  nose-to-tail by speed, through the same hand-off as the other regimes.
 - **Auto pedal moves like feet.** The foot's speed is set by how far it has to go - a nudge is
   brisk, a full stroke takes about a second - fitted to measured pedal work, and it stops on the
   pedal without overshooting. The pilot's pedal key rides the same foot, so a key press is a
@@ -134,11 +147,11 @@
   crew member taking the controls - on a stick, or on keys - starts from the same control position
   instead of a jump. The force trim switch does nothing on an axis the rate command has, and the
   trim eases to neutral on the ground.
-- **The pedal is a rate command too, and the feet work the pedal.** With auto pedal on and off the
-  wheels, a held pedal asks for a rate of yaw - a key's or gamepad button's tap 15 deg/s, its
-  hold 45, the mouse in proportion to travel - and the foot strokes to the pedal that gives it, from the
-  measured yaw rate. Released, the regimes carry on as before: heading hold in the hover,
-  nose-to-tail, ball centred, taxi. On the wheels a held pedal is still the pedal itself. The foot
+- **The pedal is a rate command too, and the feet work the pedal.** With auto pedal on, a held
+  pedal asks for a rate of yaw - a key's or gamepad button's tap 15 deg/s, its hold 45, the mouse
+  in proportion to travel, on the wheels a steady 20 - and the foot strokes to the
+  pedal that gives it, from the measured yaw rate. Released, the regimes carry on as before:
+  heading hold in the hover, nose-to-tail, ball centred, taxi. The foot
   now moves the primary pedal, not the yaw trim; once settled its pedal is moved into the trim, as
   the cyclic's is. Gains are the aircraft's `pidRateCommandYaw[]` {kp, ki, kd, limit}, **required
   in every pack**. The setting is now "Keyboard/Gamepad & Mouse Auto Pedal". It is ignored
@@ -151,11 +164,17 @@
   on its gear, and it put in full cyclic and tipped the aircraft. On the wheels the forward key now
   holds 6 kt of taxi speed, the back key 6 kt backward, and released the aircraft is brought to a
   stop; parking brake set, the cyclic is neutral. Above 40% torque the aircraft is taking off (taxi
-  again under 35%): no key leaves the cyclic neutral, the forward key holds the pitch
-  floor (`autoTaxiPitchFloor`) so it cannot nose over, and the back key is aft cyclic. Aft cyclic
-  backs off as the squat strut unloads. Lifting off with the forward key held is a rolling takeoff:
-  up to 50 ft the key blends from that hold into the rate command's nose-down rate, by the square
-  of the height, so the key does not change meaning in one step. The setting is
+  again under 35%): no key leaves the cyclic neutral, the forward key holds the pitch floor
+  (`autoTaxiPitchFloor`) on the rate command's pitch loop, and the back key is aft cyclic. On all
+  its wheels the loop has no integral, so it cannot nose over or force the nose down against the
+  gear; once the tail is up, a wheel off the ground, its integral gives the aircraft the trim to
+  reach the floor and hold it to lift-off, where before it stopped 2 to 3 deg short. The hold's
+  loop moves the cyclic itself, unsmoothed: the hand's ease inside it swung the nose 3 deg either
+  side of the floor. Aft cyclic backs off as the squat strut unloads. Lifting off with the forward
+  key held is a rolling takeoff: the rate command carries on with the hold's loop, and up to 50 ft
+  the key blends from that hold into the rate command's nose-down rate, by the square of the
+  height, so the key does not change meaning in one step. A pedal held through lift-off blends the
+  same way, on the same share (auto pedal). The setting is
   "Keyboard & Mouse Auto Taxi", on by default; it and sticky pitch clear each
   other. Gains are the aircraft's `pidAutoTaxi[]` {kp, ki, kd, limit}, cyclic per m/s, **required
   in every pack with wheels**. Rolling with the roll key or mouse at rest it also holds the roll rate

@@ -141,6 +141,12 @@ private _angVelWorld = _heli vectorModelToWorld _angVelModel;
 private _yawRate     = _angVelModel select 2;
 
 private _muLon   = [_settings get "muRoll", _settings get "muBrake"] select _brake;
+//The yaw torque that stops the turn this frame, on the declared yaw inertia (Core's rigid body), shared by
+//the wheels on the ground: each tire's twist holds its share, up to what its patch can
+private _izz       = ((_heli getVariable "bmkhs_inertiaTensor") param [2, []]) param [2, 0.0];
+private _onCount   = {_x >= 0.0} count _compressed;
+private _twistStop = 0.0;
+if (_onCount > 0) then { _twistStop = _izz * _yawRate / _deltaTime / _onCount };
 private _results = [];
 {
     private _wheel  = _x;
@@ -148,6 +154,7 @@ private _results = [];
     private _angle  = 0.0;
     private _muSide = _settings get "muSide";
     private _muRoll = [_settings get "muRoll", _muLon] select (_wheel get "braked");
+    private _twistHold = _twistStop;
 
     //Velocity at the wheel: across and along the aircraft, and down
     private _pos     = _wheel get "position";
@@ -160,8 +167,10 @@ private _results = [];
         ([_heli, _i, (_compressed select _i) >= 0.0, _velX, _velY, _yawRate, _deltaTime] call bmkhs_fnc_suspensionCastor) params ["_castor", "_pinned"];
         _angle  = _castor;
         _muSide = [_settings get "muCastorFree", _settings get "muCastorLocked"] select _pinned;
+        //Swivelling, it turns on its swivel, not on the ground
+        if (!_pinned) then { _twistHold = 0.0 };
     };
-    _results pushBack ([_heli, _i, _loads select _i, _rollShare select _i, _muSide, _muRoll, _angle, _velX, _velY, _descent, _deltaTime] call bmkhs_fnc_suspensionWheel);
+    _results pushBack ([_heli, _i, _loads select _i, _rollShare select _i, _muSide, _muRoll, _angle, _velX, _velY, _descent, _deltaTime, _twistHold] call bmkhs_fnc_suspensionWheel);
 } forEach _wheels;
 
 //One RPT line a frame while a wheel is on the ground, with Core's flight log, on its clock

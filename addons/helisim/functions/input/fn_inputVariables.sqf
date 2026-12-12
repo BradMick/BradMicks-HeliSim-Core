@@ -117,3 +117,4 @@ _heli setVariable ["bmkhs_autoPedalHdgSet",    true];    //heading captured
 _heli setVariable ["bmkhs_autoPedalEaseTime",  0.0];     //s since the pedal was released, until it is
 _heli setVariable ["bmkhs_autoPedalRawPrev",   0.0];     //pilot's raw pedal, last frame
 _heli setVariable ["bmkhs_autoPedalSprung",    false];   //analog pedal springing back - released
+_heli setVariable ["bmkhs_autoPedalClimb",     false];   //a pedal held through lift-off, until AUTOTAXI_BLEND_FT

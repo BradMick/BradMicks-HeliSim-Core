@@ -3,8 +3,9 @@ Function: bmkhs_fnc_suspensionWheel
 
 Description:
     One wheel: a spring and damper on its compression, and friction from the load
-    that puts on the ground. Forces only - rotor lift unloads the spring. They go
-    through bmkhs_fnc_utilAddForce, to Core's rigid body while it has the aircraft.
+    that puts on the ground - across, along and in twist. Forces only - rotor lift
+    unloads the spring. They go through bmkhs_fnc_utilAddForce, to Core's rigid
+    body while it has the aircraft.
 
 Parameters:
     _heli      - The helicopter [Object]
@@ -18,6 +19,7 @@ Parameters:
     _velY      - Contact point velocity along the aircraft, model frame, m/s [Number]
     _descent   - Contact point velocity down, m/s [Number]
     _deltaTime - Frame time, s [Number]
+    _twistHold - This wheel's share of the yaw torque that stops the aircraft's turn this frame, N m, + clockwise from above; 0 for a swivelling castor [Number]
 
 Returns:
     [compression (-1 off the ground), normal force N, across m/s, along m/s, angle deg]
@@ -28,7 +30,7 @@ Author:
 #include "\bmkhs_helisim\functions\core\core.hpp"
 #include "\bmkhs_helisim\functions\suspension\suspension.hpp"
 
-params ["_heli", "_index", "_load", "_rollShare", "_muSide", "_muRoll", "_angle", "_velX", "_velY", "_descent", "_deltaTime"];
+params ["_heli", "_index", "_load", "_rollShare", "_muSide", "_muRoll", "_angle", "_velX", "_velY", "_descent", "_deltaTime", "_twistHold"];
 
 private _wheel  = (_heli getVariable "bmkhs_wheels") select _index;
 private _pos    = _wheel get "position";
@@ -132,5 +134,16 @@ private _gripPos = [_pos select 0, _pos select 1, _cgZ + (SUSP_ROLL_INFLUENCE * 
     ((_forceRoll * _cos) - (_forceSide * _sin)) * _deltaTime,
     0.0
 ], _gripPos] call bmkhs_fnc_utilAddForce;
+
+//Twist, as a physics engine's torsional friction: the torque that stops the turn, up to what the patch holds.
+//A couple across the patch, its front and back each pushed against the way it moves as the aircraft turns.
+private _patch = SUSP_TWIST_RADIUS * (_wheel get "radius");
+private _twistLimit = (2.0 / 3.0) * _muSide * _normal * _patch;
+private _twist = [_twistHold, -_twistLimit, _twistLimit] call BIS_fnc_clamp;
+if (_twist != 0.0) then {
+    private _push = _twist * _deltaTime / (2.0 * _patch);
+    [_heli, [-_push, 0.0, 0.0], _gripPos vectorAdd [0.0, _patch, 0.0]] call bmkhs_fnc_utilAddForce;
+    [_heli, [_push, 0.0, 0.0], _gripPos vectorAdd [0.0, -_patch, 0.0]] call bmkhs_fnc_utilAddForce;
+};
 
 [_compression, _normal, _velSide, _velRoll, _angle]

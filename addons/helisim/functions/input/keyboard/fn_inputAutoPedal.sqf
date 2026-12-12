@@ -5,11 +5,11 @@ Description:
     Auto pedal - an input assist that works the pedals for the pilot, like a pilot's feet.
 
     Four regimes, selected by hysteresis:
-        TAXI (on the wheels) - under the hover gate, hold HEADING as the hover does, against the
-                               torque as the collective comes up, so the aircraft rolls straight
-                               on a castoring tail wheel; above it, the nose on the direction of
-                               travel. Stopped with the collective down the feet rest at neutral.
-                               In and out on the squat switch.
+        TAXI (on the wheels) - the air's loops: under the hover gate, hold HEADING as the hover
+                               does, against the torque as the collective comes up, so the
+                               aircraft rolls straight on a castoring tail wheel; above it, the
+                               nose on the direction of travel, as nose-to-tail does. In and out
+                               on the squat switch.
         HDG  (hover)        - hold HEADING (deg); the ball is meaningless without airflow
         NTT  (accel, <50ft) - NOSE-TO-TAIL: drive the ground track's angle off the nose to zero
         AERO (>50ft AGL)    - AERODYNAMIC: drive lateral accel (beta_g) to zero, ball centred;
@@ -17,24 +17,31 @@ Description:
 
     The foot moves at a pilot's pace - brisk for a nudge, faster the further it has to go, a
     full stroke in about a second - and stops on the pedal without overshooting. It is the
-    pedal: off the wheels a held pedal asks for a rate of yaw (bmkhs_fnc_inputRateCommand) and
-    the foot strokes toward the pedal that gives it; on the wheels it strokes toward the
-    pilot's pedal, scaled by weight on wheels. On release it strokes toward the loop's - in the
+    pedal: a held pedal asks for a rate of yaw (bmkhs_fnc_inputRateCommand) and the foot
+    strokes toward the pedal that gives it. On release it strokes toward the loop's - in the
     hover and on the wheels, the pedal that stops the yaw, then the heading hold on the heading
-    the turn stopped on. An analog pedal springing back faster than a foot moves is a release,
-    the same as a key.
+    the turn stopped on: in the hover once the yaw is under AUTOPEDAL_HDG_SETTLE_DPS or the foot
+    is on that pedal; on the wheels once both, or AUTOPEDAL_TAXI_STOP_TIME after the release. An
+    analog pedal springing back faster than a foot moves is a release, the same as a key.
 
     The foot works the primary pedal. Settled with the pedal released, its position becomes the
     yaw trim, so another crew member takes the controls without a jump.
 
-    On the wheels the pilot's pedal is scaled by weight on wheels - reduced at static load for
-    steady pedal turns, full by the time the squat strut unloads - so a rolling takeoff or
-    landing hands the pedal over across the stroke, not at the switch.
+    On the wheels a held pedal asks one steady rate, AUTOPEDAL_TAXI_RATE, with no tap - a pilot
+    taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
+    key's: the rate command blends it from that rate into the air's by AUTOTAXI_BLEND_FT, until
+    then or the wheels. Lifting off with no pedal held, the air's rates.
+
+    On the wheels the foot works harder and faster - AUTOPEDAL_TAXI_FOOT_GAIN at static load, by
+    weight on wheels: its loops, its ease and its pace. There the pedal turns the aircraft about a
+    third as hard as in the hover, and a castoring tail wheel leaves it none of the yaw damping the
+    airframe has in the air.
 
 Parameters:
     _heli           - The helicopter [Object].
     _deltaTime      - Frame time [Number].
     _pedalLeftRight - Pilot's pedal [Number].
+    _climbShare     - Climbing out of a rolling takeoff, a held key's share of its rate, by height [Number].
 
 Returns:
     The pedal - the foot's, over the yaw trim [Number].
@@ -43,15 +50,12 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
-#include "\bmkhs_helisim\functions\suspension\suspension.hpp"
 
-params ["_heli", "_deltaTime", "_pedalLeftRight"];
+params ["_heli", "_deltaTime", "_pedalLeftRight", "_climbShare"];
 
 private _pidAutoPedalHdg  = _heli getVariable "bmkhs_pid_autoPedalHdg";
 private _pidAutoPedalNtt  = _heli getVariable "bmkhs_pid_autoPedalNtt";
 private _pidAutoPedalAero = _heli getVariable "bmkhs_pid_autoPedalAero";
-private _pidAutoPedalTaxi = _heli getVariable "bmkhs_pid_autoPedalTaxi";
-private _pidAutoPedalTaxiHdg = _heli getVariable "bmkhs_pid_autoPedalTaxiHdg";
 
 private _hdgOut     = 0.0;
 private _nttOut     = 0.0;
@@ -74,6 +78,10 @@ private _regime = _heli getVariable "bmkhs_autoPedalRegime";
 private _wheels   = (_heli getVariable "bmkhs_numWheels") > 0;
 private _onGround = [_heli] call bmkhs_fnc_stateOnGround;
 private _onWheels = _wheels && _onGround;
+//Leaving the wheels with a pedal held is a rolling takeoff, until AUTOTAXI_BLEND_FT or the wheels
+private _climb = !_onWheels && {_radAltRaw < AUTOTAXI_BLEND_FT}
+    && {(_heli getVariable "bmkhs_autoPedalClimb") || {_regime == "taxi" && {abs _pedalLeftRight >= RATECMD_DEADBAND}}};
+_heli setVariable ["bmkhs_autoPedalClimb", _climb];
 if (_regime != "taxi" && _onWheels) then {
     _regime = "taxi";
     [_pidAutoPedalHdg]  call bmkhs_fnc_pidReset;
@@ -82,8 +90,8 @@ if (_regime != "taxi" && _onWheels) then {
 };
 if (_regime == "taxi" && !_onWheels) then {
     _regime = ["hdg", "ntt"] select (_velFwd >= AUTOPEDAL_NTT_SPD);
-    [_pidAutoPedalTaxi]    call bmkhs_fnc_pidReset;
-    [_pidAutoPedalTaxiHdg] call bmkhs_fnc_pidReset;
+    [_pidAutoPedalHdg] call bmkhs_fnc_pidReset;
+    [_pidAutoPedalNtt] call bmkhs_fnc_pidReset;
 };
 //The hover gate and the regime switch are the SAME threshold, or nothing works in between.
 if (_regime == "hdg" && _velFwd >= AUTOPEDAL_NTT_SPD) then {
@@ -112,9 +120,9 @@ private _ftYaw   = _heli getVariable "bmkhs_forceTrimPosYaw";
 private _pos     = _heli getVariable "bmkhs_autoPedalPos";
 private _trim    = _heli getVariable "bmkhs_autoPedalTrim";
 
-//Pilot authority by weight on wheels: the squat strut's compression as a fraction of its sag,
-//1 at static load, 0 as the wheel lifts, so the scale is continuous through the switch.
-private _authority = 1.0;
+//The foot's gain, by weight on wheels: the squat strut's compression as a fraction of its sag,
+//1 at static load, 0 as the wheel lifts, so the gain is continuous through the switch.
+private _footGain = 1.0;
 if (_wheels) then {
     private _wheelList   = _heli getVariable "bmkhs_wheels";
     private _compression = _heli getVariable "bmkhs_wheelCompression";
@@ -126,10 +134,9 @@ if (_wheels) then {
             _frac = _frac max ((_compression select _forEachIndex) / (_x get "sag"));
         };
     } forEach _wheelList;
-    _frac      = _frac min 1.0;
-    _authority = 1.0 - (1.0 - AUTOPEDAL_TAXI_AUTHORITY) * _frac;
+    _frac     = _frac min 1.0;
+    _footGain = 1.0 + (AUTOPEDAL_TAXI_FOOT_GAIN - 1.0) * _frac;
 };
-_pedalLeftRight = _pedalLeftRight * _authority;
 
 //On the pedals - unless the pedal is springing back faster than a foot moves
 private _pedalIn    = "bmkhs_" + bmkhs_pedalScheme + "Pedal";
@@ -147,14 +154,9 @@ _heli setVariable ["bmkhs_autoPedalSprung", _sprung];
 private _engaged    = _onPedals && !_sprung;
 private _wasEngaged = _rawPrev > 0.01 && !_sprungPrev;
 
-//Stopped on the wheels with the collective down, the feet rest at neutral
-private _taxiRest = _regime == "taxi"
-    && {(_heli getVariable "bmkhs_gndSpeed") < AUTOPEDAL_TAXI_SPD}
-    && {(_heli getVariable "bmkhs_collectiveOutput") <= SUSP_SLEEP_COLLECTIVE};
-
-//The setpoint tracks the aircraft while the pilot is on the pedals, at any speed above the hover
-//gate - there the slip channels own the axis - and while the feet rest. Otherwise the heading holds.
-if (_engaged || _velFwd > AUTOPEDAL_NTT_SPD || _taxiRest) then {
+//The setpoint tracks the aircraft while the pilot is on the pedals, and at any speed above the hover
+//gate - there the slip channels own the axis. Otherwise the heading holds.
+if (_engaged || _velFwd > AUTOPEDAL_NTT_SPD) then {
     _desiredHdg = getDir _heli;
     _heli setVariable ["bmkhs_autoPedalHdg", _desiredHdg];
     _heli setVariable ["bmkhs_autoPedalHdgSet", !_engaged];   //slowing into the hover holds at once
@@ -167,17 +169,15 @@ if (_engaged || _velFwd > AUTOPEDAL_NTT_SPD || _taxiRest) then {
 } else {
     if !(_heli getVariable "bmkhs_autoPedalHdgSet") then {
         //Released, the foot is easing the turn to a stop
-        private _feel    = [_trim - AUTOPEDAL_FEEL * _yawRate, -1.0, 1.0] call BIS_fnc_clamp;
+        private _feel    = [_trim - AUTOPEDAL_FEEL * _footGain * _yawRate, -1.0, 1.0] call BIS_fnc_clamp;
         private _slow    = abs _yawRate < AUTOPEDAL_HDG_SETTLE_DPS;
         private _arrived = abs (_pos - _feel) < AUTOPEDAL_FOOT_ARRIVED;
         private _easing  = (_heli getVariable "bmkhs_autoPedalEaseTime") + _deltaTime;
         _heli setVariable ["bmkhs_autoPedalEaseTime", _easing];
-        //Hold where the turn stopped. In the hover: the yaw stopped, or the foot on the pedal it was
-        //easing to. On the wheels it takes both - at the release of a tap the yaw has not built yet,
-        //and a foot that arrives early is on a pedal the yaw has not answered. A turn that pedal has
-        //not stopped by AUTOPEDAL_TAXI_STOP_TIME is held where it is, and the loop stops it.
-        private _stopped = if (_regime == "taxi") then {
-            (_slow && _arrived) || {_easing > AUTOPEDAL_TAXI_STOP_TIME}
+        //Hold where the turn stopped. In the hover: the yaw stopped, or the foot on the pedal it was easing to.
+        //On the wheels both - or a turn that pedal has not stopped by AUTOPEDAL_TAXI_STOP_TIME is held where it is.
+        private _stopped = if (_onWheels) then {
+            (_slow && _arrived) || _easing > AUTOPEDAL_TAXI_STOP_TIME
         } else {
             _slow || _arrived
         };
@@ -220,6 +220,9 @@ if (abs _nttError <= AUTOPEDAL_NTT_DEADBAND_DEG) then {
 } else {
     _nttError = _nttError - (AUTOPEDAL_NTT_DEADBAND_DEG * ([1, -1] select (_nttError < 0)));
 };
+//On the wheels the loops work harder by the foot's gain; in the air it is 1
+_hdgError = _hdgError * _footGain;
+_nttError = _nttError * _footGain;
 
 //Hand-off: a loop fresh from reset starts from the pedal the foot holds - nothing moves at the switch
 private _takeOver = {
@@ -241,7 +244,7 @@ switch (_regime) do {
             _hdgOut = [_hdgOut, -1.0, 1.0] call BIS_fnc_clamp;
         } else {
             //Ease toward the pedal that stops the yaw - settles where the yaw stops
-            _hdgOut = [_trim - AUTOPEDAL_FEEL * _yawRate, -1.0, 1.0] call BIS_fnc_clamp;
+            _hdgOut = [_trim - AUTOPEDAL_FEEL * _footGain * _yawRate, -1.0, 1.0] call BIS_fnc_clamp;
         };
     };
     case "ntt": {
@@ -260,26 +263,22 @@ switch (_regime) do {
         _aeroOut = [_aeroOut, -1.0, 1.0] call BIS_fnc_clamp;
     };
     case "taxi": {
+        //The air's loops
         if (_velFwd > AUTOPEDAL_NTT_SPD) then {
             //A takeoff or landing roll: the nose on the direction of travel
-            [_pidAutoPedalTaxiHdg] call bmkhs_fnc_pidReset;
-            [_pidAutoPedalTaxi, -_nttError] call _takeOver;
-            _taxiOut = [_pidAutoPedalTaxi, _deltaTime, 0.0, _nttError] call bmkhs_fnc_pidRun;
+            [_pidAutoPedalHdg] call bmkhs_fnc_pidReset;
+            [_pidAutoPedalNtt, -_nttError] call _takeOver;
+            _taxiOut = [_pidAutoPedalNtt, _deltaTime, 0.0, _nttError] call bmkhs_fnc_pidRun;
             _taxiOut = [_taxiOut, -1.0, 1.0] call BIS_fnc_clamp;
         } else {
-            [_pidAutoPedalTaxi] call bmkhs_fnc_pidReset;
-            if (_taxiRest) then {
-                //Resting, the loop waits reset so it starts from the foot when the hold begins
-                [_pidAutoPedalTaxiHdg] call bmkhs_fnc_pidReset;
+            [_pidAutoPedalNtt] call bmkhs_fnc_pidReset;
+            if (_heli getVariable "bmkhs_autoPedalHdgSet") then {
+                [_pidAutoPedalHdg, -_hdgError] call _takeOver;
+                _taxiOut = [_pidAutoPedalHdg, _deltaTime, 0.0, _hdgError] call bmkhs_fnc_pidRun;
+                _taxiOut = [_taxiOut, -1.0, 1.0] call BIS_fnc_clamp;
             } else {
-                if (_heli getVariable "bmkhs_autoPedalHdgSet") then {
-                    [_pidAutoPedalTaxiHdg, -_hdgError] call _takeOver;
-                    _taxiOut = [_pidAutoPedalTaxiHdg, _deltaTime, 0.0, _hdgError] call bmkhs_fnc_pidRun;
-                    _taxiOut = [_taxiOut, -1.0, 1.0] call BIS_fnc_clamp;
-                } else {
-                    //Ease toward the pedal that stops the yaw, as in the hover
-                    _taxiOut = [_trim - AUTOPEDAL_FEEL * _yawRate, -1.0, 1.0] call BIS_fnc_clamp;
-                };
+                //Ease toward the pedal that stops the yaw, as in the hover
+                _taxiOut = [_trim - AUTOPEDAL_FEEL * _footGain * _yawRate, -1.0, 1.0] call BIS_fnc_clamp;
             };
         };
     };
@@ -289,14 +288,17 @@ switch (_regime) do {
 private _yawOutput = _hdgOut + _nttOut + _aeroOut + _taxiOut;
 
 //The foot strokes toward the pilot's pedal while a key is held, the loop's pedal once released:
-//faster the further it has to go, between a nudge and a full stroke, and it stops on the pedal.
+//faster the further it has to go, between a nudge and a full stroke - quicker on the wheels by the
+//foot's gain - and it stops on the pedal.
 private _target = [_yawOutput, _pedalLeftRight] select _engaged;
-//Off the wheels a held pedal asks for a rate of yaw. A press begun on the wheels stays a pedal.
-private _asksRate = _engaged && {_regime != "taxi"} && {_pedalLeftRight != 0.0} && {(_heli getVariable "bmkhs_rateCommandYawOn") || !_wasEngaged};
+//A held pedal asks for a rate of yaw
+private _asksRate = _engaged && {_pedalLeftRight != 0.0};
 if (_asksRate) then {
     //The rate command releases under its deadband; the foot is on the pedal
-    private _key = ((abs _pedalLeftRight) max RATECMD_DEADBAND) * ([1, -1] select (_pedalLeftRight < 0.0));
-    private _out = [_heli, _deltaTime, "Yaw", _key, bmkhs_pedalScheme == "kbGamepad", _yawRate, -_curHdg, _onGround] call bmkhs_fnc_inputRateCommand;
+    private _key   = ((abs _pedalLeftRight) max RATECMD_DEADBAND) * ([1, -1] select (_pedalLeftRight < 0.0));
+    //On the wheels the pedal is all the taxi rate; climbing out of a rolling takeoff it blends into the air's
+    private _share = [[1.0, _climbShare] select _climb, 0.0] select _onWheels;
+    private _out   = [_heli, _deltaTime, "Yaw", _key, bmkhs_pedalScheme == "kbGamepad", _yawRate, -_curHdg, _onGround, _share, _key * AUTOPEDAL_TAXI_RATE] call bmkhs_fnc_inputRateCommand;
     _target = [_trim + _out, -1.0, 1.0] call BIS_fnc_clamp;
 } else {
     _heli setVariable ["bmkhs_rateCommandYawOn",   false];
@@ -306,11 +308,9 @@ if (_engaged) then {
     [_pidAutoPedalHdg]  call bmkhs_fnc_pidReset;
     [_pidAutoPedalNtt]  call bmkhs_fnc_pidReset;
     [_pidAutoPedalAero] call bmkhs_fnc_pidReset;
-    [_pidAutoPedalTaxi] call bmkhs_fnc_pidReset;
-    [_pidAutoPedalTaxiHdg] call bmkhs_fnc_pidReset;
 };
 private _toGo = _target - _pos;
-private _rate = [AUTOPEDAL_FOOT_RATE_PER * abs _toGo, AUTOPEDAL_FOOT_RATE_MIN, AUTOPEDAL_FOOT_RATE_MAX] call BIS_fnc_clamp;
+private _rate = _footGain * ([AUTOPEDAL_FOOT_RATE_PER * abs _toGo, AUTOPEDAL_FOOT_RATE_MIN, AUTOPEDAL_FOOT_RATE_MAX] call BIS_fnc_clamp);
 _pos = _pos + (((_rate * _deltaTime) min abs _toGo) * ([1, -1] select (_toGo < 0.0)));
 _heli setVariable ["bmkhs_autoPedalPos", _pos];
 

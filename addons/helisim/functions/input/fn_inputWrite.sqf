@@ -49,11 +49,15 @@ if (_piloted) then {
     private _cyclicLeftRight   = _heli getVariable "bmkhs_inputRoll";
     private _pedalLeftRight    = _heli getVariable "bmkhs_inputPedal";
 
+    //Climbing out of a rolling takeoff, a key held from the wheels blends into its rate by AUTOTAXI_BLEND_FT: its share of the rate
+    private _radAltFt   = ((_heli getVariable "bmkhs_radAlt") * METERS_TO_FEET) max 0.0;
+    private _climbShare = ((_radAltFt / AUTOTAXI_BLEND_FT) ^ 2) min 1.0;
+
     /////////////////////////////////////////////////////////////////////////////////////////////
     // Auto Pedal          /////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////////////////////
     if (_autoPedal) then {
-        _pedalLeftRight = [_heli, _deltaTime, _pedalLeftRight] call bmkhs_fnc_inputAutoPedal;
+        _pedalLeftRight = [_heli, _deltaTime, _pedalLeftRight, _climbShare] call bmkhs_fnc_inputAutoPedal;
     };
     /////////////////////////////////////////////////////////////////////////////////////////////
     // Auto Taxi           /////////////////////////////////////////////////////////////////////
@@ -62,7 +66,6 @@ if (_piloted) then {
     private _hasWheels = (_heli getVariable "bmkhs_numWheels") > 0;
     private _autoTaxi = _ratePitch && {bmkhs_autoTaxi} && {_hasWheels};
     private _regime   = _heli getVariable "bmkhs_autoTaxiRegime";
-    private _radAltFt = ((_heli getVariable "bmkhs_radAlt") * METERS_TO_FEET) max 0.0;
     //Leaving the wheels with the forward key or mouse held is a rolling takeoff. Up to AUTOTAXI_BLEND_FT the key blends into the rate command.
     private _climb    = _autoTaxi && {!_onGround} && {_radAltFt < AUTOTAXI_BLEND_FT}
         && {_regime == "climb" || {_regime == "takeoff" && {_cyclicFwdAft >= RATECMD_DEADBAND}}};
@@ -70,7 +73,7 @@ if (_piloted) then {
     private _taxi     = _autoTaxi && {!_climb} && {_onGround || {abs _cyclicFwdAft >= RATECMD_DEADBAND && {_regime in ["taxi", "takeoff"]}}};
     if (_taxi) then {
         _cyclicFwdAft = [_heli, _deltaTime, _cyclicFwdAft] call bmkhs_fnc_inputAutoTaxi;
-        //The rate command takes the axis afresh at lift-off. Trim is neutral on the ground, as it leaves it.
+        //The rate command takes the axis afresh at lift-off, or with the takeoff hold's loop. Trim is neutral on the ground, as it leaves it.
         _ratePitch = false;
         _heli setVariable ["bmkhs_rateCommandPitchOn",   false];
         _heli setVariable ["bmkhs_rateCommandPitchHeld", 0.0];
@@ -78,6 +81,8 @@ if (_piloted) then {
             _heli setVariable ["bmkhs_forceTrimPosPitch", [_heli getVariable "bmkhs_forceTrimPosPitch", 0.0, _deltaTime, RATECMD_TRIM_TIME] call bmkhs_fnc_utilSmooth];
         };
     } else {
+        //Lifting off from the forward key's takeoff hold, the rate command takes its loop as it stands - the cyclic carries on
+        if (_climb && _regime == "takeoff") then { _heli setVariable ["bmkhs_rateCommandPitchOn", true] };
         _heli setVariable ["bmkhs_autoTaxiRegime", ["off", "climb"] select _climb];
     };
     /////////////////////////////////////////////////////////////////////////////////////////////
@@ -115,7 +120,8 @@ if (_piloted) then {
         //Body rates: + nose down, + roll left - the cyclic's own sense
         (_heli getVariable "bmkhs_angVelModelSpace") params ["_pitchRate", "_rollRate"];
         //Climbing out, the forward key's share of its rate grows with height; the rest holds the auto taxi pitch floor
-        private _share = [1.0, (_radAltFt / AUTOTAXI_BLEND_FT) ^ 2] select _climb;
+        private _share     = [1.0, _climbShare] select (_climb && {_cyclicFwdAft >= RATECMD_DEADBAND});
+        private _floorHold = RATECMD_HOLD_GAIN * ([_pitch - (_heli getVariable "bmkhs_autoTaxiPitchFloor")] call CBA_fnc_simplifyAngle180);
         //Resting: cyclic on its trim, the attitude held follows the aircraft
         if (_ratePitch) then {
             if (_heli getVariable "bmkhs_rateCommandPitchRest") then {
@@ -124,7 +130,7 @@ if (_piloted) then {
                 _heli setVariable ["bmkhs_rateCommandPitchRate", 0.0];
                 [_heli getVariable "bmkhs_pid_rateCommandPitch"] call bmkhs_fnc_pidReset;
             } else {
-                _cyclicFwdAft = [_heli, _deltaTime, "Pitch", _cyclicFwdAft, bmkhs_pitchScheme == "kb", deg _pitchRate, _pitch, _onGround, _share, _heli getVariable "bmkhs_autoTaxiPitchFloor"] call bmkhs_fnc_inputRateCommand;
+                _cyclicFwdAft = [_heli, _deltaTime, "Pitch", _cyclicFwdAft, bmkhs_pitchScheme == "kb", deg _pitchRate, _pitch, _onGround, _share, _floorHold] call bmkhs_fnc_inputRateCommand;
             };
         };
         if (_rateRoll) then {

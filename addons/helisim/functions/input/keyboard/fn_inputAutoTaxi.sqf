@@ -9,13 +9,16 @@ Description:
         TAXI    - the forward key holds AUTOTAXI_SPD forward, the back key the same backward,
                   neither brings the aircraft to a stop. Parking brake set, the cyclic is neutral.
         TAKEOFF - neither key, the cyclic is neutral. The forward key holds the pitch floor
-                  (autoTaxiPitchFloor), so a held key cannot nose the aircraft over.
+                  (autoTaxiPitchFloor) on the rate command's pitch loop. On all its wheels the
+                  loop is proportional, so it cannot force the nose down against the gear; with a
+                  wheel off the ground its integral gives the aircraft the trim to reach the floor.
                   The back key is aft cyclic.
 
     Aft cyclic is limited by the weight on the squat strut - it backs off as the gear unloads.
     The forward key held through lift-off in TAKEOFF is a rolling takeoff: the rate command takes
-    the cyclic and blends the key from that hold into its rate by AUTOTAXI_BLEND_FT (CLIMB,
-    bmkhs_fnc_inputWrite). Any other key held from the wheels stays here until it is released.
+    the cyclic, and the loop as it stands, and blends the key from that hold into its rate by
+    AUTOTAXI_BLEND_FT (CLIMB, bmkhs_fnc_inputWrite). Any other key held from the wheels stays here
+    until it is released.
 
 Parameters:
     _heli      - The helicopter [Object].
@@ -75,19 +78,25 @@ if (_regime == "taxi" && !_brake) then {
 } else {
     [_pid] call bmkhs_fnc_pidReset;
 };
-if (_regime == "takeoff") then {
-    if (_dir > 0.0) then {
-        //The rate command's hold, on the pitch floor. + nose down is the cyclic's sense.
-        private _pitch     = (_heli call BIS_fnc_getPitchBank) select 0;
-        private _pitchRate = deg ((_heli getVariable "bmkhs_angVelModelSpace") select 0);
-        private _rate      = RATECMD_HOLD_GAIN * (_pitch - (_heli getVariable "bmkhs_autoTaxiPitchFloor"));
-        _cyclic = [((_heli getVariable "bmkhs_pid_rateCommandPitch") get "kp") * (_rate - _pitchRate), -1.0, 1.0] call BIS_fnc_clamp;
-    };
-    if (_dir < 0.0) then { _cyclic = -1.0 };
+//The forward key's hold in TAKEOFF is the rate command's pitch loop, on the pitch floor. Its integral runs only
+//with a wheel off the ground: on all its wheels the gear holds the nose, and nothing winds up against it.
+private _pidPitch = _heli getVariable "bmkhs_pid_rateCommandPitch";
+private _hold     = _regime == "takeoff" && _dir > 0.0;
+if (_hold) then {
+    //+ nose down is the cyclic's sense
+    private _pitch     = (_heli call BIS_fnc_getPitchBank) select 0;
+    private _pitchRate = deg ((_heli getVariable "bmkhs_angVelModelSpace") select 0);
+    private _rate      = RATECMD_HOLD_GAIN * (_pitch - (_heli getVariable "bmkhs_autoTaxiPitchFloor"));
+    private _lifted    = (_compression findIf {_x < 0.0}) >= 0;
+    _cyclic = [[_pidPitch, _deltaTime, _rate, _pitchRate, _lifted] call bmkhs_fnc_pidRun, -1.0, 1.0] call BIS_fnc_clamp;
+} else {
+    [_pidPitch] call bmkhs_fnc_pidReset;
 };
+if (_regime == "takeoff" && _dir < 0.0) then { _cyclic = -1.0 };
 
-//A key is 0 or 1 - it is the hand that makes a movement of it. Aft backs off as the gear unloads.
-_out = [_out, _cyclic, _deltaTime, AUTOTAXI_HAND_TIME] call bmkhs_fnc_utilSmooth;
+//A key is 0 or 1 - it is the hand that makes a movement of it. The takeoff hold's loop moves the cyclic itself:
+//an ease inside it is a lag that undoes its damping. Aft backs off as the gear unloads.
+_out = [[_out, _cyclic, _deltaTime, AUTOTAXI_HAND_TIME] call bmkhs_fnc_utilSmooth, _cyclic] select _hold;
 _out = _out max (-_weight);
 
 _heli setVariable ["bmkhs_autoTaxiSpd", _spd];
