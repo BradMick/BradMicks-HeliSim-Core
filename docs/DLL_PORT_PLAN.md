@@ -13,6 +13,14 @@ Status: IN PROGRESS.
   rigid body's fields are on `Heli`, so `utilAddForce` can feed it. Every caller moved over. On all
   seven packs, 3,000 drawn states each, the force and moment are those the old list summed to:
   126,000 values, identical. The exports, and the rigid body taking the forces, checked by hand.
+- The fuselage and wings are on 1.6's shared path, the `aeroSurface` group (3.12): `aeroSurface`
+  cuts a panel into elements, `aeroSurfaceGroup` makes a set one element, `aeroSurfaceAddForce`
+  applies each element's lift and drag. Fuselage sets read their `coefTable`; wings their
+  `downwashTable` and `dynPressureRatio`; the stabilator is cut again each frame at its angle.
+  Against the rig's `airframe.py` (`aero_surface`, `aero_surface_group`,
+  `aero_surface_add_force`), 3,000 drawn states a pack: 738,000 values on the seven packs, the
+  largest difference 6.0e-13 of the part's own scale (UH-60, side panels); the stabilator's
+  position identical. The five packs not yet at 1.6 make no top or side fuselage force (5).
 
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
@@ -258,6 +266,10 @@ They are the SQF's and every pack's.
 - `frameMotion` - hands a helicopter's motion to the model. The game gives position, velocity,
   angular velocity and its forward and up axes in its own world axes. The heading and the motion
   along and about the aircraft's axes are worked out there, one way for every game.
+- `frameDeclaredPosition` - a panel position as a pack declares it, in the model frame Core flies
+  in. Arma's packs declare them in Object Builder's coordinates, offset from Arma's model frame by
+  the model's `boundingCenter`; the Arma entry gives it as `Frame.armaBoundingCenter`. Another
+  game's pack declares its positions from its own model's origin, and they are taken as declared.
 
 | Game | Aircraft | World | From |
 |---|---|---|---|
@@ -332,15 +344,28 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 
 - A section is found by its name, exactly as written, in `Heli.airfoils`. `airfoilGet` says a name
   that is not declared once, with the names that are, and hands back an empty table.
+- The fuselage and the wings share one path, `functions/aeroSurface/`, as 1.6's SQF does:
+  - `aeroSurface` cuts each panel into `numElements` elements along its span, by the way it faces,
+    each with its point on the chord line at `chordLinePos`, its area, its chord and its normal -
+    an `AeroElement`.
+  - `aeroSurfaceGroup` makes a set of elements one, its point, chord and normal weighted by area.
+  - `aeroSurfaceAddForce` gives each element its lift and drag: the relative wind at the element,
+    the aircraft's rotation and any downwash in it, less its spanwise part; the AoA from the
+    normal; CL and CD from a coefficient table; lift square to the wind, drag along it. Each goes
+    through `utilAddForce` at the element.
+- A panel's corners are as declared, through `frameDeclaredPosition` (3.8), taken once.
 - A fuselage panel set is found by its name too - `fuselageFront`, `fuselageTop`, `fuselageSide`.
-  A set a pack does not declare makes no force.
-- A panel's corners are the model's own positions less `Sim.boundingCenter`, the SQF's
-  `boundingCenter`, taken once in `fuselageVariables`. It must be in `Sim` before `coreConfig`.
-- The front panels' drag is applied at `Sim.centerOfMass`, as the SQF applies it at
-  `getCenterOfMass`.
-- A wing is every class in `Wings`, its panels' corners less `Sim.boundingCenter` and its section
-  resolved once. A surface named `stabilator` follows `heliSimStabTable`; the DLL reads that table
-  once, in `wingVariables`, where the SQF reads it from the config each frame.
+  A set a pack does not declare makes no force. Each set is grouped once, in `fuselageVariables`,
+  into one element, cut by the root's `numElements` and `chordLinePos`.
+  - The top and side sets take their own `coefTable`.
+  - The front set's drag is its `dragCoefTable` by pressure altitude, handed on as a one-row table
+    - CL 0 and that CD at every AoA.
+- A wing is every class in `Wings`, its section resolved and its elements cut once. A wing's
+  `downwashTable` (kt, fpm in the pack; m/s in the DLL) puts the rotor's downwash, straight down,
+  into its wind by airspeed; `dynPressureRatio` scales its density, 1 where it declares none.
+- A surface named `stabilator` follows `heliSimStabTable`; the DLL reads that table once, in
+  `wingVariables`, where the SQF reads it from the config each frame. Its trailing edges turn about
+  its leading edge by its incidence, and it is cut again each frame.
 - The stabilator's position is `Heli.stabilatorPosition`. Animating it is the sim's.
 
 ## 4. Work, in order
@@ -368,22 +393,23 @@ scripting engine's; and whether Unity's angular velocity is in world axes.
 - `"true" configClasses` in the SQF: whether Arma lists the classes a class inherits. Not yet
   sourced. `fuselageVariables` takes the classes `FuselagePanels` itself declares, in the order
   written; no pack inherits one.
-- `Sim.boundingCenter` is Arma's. A DCS model has its own origin, so what a pack's panel and
+- `Frame.armaBoundingCenter` is Arma's. A DCS model has its own origin, so what a pack's panel and
   rotor positions are measured from in DCS is the AH-6J pack's to settle.
-- The rig's fuselage has no rotation-rate terms, and its `get_area` holds a negative product at 0
-  where the SQF takes its root. Checked against the SQF written again in Python.
-- To ask: which way the drag of a wing element and of a top or side fuselage panel acts.
-  `fn_wing.sqf` 169, `fn_fuselageTop.sqf` 82 and `fn_fuselageSide.sqf` 82 give it the direction
-  of the relative wind turned round, and the relative wind is already the aircraft's velocity
-  turned round (115, 46, 47) - so it acts along the flight path, not against it. The airfoil
-  tables' CD is positive. On the AH-64D level at 60 m/s the rig's own `airframe.py` gives each
-  wing 120 N forward, the stabilator 61 N and the fin 45 N, against 16,405 N aft from the front
-  panels, whose table is fitted with this in place. Ported as it is; the DLL does what the SQF
-  does.
+- The rig's `get_area` holds a negative product at 0 where the SQF takes its root. No element of
+  the seven packs gives one: the DLL's outputs in the stage 2 check hold no NaN.
+- The rig's stabilator is taken as arrived; the check adds `fn_wing`'s travel toward it over one
+  frame.
+- The five packs not yet at 1.6 - AH-1G, Bo 105, EC665, MH-47G, OH-6A - declare no `coefTable` on
+  their top and side fuselage sets, so those sets make no force in the DLL: an empty table reads as
+  0. The SQF's result there - `[] select -1` in `fn_mathLinearInterp` - is not sourced.
+- A fuselage set with no panels has no element in the DLL; the SQF's `fn_aeroSurfaceGroup` divides
+  by its area, 0. Not sourced. No pack declares one.
+- A surface facing none of the six has no elements in the DLL; the SQF's `find` gives -1 and
+  `select -1`. Not sourced. Every pack's facing is one of the six.
+- `aeroSurfaceAddForce`'s label and the elements' debug lines are not ported - the debug is
+  Arma's drawing.
 - The AH-64D's `heliSimStabTable[]` rows hold fifteen airspeed values; `fn_wing` reads fourteen.
   The last is never read, in the SQF or the DLL.
-- The rig's wings have no rotation-rate terms and take the stabilator as arrived. Checked against
-  the SQF written again in Python.
 - Names are matched without regard to case, as Arma is understood to. Not yet sourced.
 - The path given to `coreConfig` is read in the system's code page.
 - `fn_stateVelocities` turns the wind into model space by heading alone and drops its vertical part.

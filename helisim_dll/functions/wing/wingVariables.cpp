@@ -20,6 +20,8 @@ Returns:
 
 #include <algorithm>
 
+#include "functions/core/core.hpp"
+
 namespace bmkhs {
 
 void wingVariables(Heli& heli, const Config& config) {
@@ -34,6 +36,11 @@ void wingVariables(Heli& heli, const Config& config) {
         wing.airfoil      = getText(*w, "airfoil");
         std::transform(wing.facing.begin(), wing.facing.end(), wing.facing.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        //Rotor downwash, {airspeed kt, downwash fpm} - held in m/s
+        wing.downwashTable = configRows<2>(getArray(*w, "downwashTable"));
+        for (std::array<double, 2>& row : wing.downwashTable) row = {row[0] * KNOTS_TO_MPS, row[1] * FPM_TO_MPS};
+        //Dynamic pressure ratio - optional, 1.0 when not declared
+        wing.dynPressureRatio = isNumber(*w, "dynPressureRatio") ? getNumber(*w, "dynPressureRatio") : 1.0;
         for (const ConfigValue& panel : getArray(*w, "panels")) {
             const ConfigArray* corners = std::get_if<ConfigArray>(&panel.value);
             std::array<Vec3, 4> quad{};
@@ -46,6 +53,7 @@ void wingVariables(Heli& heli, const Config& config) {
             }
             wing.panels.push_back(quad);
         }
+        wing.elements = aeroSurface(wing.panels, wing.facing, wing.numElements, wing.chordLinePos);
 
         //The surface NAMES itself, so a table or a readout says "vertical fin" rather than wing 3.
         if (wing.name.empty()) wing.name = "wing " + std::to_string(wings.size() + 1);

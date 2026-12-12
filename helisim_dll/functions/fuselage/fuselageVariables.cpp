@@ -4,7 +4,8 @@ Function: fuselageVariables
 Description:
     Loads the fuselage panel configuration: the top, side and front sets.
 
-    Each set is found by its name rather than by position.
+    Each set is found by its name rather than by position, and acts as one
+    element: its summed area at its area-weighted center.
 
 Parameters:
     heli   - The helicopter [Heli]
@@ -29,13 +30,20 @@ const FuselagePanelSet* fuselagePanelSet(const Heli& heli, const std::string& na
 void fuselageVariables(Heli& heli, const Config& config) {
     std::vector<FuselagePanelSet> panelSets;
 
+    //One entry for every set
+    const double numElements  = getNumber(config, "numElements");
+    const double chordLinePos = getNumber(config, "chordLinePos");
+
     for (const std::unique_ptr<Config>& p : configPath(config, "FuselagePanels").classes) {
         FuselagePanelSet set;
         set.name   = getText(*p, "name");
         set.facing = getText(*p, "facing");
         std::transform(set.facing.begin(), set.facing.end(), set.facing.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        set.coefTable     = configRows<3>(getArray(*p, "coefTable"));
         set.dragCoefTable = configRows<2>(getArray(*p, "dragCoefTable"));
+        set.numElements   = numElements;
+        set.chordLinePos  = chordLinePos;
         for (const ConfigValue& panel : getArray(*p, "panels")) {
             const ConfigArray* corners = std::get_if<ConfigArray>(&panel.value);
             std::array<Vec3, 4> quad{};
@@ -49,6 +57,10 @@ void fuselageVariables(Heli& heli, const Config& config) {
             set.panels.push_back(quad);
         }
 
+        //The set acts as one: its summed area at its area-weighted center
+        const std::vector<AeroElement> elements = aeroSurface(set.panels, set.facing, set.numElements, set.chordLinePos);
+        if (!elements.empty()) set.elements.push_back(aeroSurfaceGroup(elements));
+
         //Keyed by what the set IS, so nothing downstream assumes set 0 is the top. A name declared again takes its place.
         const auto declared = std::find_if(panelSets.begin(), panelSets.end(),
             [&set](const FuselagePanelSet& other) { return other.name == set.name; });
@@ -56,8 +68,7 @@ void fuselageVariables(Heli& heli, const Config& config) {
         else panelSets.push_back(std::move(set));
     }
 
-    heli.fuselageAirfoil = getText(config, "fuselageAirfoil");
-    heli.fuselagePanels  = std::move(panelSets);
+    heli.fuselagePanels = std::move(panelSets);
 }
 
 }

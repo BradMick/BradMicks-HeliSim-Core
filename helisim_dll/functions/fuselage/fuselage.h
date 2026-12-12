@@ -1,6 +1,8 @@
 #ifndef BMKHS_HELISIM_DLL_FUSELAGE_H
 #define BMKHS_HELISIM_DLL_FUSELAGE_H
 
+#include "functions/aeroSurface/aeroSurface.h"
+#include "functions/airfoil/airfoil.h"
 #include "functions/config/config.h"
 #include "functions/math/math.h"
 
@@ -16,8 +18,13 @@ struct Heli;
 struct FuselagePanelSet {
     std::string name;
     std::string facing;                             //lower case
-    std::vector<std::array<double, 2>> dragCoefTable;
+    AirfoilTable coefTable;                         //{AoA, CL, CD} - the top and side sets
+    std::vector<std::array<double, 2>> dragCoefTable;   //{pressure altitude ft, CD} - the front set
+    double numElements = 0.0;                       //the aircraft's, one entry for every set
+    double chordLinePos = 0.0;
     std::vector<std::array<Vec3, 4>> panels;        //each its four corners, in the aircraft's axes, m
+    //The set acts as one: its summed area at its area-weighted center. None where it has no panels.
+    std::vector<AeroElement> elements;
 };
 
 void fuselageVariables(Heli& heli, const Config& config);

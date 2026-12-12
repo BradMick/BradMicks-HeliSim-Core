@@ -85,6 +85,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="bmkhs_helisim_core.h" />
+    <ClInclude Include="functions\aeroSurface\aeroSurface.h" />
     <ClInclude Include="functions\airfoil\airfoil.h" />
     <ClInclude Include="functions\config\config.h" />
     <ClInclude Include="functions\core\core.h" />
@@ -106,6 +107,9 @@
     <ClInclude Include="functions\wing\wing.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="functions\aeroSurface\aeroSurface.cpp" />
+    <ClCompile Include="functions\aeroSurface\aeroSurfaceAddForce.cpp" />
+    <ClCompile Include="functions\aeroSurface\aeroSurfaceGroup.cpp" />
     <ClCompile Include="functions\airfoil\airfoilGet.cpp" />
     <ClCompile Include="functions\airfoil\airfoilVariables.cpp" />
     <ClCompile Include="functions\config\configClass.cpp" />

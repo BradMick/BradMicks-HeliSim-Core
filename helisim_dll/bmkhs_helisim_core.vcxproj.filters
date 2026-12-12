@@ -4,6 +4,9 @@
     <Filter Include="functions">
       <UniqueIdentifier>{6E1A4C1E-0B5D-4E0B-9C55-2B7E7B0E8A11}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\aeroSurface">
+      <UniqueIdentifier>{3474A3C6-EF8D-4E4D-8A3C-F4836F46E82C}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\airfoil">
       <UniqueIdentifier>{F147D48D-6924-4F80-84B9-3A2ED40F1341}</UniqueIdentifier>
     </Filter>
@@ -70,6 +73,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="bmkhs_helisim_core.h" />
+    <ClInclude Include="functions\aeroSurface\aeroSurface.h">
+      <Filter>functions\aeroSurface</Filter>
+    </ClInclude>
     <ClInclude Include="functions\airfoil\airfoil.h">
       <Filter>functions\airfoil</Filter>
     </ClInclude>
@@ -129,6 +135,15 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="functions\aeroSurface\aeroSurface.cpp">
+      <Filter>functions\aeroSurface</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\aeroSurface\aeroSurfaceAddForce.cpp">
+      <Filter>functions\aeroSurface</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\aeroSurface\aeroSurfaceGroup.cpp">
+      <Filter>functions\aeroSurface</Filter>
+    </ClCompile>
     <ClCompile Include="functions\airfoil\airfoilGet.cpp">
       <Filter>functions\airfoil</Filter>
     </ClCompile>

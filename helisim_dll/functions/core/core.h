@@ -1,6 +1,7 @@
 #ifndef BMKHS_HELISIM_DLL_CORE_H
 #define BMKHS_HELISIM_DLL_CORE_H
 
+#include "functions/aeroSurface/aeroSurface.h"
 #include "functions/airfoil/airfoil.h"
 #include "functions/engine/engine.h"
 #include "functions/environment/environment.h"
@@ -109,7 +110,6 @@ struct Heli {
 
     //Airfoils and the fuselage's panels - airfoilVariables and fuselageVariables load these
     std::vector<Airfoil> airfoils;              //in the order declared, each found by its name
-    std::string fuselageAirfoil;                //the section the fuselage's top and side panels fly on
     std::vector<FuselagePanelSet> fuselagePanels;
 
     //Wings - wingVariables loads and seeds these
