@@ -32,6 +32,8 @@ releases/
 # HeliSim DLL build output
 helisim_dll/.vs/
 helisim_dll/x64/
+dcs/*/EFM/x64/
+dcs/*/EFM/.vs/
 *.vcxproj.user
 
 # NaturalDocs generated output (the hand-written docs/*.md are tracked)
