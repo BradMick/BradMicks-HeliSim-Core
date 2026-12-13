@@ -55,8 +55,7 @@
   to draw Core's ball on another mod's helmet display: reopen its ball bone on a user value and
   set it on each crew member's own machine, with the EC665's Tiger HMD as the example. On it the
   ball drew on the high side with BW-Mod's own ends (2026-12-13), so the guide says to check the
-  side in game. With the ends swapped it reads correctly (flown 2026-12-13, the pilot's seat; the
-  gunner's not yet flown).
+  side in game. With the ends swapped it reads correctly (flown 2026-12-13, both seats).
 - **`compressor_map.py` prints a smooth map, and checks it at low frame rates.** A step in a
   compressor map - airflow and the turbine's share jumping across a short stretch of Ng - makes
   torque against Ng near vertical there, and below about 25 fps the governor carries Ng over the

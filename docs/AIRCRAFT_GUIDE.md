@@ -1850,7 +1850,7 @@ class (BW-Mod's Tiger declares `MFD` twice for each seat with a helmet display, 
 once for a cockpit screen, and its RMK declares `Turrets` twice), check in game which copy the
 patch landed on: on the EC665's first flight with it (2026-12-13) the pilot's helmet display
 (`BWA3_Tiger`) took it, and with the ends swapped its ball reads correctly (flown 2026-12-13). The
-gunner's is not yet flown.
+gunner's reads correctly too (flown 2026-12-13).
 
 In multiplayer the rigid body's velocity, rates and whether it is flying the aircraft ride in the
 packed running state, and a machine that does not own the aircraft keeps its position and attitude
