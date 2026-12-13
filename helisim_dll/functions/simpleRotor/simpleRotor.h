@@ -79,6 +79,7 @@ struct SimpleRotorRuntime {
     double rtrImbalance = 0.0;          //N
     std::vector<BladeState> bladeState; //per blade, main rotors only
     std::optional<double> lctPos;       //where the LCT actuator is, deg; none until its first frame
+    double rpm = 0.0;                   //what it turned at this frame - kept for coreRotorRpm, C++ only
 };
 
 //What the controls ask of one rotor

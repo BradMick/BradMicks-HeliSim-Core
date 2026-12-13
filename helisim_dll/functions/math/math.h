@@ -37,6 +37,11 @@ inline Vec3 vectorNormalized(const Vec3& a) {
     const double magnitude = vectorMagnitude(a);
     return (magnitude == 0.0) ? Vec3{} : a * (1.0 / magnitude);
 }
+//A vector turned by a unit quaternion - its vector part q and scalar part w: q v q*
+inline Vec3 mathQuaternionRotate(const Vec3& v, const Vec3& q, double w) {
+    const Vec3 t = vectorCrossProduct(q, v) * 2.0;
+    return v + (t * w) + vectorCrossProduct(q, t);
+}
 
 //mathGetArea: the area of a four point polygon
 inline double mathGetArea(const Vec3& A, const Vec3& B, const Vec3& C, const Vec3& D) {

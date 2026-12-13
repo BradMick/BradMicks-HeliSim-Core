@@ -175,6 +175,8 @@ Settings& coreSettings();
 
 void coreInit(Heli& heli);
 void coreConfig(Heli& heli, const Config& config);
+void coreInput(Heli& heli, double pitch, CyclicScheme pitchScheme, double roll, CyclicScheme rollScheme, double pedal,
+    PedalScheme pedalScheme, bool keyboardCollective, bool collectiveUp, bool collectiveDn, double collectiveAxis);
 void coreUpdate(Heli& heli, double deltaTime);
 void coreUpdateFlightModel(Heli& heli);
 

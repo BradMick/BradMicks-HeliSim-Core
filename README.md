@@ -21,7 +21,7 @@ against Core's headers" in `docs/AIRCRAFT_GUIDE.md`.
 ### The DLL
 
 `helisim_dll/` is Core as a C++ library, `bmkhs_helisim_core.dll`, for Arma 3, DCS and Unity.
-It is a port in progress: the flying path is in it, and no sim can call it yet - see `docs/DLL_PORT_PLAN.md`.
+It is a port in progress: the flying path and the DCS entry are in it, and no pack calls it yet - see `docs/DLL_PORT_PLAN.md`.
 
     msbuild helisim_dll\bmkhs_helisim_core.sln /p:Configuration=Release /p:Platform=x64
 

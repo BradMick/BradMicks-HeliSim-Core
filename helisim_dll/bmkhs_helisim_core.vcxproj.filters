@@ -22,6 +22,9 @@
     <Filter Include="functions\damage">
       <UniqueIdentifier>{41F88533-8E78-4D7C-8AEC-03DB2172BCCC}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\dcs">
+      <UniqueIdentifier>{C3C029A9-ED03-4454-A534-B52A717EBDF8}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\engine">
       <UniqueIdentifier>{5A2F1537-EA37-449B-AC4F-717FA739C481}</UniqueIdentifier>
     </Filter>
@@ -105,6 +108,9 @@
     </ClInclude>
     <ClInclude Include="functions\damage\damage.h">
       <Filter>functions\damage</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\dcs\dcs.h">
+      <Filter>functions\dcs</Filter>
     </ClInclude>
     <ClInclude Include="functions\engine\engine.h">
       <Filter>functions\engine</Filter>
@@ -234,6 +240,9 @@
     <ClCompile Include="functions\core\coreRigidBody.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
+    <ClCompile Include="functions\core\coreRotorRpm.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
     <ClCompile Include="functions\core\coreSettings.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
@@ -248,6 +257,51 @@
     </ClCompile>
     <ClCompile Include="functions\damage\damageGet.cpp">
       <Filter>functions\damage</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsAddLocalForce.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsAddLocalMoment.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsEntry.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsGetParam.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsInput.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsSetAtmosphere.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsSetCommand.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsSetCurrentMassState.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsSetCurrentState.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsSetCurrentStateBodyAxis.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsSetSurface.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsSim.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsSimulate.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsStart.cpp">
+      <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\dcs\dcsSuspensionFeedback.cpp">
+      <Filter>functions\dcs</Filter>
     </ClCompile>
     <ClCompile Include="functions\engine\engineGovernor.cpp">
       <Filter>functions\engine</Filter>

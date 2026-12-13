@@ -95,6 +95,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         autoTorque = 0.0;
         rpm        = 0.0;
     }
+    runtime.rpm = rpm;
     const double omega       = (rpm == 0.0) ? 0.0 : (2.0 * std::numbers::pi) * (rpm / 60.0);
     const double bladeArea   = bladeRadius * rotor.bladeChord;
     const double rotorArea   = std::numbers::pi * (bladeRadius * bladeRadius);

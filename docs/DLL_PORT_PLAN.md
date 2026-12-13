@@ -75,6 +75,20 @@ Status: IN PROGRESS.
   on the ground, hydraulic boost on and off, auto pedal without the rigid body - 7,028 frames,
   428,708 values, the largest difference 2.8e-17; the config errors the same. The flying path's
   checks against the build before it, on all seven packs, byte for byte the same.
+- Item 4, stage 1: Core's DCS entry (3.15), `functions/dcs/`, and `coreRotorRpm`. A pack's EFM
+  hands each EFM API call to its `dcs*` export. The entry gives DCS's state to `Sim` through
+  `frameMotion`, the binds to `coreInput`, and Core's force and moment back in DCS's body axes. It
+  sums DCS's frames into the mission clock, as `CBA_missionTime`; without that the engine never goes
+  to FLY. `coreInput` is now an export over an internal call, which the entry shares. DCS is not
+  installed here, so a driver checks it. 92 cases by hand: attitudes, rates, units, axes, starts,
+  every command, every param. Then the OH-6A through the entry against Core given the same state as
+  Arma gives it: 4,000 frames at 0.006 s, covering the skids, the keys, the HOTAS, force trim, and
+  the engine stopped and started. Forces and moments, 24,000 values: the largest difference is
+  6.7e-11 of their own scale. The rotors' rpm: 8.8e-16. `Sim`, 152,000 values: 5.7e-14. The inputs
+  are identical; flags and schemes match on every frame. The run's motion is forced, not flown: its
+  rotor reached 4.3 Nr at IDLE through both paths alike. The still and level starts below spin up to
+  governed speed. The flying path's checks against the build before it are byte for byte the same on
+  all seven packs. The input check, stage 5's and stage 6's give the same results as before.
 
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
@@ -245,6 +259,12 @@ scheme it does not know is refused, and nothing is taken.
 `inputControlHandle(heli, name, state)` gives a control action, pressed or released, by the name
 Core's `CfgUserActions` gives it (3.14).
 
+`coreRotorRpm(heli, rotor)` hands out a rotor's speed this frame, rpm, in the order the pack declares
+its rotors; 0 for a rotor not declared (3.15).
+
+The DCS entry's exports, `dcs*`, are DCS's EFM API calls one to one: `ed_fm_<name>` is
+`dcs<Name>` (3.15).
+
 The header a pack includes is `helisim_dll/bmkhs_helisim_core.h`.
 
 ### 3.3 The DLL calls no sim
@@ -301,7 +321,7 @@ the last step differs:
 - Host-owned (DCS): the sim reports mass and centre of mass, Core flies on those, and fuel
   burned goes back as a change in mass.
 
-Host-owned is built: `massGiven`, with `Sim.massGiven` as the DCS entry will set it. Core-owned
+Host-owned is built: `massGiven`, with `Sim.massGiven` as the DCS entry sets it (3.15). Core-owned
 waits for the fuel and damage groups it reads.
 
 ### 3.6 Constants - one copy, in Core's headers
@@ -320,7 +340,7 @@ and nowhere else.
 ### 3.7 The air
 
 `environment` is the SQF's, whole. Where the sim has its own air, `environmentGiven` takes that
-instead - `Sim.airGiven`, as the DCS entry will set it:
+instead - `Sim.airGiven`, as the DCS entry sets it (3.15):
 
 - Temperature, pressure and density are the sim's, unchanged. Pressure altitude is the height the
   standard atmosphere has that pressure at.
@@ -358,11 +378,11 @@ They are the SQF's and every pack's.
 
 Core's rates are Arma's, left-handed, as 1.6 has them (`fn_rigidBodyUpdate.sqf` 86, "Arma's rates
 are left-handed"); the moments Core makes are right-handed (3.11). Arma's go into the transform
-unturned.
+unturned. The DCS entry takes DCS's as right-handed, in its world axes as the EFM API header gives
+them, and turns them to Arma's sense before `frameMotion` (3.15).
 
-To check in each sim before its entry is trusted: which way DCS's and Unity's rates turn, and so
-whether the entry turns them to Arma's sense; that DCS's EFM API world is the scripting engine's;
-and whether Unity's angular velocity is in world axes.
+To check in each sim before its entry is trusted: which way DCS's and Unity's rates turn; that DCS's
+EFM API world is the scripting engine's; and whether Unity's angular velocity is in world axes.
 
 ### 3.9 The engine
 
@@ -433,7 +453,7 @@ and whether Unity's angular velocity is in world axes.
   is times the frame time Core flew the frame with - `stateDeltaTime`'s, held to 0.1 s, as the
   SQF's `_deltaTime` - N s and N m s, as Arma's `addForce` and `addTorque` take. Otherwise each is
   plain, for DCS and Unity. A fixed step under 0.1 s, as DCS and Unity step, is never held.
-- The turn into a game's own axes, through `frameFromCore`, is built with the first entry, item 4.
+- The DCS entry turns them into DCS's body axes through `frameFromCore` (3.15).
 
 ### 3.12 Airfoils, the fuselage and the wings
 
@@ -535,6 +555,82 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
   director, the attitude hold's `alwaysOn`, the holds' references `trimForceRelease` captures and
   the control mixes - with the FMC; the other actions; the network.
 
+### 3.15 The DCS entry
+
+`functions/dcs/`. A pack's EFM DLL hands each of DCS's EFM API calls (`wHumanCustomPhysicsAPI.h`)
+to the `dcs*` export of the same name, `ed_fm_simulate` to `dcsSimulate`. At a start it also hands
+over the path of its main declarations file. The entry turns what DCS gives into what Core reads of
+a sim (3.3), and Core's forces and outputs into what DCS takes. Neither the EFM nor the entry holds
+any of the flight model. DCS calls an EFM without an aircraft number, so the entry flies Core's
+aircraft 0, `DCS_HELI`.
+
+A start, then one frame:
+
+| When | DCS calls | The entry |
+|---|---|---|
+| A start | `ed_fm_cold_start`, `_hot_start`, `_hot_start_in_air` | `dcsStart`: a new aircraft (`Heli{}`), the binds back to the keys, as `fn_eventGetIn`. The engine is off for a cold start, on for a hot one. `coreInit` and `coreConfig` wait for the first frame |
+| Between frames | `ed_fm_set_command` | `dcsSetCommand`: a bind, the engine switch, or a flight control action (below) |
+| | `ed_fm_suspension_feedback` | `dcsSuspensionFeedback`: a gear carrying force puts the aircraft on the ground for the next frame |
+| Before the frame | `ed_fm_set_surface`, `_set_atmosphere`, `_set_current_mass_state`, `_set_current_state`, `_set_current_state_body_axis` | Kept, in DCS's axes and units |
+| The frame | `ed_fm_simulate(dt)` | `dcsSimulate`: the mission clock on by `dt`; `dcsSim` gives what DCS gave to `Sim`; on a start's first frame, `coreInit` and `coreConfig`; `dcsInput` gives the binds to `coreInput`; `coreUpdate`; `coreForces`, plain, turned into DCS's body axes; the contact cleared |
+| After the frame | `ed_fm_add_local_force`, `_add_local_moment` | The frame's force, at the center of mass DCS gave, and its moment |
+| | `ed_fm_get_param` | `dcsGetParam`: each rotor's rpm and integrity, and the gear down |
+
+- What DCS gives, turned into Core's (`dcsSim`):
+  - The motion goes through `frameMotion` (3.8) as `Game::dcs`: the position, velocity and angular
+    velocity in DCS's world axes. Forward and up are the body's x and y axes turned by the
+    orientation quaternion (`mathQuaternionRotate`). The rates are turned to Arma's sense (3.8).
+  - `terrainHeightASL` is `ed_fm_set_surface`'s `h`. `pos.z`, the height above the ground and its
+    objects, is the position's height less `h_obj`.
+  - `pitch` and `bank` come from `ed_fm_set_current_state_body_axis`, in deg.
+  - The air (3.7): `airGiven`; the temperature, K to deg C; the pressure, Pa to hPa; the density;
+    and the wind in DCS's world axes, with its turbulence in it.
+  - The mass (3.5): `massGiven`, the mass, and the center of mass in DCS's body axes. The moments
+    of inertia are not used: DCS's rigid body moves the aircraft, so the pack declares
+    `useCoreRigidBody = 0`.
+  - `isTouchingGround` is true when a gear carried force since the last frame. `epeContactStart`
+    is false.
+  - `crewHasPlayer` and `currentPilotIsPlayer` are true: an EFM flies the player's own aircraft.
+  - `isEngineOn` (3.9) is set by the start's type, then by Core's Engines Start and Stop commands.
+- The mission clock. `Mission.missionTime` is `CBA_missionTime`: `engineUpdate` times IDLE to FLY
+  with it, and `rigidBodyUpdate` times its contact. DCS gives none, so `dcsSimulate` sums its frames.
+  Under the sim's own air, nothing else of `Mission` is read.
+- Start, then configure. `coreConfig` needs the sim's state in place (3.3): `environmentVariables`
+  solves the air there, and `inputVariables` takes the heading. So `coreInit` and `coreConfig` run
+  on the first `ed_fm_simulate` after a start, with DCS's state in. The pack's config errors are
+  `coreConfigErrors(0)`.
+- The controls come through `ed_fm_set_command` (`DcsCommand`, `dcs.h`). The entry keeps each
+  scheme's binds, as Core's handlers keep them on the aircraft in Arma, and gives `coreInput` the
+  one last used (3.14).
+
+| Command | Number | What it does |
+|---|---|---|
+| DCS's pitch axis | 2001 | + aft; Core's pitch is minus it. Moved, the HOTAS has the pitch |
+| DCS's roll axis | 2002 | + right; Core's roll is minus it. Moved, the HOTAS has the roll |
+| DCS's rudder axis | 2003 | + right pedal, as Core's. Moved, `hotas` has the pedals |
+| DCS's collective axis | 2004 | -1 full up; the lever is (1 - value) / 2. Moved, the lever has the collective |
+| Cyclic forward, backward, left, right | 10000-10003 | A key: 1 pressed, 0 released. The keys have that axis |
+| Pedal left, right | 10004, 10005 | The same, for `kbGamepad` |
+| Collective up, down | 10006, 10007 | Held; the keys have the collective |
+| Force trim, its panic, the sticky interrupt | 10008-10010 | `inputControlHandle`: `bmkhs_forceTrim`, `bmkhs_forceTrimPanic`, `bmkhs_stickyInterrupt` |
+| Engines Start, Engines Stop | 10011, 10012 | Pressed: `isEngineOn` on, or off |
+
+  An axis takes its control when it is moved, meaning its value differs from the last; an axis that
+  sends the value it had does not. A value that is not finite, or a command not listed, is ignored.
+  The senses are the old AH-6J EFM's (`FlightControls.h`). 2001-2004 are DCS's own axis commands;
+  10000 and up are Core's, for the pack's input Lua to bind.
+- What goes out to DCS:
+  - `ed_fm_add_local_force` is `coreForces`' force, plain (3.11), turned into DCS's body axes by
+    `frameFromCore`, at the center of mass DCS gave. `ed_fm_add_local_moment` is its moment,
+    right-handed.
+  - `ed_fm_get_param`: DCS's propeller n is Core's rotor n, in the order the pack declares them.
+    `ED_FM_PROPELLER_n_RPM` (8 + 100 n) is `coreRotorRpm`. `ED_FM_PROPELLER_n_INTEGRITY_FACTOR`
+    (11 + 100 n) is 1 less the rotor's damage, and 1 for a rotor not declared. Every gear's post
+    state (2002 + 10 n, n 0 to 10) is 1, down. Anything else is 0.
+- `coreRotorRpm(heli, rotor)` is a rotor's speed this frame for any sim: the transmission's speed
+  over the rotor's gear ratio, 0 when destroyed, as `simpleRotor` turns it
+  (`SimpleRotorRuntime.rpm`). DCS's propeller rpm is this value.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
@@ -548,7 +644,8 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
    rotor, with its forces, the airfoils, the fuselage and the wings - and 1.6's aero surfaces and
    Core's rigid body - and the pilot's controls as far as the AH-6 needs them. DONE, but for what
    it waits on from item 7: the rest of the controls, fuel, damage and Core's own mass.
-4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
+4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core. Core's DCS entry and
+   `coreRotorRpm` (3.15): DONE. The AH-6J's declarations and its EFM are still to do.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
 7. The rest of Core - systems, FMC, damage - then the Arma and Unity entries.
@@ -628,8 +725,7 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
   seeded.
 - Without systems `engineUpdate` moves each power lever's control as it moves the lever
   (`controlSet`), so the cockpit lever travels. That waits for the controls.
-- What `Sim.isEngineOn` is in DCS - the pilot's start, a cockpit switch, the throttle - is the DCS
-  entry's to say.
+- In DCS, `Sim.isEngineOn` is the start's type, then Core's Engines Start and Stop commands (3.15).
 - With systems and none ported, bleed air is seeded off and no gate holds, so a pack with
   `useSystems = 1` does not start in the DLL yet.
 - The temporary `GOVDIAG` and `GTDIAG` log lines are not carried over, nor `_state`, which only
@@ -643,8 +739,9 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
   either.
 - The suspension is not ported. `Suspension` holds only what the state group reads, started as an
   aircraft with no wheels.
-- Nothing outside the DLL can set `Sim`, `Mission` or `Settings` yet. The entries do that - item 4
-  on. Until then the checks set them directly.
+- The DCS entry sets `Sim` and `Mission.missionTime` (3.15). Nothing outside the DLL sets
+  `Settings` yet, so in DCS Core's settings, auto pedal among them, are at their defaults. How a
+  DCS player sets them is open.
 - `BMKHS_FM_DEBUG`, `BMKHS_FORCES_DEBUG` (`core.hpp`) and `NET_STATE_VARS` (`netState.hpp`) are SQF
   expressions, not constants. Left as they are; the C++ does not use them.
 - The header changes of 3.6 are checked with HEMTT and a C++ compile. Not yet run in Arma.
@@ -736,3 +833,29 @@ The controls (2026-12-12) - what is the sim's, the entries', or waits on a group
 - The keyboard collective is rounded to steps of 0.005; a frame time can put it on a half step.
   `std::round` takes a half away from 0; Arma's `round` at a half is not sourced (above).
 - The `autoTaxi` setting comes with auto taxi.
+
+The DCS entry (2026-12-12) - to verify in DCS, or still open:
+
+- Nothing of the entry has run in DCS: DCS is not installed here. A driver checked it, by hand and
+  against Core given the same state directly (session log).
+- Assumed, to verify in DCS: the orientation quaternion is Hamilton's, body to world, with the
+  body's x forward, y up and z right; the rates are right-handed, in world axes;
+  `ed_fm_set_current_state_body_axis`'s pitch and roll are + nose up and + right.
+- The aircraft is on the ground when a gear carried force since the last frame. Whether DCS calls
+  `ed_fm_suspension_feedback` for skids, and on every frame, is to verify.
+- An EFM flies the player's own aircraft, so the entry gives a player aboard and at the controls.
+  An AI's aircraft, or another player's in multiplayer, is not settled.
+- Core's command numbers start at 10000. That is clear of the numbers the old AH-6J uses (2001-2004
+  for the axes, 3010-3033 for its own), but not checked against every DCS command.
+- `ed_fm_get_param`'s propeller pitch and tilt are not answered and read 0. What DCS does with them
+  is not sourced.
+- A hot start, and a hot start in the air, start the engine the way Arma starts an aircraft placed
+  with its engine on: from rest, Ng spooling, then IDLE to FLY. On the OH-6A's declarations, still
+  on the skids: FLY by 46 s, Nr 0.9915 at 60 s. Level at 30 m/s: FLY by 44 s, Nr 0.993 at 60 s.
+  An aircraft placed in the air has a stopped rotor. This is Core's behaviour, as the SQF has it
+  (`fn_transmissionVariables.sqf` starts the drivetrain at 0); whether it should change is open.
+- Auto pedal's aero loop takes its sign from which physics moves the aircraft
+  (`inputAutoPedal.cpp` 197). Under DCS's physics it takes the sim's sense, as found in Arma. To
+  verify in DCS.
+- Not used: `ed_fm_set_surface`'s surface type and normal, and `ed_fm_set_current_state`'s
+  accelerations.

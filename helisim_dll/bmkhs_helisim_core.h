@@ -31,5 +31,32 @@ BMKHS_API bool coreRigidBody(int heli, double posASL[3], double velocity[3], dou
     double angularVelocity[3]);
 //diagLog's lines since the last call, one to a line
 BMKHS_API const char* coreLog(int heli);
+//A rotor's speed this frame, rpm, in the order the pack declares them. 0 for a rotor not declared.
+BMKHS_API double coreRotorRpm(int heli, int rotor);
+
+//The DCS entry. A pack's EFM hands each EFM API call to the export of the same name, ed_fm_<name> to dcs<Name>,
+//and the pack's main declarations file at a start. DCS flies Core's aircraft 0.
+BMKHS_API void dcsColdStart(const char* config);
+BMKHS_API void dcsHotStart(const char* config);
+BMKHS_API void dcsHotStartInAir(const char* config);
+BMKHS_API void dcsSetSurface(double h, double hObj, unsigned surfaceType, double normalX, double normalY, double normalZ);
+BMKHS_API void dcsSetAtmosphere(double h, double t, double a, double ro, double p, double windX, double windY, double windZ);
+BMKHS_API void dcsSetCurrentMassState(double mass, double centerOfMassX, double centerOfMassY, double centerOfMassZ,
+    double momentOfInertiaX, double momentOfInertiaY, double momentOfInertiaZ);
+BMKHS_API void dcsSetCurrentState(double ax, double ay, double az, double vx, double vy, double vz, double px, double py,
+    double pz, double omegadotx, double omegadoty, double omegadotz, double omegax, double omegay, double omegaz,
+    double quaternionX, double quaternionY, double quaternionZ, double quaternionW);
+BMKHS_API void dcsSetCurrentStateBodyAxis(double ax, double ay, double az, double vx, double vy, double vz,
+    double windVx, double windVy, double windVz, double omegadotx, double omegadoty, double omegadotz,
+    double omegax, double omegay, double omegaz, double yaw, double pitch, double roll,
+    double angleOfAttack, double angleOfSlide);
+//The command numbers are DcsCommand's (functions/dcs/dcs.h)
+BMKHS_API void dcsSetCommand(int command, float value);
+//ed_fm_suspension_info's acting_force
+BMKHS_API void dcsSuspensionFeedback(int idx, const double actingForce[3]);
+BMKHS_API void dcsSimulate(double dt);
+BMKHS_API void dcsAddLocalForce(double force[3], double pos[3]);
+BMKHS_API void dcsAddLocalMoment(double moment[3]);
+BMKHS_API double dcsGetParam(unsigned param);
 
 #endif
