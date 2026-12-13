@@ -20,7 +20,7 @@
   from that. On a clockwise rotor (the EC665) `tailfit.py` wrote the pedal rows reversed and
   `windtunnel.py` read the other side's drag. Both now take the side from the table. The AH-64D's
   and UH-60's output is unchanged.
-- **Fit record: the EC665 Tiger's, refit on the rigid body.** NOT FLOWN.
+- **Fit record: the EC665 Tiger's, refit on the rigid body.**
   `python/dev/fits/ec665.txt` carries the 2026-12-12 whole aircraft fit with its targets in
   `ec665_targets.txt`, each number's source named: the main rotor mast tilted 3 deg forward (the
   pack author's figure) with 129 kt trimmed at it, the centre of mass read in game, main blade
@@ -30,11 +30,26 @@
   rising as the AH-64D's do, no Tiger altitude chart) not fitted; the forward-flight auto pedal limit
   0.50, as the AH-64D's and UH-60's, the user's choice. After the first flight the full-stick pitch
   rate target went from 94 (the AH-64D's) to 120, the user's choice: the UH-60's starting figure,
-  which no source gives. That refit is through step 9, not yet flown.
+  which no source gives. That refit was flown 2026-12-13: hover authority as wanted, pitch authority
+  falling off in forward flight, measured to the horizontal stabilizer's pitch stiffness (about six
+  times the AH-64D's at 138 kt). Changed after it and refit from step 1, flown 2026-12-13: the tail
+  geometry from the pack author's measurements on a three-view drawing (fins toed 7 and 6 deg, the
+  tail rotor canted 5 deg, the mast 1 deg right), the stabilizer in 0.4 of the free stream's dynamic
+  pressure, the user's choice, and the end fins on a flat-plate section of their own ("Laminar Flat
+  Plate"); the stabilizer and centre fin kept on the NACA 4418, the stabilizer the user's choice on
+  the record's measurement. The refit: 129 kt 3.13 deg nose low against 3, torque -0.5 to +2.3
+  points off the power curve, stable at every speed in the rig. Flown: "flies great, no major
+  issues" (the user); the torque still hitches at some collective positions, not yet looked into.
 - **Aircraft guide: stand-in front drag, and step 9's rows.** Main rotor fit step 7 gives the
   stand-in front drag rows above 0 ft for an aircraft with no max range chart, the method the
   UH-60, OH-6A and EC665 Tiger use. "Fitting the whole aircraft" step 9 names the rows each axis
   scales, and says to write each gain to 4 significant figures.
+- **Aircraft guide: a section of your own.** How to make an airfoil section in the pack's file,
+  with the AH-64D's fin and the EC665's flat plate as examples, and where the plate's numbers come
+  from (NACA TN 3221, a laminar-start flat-plate skin friction).
+- **Aircraft guide: reversing a face without Object Builder.** Section 3 says where a face's corners
+  sit in the .p3d and how to write them back in reverse order, with the EC665's stabilizer and
+  centre fin as the example.
 
 ### Wheels
 - **A model's own wheels on the ground are Core's.** Core handed the aircraft to Arma's

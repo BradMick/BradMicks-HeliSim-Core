@@ -496,6 +496,14 @@ Every face points one way - the order its corners run in decides which. That
 direction is its **facing**. You do not type it; the tool reads it from the
 face, and reversing the face in Object Builder reverses it.
 
+Without Object Builder, reverse it in the .p3d itself. In the 0.000 LOD each face is a 72-byte
+record, its corner count and then 16 bytes per corner (point index, normal index, u, v), followed by
+its texture and material names (`read_lod0` in `fm_generateAeroSurfacePoints.py`). Write the
+corners' 16-byte entries back in reverse order and change nothing else. The stored normals are left
+pointing the old way; the generator reads only the point indices. Then run the generator into a
+scratch folder and check the facing it prints. The EC665's stabilizer and centre fin were reversed
+this way, with a scratch script (`fits/ec665.txt`).
+
 **Each face's lift is reckoned from the face itself**: Core takes the normal of
 every quad, every fuselage panel included, from its corners, and `facing` only
 says which side of it is the front. A quad you tilt 5° acts 5° tilted.
@@ -608,7 +616,7 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | ... `name` | the surface | `stabilator` is the one that moves |
 | ... `facing` | from the model | See section 3 |
 | ... `numElements` | `4` | Strips each quad is cut into along its span. More strips follow the airflow across a rolling or yawing surface more closely |
-| ... `airfoil` | `"NACA 4418"`; `"NACA 0012"` for `stabilator` and `horizontalStabilizer` | Section, by name from `helisim_airfoils.hpp` |
+| ... `airfoil` | `"NACA 4418"`; `"NACA 0012"` for `stabilator` and `horizontalStabilizer`; or a section of your own (below) | Section, by name from `helisim_airfoils.hpp` |
 | ... `chordLinePos` | `0.25` | Where along the chord the force acts, as a fraction back from the leading edge |
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
 | ... `downwashTable[]` | optional; a horizontal stabilizer or stabilator | Rotor downwash at the surface: `{airspeed kt, downwash fpm}` rows, added straight down to the air the surface meets. Not declared: none. See "The stabilator's downwash" below |
@@ -618,6 +626,55 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 Tune `airfoil`, `numElements`, `chordLinePos`, the fuselage tables and the
 stabilator schedule in the written files once the geometry is right. Remember
 the next regeneration resets them.
+
+**A section of your own.** When no section in `helisim_airfoils.hpp` is what a surface is, make one
+in the pack's file:
+
+- Copy a section's class to the next `AirfoilNN`, raise `numAirfoils`, and give it a name of its
+  own. The wing's `airfoil` names it, and Core matches the name exactly.
+- Keep the 17-row table. The ±90, ±135 and ±180 rows stay as they are, and the 11 rows between
+  them carry the section, sorted by angle. Past the last row Core draws a straight line to the
+  anchor's zero at 90 deg.
+- Say where every number comes from in the section's comment, and give the method in the fit
+  record.
+- Regenerating the wings puts the generator's sections back.
+
+The AH-64D's `"AH-64D Vertical Fin"` is the NACA 4418 moved 3 deg, so the fin shares the main
+rotor's torque with the tail rotor at speed (AH-64D pack commit f15e1ace1).
+
+The EC665's `"Laminar Flat Plate"` is for its end plates, which are flat plates:
+
+- 3 / 6 / 8 deg: lift from thin-airfoil theory, cl = 2π·α. NACA TN 3221 (Wick, 1954,
+  https://ntrs.nasa.gov/citations/19930084119) finds it adequate for a flat plate below about
+  8 deg (pp. 1, 8). The drag is not from the theory, which gives none; the report says neither
+  theory predicts plate drag (p. 4). It is cd = cl·tan α, the plate carrying normal force only
+  (p. 4; eqs 6-7, p. 7). The report's measured points, uncorrected and read off figure 2(c), are
+  about 0.02 / 0.07 / 0.14 at 3 / 6 / 9 deg.
+- 15 and 30 deg from TN 3221 p. 5's wall-corrected Fage and Johansen pressures:
+  cn = Plav − Puav, cl = cn cos α, cd = cn sin α.
+- Skin friction on every row: Prandtl-Schlichting with a laminar start,
+  C_D = 0.455/(log10 Re)^2.58 − 1700/Re (F. Stern, ME:5160, file "Chapter 7.5 Turbulent Boundary
+  Layer", pages headed Chapter 7.7, pp. 8-10,
+  https://stern.lab.uiowa.edu/sites/stern.lab.uiowa.edu/files/2025-01/Chapter%207.5%20Turbulent%20Boundary%20Layer.pdf).
+  - C_D is per side (p. 8: D = ∫τw b dx over ½ρU²bL). Times 2 for the plate's two faces, on
+    planform area; the doubling is ours, not the source's.
+  - 0.0062 is worked on a 0.797 m chord at 129 kt, ν 1.461e-5 m²/s: the EC665's stabilizer, on the
+    section at first. Kept for the end plates. Their chords from the panels are 0.91 m where the
+    stabilizer meets them, 0.68 m at the top and 0.46 m at the lower tip, giving 0.0059 / 0.0055 /
+    0.0045 at 41 kt, 0.0062 / 0.0061 / 0.0057 at 70 kt and 0.0060 to 0.0062 from 88 to 138 kt.
+  - Both faces to 8 deg; above it the lower face's half. Each times cos α, the friction pulling
+    along the plate. Its small lift share is left out. The split by faces and the cos α are ours,
+    not the sources': TN 3221 has the upper face separating and reattaching below 8 deg and fully
+    separated above.
+  - The source warns there are "no definitive values for turbulent conditions" (p. 10).
+- Only angles that fit the table: 0, ±3, ±6, ±8, ±15, ±30. Past 30 deg Core draws the line to the
+  anchor's zero at 90 deg, where the report has cn 1.84.
+
+The EC665's stabilizer stays on the NACA 4418, facing down so its camber pushes the tail down at
+speed. The pack author first named it a plate, then "maybe the stabilizer is cambered with the
+4418"; no source settles which. On the plate, at its 5 deg incidence and 0.4 of the dynamic
+pressure, it trimmed 129 kt 4.7 deg nose low and was unstable in pitch at 138 kt (`fits/ec665.txt`,
+the plate end fin refit's step 0).
 
 **The stabilator's downwash.** A stabilator scheduled trailing edge down at low speed - the UH-60's
 sits 40 deg down below 45 kt - is being lined up with the main rotor's downwash. Core has no
