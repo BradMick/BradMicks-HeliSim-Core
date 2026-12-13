@@ -408,6 +408,9 @@
     <ClCompile Include="functions\input\inputRead.cpp">
       <Filter>functions\input</Filter>
     </ClCompile>
+    <ClCompile Include="functions\input\inputToRotors.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
     <ClCompile Include="functions\input\inputUpdate.cpp">
       <Filter>functions\input</Filter>
     </ClCompile>
@@ -436,6 +439,9 @@
       <Filter>functions\math</Filter>
     </ClCompile>
     <ClCompile Include="functions\math\mathLinearInterp2D.cpp">
+      <Filter>functions\math</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\math\mathSolveLinear.cpp">
       <Filter>functions\math</Filter>
     </ClCompile>
     <ClCompile Include="functions\pid\pidCreate.cpp">
@@ -517,6 +523,15 @@
       <Filter>functions\trim</Filter>
     </ClCompile>
     <ClCompile Include="functions\trim\trimForceSet.cpp">
+      <Filter>functions\trim</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\trim\trimForces.cpp">
+      <Filter>functions\trim</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\trim\trimSeedRunning.cpp">
+      <Filter>functions\trim</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\trim\trimSolve.cpp">
       <Filter>functions\trim</Filter>
     </ClCompile>
     <ClCompile Include="functions\trim\trimVariables.cpp">

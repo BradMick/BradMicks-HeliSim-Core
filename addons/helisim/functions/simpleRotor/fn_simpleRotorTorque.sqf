@@ -23,7 +23,7 @@ Parameters:
     _destroyed   - The rotor has come apart, so there is nothing left to spin [Bool].
 
 Returns:
-    Nothing. Publishes bmkhs_reqEngTorque and bmkhs_rtrMoi.
+    Nothing. Publishes bmkhs_reqEngTorque, bmkhs_reqEngTorqueInstant and bmkhs_rtrMoi.
 
 Author:
     BradMick
@@ -43,6 +43,8 @@ private _rtrMoi = _numBlades * ((1.0 / 3.0) * _bladeMass * (_bladeRadius * _blad
 [_heli, "bmkhs_rtrMoi", _rotorIndex, _rtrMoi, true] call bmkhs_fnc_utilSetArrayVariable;
 
 private _reqEngTorque = if (_gearRatio > 0.0) then { _rotorTorque / _gearRatio } else { 0.0 };
+//Unfiltered - the trim solve's torque (bmkhs_fnc_trimForces)
+[_heli, "bmkhs_reqEngTorqueInstant", _rotorIndex, _reqEngTorque] call bmkhs_fnc_utilSetArrayVariable;
 
 //1 - exp(-dt/tau), so the filter is the same at 30 fps and 144.
 private _tqSmoothed = (_heli getVariable "bmkhs_reqEngTorque") select _rotorIndex;

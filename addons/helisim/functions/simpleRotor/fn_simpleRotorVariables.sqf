@@ -135,6 +135,7 @@ _heli setVariable ["bmkhs_drivetrainDrag",  getNumber (_config >> "drivetrainDra
 //Live state - seeded because the torque filter and the transmission read these before
 //anything has written them.
 _heli setVariable ["bmkhs_reqEngTorque",   [0.0, 0.0]];
+_heli setVariable ["bmkhs_reqEngTorqueInstant", _rotors apply { 0.0 }];
 _heli setVariable ["bmkhs_rtrThrust",      [0.0, 0.0]];
 _heli setVariable ["bmkhs_rtrMoi",         [0.0, 0.0]];
 _heli setVariable ["bmkhs_rtrAzimuth",     _rotors apply { 0.0 }];

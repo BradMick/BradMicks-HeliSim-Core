@@ -104,6 +104,7 @@ void engineUpdate(Heli& heli) {
         if (awake) {
             if (placedRunning) {
                 engineSeedRunning(heli);
+                trimSeedRunning(heli);
             } else {
                 for (std::size_t e = 0; e < numEngines; ++e) {
                     EngineRuntime& runtime = heli.engineRuntime[e];

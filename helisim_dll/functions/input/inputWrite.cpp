@@ -178,9 +178,17 @@ void inputWrite(Heli& heli, bool piloted) {
         /////////////////////////////////////////////////////////////////////////////////////////////
         // Collective           /////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////////////
-        //A flight director vertical mode drives the lever itself, and moving the collective takes it
-        //back - with the FMC, not ported yet
-        const double collectiveValue = actuator(heli, ControlAxis::collective, input.inputCollective, inputLagValue);
+        double collectiveValue    = input.collectiveOutput;
+        const double collectiveIn = input.inputCollective;
+        //Held - a flight director vertical mode driving it (with the FMC, not ported yet), or placed
+        //running in trim - moving the collective takes it back: a lever has to meet it first, so nothing jumps
+        if (input.collectivePickup
+            && input.inputCollectiveMoved
+            && (input.keyboardCollective || std::abs(collectiveIn - collectiveValue) < 0.03)) {
+            input.collectivePickup = false;
+        }
+        if (!input.collectivePickup) collectiveValue = collectiveIn;
+        collectiveValue = actuator(heli, ControlAxis::collective, collectiveValue, inputLagValue);
         input.collectiveOutput = collectiveValue;
     }
 
@@ -191,24 +199,8 @@ void inputWrite(Heli& heli, bool piloted) {
     if (!piloted || !autoPedal) {
         input.autoPedalPos = inputGetInterp(input.pedalLeftRight, fmc.forceTrimPosYaw);
     }
-    //Pilot and trim, SAS, the holds and mixing - each reaches its trim ± 1
-    const double ftPitch = fmc.forceTrimPosPitch;
-    const double ftRoll  = fmc.forceTrimPosRoll;
-    const double ftYaw   = fmc.forceTrimPosYaw;
-    const double pitch = inputGetInterp(input.cyclicFwdAft, ftPitch)
-        + fmc.fmcSasPitchOut + fmc.fmcAttHoldCycPitchOut + fmc.mixPitchOut;
-    const double roll  = inputGetInterp(input.cyclicLeftRight, ftRoll)
-        + fmc.fmcSasRollOut + fmc.fmcAttHoldCycRollOut + fmc.mixRollOut;
-    const double yaw   = inputGetInterp(input.pedalLeftRight, ftYaw)
-        + fmc.fmcSasYawOut + fmc.fmcHdgHoldPedalYawOut + fmc.mixYawOut;
-    const double coll  = input.collectiveOutput + fmc.fmcAltHoldCollOut + fmc.mixCollOut;
-
-    input.fltCtrlPitchOut = std::clamp(pitch, ftPitch - 1.0, ftPitch + 1.0);
-    input.fltCtrlRollOut  = std::clamp(roll, ftRoll - 1.0, ftRoll + 1.0);
-    input.fltCtrlCollOut  = coll;
-    if (!tailFrozen) {
-        input.fltCtrlYawOut = std::clamp(yaw, ftYaw - 1.0, ftYaw + 1.0);
-    }
+    //Pilot and trim, SAS, the holds and mixing
+    inputToRotors(heli, tailFrozen);
 }
 
 }

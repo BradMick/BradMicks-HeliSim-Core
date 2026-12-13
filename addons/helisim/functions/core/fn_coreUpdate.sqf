@@ -105,6 +105,8 @@ _controlTime = diag_tickTime - _controlTime;
 //Flight Model
 private _physicsTime = diag_tickTime;
 [_heli] call bmkhs_fnc_coreUpdateFlightModel;
+//The rotor's shake and sounds - out of the flight model, so a trim solve's runs make none
+[_heli] call bmkhs_fnc_rotorEffects;
 
 //Wheels - after the flight model's forces, before the state goes out
 [_heli] call bmkhs_fnc_suspensionUpdate;

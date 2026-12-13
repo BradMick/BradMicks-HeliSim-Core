@@ -1,0 +1,56 @@
+/* ----------------------------------------------------------------------------
+Function: trimForces
+
+Description:
+    One run of the flight model at a trim's controls, for the trim solve: the
+    collective, and the cyclic and pedal trim with the stick and pedals centred
+    on it. It runs on a copy of the aircraft, so the aircraft is left as it was.
+    The torque is the rotors' demand, unfiltered, and the drivetrain's drag, as
+    the transmission sums them, over the running engines' 100% torque.
+
+Parameters:
+    heli     - The helicopter [Heli]
+    controls - {collective, cyclic pitch trim, cyclic roll trim, pedal trim} [TrimControls]
+
+Returns:
+    The force and its moment about the center of mass, model space, and the torque [TrimForces]
+---------------------------------------------------------------------------- */
+#include "functions/trim/trim.h"
+
+#include "functions/core/core.h"
+#include "functions/input/input.h"
+
+namespace bmkhs {
+
+TrimForces trimForces(const Heli& heli, const TrimControls& controls) {
+    Heli trial = heli;
+
+    trial.input.collectiveOutput = controls[0];
+    trial.fmc.forceTrimPosPitch  = controls[1];
+    trial.fmc.forceTrimPosRoll   = controls[2];
+    trial.fmc.forceTrimPosYaw    = controls[3];
+    trial.input.cyclicFwdAft     = 0.0;
+    trial.input.cyclicLeftRight  = 0.0;
+    trial.input.pedalLeftRight   = 0.0;
+    //The mixing at this collective and pedal comes with the FMC - not ported yet
+    inputToRotors(trial, false);
+
+    trial.force                     = Vec3{};
+    trial.moment                    = Vec3{};
+    trial.rigidBody.rigidBodyForce  = Vec3{};
+    trial.rigidBody.rigidBodyMoment = Vec3{};
+    coreUpdateFlightModel(trial);
+
+    double demand = 0.0;
+    for (const SimpleRotorRuntime& runtime : trial.simpleRotorRuntime) demand += runtime.reqEngTorqueInstant;
+    double refTq = 0.0;
+    for (std::size_t e = 0; e < trial.engines.size(); ++e) {
+        demand += trial.engines[e].refTq * trial.drivetrainDrag;
+        if (!trial.engineRuntime[e].engFailed) refTq += trial.engines[e].refTq;
+    }
+
+    return {trial.force + trial.rigidBody.rigidBodyForce, trial.moment + trial.rigidBody.rigidBodyMoment,
+        (refTq > 0.0) ? demand / refTq : 0.0};
+}
+
+}

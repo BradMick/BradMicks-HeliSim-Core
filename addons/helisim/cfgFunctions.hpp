@@ -141,6 +141,9 @@ class CfgFunctions
             class trimForceRelease {R;};
             class trimForceReset {R;};
             class trimForceSet {R;};
+            class trimForces {R;};
+            class trimSeedRunning {R;};
+            class trimSolve {R;};
             class trimUpdate {R;};
             class trimVariables {R;};
         };
@@ -187,6 +190,7 @@ class CfgFunctions
             class inputCenterTrimMode {R;};
             class inputControlHandle {R;};
             class inputWrite {R;};
+            class inputToRotors {R;};
             class inputRead {R;};
             class inputUpdate {R;};
             class inputGetInterp {R;};
@@ -216,6 +220,7 @@ class CfgFunctions
             class mathLinearInterp2D {R;};
             class mathLinearInterpFromCenter {R;};
             class mathRotateVector {R;};
+            class mathSolveLinear {R;};
             class mathVectorRotate {R;};
             class mathVectorRotateAroundAxis {R;};
         };

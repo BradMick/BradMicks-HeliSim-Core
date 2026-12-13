@@ -102,6 +102,32 @@ Status: IN PROGRESS.
   Start, the idle gate, an engine turned on later, a second `coreConfig`, and a pack with systems,
   unchanged. The DCS check, the flying path's checks byte for byte, and the input, stage 5 and
   stage 6 checks as before. HEMTT 1.18.3 compiles the SQF, no new warning. Not yet run in Arma.
+- Placed running in the air, the controls start in trim, in the SQF and the DLL alike (3.14).
+  `trimSeedRunning`, after `engineSeedRunning`, solves the collective and the cyclic and pedal trim
+  that hold the aircraft at its speed, attitude and weight, and holds the collective until the
+  lever meets it (`collectivePickup`, as 1.6's flight director holds it). A trim over the
+  continuous torque, the first tier of `tqLimits[]`, is flown at that torque instead, descending,
+  and said; so is one the controls cannot reach. Measured on the OH-6A at its fit's CG, placed at
+  200 m in sea level air:
+  - 998 kg: hover collective 0.6866 (the fit record's 0.686), torque 62.6%; 30 m/s 0.3622, 34.2%;
+    60 m/s 0.3663, 45.7%. Lift and moments left 0.0. Nothing said.
+  - 1,157 kg hover (the fit's 76%): held at 69.9%, collective 0.7537, 747 N short of the weight,
+    and said. 1,250 kg: 70.1%, 0.7552, 1,641 N short, said. 1,250 kg at 30 m/s trims, 43.9%.
+  - The solve: 16 to 20 runs of the flight model where it trims, 49 and 88 where it falls back;
+    0.09 to 0.41 ms in the DLL. The SQF's is not measured.
+  - Held 10 s, the lever not moved: Nr down to 0.911 in the hover, 0.965 at 30 m/s, 0.949 at
+    60 m/s, 0.896 at the torque limit; within 0.5% of governed from 4.1 to 4.5 s. The engine starts
+    at idle Ng (3.9), so meanwhile the governor takes torque to 105% in the hover and 111% at
+    the torque limit (5).
+  - The lever is taken 0.028 short of the trim (within 0.03 takes it); a raise key takes it from
+    the trim.
+  The DLL's runs are on a copy of the aircraft. The SQF's are on the aircraft: `fn_utilAddForce`
+  tallies their forces (`bmkhs_trimSolving`) and `trimForces` puts back what a run writes. For that,
+  `rotorEffects` moved from the rotors' updates to `fn_coreUpdate`, after the flight model, and
+  what the rotors get moved out of `inputWrite` into `inputToRotors`; neither changed. The running
+  start and DCS checks pass, the flying path's checks are byte for byte the same, and the input,
+  stage 5 and stage 6 checks as before. HEMTT 1.18.3 compiles the SQF, no new warning. Not yet run
+  in Arma.
 
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
@@ -421,6 +447,7 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
   fuel on the frame, as at FLY. An engine turned on after the first frame starts from OFF as
   before. An empty aircraft held by the idle gate reads the switch on its first full frame.
   Without systems only; with systems the first frame is read and the running start is to build.
+  In the air its controls start in trim (3.14).
 - Arma's own engine and rotor stay with the Arma entry: `engineOn`, the get-out handler that
   keeps an engine running, and the rotor lock (`shiftLocked`). The Arma entry gives `isEngineOn`
   after them.
@@ -570,7 +597,26 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
     hydraulic boost is declared, switched on and its gate holds; otherwise the mechanical lag of
     the pack's `inputLagValue`. In 1.6 the lag shows only when the FMC has failed or is turned off.
   - What the rotors get is each control over its force trim, with the FMC's and the mixes'
-    outputs, held to its trim ± 1.
+    outputs, held to its trim ± 1 (`inputToRotors`).
+- Placed running in the air, `trimSeedRunning` starts the controls in trim:
+  - `trimSolve` finds the collective, and the cyclic and pedal trim, at which the lift along the
+    world's vertical meets the weight and the three moments are nil, at the aircraft's own speed,
+    attitude and air. Newton's method from mid collective, each control's effect found by moving it
+    `TRIM_SOLVE_DELTA`, each step held to `TRIM_SOLVE_STEP_MAX` and to the control's travel
+    (`python/dev/trim6.py`'s way). `trimForces` is one run of the flight model at a trim, with the
+    torque it takes: the rotors' demand before its filter (`reqEngTorqueInstant`) and the
+    drivetrain's drag, over the running engines' 100% torque.
+  - Over the continuous torque, the engines' lowest first tier of `tqLimits[]` (`tqLimitsSe[]`
+    single engine), the collective is halved toward the torque at that limit
+    (`TRIM_SOLVE_BISECTIONS`) and the cyclic and pedal trimmed there with it held. The aircraft
+    descends. That, or a trim the controls cannot reach, goes to the log: `Unable to trim at <kt>
+    kt, <ft> ft. Trimmed to a flyable state: ...`.
+  - The collective is set there, its actuator's lag with it, and held until the pilot's lever
+    meets it (`collectivePickup`): within 0.03, or a keyboard collective's first key. The force
+    trim is set to the cyclic and pedal trim, and auto pedal's foot on the pedal trim. What the
+    rotors get is written again, for this frame's flight.
+  - On the ground the controls start at rest. The DLL's trial runs have no control mixing until the
+    FMC; the SQF's take it at the trial's collective.
 - Not ported, each marked where it goes: auto taxi and its roll, and the weight on the wheels in
   auto pedal's foot - with the suspension; `fn_fmc`, `trimUpdate` and beep trim, the flight
   director, the attitude hold's `alwaysOn`, the holds' references `trimForceRelease` captures and
@@ -666,8 +712,9 @@ A start, then one frame:
    Core's rigid body - and the pilot's controls as far as the AH-6 needs them. DONE, but for what
    it waits on from item 7: the rest of the controls, fuel, damage and Core's own mass.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core. Core's DCS entry and
-   `coreRotorRpm` (3.15): DONE. The running start without systems (3.9): DONE. Next, the
-   running start with systems, on the same first-frame read: the systems' switches, buses, APU and
+   `coreRotorRpm` (3.15): DONE. The running start without systems (3.9), its controls in trim in
+   the air (3.14): DONE. Next, the engine started at the trim's power, TGT checked. Then the running
+   start with systems, on the same first-frame read: the systems' switches, buses, APU and
    hydraulics placed as running. Then the AH-6J's declarations and its EFM.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -729,6 +776,13 @@ A start, then one frame:
   That turn, and the world axes, are the Arma entry's.
 - `rotorEffects`, the rotor's sounds and shake, is the sim's and is not ported. Nor are the debug
   lines and the force log, `BMKHS_FM_DEBUG` and `BMKHS_FORCES_DEBUG`.
+- Placed running in the air, the engine starts at idle Ng with the controls in trim, so Nr droops
+  (0.911 in the OH-6A's 998 kg hover) while the governor brings it up, and torque reaches 105 to
+  111% doing so. The engine started at the trim's power, its TGT checked against its limits, is next (4).
+- The collective is taken when the lever comes within 0.03 of it, so it can step up to 0.03 then.
+- The SQF's trim solve runs the flight model 16 to 88 times on the aircraft's first frame. Its cost
+  in Arma is not measured. `fn_wing` animates the stabilator in each run (`animate` is global);
+  the frame's own run sets it after.
 - The DLL has no `bmkhs_rotorModel` setting; the blade element rotor is not in it.
   `coreUpdateFlightModel` runs the simple rotor, and `environment` takes the wind and gust as the
   SQF does for the simple rotor.
@@ -873,8 +927,11 @@ The DCS entry (2026-12-12) - to verify in DCS, or still open:
 - `ed_fm_get_param`'s propeller pitch and tilt are not answered and read 0. What DCS does with them
   is not sourced.
 - A hot start, and a hot start in the air, start running without systems (3.9); with systems is
-  next (4, item 4). The keyboard collective starts down, so an aircraft placed in the air descends
-  until it is raised.
+  next (4, item 4). In the air the controls start in trim, the collective held until the lever
+  meets it (3.14). The trim is Core's own. ED's EFM header has `ed_fm_make_balance`, "called after
+  ed_fm_hot_start_in_air for balance FM at actual speed and height", which returns whether it
+  balanced and hands DCS the aircraft's state (IGServal/DCS-Basic-EFM-Template,
+  `include/FM/wHumanCustomPhysicsAPI.h`). Whether the AH-6J's EFM answers it is stage 3's.
 - Whether Arma has `isEngineOn` true at Core's first frame for an aircraft placed "Flying" or
   created with `"FLY"`, and whether `controlSet` moves the lever to FLY then: to test in Arma.
 - Auto pedal's aero loop takes its sign from which physics moves the aircraft

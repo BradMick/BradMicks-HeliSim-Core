@@ -383,6 +383,14 @@
 #define AUTOTAXI_HAND_TIME            0.25    //s - the hand moves the cyclic over this, but for the takeoff hold's loop
 #define AUTOTAXI_BLEND_FT             50.0    //ft AGL - by here a rolling takeoff's forward key, and a pedal held through lift-off, is all the air's rate
 
+//TRIM SOLVE, an aircraft placed running in the air: Newton's method on the collective and the cyclic and pedal trim
+#define TRIM_SOLVE_ITERATIONS         10      //most steps it takes
+#define TRIM_SOLVE_DELTA              0.001   //control travel a control is moved to find its effect
+#define TRIM_SOLVE_STEP_MAX           0.15    //most control travel one step moves a control
+#define TRIM_SOLVE_DONE               0.0001  //control travel - the largest move of a step under this is trimmed
+#define TRIM_SOLVE_LIFT_TOL           0.001   //of the weight - lift this close to it holds the aircraft up
+#define TRIM_SOLVE_BISECTIONS         14      //halvings to find the collective at the torque limit
+
 //Force-vector debug drawing. This was previously #ifdef __A3_DEBUG__, which is dead
 //code under HEMTT - that macro is hardcoded to 0 in a lookup the #ifdef existence
 //check never consults, so every block was compiled out unconditionally and the

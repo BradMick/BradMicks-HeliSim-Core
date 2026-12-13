@@ -168,6 +168,7 @@ if (local _heli) then {
         if (_awake) then {
             if (_placedRunning) then {
                 [_heli] call bmkhs_fnc_engineSeedRunning;
+                [_heli] call bmkhs_fnc_trimSeedRunning;
             } else {
                 //Through the control so the lever animates over its normal travel - setting the
                 //state directly snaps it, and the rotor surges with it.

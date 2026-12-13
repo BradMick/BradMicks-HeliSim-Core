@@ -1,0 +1,83 @@
+/* ----------------------------------------------------------------------------
+Function: bmkhs_fnc_trimSeedRunning
+
+Description:
+    An aircraft placed running in the air starts with its controls in trim
+    (bmkhs_fnc_trimSolve): the collective where it holds the aircraft up, held
+    there until the pilot's collective meets it, and the cyclic and pedal
+    trimmed, so a centred stick and pedals hold it. On the ground the controls
+    start at rest.
+
+    A trim that takes more than the engines' continuous torque - the first tier
+    of tqLimits[] - is not flown: the collective goes where the torque meets
+    that limit, the cyclic and pedal are trimmed there, and the aircraft
+    descends. That, and a speed or altitude it cannot be trimmed at, is said.
+
+Parameters:
+    _heli - The helicopter [Object]
+
+Returns:
+    Nothing
+
+Author:
+    BradMick
+---------------------------------------------------------------------------- */
+params ["_heli"];
+#include "\bmkhs_helisim\functions\core\core.hpp"
+
+if ([_heli] call bmkhs_fnc_stateOnGround) exitWith {};
+//The blade element rotor [INOP] applies its forces itself - a run cannot be tallied
+if (bmkhs_rotorModel == 1) exitWith {};
+
+//The continuous torque limit: the engines' lowest first tier
+private _key   = ["tqLimits", "tqLimitsSe"] select (_heli getVariable "bmkhs_isSingleEng");
+private _limit = 1e9;
+{
+    private _tiers = _x get _key;
+    if (_tiers isNotEqualTo []) then { _limit = _limit min ((_tiers select 0) select 0) };
+} forEach (_heli getVariable "bmkhs_engines");
+
+([_heli] call bmkhs_fnc_trimSolve) params ["_controls", "_torque", "_trimmed"];
+private _flyable = "";
+if (_torque > _limit) then {
+    //The collective where the torque meets the limit, the cyclic and pedal as they were
+    private _low  = 0.0;
+    private _high = _controls select 0;
+    for "_i" from 1 to TRIM_SOLVE_BISECTIONS do {
+        private _at = +_controls;
+        _at set [0, 0.5 * (_low + _high)];
+        if ((([_heli, _at] call bmkhs_fnc_trimForces) select 2) > _limit) then { _high = _at select 0 } else { _low = _at select 0 };
+    };
+    _controls = ([_heli, _low] call bmkhs_fnc_trimSolve) select 0;
+    _flyable  = "torque at its continuous limit, descending";
+} else {
+    if (!_trimmed) then { _flyable = "the controls as far as they go" };
+};
+if (_flyable != "") then {
+    private _msg = format ["[BMKHS] Unable to trim at %1 kt, %2 ft. Trimmed to a flyable state: %3.",
+        round ((_heli getVariable "bmkhs_vel3D") * MPS_TO_KNOTS), round (_heli getVariable "bmkhs_barAlt"), _flyable];
+    diag_log text _msg;
+    if (hasInterface && {vehicle player == _heli}) then { systemChat _msg };
+};
+
+_controls params ["_coll", "_trimPitch", "_trimRoll", "_trimYaw"];
+_heli setVariable ["bmkhs_collectiveOutput",  _coll];
+_heli setVariable ["bmkhs_collectivePickup",  true];
+_heli setVariable ["bmkhs_prevLagInputColl",  _coll];
+_heli setVariable ["bmkhs_prevLagOutputColl", _coll];
+
+_heli setVariable ["bmkhs_forceTrimPosPitch", _trimPitch];
+_heli setVariable ["bmkhs_forceTrimPosRoll",  _trimRoll];
+_heli setVariable ["bmkhs_forceTrimPosYaw",   _trimYaw];
+//Auto pedal's foot on the trim
+_heli setVariable ["bmkhs_autoPedalPos",  _trimYaw];
+_heli setVariable ["bmkhs_autoPedalTrim", _trimYaw];
+
+//This frame's flight: the mixing at the trim's collective, as fn_fmc sums it, and what the rotors get
+([_heli, ((_coll + (_heli getVariable "bmkhs_fmcAltHoldCollOut")) max 0) min 1] call bmkhs_fnc_fmcControlMixing)
+    params ["_mixPitchOut", "_mixRollOut", "_mixYawOut", "_mixCollOut"];
+_heli setVariable ["bmkhs_mixPitchOut", _mixPitchOut];
+_heli setVariable ["bmkhs_mixRollOut",  _mixRollOut];
+_heli setVariable ["bmkhs_mixYawOut",   _mixYawOut];
+_heli setVariable ["bmkhs_mixCollOut",  _mixCollOut];
+[_heli, false] call bmkhs_fnc_inputToRotors;

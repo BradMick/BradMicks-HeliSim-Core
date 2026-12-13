@@ -57,6 +57,8 @@ _heli setVariable ["bmkhs_pedalYawValue",         0.0];
 _heli setVariable ["bmkhs_prevPedalYawValue",     0.0];
 
 _heli setVariable ["bmkhs_collectiveOutput",      0.0];
+//The collective held where it is until the pilot's meets it - a flight director vertical mode, or placed running in trim
+_heli setVariable ["bmkhs_collectivePickup",      false];
 
 //Input state
 _heli setVariable ["bmkhs_kbStickyInterupt",     false];

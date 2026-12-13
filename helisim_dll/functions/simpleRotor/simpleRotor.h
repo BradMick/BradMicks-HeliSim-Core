@@ -73,6 +73,7 @@ struct BladeState {
 //simpleRotorVariables seeds it.
 struct SimpleRotorRuntime {
     double reqEngTorque = 0.0;          //what it asks of the engines, at their shaft, Nm
+    double reqEngTorqueInstant = 0.0;   //the same this frame, before its filter, Nm
     double rtrThrust = 0.0;
     double rtrMoi = 0.0;                //kg m2 at the rotor
     double rtrAzimuth = 0.0;            //deg

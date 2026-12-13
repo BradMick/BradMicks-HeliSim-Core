@@ -75,6 +75,7 @@ struct Input {
     double pedalYawValue = 0.0;
     double prevPedalYawValue = 0.0;
     double collectiveOutput = 0.0;      //the collective, 0 to 1
+    bool collectivePickup = false;      //the collective held where it is until the pilot's meets it
 
     bool kbStickyInterupt = false;
     bool flightControlLockOut = false;
@@ -99,6 +100,7 @@ void inputVariables(Heli& heli, const Config& config);
 void inputUpdate(Heli& heli);
 bool inputRead(Heli& heli);
 void inputWrite(Heli& heli, bool piloted);
+void inputToRotors(Heli& heli, bool tailFrozen);
 double inputGetInterp(double currentInput, double previousInput);
 void inputCenterTrimMode(Heli& heli);
 void inputControlHandle(Heli& heli, std::string_view name, bool state);

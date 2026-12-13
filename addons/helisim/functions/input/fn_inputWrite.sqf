@@ -202,19 +202,20 @@ if (_piloted) then {
     /////////////////////////////////////////////////////////////////////////////////////////////
     private _collectiveValue = _heli getVariable "bmkhs_collectiveOutput";
     private _collectiveIn    = _heli getVariable "bmkhs_inputCollective";
-    //A flight director vertical mode drives the lever itself (fn_fmc). Moving the collective takes
-    //it back and uncouples the mode - an axis has to meet the lever first, so nothing jumps.
+    //Held - a flight director vertical mode driving the lever itself (fn_fmc), or placed running in
+    //trim (fn_trimSeedRunning). Moving the collective takes it back and uncouples the mode - an axis
+    //has to meet the lever first, so nothing jumps.
     private _fdModes = ((_heli getVariable "bmkhs_fmc") getOrDefault ["FlightDirector", createHashMap]) getOrDefault ["modes", []];
     private _fdColl  = ["ralt", "alt", "altp"] select {(_x in _fdModes) && {_heli getVariable ["bmkhs_fd_" + _x, false]}};
     //However the mode let go
     if (_fdColl isNotEqualTo []) then { _heli setVariable ["bmkhs_collectivePickup", true] };
-    if ((_heli getVariable ["bmkhs_collectivePickup", false])
+    if ((_heli getVariable "bmkhs_collectivePickup")
         && {_heli getVariable "bmkhs_inputCollectiveMoved"}
         && {bmkhs_keyboardCollective || {abs (_collectiveIn - _collectiveValue) < 0.03}}) then {
         { [_heli, _x] call bmkhs_fnc_fmcFdMode } forEach _fdColl;
         _heli setVariable ["bmkhs_collectivePickup", false];
     };
-    if !(_heli getVariable ["bmkhs_collectivePickup", false]) then { _collectiveValue = _collectiveIn };
+    if !(_heli getVariable "bmkhs_collectivePickup") then { _collectiveValue = _collectiveIn };
     _collectiveValue = [_heli, "collective", _collectiveValue, _inputLagValue] call bmkhs_fnc_actuator;
     _heli setVariable ["bmkhs_collectiveOutput", _collectiveValue];
 };
@@ -226,21 +227,4 @@ if (_piloted) then {
 if (!_piloted || !_autoPedal) then {
     _heli setVariable ["bmkhs_autoPedalPos", [_heli getVariable "bmkhs_pedalLeftRight", _heli getVariable "bmkhs_forceTrimPosYaw"] call bmkhs_fnc_inputGetInterp];
 };
-//Pilot and trim, SAS, the holds and mixing - each reaches its trim ± 1
-private _ftPitch = _heli getVariable "bmkhs_forceTrimPosPitch";
-private _ftRoll  = _heli getVariable "bmkhs_forceTrimPosRoll";
-private _ftYaw   = _heli getVariable "bmkhs_forceTrimPosYaw";
-private _pitch = ([_heli getVariable "bmkhs_cyclicFwdAft", _ftPitch] call bmkhs_fnc_inputGetInterp)
-    + (_heli getVariable "bmkhs_fmcSasPitchOut") + (_heli getVariable "bmkhs_fmcAttHoldCycPitchOut") + (_heli getVariable "bmkhs_mixPitchOut");
-private _roll  = ([_heli getVariable "bmkhs_cyclicLeftRight", _ftRoll] call bmkhs_fnc_inputGetInterp)
-    + (_heli getVariable "bmkhs_fmcSasRollOut") + (_heli getVariable "bmkhs_fmcAttHoldCycRollOut") + (_heli getVariable "bmkhs_mixRollOut");
-private _yaw   = ([_heli getVariable "bmkhs_pedalLeftRight", _ftYaw] call bmkhs_fnc_inputGetInterp)
-    + (_heli getVariable "bmkhs_fmcSasYawOut") + (_heli getVariable "bmkhs_fmcHdgHoldPedalYawOut") + (_heli getVariable "bmkhs_mixYawOut");
-private _coll  = (_heli getVariable "bmkhs_collectiveOutput") + (_heli getVariable "bmkhs_fmcAltHoldCollOut") + (_heli getVariable "bmkhs_mixCollOut");
-
-_heli setVariable ["bmkhs_fltCtrlPitchOut", [_pitch, _ftPitch - 1.0, _ftPitch + 1.0] call BIS_fnc_clamp];
-_heli setVariable ["bmkhs_fltCtrlRollOut",  [_roll,  _ftRoll  - 1.0, _ftRoll  + 1.0] call BIS_fnc_clamp];
-_heli setVariable ["bmkhs_fltCtrlCollOut",  _coll];
-if (!_tailFrozen) then {
-    _heli setVariable ["bmkhs_fltCtrlYawOut", [_yaw, _ftYaw - 1.0, _ftYaw + 1.0] call BIS_fnc_clamp];
-};
+[_heli, _tailFrozen] call bmkhs_fnc_inputToRotors;

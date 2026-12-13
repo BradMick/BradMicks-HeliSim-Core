@@ -34,3 +34,8 @@ _heli setVariable ["bmkhs_trimBeepHeld", createHashMap];
 //The beep's travel this frame, {pitch, roll}: the stick's, for the holds; a director target's
 _heli setVariable ["bmkhs_trimBeepDelta", [0.0, 0.0]];
 _heli setVariable ["bmkhs_trimBeepFd",    [0.0, 0.0]];
+
+//A trim solve's run (bmkhs_fnc_trimForces): on, the frame's forces are tallied here, not applied
+_heli setVariable ["bmkhs_trimSolving",     false];
+_heli setVariable ["bmkhs_trimSolveForce",  [0.0, 0.0, 0.0]];   //impulse, model space
+_heli setVariable ["bmkhs_trimSolveMoment", [0.0, 0.0, 0.0]];   //its moment about the center of mass

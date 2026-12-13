@@ -192,6 +192,7 @@
     <ClCompile Include="functions\input\inputControlHandle.cpp" />
     <ClCompile Include="functions\input\inputGetInterp.cpp" />
     <ClCompile Include="functions\input\inputRead.cpp" />
+    <ClCompile Include="functions\input\inputToRotors.cpp" />
     <ClCompile Include="functions\input\inputUpdate.cpp" />
     <ClCompile Include="functions\input\inputVariables.cpp" />
     <ClCompile Include="functions\input\inputWrite.cpp" />
@@ -202,6 +203,7 @@
     <ClCompile Include="functions\mass\massUpdate.cpp" />
     <ClCompile Include="functions\math\mathBuildInterpGrid.cpp" />
     <ClCompile Include="functions\math\mathLinearInterp2D.cpp" />
+    <ClCompile Include="functions\math\mathSolveLinear.cpp" />
     <ClCompile Include="functions\pid\pidCreate.cpp" />
     <ClCompile Include="functions\pid\pidReset.cpp" />
     <ClCompile Include="functions\pid\pidRun.cpp" />
@@ -229,6 +231,9 @@
     <ClCompile Include="functions\trim\trimForceRelease.cpp" />
     <ClCompile Include="functions\trim\trimForceReset.cpp" />
     <ClCompile Include="functions\trim\trimForceSet.cpp" />
+    <ClCompile Include="functions\trim\trimForces.cpp" />
+    <ClCompile Include="functions\trim\trimSeedRunning.cpp" />
+    <ClCompile Include="functions\trim\trimSolve.cpp" />
     <ClCompile Include="functions\trim\trimVariables.cpp" />
     <ClCompile Include="functions\util\utilAddForce.cpp" />
     <ClCompile Include="functions\util\utilConfigError.cpp" />

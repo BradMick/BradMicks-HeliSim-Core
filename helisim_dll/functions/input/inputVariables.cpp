@@ -57,6 +57,7 @@ void inputVariables(Heli& heli, const Config& config) {
     input.prevPedalYawValue = 0.0;
 
     input.collectiveOutput = 0.0;
+    input.collectivePickup = false;
 
     //Input state
     input.kbStickyInterupt     = false;

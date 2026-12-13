@@ -17,8 +17,6 @@ for "_rotorIndex" from 0 to (_numRotor - 1) do {
     [_heli, _rotorIndex, _rotor, _destroyed] call bmkhs_fnc_simpleRotor;
 };
 
-[_heli] call bmkhs_fnc_rotorEffects;
-
 /*
 private _rVec = [1,0,0];
 private _fVec = [0,1,0];

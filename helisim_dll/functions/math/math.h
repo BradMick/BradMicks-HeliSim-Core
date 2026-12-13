@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <optional>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -187,6 +188,7 @@ struct InterpGrid {
 
 InterpGrid mathBuildInterpGrid(Heli& heli, const ConfigArray& arr, const std::string& name);
 double mathLinearInterp2D(const InterpGrid& grid, double rowKey, double colKey);
+std::optional<std::vector<double>> mathSolveLinear(std::vector<std::vector<double>> a, std::vector<double> b);
 
 }
 

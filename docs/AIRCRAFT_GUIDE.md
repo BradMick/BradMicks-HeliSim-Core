@@ -349,6 +349,19 @@ governed speed. The governor settles it in a few seconds. An engine turned on
 after that first frame starts from OFF as before. With systems this is not built
 yet.
 
+In the air its controls start in trim (`trim/fn_trimSeedRunning.sqf`): Core
+solves the collective, and the cyclic and pedal trim, that hold the aircraft at
+the speed, attitude and weight it was placed with, so a centred stick and pedals
+fly it. The collective is held there until the pilot's lever meets it - within
+0.03 of it, or the first key on a keyboard collective - so nothing jumps. A trim
+that takes more than the continuous torque, the first tier of `tqLimits[]`
+(`tqLimitsSe[]` single engine), is not flown: the collective goes where the
+torque meets that limit and the aircraft descends. That, or a speed or altitude
+it cannot be trimmed at, is written to the RPT, and to the chat of a player aboard:
+`[BMKHS] Unable to trim at <kt> kt, <ft> ft. Trimmed to a flyable state: ...`,
+the altitude being pressure altitude. With the blade element rotor
+(`bmkhs_rotorModel` 1) the controls start at rest.
+
 Set it up in this order:
 
 1. **Spec numbers.** `pressureRatio`, `massFlow`, `powerKw`, `designRpm`,
@@ -2903,7 +2916,7 @@ Fuselage and airfoil folders publish no designer-facing values.
 | `bmkhs_cyclicFwdAft` | Number -1..1, + = forward | local (pilot's machine) | Cyclic pitch position: the player's input (`bmkhs_inputPitch`) after the rate command, when the keyboard or the mouse has the axis, and the actuator lag. It is the stick displacement only: no trim, SAS or hold. It holds its last value while the controls are frozen - flight-control hydraulics lost (`bmkhs_fltCtrlsSupplied` false) on an aircraft without `class HydraulicBoost`. (set in `input/fn_inputWrite.sqf`) |
 | `bmkhs_cyclicLeftRight` | Number -1..1, + = LEFT | local (pilot's machine) | Cyclic roll position, worked out the same way as pitch. Calculated as left minus right. (set in `input/fn_inputWrite.sqf`) |
 | `bmkhs_pedalLeftRight` | Number -1..1, + = right pedal | local (pilot's machine) | Pedal position: the player's input (`bmkhs_inputPedal`) after the assists and the actuator lag. With auto pedal on it is the foot's pedal (`bmkhs_autoPedalPos`) over the yaw trim. It holds its last value while the controls are frozen, and when the tail rotor is unpowered or undriven (`bmkhs_tailRtrSupplied` / `bmkhs_tailRtrDriven` false). (set in `input/fn_inputWrite.sqf`) |
-| `bmkhs_collectiveOutput` | Number 0..1, 0 = full down | local (pilot's machine) | Collective lever position: the player's input (`bmkhs_inputCollective`) after actuator lag. It holds its last value while the controls are frozen, and while the game is not focused or a dialog is open. (set in `input/fn_inputWrite.sqf`) |
+| `bmkhs_collectiveOutput` | Number 0..1, 0 = full down | local (pilot's machine) | Collective lever position: the player's input (`bmkhs_inputCollective`) after actuator lag. It holds its last value while the controls are frozen, and while the game is not focused or a dialog is open. Placed running in the air, it starts at the trim's collective and holds there until the lever meets it. (set in `input/fn_inputWrite.sqf`, `trim/fn_trimSeedRunning.sqf`) |
 | `bmkhs_forceTrimPosPitch` | Number -1..1, + = forward | 10 Hz | Cyclic pitch trim position: where the stick rests. Set on force-trim release, moved by beep trim while held. Zeroed by force-trim reset and held at 0 while force trim is off. Held at 0 in springless mode and on a sticky keyboard axis. On an axis the rate command has, the rate command owns it: once the aircraft has settled with the control released (`RATECMD_TRIM_RATE`, `RATECMD_TRIM_TIME`) the stick's position is moved into the trim and the stick centres, so a crew member taking the controls with a centred stick carries on from the same control position. It eases to 0 on the ground. (set in `trim/fn_trimForceSet.sqf`, `trim/fn_trimForceReset.sqf`, `input/keyboard/fn_inputRateCommand.sqf`) |
 | `bmkhs_forceTrimPosRoll` | Number -1..1, + = left | 10 Hz | Cyclic roll trim position. Same rules as pitch. (set in `trim/fn_trimForceSet.sqf`, `trim/fn_trimForceReset.sqf`) |
 | `bmkhs_forceTrimPosYaw` | Number -1..1, + = right | 10 Hz | Pedal trim position. Held at 0 while force trim is off. When auto pedal is on, the foot's pedal is moved into it once the aircraft has settled with the pedal released (`RATECMD_TRIM_RATE`, `RATECMD_TRIM_TIME`), so a crew member taking the controls with centred pedals carries on from the same pedal; it eases to 0 on the ground. (set in `trim/fn_trimForceSet.sqf`, `trim/fn_trimForceReset.sqf`, `input/keyboard/fn_inputAutoPedal.sqf`) |
@@ -3027,6 +3040,8 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_xmsnDiagLast` - debug logging only.
 - `bmkhs_dbgForces` - forces debug readout.
 - `bmkhs_rtrMoi` - rotor inertia for transmission.
+- `bmkhs_reqEngTorqueInstant` - each simple rotor's torque demand at the engine shaft before its filter, Nm: the trim solve's torque (`simpleRotor/fn_simpleRotorTorque.sqf`, read in `trim/fn_trimForces.sqf`).
+- `bmkhs_trimSolving`, `bmkhs_trimSolveForce`, `bmkhs_trimSolveMoment` - a trim solve's run of the flight model: while it is on, `util/fn_utilAddForce.sqf` tallies the force impulse and its moment here instead of applying them (`trim/fn_trimForces.sqf`).
 - `bmkhs_numRotors` - BET rotor config mirror (WIP).
 - `bmkhs_rotorType`, `bmkhs_rotorDirection`, `bmkhs_rotorNumBlades`, `bmkhs_rotorNumElements`, `bmkhs_rotorMastLength`, `bmkhs_rotorGearRatioArr`, `bmkhs_rotorPivot`, `bmkhs_rotorRotation`, `bmkhs_rotorFlapTimeConst`, `bmkhs_rotorAirfoil`, `bmkhs_rotorBladeCutout`, `bmkhs_rotorBladeLength`, `bmkhs_rotorBladeChordArr`, `bmkhs_rotorBladeTwist`, `bmkhs_rotorBladeMassArr`, `bmkhs_rotorDelta3`, `bmkhs_rotorPitchMin`, `bmkhs_rotorPitchMid`, `bmkhs_rotorPitchMax`, `bmkhs_rotorRollMin`, `bmkhs_rotorRollMid`, `bmkhs_rotorRollMax`, `bmkhs_rotorCollMin`, `bmkhs_rotorCollMid`, `bmkhs_rotorCollMax`, `bmkhs_rotorAnimSource`, `bmkhs_rotorHitPoint` - BET rotor config mirrors (WIP).
 - `bmkhs_rotorFlapMoment` - BET per-blade working accumulator.
@@ -3121,6 +3136,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_prevCyclicPitchValue`, `bmkhs_prevCyclicRollValue`, `bmkhs_prevPedalYawValue`: sticky-keyboard shadow values.
 - `bmkhs_kbStickyInterupt`: sticky interrupt key held.
 - `bmkhs_kbHeliCollectiveRaiseOut`, `bmkhs_kbHeliCollectiveLowerOut`: raw keyboard collective key state.
+- `bmkhs_collectivePickup`: the collective held where it is until the pilot's lever meets it - while a flight director vertical mode drives it, or placed running in trim (`input/fn_inputWrite.sqf`, `trim/fn_trimSeedRunning.sqf`).
 - `bmkhs_inputPitch`, `bmkhs_inputRoll`, `bmkhs_inputPedal`, `bmkhs_inputCollective`, `bmkhs_inputCollectiveMoved`: what the player is asking for, after scheme, sticky keys, mouse sensitivity and the not-playing gates; the collective and whether the player moved it this frame. Written by `input/fn_inputRead.sqf`, read only by `input/fn_inputWrite.sqf`.
 - `bmkhs_fltCtrlPitchOut`, `bmkhs_fltCtrlRollOut`, `bmkhs_fltCtrlYawOut`, `bmkhs_fltCtrlCollOut`: what the rotors get - control position and trim, SAS, the holds and mixing, summed in `input/fn_inputWrite.sqf` and read by the rotor control functions. They hold while the controls are frozen; yaw also holds when the tail rotor is unpowered or undriven.
 - `bmkhs_<scheme><Bind>Out`: each bind's raw value, 0..1, pre-processing. Cyclic: scheme `kb` / `hotasGamepad` / `mouse`, bind `PitchForward`, `PitchBackward`, `RollLeft`, `RollRight` (e.g. `bmkhs_hotasGamepadPitchForwardOut`). Pedal: scheme `kbGamepad` / `hotas` / `mouse`, bind `PedalLeft`, `PedalRight` (e.g. `bmkhs_kbGamepadPedalLeftOut`). The bind is `bmkhs_<scheme><Bind>`.

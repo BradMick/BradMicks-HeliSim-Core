@@ -45,6 +45,7 @@ void simpleRotorTorque(Heli& heli, int rotorIndex, double rotorTorque, double ge
     runtime.rtrMoi = numBlades * ((1.0 / 3.0) * bladeMass * (bladeRadius * bladeRadius));
 
     const double reqEngTorque = (gearRatio > 0.0) ? rotorTorque / gearRatio : 0.0;
+    runtime.reqEngTorqueInstant = reqEngTorque;
 
     //1 - exp(-dt/tau), so the filter is the same at 30 fps and 144.
     double tqSmoothed    = runtime.reqEngTorque;
