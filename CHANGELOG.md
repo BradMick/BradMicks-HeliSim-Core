@@ -50,6 +50,12 @@
 - **Aircraft guide: reversing a face without Object Builder.** Section 3 says where a face's corners
   sit in the .p3d and how to write them back in reverse order, with the EC665's stabilizer and
   centre fin as the example.
+- **Aircraft guide: the ball on a display the pack does not own.** "Core's rigid body" says how
+  to draw Core's ball on another mod's helmet display: reopen its ball bone on a user value and
+  set it on each crew member's own machine, with the EC665's Tiger HMD as the example. On it the
+  ball drew on the high side with BW-Mod's own ends (2026-12-13), so the guide says to check the
+  side in game. With the ends swapped it reads correctly (flown 2026-12-13, the pilot's seat; the
+  gunner's not yet flown).
 
 ### Wheels
 - **A model's own wheels on the ground are Core's.** Core handed the aircraft to Arma's

@@ -1804,6 +1804,33 @@ hold's turn coordination and auto pedal work the pedals that way with the switch
 to the low side at every speed (minus `bmkhs_aero_beta_g`); a display that turned it about at speed
 for Arma's physics reads backwards here.
 
+A pack can draw the ball on a display it does not own, such as another mod's helmet display. Put
+that mod in `requiredAddons`, so the pack loads after it, and reopen its classes exactly as it
+declares them, with the same parents, `Turrets` and `MainTurret` included, down to each seat's
+display. On the display's ball bone override five keys: `source = "user"`, `sourceIndex`,
+`sourceScale = 1`, `min = -1` and `max = 1`. The index must be one nothing else uses (no
+`source = "user"` on it in the mod's displays, no `setUserMFDValue` on it in the mod's scripts) and
+under the vehicle's `mfdMaxUserValues`, 50 unless it sets more (BI wiki, `setUserMFDValue`). Every
+frame, on each crew member's own machine, set that value (`setUserMFDValue`) to minus
+`bmkhs_aero_beta_g` over 0.15 g, clamped to -1 to +1, so -1 must draw on the left. Check the side
+in game: on BW-Mod's Tiger HMD, with the mod's own `minPos[]` at x 0.41 and `maxPos[]` at x 0.59,
++0.21 drew left of centre (2026-12-13; why is not known), so the EC665 overrides both, `minPos[]`
+at x 0.59 and `maxPos[]` at x 0.41. 0.15 g is the AH-64D's full scale
+(`fn_avionicsSlipIndicator.sqf`) and the UH-60's (its trim ball bone's `min` and `max`). Core sends
+`bmkhs_aero_beta_g` to every machine, so each seat draws its own ball, as the AH-64D's IHADSS
+does. The EC665 keeps the AH-64D's reading of `bmkhs_useCoreRigidBody`: if Core turns its rigid
+body off on a config error (`fn_rigidBodyVariables.sqf`), the ball turns about from 10 kt, fully at
+30 kt, as the AH-64D draws it on Arma's physics. On a machine that does not own the aircraft that
+switch is nil until Core has configured its copy, so set nothing until it is there: a guess turns
+the ball about at speed. The EC665 pack does this for BW-Mod's Tiger HMD on user value 0
+(`config/custom/hmdTrimBall.hpp`, `config/cfgVehicles.hpp`,
+`functions/custom/fn_updateTrimBall.sqf`). Where the mod declares the same class twice in one
+class (BW-Mod's Tiger declares `MFD` twice for each seat with a helmet display, once for it and
+once for a cockpit screen, and its RMK declares `Turrets` twice), check in game which copy the
+patch landed on: on the EC665's first flight with it (2026-12-13) the pilot's helmet display
+(`BWA3_Tiger`) took it, and with the ends swapped its ball reads correctly (flown 2026-12-13). The
+gunner's is not yet flown.
+
 In multiplayer the rigid body's velocity, rates and whether it is flying the aircraft ride in the
 packed running state, and a machine that does not own the aircraft keeps its position and attitude
 where it draws the aircraft, so a new owner carries on from there. The tensor is config: every
