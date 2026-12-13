@@ -256,9 +256,9 @@ on that machine, not this one.
 An empty aircraft is still ticked: it still burns fuel, and its engines and
 gearboxes still take damage.
 
-**Tick only what this machine owns - Core handles the rest.** The aircraft a
-player is crewing but does not own is Core's job, not yours: Core passes it to
-`coreUpdate` itself, which keeps it current from what its owner publishes
+**Tick only what this machine owns - Core handles the rest.** Every aircraft
+this machine does not own, crewed or not, is Core's job, not yours: Core passes
+it to `coreUpdate` itself, which keeps it current from what its owner publishes
 rather than solving it. Never widen your handler to include it - your
 `fn_perFrame` would then run owner-only work, publishing included, on a machine
 that does not own the aircraft.
@@ -2449,9 +2449,10 @@ is read outside the flight model, network it.
 **Running state travels packed.** What changes continuously - engine speeds,
 temperatures, the governor's terms, drivetrain rpm - is sent by the owner as the
 one variable `bmkhs_netState`, 10 times a second (`core/fn_coreNetSend.sqf`), and
-unpacked on the crew's machines (`core/fn_coreNetReceive.sqf`, which `coreUpdate`
-runs for an aircraft this machine does not own - Core schedules that one itself,
-from `event/fn_eventPreInit.sqf`). The list is
+unpacked on every other machine (`core/fn_coreNetReceive.sqf`, which `coreUpdate`
+runs for every living aircraft this machine does not own - Core schedules those
+itself, from `event/fn_eventPreInit.sqf`). A player outside the aircraft reads it
+too, so a sound driven from it plays for them. The list is
 `core/netState.hpp`: everything a crew station displays, and everything a new
 owner needs to carry on rather than start cold. A value the model carries from one
 frame to the next and that a handover must not reset belongs in it.
@@ -2552,14 +2553,14 @@ machines, and what it means. Inputs are the config field references
 - **Where it lives.** Every variable is on the aircraft - `_heli getVariable "bmkhs_..."` - except
   the CBA settings, which are globals.
 - **Where it exists.** The pack calls `bmkhs_fnc_coreUpdate`, on the machine where the aircraft
-  is local (see Step 2); the only aircraft Core schedules itself is the one a player crews but does
-  not own, which it keeps current from the packed state rather than solving. **local** means the value is written only
+  is local (see Step 2); Core schedules every aircraft a machine does not own itself, and keeps
+  it current from the packed state rather than solving it. **local** means the value is written only
   there; every other machine sees its init seed or nil. Anything another crew station displays
   must be **net**.
 - **net** means Core publishes it. *On change* - sent when the value changes (through
   `bmkhs_fnc_utilUpdateNetworkGlobal` / `bmkhs_fnc_utilSetArrayVariable`). *10 Hz* - in the
   packed running state (`core/netState.hpp`) the owner sends every 0.1 s in multiplayer, unpacked
-  only on the machines of the crew of that aircraft. *Every frame* -
+  on every machine with a player. *Every frame* -
   written with a public `setVariable` each update.
 - **Per engine / per rotor** means an array with one slot each, in `Engine01`, `Engine02`... order.
 - **Fractions**: 1.0 = 100%.

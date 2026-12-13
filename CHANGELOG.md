@@ -2,6 +2,17 @@
 
 ## 1.6.1.0
 
+### Multiplayer
+- **Every machine keeps every aircraft current.** Core unpacked the owner's packed running state
+  only for the aircraft the player was crewing, so a player standing outside had the engine and
+  rotor state of an aircraft they had never been in at its seeds, and of one they had got out of
+  at the moment they left. Sounds driven from that state - the AH-64D's rotor, engine, light-off,
+  engine-out and blade loading - stayed silent or froze for anyone outside. Core now unpacks it for
+  every living aircraft the machine does not own (`bmkhs_remoteHandler`, which replaces
+  `bmkhs_crewedRemoteHandler`), and builds that machine's copy of the config if it never had one.
+  No network traffic is added: the packet already went to every machine. Each machine now spends
+  the unpack on each remote aircraft.
+
 ### Tools
 - **`tailfit.py` and `windtunnel.py` fit a clockwise main rotor.** Both assumed left pedal raises
   the tail rotor's lift, as it does with a counter-clockwise main rotor: `tailfit.py` dropped the
@@ -9,6 +20,10 @@
   from that. On a clockwise rotor (the EC665) `tailfit.py` wrote the pedal rows reversed and
   `windtunnel.py` read the other side's drag. Both now take the side from the table. The AH-64D's
   and UH-60's output is unchanged.
+
+### For aircraft authors
+- **Nothing changes in your pack.** A value in the packed state (`core/netState.hpp`, or your
+  `netStateVars[]`) is now current on every machine, not only the crew's.
 
 ## 1.6.0.0
 
