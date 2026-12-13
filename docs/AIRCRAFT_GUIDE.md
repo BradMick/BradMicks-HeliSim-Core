@@ -921,9 +921,8 @@ fuselage, every wing and the stabilator schedule), so it IS the rotor model: fit
 through it as it is written. Do not generate them from outside rotor theory, and do not change
 the rig to make a fit work - if the rig and the SQF disagree, the SQF is right.
 
-The UH-60 is fitted this way, at sea level. (The EC665 Tiger, pack commit `5106547`, was fitted
-by an earlier version of this method - rows built from fixed offsets, which put a step in the
-power above its 0.64 row; it has not been refitted.)
+The UH-60 and the EC665 Tiger are fitted this way, at sea level (`python/dev/fits/uh60.txt`,
+`python/dev/fits/ec665.txt`).
 
 The tables have two axes and each gets its own shape. Down the rows, collective: the blade's
 lift curve, which rises, peaks and stalls (step 4). Across the columns, airspeed: the standard
@@ -986,8 +985,8 @@ values as Core has them, the front fuselage drag sets how far. Solve it with the
 UH-60's front drag coefficient came out 0.928 at sea level.
 
 `fn_fuselageFront` reads that table by `bmkhs_barAlt`. This step solves its 0 ft row and nothing
-else; the rows above 0 ft are the altitude fit (step 7). The UH-60's are stand-ins - its
-altitude is not fitted yet.
+else; the rows above 0 ft are the altitude fit (step 7). The UH-60's, OH-6A's and EC665 Tiger's
+are stand-ins (step 7, no chart) - their altitude is not fitted yet.
 
 `--cruise-pitch` is the attitude and `--cruise-kt` the speed it is flown at, max range by
 default; give the speed when the data gives the attitude at another - the fastest speed it gives
@@ -1271,6 +1270,16 @@ A refit of the sea level drag (step 3) leaves these rows as the pack has them: s
 after it. Before 1.6.0 `rotortables.py` wrote its sea level drag into every row, so a pack fitted
 with `--cruise-pitch` before then has a flat front table and flies fast at altitude.
 
+No max range chart for the aircraft? Then the rows above 0 ft are stand-ins, not a fit. Raise the
+0 ft row as the AH-64D's fitted rows rose over its own 0 ft row when `fits/uh60.txt` and
+`fits/oh6a.txt` took them (2026-12-01): 1.247, 1.508, 1.600, 1.729, 1.931 - x1.209, x1.283, x1.387
+and x1.549 at 2,000, 4,000, 6,000 and 8,000 ft - each written to 3 decimals. These are not the
+AH-64D rows quoted above (1.502 to 1.912). Say in the pack's comment and the record that they are
+stand-ins, and sweep them as those records do: `airframe.py sweep --pa --fat 20 --gwt <fitGrossMass>
+--bc --cg` at each height, recording the speed at the max range torque of the standard curve (the
+--mr speed's torque). A refit of the 0 ft row (step 3) moves them: raise the new row the same way.
+Replace them with a `drag_trim.py` solve when the chart is in hand.
+
 **8. Control mixing.** Where the aircraft's mixing unit is published, its gains are the mixes,
 and refitting these tables does not move them. Map each one through the real travels (see
 "Control mixing"). The UH-60's are its mixing unit's: NASA CR-166309 and TM-85890, worked in the
@@ -1470,6 +1479,19 @@ thing the real aircraft's numbers are.
    cyclic coefficient by a factor, the gains on that axis were sized for the old one: scale them by
    old over new (the AH-64D's yaw rows went up four times when its pedal came down to the real
    power). The SAS authority is the aircraft's; leave it.
+
+   Which rows follow which axis (as `fits/uh60.txt` step 9; the fields are `fmc.hpp`'s):
+   - pitch: `Sas` `pitch[]`, `AttitudeHold` `posPitch[]` and `attPitch[]`, `FlightDirector`
+     `pitch[]`, `pidRateCommandPitch[]`, `pidAutoTaxi[]`;
+   - roll: `Sas` `roll[]`, `AttitudeHold` `posRoll[]` and `attRoll[]`, `FlightDirector` `roll[]`,
+     `pidRateCommandRoll[]`, `pidAutoTaxiRoll[]`;
+   - yaw: `Sas` `yaw[]`, `HeadingHold` `hdg[]` and `trn[]`, `FlightDirector` `yaw[]`,
+     `pidRateCommandYaw[]`, `pidAutoPedalHdg[]`, `pidAutoPedalNtt[]`, `pidAutoPedalAero[]`.
+
+   Scale kp, ki and kd; leave the limit, the fourth value. Rows that output an attitude or the
+   collective are not scaled: `AttitudeHold` `spdPitch[]`, `FlightDirector` `ias[]`, `hvrPitch[]`,
+   `hvrRoll[]` and `vs[]`, and `AltitudeHold`. Scale the rows as the pack has them, and write each
+   gain to 4 significant figures.
 
 10. **Build, fly, read the log.** Fly with the flight log on (CBA setting Enable Flight Log).
     Then compare like with like - the rig at the flight's own weight, and at the pedal and power

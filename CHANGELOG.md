@@ -20,6 +20,21 @@
   from that. On a clockwise rotor (the EC665) `tailfit.py` wrote the pedal rows reversed and
   `windtunnel.py` read the other side's drag. Both now take the side from the table. The AH-64D's
   and UH-60's output is unchanged.
+- **Fit record: the EC665 Tiger's, refit on the rigid body.** NOT FLOWN.
+  `python/dev/fits/ec665.txt` carries the 2026-12-12 whole aircraft fit with its targets in
+  `ec665_targets.txt`, each number's source named: the main rotor mast tilted 3 deg forward (the
+  pack author's figure) with 129 kt trimmed at it, the centre of mass read in game, main blade
+  chord 0.52 m from Eurocopter's rotor loads paper, cone 6.74 deg, the fins mirrored. Against the
+  targets: torque -0.3 to +2.6 points off the power curve, 129 kt 3.32 deg nose low against 3, pedal
+  within 0.000 and sideslip within 0.02 deg of the targets; the front drag above sea level (stand-ins
+  rising as the AH-64D's do, no Tiger altitude chart) not fitted; the forward-flight auto pedal limit
+  0.50, as the AH-64D's and UH-60's, the user's choice. After the first flight the full-stick pitch
+  rate target went from 94 (the AH-64D's) to 120, the user's choice: the UH-60's starting figure,
+  which no source gives. That refit is through step 9, not yet flown.
+- **Aircraft guide: stand-in front drag, and step 9's rows.** Main rotor fit step 7 gives the
+  stand-in front drag rows above 0 ft for an aircraft with no max range chart, the method the
+  UH-60, OH-6A and EC665 Tiger use. "Fitting the whole aircraft" step 9 names the rows each axis
+  scales, and says to write each gain to 4 significant figures.
 
 ### For aircraft authors
 - **Nothing changes in your pack.** A value in the packed state (`core/netState.hpp`, or your
