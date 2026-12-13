@@ -1,0 +1,111 @@
+/* ----------------------------------------------------------------------------
+Function: inputRateCommand
+
+Description:
+    Keyboard or mouse cyclic on one axis, or the pedal while auto pedal has it held. The control
+    commands a rate and releasing it holds the attitude. The control is driven from the error
+    between the commanded and the measured rate.
+
+Parameters:
+    heli       - The helicopter [Heli]
+    deltaTime  - Frame time [Number]
+    axis       - Pitch, roll or yaw [ControlAxis]
+    key        - The key or mouse, in the control's sense: + forward, + left, + right pedal, -1..1 [Number]
+    isKeyboard - The control is a key, so a short press is a tap at the tap rate [Boolean]
+    measured   - Measured rate in the control's sense: + nose down, + roll left, + yaw right, deg/s [Number]
+    attitude   - Pitch (+ nose up), bank (+ right) or minus the heading, deg [Number]
+    onGround   - Weight on the ground [Boolean]
+    share      - Share of its rate the key asks for; the rest asks rest. 0 on the wheels, under 1 climbing out of a rolling takeoff [Number]
+    rest       - The rate the rest of the key asks for, in the control's sense, deg/s [Number]
+
+Returns:
+    The control, in its own sense [Number]
+---------------------------------------------------------------------------- */
+#include "functions/input/input.h"
+
+#include "functions/core/core.h"
+#include "functions/core/core.hpp"
+#include "functions/util/util.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace bmkhs {
+
+double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double key, bool isKeyboard, double measured,
+    double attitude, bool onGround, double share, double rest) {
+    Input& input = heli.input;
+    Fmc& fmc     = heli.fmc;
+    RateCommand* rateCommand = &input.rateCommandPitch;
+    double* trim             = &fmc.forceTrimPosPitch;
+    double rateHold          = RATECMD_RATE_HOLD_PITCH;
+    if (axis == ControlAxis::roll) {
+        rateCommand = &input.rateCommandRoll;
+        trim        = &fmc.forceTrimPosRoll;
+        rateHold    = RATECMD_RATE_HOLD_ROLL;
+    } else if (axis == ControlAxis::yaw) {
+        rateCommand = &input.rateCommandYaw;
+        trim        = &fmc.forceTrimPosYaw;
+        rateHold    = RATECMD_RATE_HOLD_YAW;
+    }
+    Pid& pid    = rateCommand->pid;
+    double ref  = rateCommand->ref;
+    double held = rateCommand->held;
+
+    //A mouse at rest is not exactly zero
+    if (std::abs(key) < RATECMD_DEADBAND) key = 0.0;
+
+    //Taking the axis, or resting on the ground: hold the attitude the aircraft has
+    if (!rateCommand->on || (onGround && key == 0)) ref = attitude;
+    //Nothing rotates on the ground for the loop to wind up against - but wheels turn the aircraft in yaw
+    if (!rateCommand->on || (onGround && (axis != ControlAxis::yaw || heli.suspension.numWheels == 0))) pidReset(pid);
+
+    const bool released = held > 0 && key == 0;
+    held = (key != 0) ? held + deltaTime : 0.0;
+
+    //The rate asked for, in the cyclic's sense
+    double command = 0.0;
+    if (key != 0) {
+        //A key's tap is slow, its hold quick. The mouse has no tap - its travel is the rate.
+        command = key * ((isKeyboard && held <= RATECMD_TAP_TIME) ? RATECMD_RATE_TAP : rateHold);
+        //On the wheels, or climbing out of a rolling takeoff, the key is all or partly the ground's
+        if (share < 1.0) command = share * command + (1.0 - share) * rest;
+    } else {
+        //Hold where the rotation will have stopped - forward and left both lower the attitude
+        if (released) ref = attitude - measured * RATECMD_COAST;
+        command = RATECMD_HOLD_GAIN * simplifyAngle180(attitude - ref);
+        command = std::clamp(command, -rateHold, rateHold);
+    }
+
+    rateCommand->ref  = ref;
+    rateCommand->held = held;
+    rateCommand->rate = command;
+    rateCommand->on   = true;
+
+    //Cyclic from the rate error; its derivative is the angular acceleration. On the wheels no integral: nothing
+    //damps the yaw there, so what it gathers getting up to the rate would carry the turn past it.
+    double out = std::clamp(pidRun(pid, deltaTime, command, measured, !onGround), -1.0, 1.0);
+
+    //Trim - where a centred stick rests, so another crew member takes the controls without a jump
+    double settled = rateCommand->settled;
+    settled = (key == 0 && !onGround && std::abs(measured) < RATECMD_TRIM_RATE && std::abs(command) < RATECMD_TRIM_RATE)
+        ? settled + deltaTime : 0.0;
+    if (fmc.fmcTrimOn) {
+        //Neutral on the ground
+        if (onGround) {
+            *trim = utilSmooth(*trim, 0.0, deltaTime, RATECMD_TRIM_TIME);
+        }
+        //Settled with the control released: the stick's position becomes the trim and the stick centres
+        if (settled > RATECMD_TRIM_TIME && std::abs(out) > RATECMD_DEADBAND) {
+            *trim = std::clamp(inputGetInterp(out, *trim), -1.0, 1.0);
+            pidReset(pid);
+            out     = 0.0;
+            settled = 0.0;
+        }
+    }
+    rateCommand->settled = settled;
+
+    return out;
+}
+
+}

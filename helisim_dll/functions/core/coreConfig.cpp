@@ -34,7 +34,9 @@ void coreConfig(Heli& heli, const Config& config) {
     //damageVariables - not ported yet
     airfoilVariables(heli, config);
     stateVariables(heli);
-    //inputVariables, fmcVariables, trimVariables - not ported yet
+    inputVariables(heli, config);
+    fmcVariables(heli, config);
+    trimVariables(heli);
     systemsVariables(heli);
     //apuVariables, controlsVariables, systemsComponents, fuelVariables, massVariables - not ported yet
     rigidBodyVariables(heli, config);
@@ -45,7 +47,8 @@ void coreConfig(Heli& heli, const Config& config) {
     //suspensionVariables - not ported yet
     transmissionVariables(heli);
     simpleRotorVariables(heli, config);
-    //actuatorVariables, prestonVariables - not ported yet
+    actuatorVariables(heli, config);
+    //prestonVariables - not ported yet
 
     //rotorVariables is the blade element rotor, not in the DLL; fmDebugVariables is the sim's debug readout
 }

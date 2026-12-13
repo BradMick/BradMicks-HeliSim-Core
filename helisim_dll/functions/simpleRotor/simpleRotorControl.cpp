@@ -24,10 +24,10 @@ Returns:
 namespace bmkhs {
 
 SimpleRotorControls simpleRotorControl(Heli& heli, int rotorIndex, const SimpleRotor& rotor) {
-    const double pitchInput = heli.fltCtrlPitchOut;
-    const double rollInput  = heli.fltCtrlRollOut;
-    const double yawInput   = heli.fltCtrlYawOut;
-    const double collInput  = heli.fltCtrlCollOut;
+    const double pitchInput = heli.input.fltCtrlPitchOut;
+    const double rollInput  = heli.input.fltCtrlRollOut;
+    const double yawInput   = heli.input.fltCtrlYawOut;
+    const double collInput  = heli.input.fltCtrlCollOut;
 
     const auto clamp = [](double value, double low, double high) { return std::min(std::max(value, low), high); };
 

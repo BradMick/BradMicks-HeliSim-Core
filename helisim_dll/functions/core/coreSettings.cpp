@@ -17,7 +17,19 @@ Returns:
 namespace bmkhs {
 
 Settings& coreSettings() {
-    static Settings settings{.helisimEnvironment = EUROPE_SUMMER, .windDisabled = false};
+    static Settings settings{
+        .helisimEnvironment = EUROPE_SUMMER,
+        .windDisabled = false,
+        .cyclicCenterTrimMode = false,
+        .pedalCenterTrimMode = false,
+        .springlessCyclic = false,
+        .springlessPedals = false,
+        .keyboardStickyPitch = false,
+        .keyboardStickyRoll = false,
+        .keyboardGamepadStickyYaw = false,
+        .autoPedal = true,
+        .mouseSense = 1.0
+    };
     return settings;
 }
 

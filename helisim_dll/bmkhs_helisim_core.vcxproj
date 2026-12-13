@@ -85,6 +85,7 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClInclude Include="bmkhs_helisim_core.h" />
+    <ClInclude Include="functions\actuator\actuator.h" />
     <ClInclude Include="functions\aeroSurface\aeroSurface.h" />
     <ClInclude Include="functions\airfoil\airfoil.h" />
     <ClInclude Include="functions\config\config.h" />
@@ -92,8 +93,10 @@
     <ClInclude Include="functions\damage\damage.h" />
     <ClInclude Include="functions\engine\engine.h" />
     <ClInclude Include="functions\environment\environment.h" />
+    <ClInclude Include="functions\fmc\fmc.h" />
     <ClInclude Include="functions\frame\frame.h" />
     <ClInclude Include="functions\fuselage\fuselage.h" />
+    <ClInclude Include="functions\input\input.h" />
     <ClInclude Include="functions\mass\mass.h" />
     <ClInclude Include="functions\math\math.h" />
     <ClInclude Include="functions\pid\pid.h" />
@@ -103,10 +106,16 @@
     <ClInclude Include="functions\suspension\suspension.h" />
     <ClInclude Include="functions\systems\systems.h" />
     <ClInclude Include="functions\transmission\transmission.h" />
+    <ClInclude Include="functions\trim\trim.h" />
     <ClInclude Include="functions\util\util.h" />
     <ClInclude Include="functions\wing\wing.h" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="functions\actuator\actuator.cpp" />
+    <ClCompile Include="functions\actuator\actuatorGetLagCoefA.cpp" />
+    <ClCompile Include="functions\actuator\actuatorGetLagCoefB.cpp" />
+    <ClCompile Include="functions\actuator\actuatorLag.cpp" />
+    <ClCompile Include="functions\actuator\actuatorVariables.cpp" />
     <ClCompile Include="functions\aeroSurface\aeroSurface.cpp" />
     <ClCompile Include="functions\aeroSurface\aeroSurfaceAddForce.cpp" />
     <ClCompile Include="functions\aeroSurface\aeroSurfaceGroup.cpp" />
@@ -122,6 +131,7 @@
     <ClCompile Include="functions\core\coreForces.cpp" />
     <ClCompile Include="functions\core\coreHeli.cpp" />
     <ClCompile Include="functions\core\coreInit.cpp" />
+    <ClCompile Include="functions\core\coreInput.cpp" />
     <ClCompile Include="functions\core\coreLog.cpp" />
     <ClCompile Include="functions\core\coreMission.cpp" />
     <ClCompile Include="functions\core\coreRigidBody.cpp" />
@@ -149,6 +159,7 @@
     <ClCompile Include="functions\environment\environmentWeather.cpp" />
     <ClCompile Include="functions\environment\environmentWetBulb.cpp" />
     <ClCompile Include="functions\environment\environmentWind.cpp" />
+    <ClCompile Include="functions\fmc\fmcVariables.cpp" />
     <ClCompile Include="functions\frame\frameDeclaredPosition.cpp" />
     <ClCompile Include="functions\frame\frameFromCore.cpp" />
     <ClCompile Include="functions\frame\frameMatrix.cpp" />
@@ -159,6 +170,16 @@
     <ClCompile Include="functions\fuselage\fuselageTop.cpp" />
     <ClCompile Include="functions\fuselage\fuselageUpdate.cpp" />
     <ClCompile Include="functions\fuselage\fuselageVariables.cpp" />
+    <ClCompile Include="functions\input\inputCenterTrimMode.cpp" />
+    <ClCompile Include="functions\input\inputControlHandle.cpp" />
+    <ClCompile Include="functions\input\inputGetInterp.cpp" />
+    <ClCompile Include="functions\input\inputRead.cpp" />
+    <ClCompile Include="functions\input\inputUpdate.cpp" />
+    <ClCompile Include="functions\input\inputVariables.cpp" />
+    <ClCompile Include="functions\input\inputWrite.cpp" />
+    <ClCompile Include="functions\input\keyboard\inputAutoPedal.cpp" />
+    <ClCompile Include="functions\input\keyboard\inputRateCommand.cpp" />
+    <ClCompile Include="functions\input\stickyInterrupt.cpp" />
     <ClCompile Include="functions\mass\massGiven.cpp" />
     <ClCompile Include="functions\mass\massUpdate.cpp" />
     <ClCompile Include="functions\math\mathBuildInterpGrid.cpp" />
@@ -186,6 +207,11 @@
     <ClCompile Include="functions\systems\systemsVariables.cpp" />
     <ClCompile Include="functions\transmission\transmissionUpdate.cpp" />
     <ClCompile Include="functions\transmission\transmissionVariables.cpp" />
+    <ClCompile Include="functions\trim\trimForceHold.cpp" />
+    <ClCompile Include="functions\trim\trimForceRelease.cpp" />
+    <ClCompile Include="functions\trim\trimForceReset.cpp" />
+    <ClCompile Include="functions\trim\trimForceSet.cpp" />
+    <ClCompile Include="functions\trim\trimVariables.cpp" />
     <ClCompile Include="functions\util\utilAddForce.cpp" />
     <ClCompile Include="functions\util\utilConfigError.cpp" />
     <ClCompile Include="functions\util\utilGateOpen.cpp" />

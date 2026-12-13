@@ -1,12 +1,15 @@
 #ifndef BMKHS_HELISIM_DLL_CORE_H
 #define BMKHS_HELISIM_DLL_CORE_H
 
+#include "functions/actuator/actuator.h"
 #include "functions/aeroSurface/aeroSurface.h"
 #include "functions/airfoil/airfoil.h"
 #include "functions/engine/engine.h"
 #include "functions/environment/environment.h"
+#include "functions/fmc/fmc.h"
 #include "functions/frame/frame.h"
 #include "functions/fuselage/fuselage.h"
+#include "functions/input/input.h"
 #include "functions/mass/mass.h"
 #include "functions/math/math.h"
 #include "functions/rigidBody/rigidBody.h"
@@ -15,6 +18,7 @@
 #include "functions/suspension/suspension.h"
 #include "functions/systems/systems.h"
 #include "functions/transmission/transmission.h"
+#include "functions/trim/trim.h"
 #include "functions/wing/wing.h"
 
 #include <string>
@@ -37,9 +41,12 @@ struct Sim {
     Vec3 vectorDir;                 //vectorDir - its forward axis in world space
     Vec3 vectorUp;                  //vectorUp - its up axis in world space
     Vec3 pos;                       //getPos - z is its height above the ground under it, m
+    double pitch = 0.0;             //BIS_fnc_getPitchBank - deg, + nose up
+    double bank = 0.0;              //BIS_fnc_getPitchBank - deg, + right
     bool isTouchingGround = false;  //isTouchingGround
     bool epeContactStart = false;   //EpeContactStart - it touched something since the last frame
     bool crewHasPlayer = false;     //crew and isPlayer - a player is aboard
+    bool currentPilotIsPlayer = false;  //currentPilot is player, and the aircraft local - this machine flies it
     bool isEngineOn = false;        //isEngineOn - without systems, what wakes the aircraft and its engines
     //getHitPointDamage, by hitpoint. One the sim does not name reads -1.
     std::unordered_map<std::string, double> hitPointDamage;
@@ -74,6 +81,17 @@ struct Mission {
 struct Settings {
     int helisimEnvironment = 0;     //the environment setting, as core.hpp numbers them
     bool windDisabled = false;
+
+    //Controls. autoTaxi comes with auto taxi.
+    bool cyclicCenterTrimMode = false;
+    bool pedalCenterTrimMode = false;
+    bool springlessCyclic = false;
+    bool springlessPedals = false;
+    bool keyboardStickyPitch = false;
+    bool keyboardStickyRoll = false;
+    bool keyboardGamepadStickyYaw = false;
+    bool autoPedal = false;
+    double mouseSense = 0.0;        //0.1 to 1
 };
 
 //One helicopter - what the SQF keeps as variables on the aircraft
@@ -98,6 +116,10 @@ struct Heli {
     bool isSingleEng = false;                   //one engine's torque is below 51% of another's
 
     Systems systems;
+    Input input;
+    Fmc fmc;
+    Trim trim;
+    Actuator actuator;
 
     //Transmission
     double xmsnOutputRpm = 0.0;                 //its speed at the engines' shaft, rpm
@@ -128,13 +150,11 @@ struct Heli {
     std::vector<std::string> partsLost;
 
     //What is read of groups not ported yet, each started as that group's variables seed it
-    double collectiveOutput = 0.0;              //input - the collective, 0 to 1
-    double fltCtrlPitchOut = 0.0;               //input - what reaches the rotors: pitch, -1 to 1
-    double fltCtrlRollOut = 0.0;                //input - roll, -1 to 1
-    double fltCtrlYawOut = 0.0;                 //input - yaw, -1 to 1
-    double fltCtrlCollOut = 0.0;                //input - collective
-    double fmcAltHoldCollOut = 0.0;             //fmc - what altitude hold adds to the collective
     double rotorBrakeVal = 0.0;                 //controls - the rotor brake: 0 off, 1 BRAKE, 2 LOCK
+    //Systems - a pack's component writes these by name. Unwritten, the SQF reads them true.
+    bool fltCtrlsSupplied = true;               //hydraulic authority to move the controls
+    bool tailRtrSupplied = true;                //and the tail rotor
+    bool tailRtrDriven = true;                  //the tail rotor's drive turning it
 
     //The frame's forces for the caller, where Core's rigid body does not take them - utilAddForce gathers
     //them, coreForces hands them out. Model space: force at the center of mass, N; its moment about it, N m.

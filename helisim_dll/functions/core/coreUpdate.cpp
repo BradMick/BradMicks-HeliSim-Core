@@ -57,7 +57,8 @@ void coreUpdate(Heli& heli, double deltaTime) {
     //damageGStress - not ported yet
 
     //Input
-    //trimUpdate, fmc, inputUpdate - not ported yet
+    //trimUpdate, fmc - not ported yet
+    inputUpdate(heli);
 
     stateAeroValues(heli);
 

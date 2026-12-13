@@ -85,7 +85,7 @@ Governor engineGovernor(Heli& heli, int index, const Engine& engine, double ng, 
         const double npTarget = npRef + ((1.0 - npRef) * linearConversion(fuelIdle, fuelFly, fuelSched, 0.0, 1.0, true));
 
         //Collective anticipation - from the collective the rotor gets, the pilot's and the holds'
-        const double coll     = std::min(std::max(heli.collectiveOutput + heli.fmcAltHoldCollOut, 0.0), 1.0);
+        const double coll     = std::min(std::max(heli.input.collectiveOutput + heli.fmc.fmcAltHoldCollOut, 0.0), 1.0);
         const double integral = pid.integral;
         double govFuel        = pidRun(pid, deltaTime, npTarget, np) + (coll * engine.ffwdGain);
 

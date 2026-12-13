@@ -62,6 +62,19 @@ Status: IN PROGRESS.
   caller's 0.25, 0.1, 0.02 and 0.006 s: the plain force the frame's, the impulse it times 0.1,
   0.1, 0.02 and 0.006 s, exactly. In `coreLog` once each: an error raised twice, the mass note
   over 50 frames, a pack that cannot be read. Stage 5's idle checks again, 15 of 15.
+- The pilot's controls, as far as the AH-6 needs them (3.14): `inputRead` and `inputWrite`, the
+  keyboard's rate command, auto pedal, force trim, the actuator, and the part of `fmcVariables` the
+  input reads. The sim gives each axis as its binds have combined it, with its scheme, through
+  `coreInput`, and force trim and the sticky interrupt through `inputControlHandle`. The
+  aircraft's pitch and bank are the sim's too. The rig has auto pedal's aero loop and foot only, so
+  the reference is 1.6's input written again in Python, checked against the rig's
+  `loopbench.Feet` where the two overlap: 2,000 frames, the largest difference 5.6e-17. The C++
+  against it, ten runs on the AH-64D and two on the OH-6A - the keyboard's and the mouse's rate
+  command, HOTAS with force trim and its panic, sticky and its interrupt, auto pedal's three
+  regimes and the pedal springing back, springless and centre trim, frozen controls, not piloted,
+  on the ground, hydraulic boost on and off, auto pedal without the rigid body - 7,028 frames,
+  428,708 values, the largest difference 2.8e-17; the config errors the same. The flying path's
+  checks against the build before it, on all seven packs, byte for byte the same.
 
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
@@ -225,6 +238,13 @@ Core's rigid body wrote to the aircraft this frame, to place it by (3.13).
 `coreLog(heli)` hands the caller the lines written with `diagLog` since its last call, for its own
 log. It stands in for the RPT lines the SQF writes with `diag_log`.
 
+`coreInput(heli, pitch, pitchScheme, roll, rollScheme, pedal, pedalScheme, keyboardCollective,
+collectiveUp, collectiveDn, collectiveAxis)` gives the pilot's controls for the frame (3.14). A
+scheme it does not know is refused, and nothing is taken.
+
+`inputControlHandle(heli, name, state)` gives a control action, pressed or released, by the name
+Core's `CfgUserActions` gives it (3.14).
+
 The header a pack includes is `helisim_dll/bmkhs_helisim_core.h`.
 
 ### 3.3 The DLL calls no sim
@@ -240,7 +260,7 @@ calls a command:
   SQF reads it with (`posASL` for `getPosASL`).
 - `Mission`, one for all - the clock, sky and wind, as those commands are the same for every
   aircraft in Arma.
-- `Settings` - Core's CBA settings, started at their defaults.
+- `Settings` - Core's CBA settings, started at their defaults, the controls' among them.
 
 They must be in place before `coreConfig`: `environmentVariables` solves the air once there. A
 helicopter's motion comes in through `frameMotion` (3.8), never set axis by axis.
@@ -252,6 +272,8 @@ and up axes, from `Sim.vectorDir` and `Sim.vectorUp`, written where it is read (
 Arma's events are what the sim says of the frame too: `Sim.epeContactStart` - it touched something
 since the last frame - stands in for the `EpeContactStart` handler `fn_rigidBodyVariables` adds.
 `Sim.crewHasPlayer` is the idle gate's `crew` and `isPlayer`; false is an empty aircraft.
+`Sim.currentPilotIsPlayer` is the input's `currentPilot` and `local`: this machine's player flies
+it. `Sim.pitch` and `Sim.bank` are `BIS_fnc_getPitchBank`'s, deg, + nose up and + right.
 
 ### 3.4 Declarations
 
@@ -467,6 +489,52 @@ and whether Unity's angular velocity is in world axes.
   rigid body only. `suspensionUpdate`, before the rigid body in both places, is marked where it
   goes; it is not ported.
 
+### 3.14 The pilot's controls
+
+Ported as far as the AH-6 needs them. `Input`, `Fmc`, `Trim` and `Actuator` on `Heli` hold the
+SQF's variables of those groups, under the same names; `inputVariables`, `fmcVariables`,
+`trimVariables` and `actuatorVariables` seed them, in `fn_coreConfig`'s order.
+
+- What the sim gives, through `coreInput`, before the frame:
+  - Each axis as its binds combine it - pitch forward less backward, roll left less right, pedal
+    right less left, each -1..1 - with the scheme that has it: `kb`, `hotasGamepad` or `mouse` for
+    the cyclic, `kbGamepad`, `hotas` or `mouse` for the pedals. The SQF keeps every scheme's binds
+    on the aircraft and reads the one last used; the sim gives that one.
+  - The collective: the raise and lower keys held, while `keyboardCollective`; otherwise the
+    lever, 0..1, as `fn_inputRead` takes its binds to it.
+  - An aircraft not yet through `coreInit` takes nothing, as the SQF's handlers gate on HeliSim
+    being initialised.
+- `inputControlHandle` takes `bmkhs_forceTrim` (pressed holds, released releases),
+  `bmkhs_forceTrimPanic` (released, the trim back to centre) and `bmkhs_stickyInterrupt`, as
+  `fn_inputControlHandle`. Any other name does nothing yet.
+- Whether the player is at the controls is the sim's: the game's focus, its menus, dialogs, map,
+  inventory and Zeus, a loadout being applied, the frame after getting in, and freelook on the
+  mouse's axes. What 1.6 reads then is the entry's to give (5).
+- `inputUpdate` runs in `fn_coreUpdate`'s place, after the state group and before
+  `stateAeroValues`. `inputRead` takes the axes through keyboard sticky and the mouse's
+  sensitivity, and moves the collective keys' lever a quarter of its travel a second, in steps of
+  0.005. `inputWrite` turns them into the control positions and what the rotors get:
+  - Unsupplied hydraulics freeze the controls (`fltCtrlsSupplied`); the tail rotor's freeze too
+    without its own supply or drive (`tailRtrSupplied`, `tailRtrDriven`). Hydraulic boost never
+    freezes. The three are written by a pack's system components by name; unwritten, the SQF reads
+    them true, and the DLL holds them true on `Heli` until the systems are ported.
+  - The rate command is how the keyboard and the mouse fly: an input asks for a rate, and released
+    the attitude is held. Its gains are the pack's `pidRateCommandPitch[]`, `pidRateCommandRoll[]`
+    and `pidRateCommandYaw[]`; one missing is a config error, and that axis does nothing.
+  - Auto pedal is the feet of a player without HOTAS pedals: the heading held in the hover, the
+    ground track on the nose accelerating low, the ball centred above 50 ft. Its gains are the
+    pack's `pidAutoPedalHdg[]`, `pidAutoPedalNtt[]` and `pidAutoPedalAero[]`. Its taxi regime is
+    the wheels', and does not run until the suspension is ported.
+  - The actuator: crisp where the FMC's SAS is available and that axis's channel is on, or where
+    hydraulic boost is declared, switched on and its gate holds; otherwise the mechanical lag of
+    the pack's `inputLagValue`. In 1.6 the lag shows only when the FMC has failed or is turned off.
+  - What the rotors get is each control over its force trim, with the FMC's and the mixes'
+    outputs, held to its trim ± 1.
+- Not ported, each marked where it goes: auto taxi and its roll, and the weight on the wheels in
+  auto pedal's foot - with the suspension; `fn_fmc`, `trimUpdate` and beep trim, the flight
+  director, the attitude hold's `alwaysOn`, the holds' references `trimForceRelease` captures and
+  the control mixes - with the FMC; the other actions; the network.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
@@ -478,8 +546,8 @@ and whether Unity's angular velocity is in world axes.
    config, PID, starter, governor, four stages, `turboShaftEngine` and `engineUpdate` - the
    drivetrain - the rotors' declarations and torque, the transmission and Nr - the simple
    rotor, with its forces, the airfoils, the fuselage and the wings - and 1.6's aero surfaces and
-   Core's rigid body. DONE, but for what it waits
-   on from item 7: the controls and inputs, fuel, damage and Core's own mass.
+   Core's rigid body - and the pilot's controls as far as the AH-6 needs them. DONE, but for what
+   it waits on from item 7: the rest of the controls, fuel, damage and Core's own mass.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
@@ -534,8 +602,8 @@ and whether Unity's angular velocity is in world axes.
   an engine that declares a gate. How a name reaches a field is to settle with the controls and
   systems.
 - What is read of groups not ported yet are fields on `Heli`, started as those groups seed them:
-  `collectiveOutput`, `fltCtrlPitchOut`, `fltCtrlRollOut`, `fltCtrlYawOut`, `fltCtrlCollOut`,
-  `fmcAltHoldCollOut`, `rotorBrakeVal`. Nothing writes them yet. Each moves in with its group.
+  `rotorBrakeVal`, and the systems' `fltCtrlsSupplied`, `tailRtrSupplied` and `tailRtrDriven`,
+  true. Nothing writes them yet. Each moves in with its group.
 - `coreForces` hands the moment out right-handed, in Core's axes. The SQF hands Arma's `addTorque`
   the moment turned round (`fn_utilAddForce.sqf` 17: "addTorque is world space and left-handed").
   That turn, and the world axes, are the Arma entry's.
@@ -588,7 +656,8 @@ and whether Unity's angular velocity is in world axes.
 - Arma's limits on `callExtension` - buffer size, argument count, cost per frame. Not yet sourced.
 - Pack positions are measured from the Arma model's origin; a DCS model has its own.
 - The OH-6A pack is on Core 1.4.3: it has no `pidRateCommandPitch[]`, `pidRateCommandRoll[]` or
-  `pidRateCommandYaw[]`, which 1.6 requires. Needed once the keyboard input is ported.
+  `pidRateCommandYaw[]`, which 1.6 requires. In 1.6 and the DLL it gives the three config errors,
+  and the keyboard and the mouse do not fly it. The AH-6J pack must declare the three rows.
 - `frameMotion` gives `Sim.posWorld` and `Sim.posASL` the same point, the game's position: only
   Arma places an aircraft by a second point on the gear animation. The Arma entry gives its
   `getPosASL` apart.
@@ -642,3 +711,28 @@ The 1.6 line check (2026-12-12) - what is the sim's, the entries', or waits on a
 - Core's `fn_mathIsNan.sqf` tests `isEqualType "SCALAR"`, true only for a string: it never catches
   a NaN number, and the SQF catches one through `fn_mathIsInf` alone. The DLL's are C++'s own. A
   Core fix, for its next release.
+
+The controls (2026-12-12) - what is the sim's, the entries', or waits on a group:
+
+- `fn_fmc` is not ported, and it sets `fmcSasAvail`: the declared `Sas` with its gate holding
+  (`fn_fmc.sqf` 9-18). Until it is, the DLL reads it false, so a pack that declares an SAS - the
+  AH-64D, UH-60, Bo 105, EC665 and MH-47G - flies its controls through the mechanical lag, as 1.6
+  does only with the FMC failed or off. The AH-64D's and UH-60's gates also name variables, which
+  the DLL does not read yet (above). Both come with the FMC and the systems. The OH-6A and AH-1G
+  declare hydraulic boost, which is ported.
+- While the player is not at the controls, 1.6 reads the cyclic as 0, the pedal as its binds have
+  it - 0 under Zeus, and on the mouse under freelook - and holds the collective where its actuator
+  has it. The Arma entry gives that through `coreInput`, but for two things it cannot: under Zeus
+  1.6 zeroes the controls after keyboard sticky, so a control sticky holds is 0 in 1.6 and held in
+  the DLL; and under the mechanical lag, a collective given as it was goes on to that value, where
+  1.6 stops it where the lag has it.
+- `Sim.pitch` and `Sim.bank` are given apart from `frameMotion`, which works out the heading
+  itself. Each entry gives them in Core's sense, + nose up and + right.
+- A `pidAutoPedalHdg[]`, `pidAutoPedalNtt[]` or `pidAutoPedalAero[]` not declared: 1.6's
+  `pidCreate` takes an empty array and its gains are nil; the DLL's loop has no gains. All seven
+  packs declare the three.
+- `inputLagValue` is read once, in `inputVariables`; 1.6 reads it from the config each frame in
+  `inputWrite`. The DLL keeps no config after `coreConfig`.
+- The keyboard collective is rounded to steps of 0.005; a frame time can put it on a half step.
+  `std::round` takes a half away from 0; Arma's `round` at a half is not sourced (above).
+- The `autoTaxi` setting comes with auto taxi.

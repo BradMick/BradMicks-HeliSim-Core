@@ -243,7 +243,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     //Cyclic lift coefficients fade with collective, down to a floor - 1.0 where the pack declares none
     const std::vector<double>& cyclicFade = heli.cyclicFade;
     const double cyclicScale = cyclicFade.empty() ? 1.0
-        : linearConversion(cyclicFade[1], cyclicFade[2], heli.collectiveOutput, cyclicFade[0], 1.0, true);
+        : linearConversion(cyclicFade[1], cyclicFade[2], heli.input.collectiveOutput, cyclicFade[0], 1.0, true);
 
     double rotorThrust = 0.0;
     for (int i = 0; i < 4; ++i) {

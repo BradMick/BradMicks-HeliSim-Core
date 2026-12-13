@@ -4,6 +4,9 @@
     <Filter Include="functions">
       <UniqueIdentifier>{6E1A4C1E-0B5D-4E0B-9C55-2B7E7B0E8A11}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\actuator">
+      <UniqueIdentifier>{2D2A0654-4879-44C2-B08B-C0DB1E3C043D}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\aeroSurface">
       <UniqueIdentifier>{3474A3C6-EF8D-4E4D-8A3C-F4836F46E82C}</UniqueIdentifier>
     </Filter>
@@ -31,11 +34,20 @@
     <Filter Include="functions\environment">
       <UniqueIdentifier>{E125681C-BD27-4633-8CD3-A75B3131DAF8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\fmc">
+      <UniqueIdentifier>{91D49E37-E389-4F44-B7C0-EE278E7954BB}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\frame">
       <UniqueIdentifier>{E0AA734A-FEDC-4084-8E9B-DF0B5A2D5520}</UniqueIdentifier>
     </Filter>
     <Filter Include="functions\fuselage">
       <UniqueIdentifier>{F642EDA2-1BA5-420C-B5F3-3FB873B3FFC6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\input">
+      <UniqueIdentifier>{8C1759D5-3691-4486-B931-0DC5DA45FEDC}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="functions\input\keyboard">
+      <UniqueIdentifier>{937A95A8-68BE-4AA3-BDAB-4C55955FE522}</UniqueIdentifier>
     </Filter>
     <Filter Include="functions\mass">
       <UniqueIdentifier>{D0E7C365-BCF1-42FB-99E5-A8BB7A1BD99D}</UniqueIdentifier>
@@ -64,6 +76,9 @@
     <Filter Include="functions\transmission">
       <UniqueIdentifier>{5DE1E206-41FB-4399-8CC0-3725EC3BC5EC}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\trim">
+      <UniqueIdentifier>{2A58B6AD-CED3-44EB-B636-DB5428C776B9}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\util">
       <UniqueIdentifier>{0407D90D-14CC-4DB5-983B-961B13C59360}</UniqueIdentifier>
     </Filter>
@@ -73,6 +88,9 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="bmkhs_helisim_core.h" />
+    <ClInclude Include="functions\actuator\actuator.h">
+      <Filter>functions\actuator</Filter>
+    </ClInclude>
     <ClInclude Include="functions\aeroSurface\aeroSurface.h">
       <Filter>functions\aeroSurface</Filter>
     </ClInclude>
@@ -94,11 +112,17 @@
     <ClInclude Include="functions\environment\environment.h">
       <Filter>functions\environment</Filter>
     </ClInclude>
+    <ClInclude Include="functions\fmc\fmc.h">
+      <Filter>functions\fmc</Filter>
+    </ClInclude>
     <ClInclude Include="functions\frame\frame.h">
       <Filter>functions\frame</Filter>
     </ClInclude>
     <ClInclude Include="functions\fuselage\fuselage.h">
       <Filter>functions\fuselage</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\input\input.h">
+      <Filter>functions\input</Filter>
     </ClInclude>
     <ClInclude Include="functions\mass\mass.h">
       <Filter>functions\mass</Filter>
@@ -127,6 +151,9 @@
     <ClInclude Include="functions\transmission\transmission.h">
       <Filter>functions\transmission</Filter>
     </ClInclude>
+    <ClInclude Include="functions\trim\trim.h">
+      <Filter>functions\trim</Filter>
+    </ClInclude>
     <ClInclude Include="functions\util\util.h">
       <Filter>functions\util</Filter>
     </ClInclude>
@@ -135,6 +162,21 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="functions\actuator\actuator.cpp">
+      <Filter>functions\actuator</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\actuator\actuatorGetLagCoefA.cpp">
+      <Filter>functions\actuator</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\actuator\actuatorGetLagCoefB.cpp">
+      <Filter>functions\actuator</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\actuator\actuatorLag.cpp">
+      <Filter>functions\actuator</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\actuator\actuatorVariables.cpp">
+      <Filter>functions\actuator</Filter>
+    </ClCompile>
     <ClCompile Include="functions\aeroSurface\aeroSurface.cpp">
       <Filter>functions\aeroSurface</Filter>
     </ClCompile>
@@ -178,6 +220,9 @@
       <Filter>functions\core</Filter>
     </ClCompile>
     <ClCompile Include="functions\core\coreInit.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\core\coreInput.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
     <ClCompile Include="functions\core\coreLog.cpp">
@@ -261,6 +306,9 @@
     <ClCompile Include="functions\environment\environmentWind.cpp">
       <Filter>functions\environment</Filter>
     </ClCompile>
+    <ClCompile Include="functions\fmc\fmcVariables.cpp">
+      <Filter>functions\fmc</Filter>
+    </ClCompile>
     <ClCompile Include="functions\frame\frameDeclaredPosition.cpp">
       <Filter>functions\frame</Filter>
     </ClCompile>
@@ -290,6 +338,36 @@
     </ClCompile>
     <ClCompile Include="functions\fuselage\fuselageVariables.cpp">
       <Filter>functions\fuselage</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\inputCenterTrimMode.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\inputControlHandle.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\inputGetInterp.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\inputRead.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\inputUpdate.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\inputVariables.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\inputWrite.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\keyboard\inputAutoPedal.cpp">
+      <Filter>functions\input\keyboard</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\keyboard\inputRateCommand.cpp">
+      <Filter>functions\input\keyboard</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\stickyInterrupt.cpp">
+      <Filter>functions\input</Filter>
     </ClCompile>
     <ClCompile Include="functions\mass\massGiven.cpp">
       <Filter>functions\mass</Filter>
@@ -371,6 +449,21 @@
     </ClCompile>
     <ClCompile Include="functions\transmission\transmissionVariables.cpp">
       <Filter>functions\transmission</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\trim\trimForceHold.cpp">
+      <Filter>functions\trim</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\trim\trimForceRelease.cpp">
+      <Filter>functions\trim</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\trim\trimForceReset.cpp">
+      <Filter>functions\trim</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\trim\trimForceSet.cpp">
+      <Filter>functions\trim</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\trim\trimVariables.cpp">
+      <Filter>functions\trim</Filter>
     </ClCompile>
     <ClCompile Include="functions\util\utilAddForce.cpp">
       <Filter>functions\util</Filter>

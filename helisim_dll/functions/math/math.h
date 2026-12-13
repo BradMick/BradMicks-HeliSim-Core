@@ -84,6 +84,13 @@ inline double asinDeg(double x)            { return deg(std::asin(x)); }
 inline double acosDeg(double x)            { return deg(std::acos(x)); }
 inline double atan2Deg(double y, double x) { return deg(std::atan2(y, x)); }
 
+//CBA_fnc_simplifyAngle180: the same angle, -180 to 180, deg. As CBA 3.20's fnc_simplifyAngle and
+//fnc_simplifyAngle180: to 0..360, then back a turn past 180.
+inline double simplifyAngle180(double angle) {
+    const double simplified = std::fmod(std::fmod(angle, 360.0) + 360.0, 360.0);
+    return (simplified > 180.0) ? simplified - 360.0 : simplified;
+}
+
 //Arma's linearConversion: where value is between minFrom and maxFrom, taken to the same place between
 //minTo and maxTo. clip holds the answer between those two.
 inline double linearConversion(double minFrom, double maxFrom, double value, double minTo, double maxTo, bool clip) {

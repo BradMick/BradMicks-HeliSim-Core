@@ -45,7 +45,7 @@ void wing(Heli& heli, int /*wingIndex*/, const Wing& wing) {
 
         double theta = heli.stabilatorPosition;
 
-        const std::array<double, 15> intStabTable = mathLinearInterp(heli.heliSimStabTable, heli.collectiveOutput);
+        const std::array<double, 15> intStabTable = mathLinearInterp(heli.heliSimStabTable, heli.input.collectiveOutput);
         const std::array<std::array<double, 2>, 14> stabOutputTable{{
              {15.43, intStabTable[1]}   //30kts
             ,{20.58, intStabTable[2]}   //40kts
