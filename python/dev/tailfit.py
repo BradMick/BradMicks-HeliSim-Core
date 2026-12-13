@@ -97,7 +97,7 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
         n1 = af.forces(t['vel'], t['cyc'], t['cycLR'], t['pedal'], t['coll'], rho, pa, gwt=gwt)[1][2]
         for r in lt[1:]:
             r[j] -= 0.05
-        per = abs(n1 - n0) / 0.05
+        per = (n1 - n0) / 0.05     #signed: a clockwise main rotor's tail turns the other way
         real = real_pedal(targets, kt)
         kr, slope = map_key(cmap, af.tail_command(real, t['coll'], t['vel']))
         #Table key per unit of the pilot's pedal: the control map's slope times the mixing's
@@ -105,7 +105,7 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
         dk = slope * (af.tail_command(real + h, t['coll'], t['vel']) - af.tail_command(real - h, t['coll'], t['vel'])) / (2.0 * h)
         newM = cl - (KL / per / dk) * (-kr) if kr < 0 else cl + (KR / per / dk) * kr
         newL, newR = newM + KL / per / dk, newM - KR / per / dk
-        polar = lambda v: dM + (dL - dM) * (v - M) / (L - M) if v >= M else dM + (dR - dM) * (v - M) / (R - M)
+        polar = lambda v: dM + (dL - dM) * (v - M) / (L - M) if (v - M) * (L - M) >= 0.0 else dM + (dR - dM) * (v - M) / (R - M)
         out.append((kt, col, t, real, cl, per, (newL, newM, newR), (polar(newL), polar(newM), polar(newR))))
     return out
 

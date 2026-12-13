@@ -28,24 +28,25 @@ if (vectorMagnitude [_velX, _velY, 0.0] > SUSP_PLACE_MAX_SPEED) exitWith {};
 private _fnc_bottoms = {
     _wheels apply { _heli modelToWorldWorld ((_x get "position") vectorAdd [0.0, 0.0, -(_x get "radius")]) }
 };
-private _fnc_grounds = {
+//Each wheel's first hit below it - position, normal, object, parent - or [] if none
+private _fnc_hits = {
     (call _fnc_bottoms) apply {
         private _hits = lineIntersectsSurfaces [
             _x vectorAdd [0.0, 0.0, SUSP_PLACE_RANGE],
             _x vectorAdd [0.0, 0.0, -SUSP_PLACE_RANGE],
             _heli, objNull, true, 1, "GEOM"
         ];
-        [(_hits select 0) select 0, []] select (_hits isEqualTo [])
+        [_hits select 0, []] select (_hits isEqualTo [])
     }
 };
 
-private _grounds = call _fnc_grounds;
-if ((_grounds findIf {_x isEqualTo []}) >= 0) exitWith {};
+private _hits = call _fnc_hits;
+if ((_hits findIf {_x isEqualTo []}) >= 0) exitWith {};
 
 //Twice, because turning the aircraft moves its wheels over different ground
 private _normalModel = _heli getVariable "bmkhs_wheelPlaneNormal";
 for "_pass" from 1 to 2 do {
-    private _groundUp = [_grounds] call bmkhs_fnc_suspensionPlane;
+    private _groundUp = [_hits apply {_x select 0}] call bmkhs_fnc_suspensionPlane;
     if (_groundUp isEqualTo []) exitWith {};
 
     //Level at the current heading, then tilted so the wheel plane lies on the ground
@@ -66,21 +67,22 @@ for "_pass" from 1 to 2 do {
     };
     _heli setVectorDirAndUp [_dir, _up];
 
-    private _fresh = call _fnc_grounds;
-    if ((_fresh findIf {_x isEqualTo []}) < 0) then { _grounds = _fresh; };
+    private _fresh = call _fnc_hits;
+    if ((_fresh findIf {_x isEqualTo []}) < 0) then { _hits = _fresh; };
 };
 
 //Down or up, so the wheels rest on the ground
 private _bottoms = call _fnc_bottoms;
 private _rise    = 0.0;
-{ _rise = _rise + ((_x select 2) - ((_bottoms select _forEachIndex) select 2)) } forEach _grounds;
-_heli setPosWorld ((getPosWorld _heli) vectorAdd [0.0, 0.0, _rise / (count _grounds)]);
+{ _rise = _rise + (((_x select 0) select 2) - ((_bottoms select _forEachIndex) select 2)) } forEach _hits;
+_heli setPosWorld ((getPosWorld _heli) vectorAdd [0.0, 0.0, _rise / (count _hits)]);
 
 _heli setVelocity [0.0, 0.0, 0.0];
 _heli setAngularVelocity [0.0, 0.0, 0.0];
 
 //At rest and at static compression, so the wheels take over with nothing to settle
 _heli setVariable ["bmkhs_wheelCompression", _wheels apply {_x get "sag"}];
+_heli setVariable ["bmkhs_wheelGround",      _hits apply {[_x select 2, _x select 3]}];
 
 //Held here until the mission's long frames have passed, then straight into the rest hold with
 //the brake on: bmkhs_fnc_suspensionUpdate

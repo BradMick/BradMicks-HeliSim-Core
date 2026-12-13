@@ -21,7 +21,8 @@ Description:
     On Core's wheels it has the aircraft on the ground too: the struts and
     grip are forces of the frame like any other. Arma's physics has it while
     it is held on its wheels, on the ground without wheels, and for
-    RIGID_BODY_CONTACT_TIME after touching anything: collisions are Arma's.
+    RIGID_BODY_CONTACT_TIME after touching anything but the ground under its
+    own wheels: collisions are Arma's.
 
     Limits keep it sane: each body rate inside RIGID_BODY_RATE_MAX_PITCH /
     _ROLL / _YAW, the speed inside RIGID_BODY_SPEED_MAX, and a frame whose
@@ -43,6 +44,7 @@ Author:
 params ["_heli"];
 
 //Arma's while held on its wheels, on the ground without wheels, and for RIGID_BODY_CONTACT_TIME after a contact
+//(bmkhs_fnc_rigidBodyContact)
 private _active = (_heli getVariable "bmkhs_useCoreRigidBody")
                   && {(_heli getVariable "bmkhs_suspHeldPose") isEqualTo []}
                   && {(_heli getVariable "bmkhs_numWheels") > 0 || {!([_heli] call bmkhs_fnc_stateOnGround)}}

@@ -146,8 +146,11 @@ _heli setVariable ["bmkhs_wheelPlaneNormal",    _normal];
 
 //Per wheel. Compression is -1 off the ground, and rides in the net state.
 _heli setVariable ["bmkhs_wheelCompression",    _wheels apply {-1.0}];
+//What each wheel stands on, [object, its parent] - objNull for the terrain; read while its compression is 0 or more
+_heli setVariable ["bmkhs_wheelGround",         _wheels apply {[objNull, objNull]}];
 _heli setVariable ["bmkhs_wheelGripBend",       _wheels apply {[0.0, 0.0]}];
 _heli setVariable ["bmkhs_wheelCastorAngle",    _wheels apply {0.0}];
+_heli setVariable ["bmkhs_wheelCastorPinned",   _wheels apply {false}];
 _heli setVariable ["bmkhs_wheelCastorAnimated", _wheels apply {0.0}];
 _heli setVariable ["bmkhs_wheelStrokeAnimated", _wheels apply {-1.0}];
 

@@ -256,9 +256,9 @@ on that machine, not this one.
 An empty aircraft is still ticked: it still burns fuel, and its engines and
 gearboxes still take damage.
 
-**Tick only what this machine owns - Core handles the rest.** The aircraft a
-player is crewing but does not own is Core's job, not yours: Core passes it to
-`coreUpdate` itself, which keeps it current from what its owner publishes
+**Tick only what this machine owns - Core handles the rest.** Every aircraft
+this machine does not own, crewed or not, is Core's job, not yours: Core passes
+it to `coreUpdate` itself, which keeps it current from what its owner publishes
 rather than solving it. Never widen your handler to include it - your
 `fn_perFrame` would then run owner-only work, publishing included, on a machine
 that does not own the aircraft.
@@ -380,11 +380,32 @@ It needs Python 3 and nothing else.
    `class Compressor`, and set `fuelIdle` to the value it reports.
 
 It also flies every rating in its own copy of the engine and prints what it
-reached against what you asked for. Every line should land on its target.
+reached against what you asked for. Each line should land near its target: the
+map is smoothed, so a rating lands within about a point of N1 and ten degrees
+of T45, not on it (the EC665's: within 1 point and 9 C on the airflow trim its
+map was fitted on; today's trim lands them lower, a drift not looked into).
 Rows below your lowest rating (start, idle, flat pitch) come from Core's T700
 map scaled to your pressure ratio, and rows above your highest rating carry on
-along your last two. The checks fly your `helisim_simpleRotor.hpp` with every engine
-your pack declares, `Engine01` onward.
+along your last two. Then, from just below your lowest rating, the map is
+smoothed: every column a monotone cubic through the rows with a row every 0.005,
+and airflow and the turbine's share one cubic fitted to your ratings, straight
+on past the highest. The checks fly your `helisim_simpleRotor.hpp` with every
+engine your pack declares, `Engine01` onward.
+
+**A map must have no step.** Where airflow or the turbine's share jumps across a
+short stretch of Ng, torque against Ng goes near vertical, and below about 25 fps
+the governor carries Ng over the step and back every few frames: the torque
+cycles at a held collective. The EC665's map had one - four T700 rows kept inside
+the gap the generator leaves below the first rating - and cycled 0.10 to 0.83
+peak to peak at 22 to 15 fps. So the generator's last check holds the collective
+from 0.30 to 1.00 at 20 and 15 fps and prints the torque's swing: every line
+should read 0.000. A map made before Core 1.6.1.0 is smoothed, without solving
+the ratings again, with `--smooth`; paste the block it prints, as in step 4:
+
+    python tools\compressor_map.py path\to\yourPack\addons\...\config\bmkhs_config ratings.txt --smooth
+
+A smoothed map moves maximum power: the EC665's sea-level maximum torque moved
+-7.7 to +1.5 points across -40 to 45 C.
 
 **`maxNg` is also the compressor map's scale.** The map's Ng axis runs 0 to 1 as
 a fraction of it, so set it to the true mechanical maximum.
@@ -495,6 +516,14 @@ the ones your aircraft has, or none.
 Every face points one way - the order its corners run in decides which. That
 direction is its **facing**. You do not type it; the tool reads it from the
 face, and reversing the face in Object Builder reverses it.
+
+Without Object Builder, reverse it in the .p3d itself. In the 0.000 LOD each face is a 72-byte
+record, its corner count and then 16 bytes per corner (point index, normal index, u, v), followed by
+its texture and material names (`read_lod0` in `fm_generateAeroSurfacePoints.py`). Write the
+corners' 16-byte entries back in reverse order and change nothing else. The stored normals are left
+pointing the old way; the generator reads only the point indices. Then run the generator into a
+scratch folder and check the facing it prints. The EC665's stabilizer and centre fin were reversed
+this way, with a scratch script (`fits/ec665.txt`).
 
 **Each face's lift is reckoned from the face itself**: Core takes the normal of
 every quad, every fuselage panel included, from its corners, and `facing` only
@@ -608,7 +637,7 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | ... `name` | the surface | `stabilator` is the one that moves |
 | ... `facing` | from the model | See section 3 |
 | ... `numElements` | `4` | Strips each quad is cut into along its span. More strips follow the airflow across a rolling or yawing surface more closely |
-| ... `airfoil` | `"NACA 4418"`; `"NACA 0012"` for `stabilator` and `horizontalStabilizer` | Section, by name from `helisim_airfoils.hpp` |
+| ... `airfoil` | `"NACA 4418"`; `"NACA 0012"` for `stabilator` and `horizontalStabilizer`; or a section of your own (below) | Section, by name from `helisim_airfoils.hpp` |
 | ... `chordLinePos` | `0.25` | Where along the chord the force acts, as a fraction back from the leading edge |
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
 | ... `downwashTable[]` | optional; a horizontal stabilizer or stabilator | Rotor downwash at the surface: `{airspeed kt, downwash fpm}` rows, added straight down to the air the surface meets. Not declared: none. See "The stabilator's downwash" below |
@@ -618,6 +647,55 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 Tune `airfoil`, `numElements`, `chordLinePos`, the fuselage tables and the
 stabilator schedule in the written files once the geometry is right. Remember
 the next regeneration resets them.
+
+**A section of your own.** When no section in `helisim_airfoils.hpp` is what a surface is, make one
+in the pack's file:
+
+- Copy a section's class to the next `AirfoilNN`, raise `numAirfoils`, and give it a name of its
+  own. The wing's `airfoil` names it, and Core matches the name exactly.
+- Keep the 17-row table. The ±90, ±135 and ±180 rows stay as they are, and the 11 rows between
+  them carry the section, sorted by angle. Past the last row Core draws a straight line to the
+  anchor's zero at 90 deg.
+- Say where every number comes from in the section's comment, and give the method in the fit
+  record.
+- Regenerating the wings puts the generator's sections back.
+
+The AH-64D's `"AH-64D Vertical Fin"` is the NACA 4418 moved 3 deg, so the fin shares the main
+rotor's torque with the tail rotor at speed (AH-64D pack commit f15e1ace1).
+
+The EC665's `"Laminar Flat Plate"` is for its end plates, which are flat plates:
+
+- 3 / 6 / 8 deg: lift from thin-airfoil theory, cl = 2π·α. NACA TN 3221 (Wick, 1954,
+  https://ntrs.nasa.gov/citations/19930084119) finds it adequate for a flat plate below about
+  8 deg (pp. 1, 8). The drag is not from the theory, which gives none; the report says neither
+  theory predicts plate drag (p. 4). It is cd = cl·tan α, the plate carrying normal force only
+  (p. 4; eqs 6-7, p. 7). The report's measured points, uncorrected and read off figure 2(c), are
+  about 0.02 / 0.07 / 0.14 at 3 / 6 / 9 deg.
+- 15 and 30 deg from TN 3221 p. 5's wall-corrected Fage and Johansen pressures:
+  cn = Plav − Puav, cl = cn cos α, cd = cn sin α.
+- Skin friction on every row: Prandtl-Schlichting with a laminar start,
+  C_D = 0.455/(log10 Re)^2.58 − 1700/Re (F. Stern, ME:5160, file "Chapter 7.5 Turbulent Boundary
+  Layer", pages headed Chapter 7.7, pp. 8-10,
+  https://stern.lab.uiowa.edu/sites/stern.lab.uiowa.edu/files/2025-01/Chapter%207.5%20Turbulent%20Boundary%20Layer.pdf).
+  - C_D is per side (p. 8: D = ∫τw b dx over ½ρU²bL). Times 2 for the plate's two faces, on
+    planform area; the doubling is ours, not the source's.
+  - 0.0062 is worked on a 0.797 m chord at 129 kt, ν 1.461e-5 m²/s: the EC665's stabilizer, on the
+    section at first. Kept for the end plates. Their chords from the panels are 0.91 m where the
+    stabilizer meets them, 0.68 m at the top and 0.46 m at the lower tip, giving 0.0059 / 0.0055 /
+    0.0045 at 41 kt, 0.0062 / 0.0061 / 0.0057 at 70 kt and 0.0060 to 0.0062 from 88 to 138 kt.
+  - Both faces to 8 deg; above it the lower face's half. Each times cos α, the friction pulling
+    along the plate. Its small lift share is left out. The split by faces and the cos α are ours,
+    not the sources': TN 3221 has the upper face separating and reattaching below 8 deg and fully
+    separated above.
+  - The source warns there are "no definitive values for turbulent conditions" (p. 10).
+- Only angles that fit the table: 0, ±3, ±6, ±8, ±15, ±30. Past 30 deg Core draws the line to the
+  anchor's zero at 90 deg, where the report has cn 1.84.
+
+The EC665's stabilizer stays on the NACA 4418, facing down so its camber pushes the tail down at
+speed. The pack author first named it a plate, then "maybe the stabilizer is cambered with the
+4418"; no source settles which. On the plate, at its 5 deg incidence and 0.4 of the dynamic
+pressure, it trimmed 129 kt 4.7 deg nose low and was unstable in pitch at 138 kt (`fits/ec665.txt`,
+the plate end fin refit's step 0).
 
 **The stabilator's downwash.** A stabilator scheduled trailing edge down at low speed - the UH-60's
 sits 40 deg down below 45 kt - is being lined up with the main rotor's downwash. Core has no
@@ -921,9 +999,8 @@ fuselage, every wing and the stabilator schedule), so it IS the rotor model: fit
 through it as it is written. Do not generate them from outside rotor theory, and do not change
 the rig to make a fit work - if the rig and the SQF disagree, the SQF is right.
 
-The UH-60 is fitted this way, at sea level. (The EC665 Tiger, pack commit `5106547`, was fitted
-by an earlier version of this method - rows built from fixed offsets, which put a step in the
-power above its 0.64 row; it has not been refitted.)
+The UH-60 and the EC665 Tiger are fitted this way, at sea level (`python/dev/fits/uh60.txt`,
+`python/dev/fits/ec665.txt`).
 
 The tables have two axes and each gets its own shape. Down the rows, collective: the blade's
 lift curve, which rises, peaks and stalls (step 4). Across the columns, airspeed: the standard
@@ -986,8 +1063,8 @@ values as Core has them, the front fuselage drag sets how far. Solve it with the
 UH-60's front drag coefficient came out 0.928 at sea level.
 
 `fn_fuselageFront` reads that table by `bmkhs_barAlt`. This step solves its 0 ft row and nothing
-else; the rows above 0 ft are the altitude fit (step 7). The UH-60's are stand-ins - its
-altitude is not fitted yet.
+else; the rows above 0 ft are the altitude fit (step 7). The UH-60's, OH-6A's and EC665 Tiger's
+are stand-ins (step 7, no chart) - their altitude is not fitted yet.
 
 `--cruise-pitch` is the attitude and `--cruise-kt` the speed it is flown at, max range by
 default; give the speed when the data gives the attitude at another - the fastest speed it gives
@@ -1271,6 +1348,16 @@ A refit of the sea level drag (step 3) leaves these rows as the pack has them: s
 after it. Before 1.6.0 `rotortables.py` wrote its sea level drag into every row, so a pack fitted
 with `--cruise-pitch` before then has a flat front table and flies fast at altitude.
 
+No max range chart for the aircraft? Then the rows above 0 ft are stand-ins, not a fit. Raise the
+0 ft row as the AH-64D's fitted rows rose over its own 0 ft row when `fits/uh60.txt` and
+`fits/oh6a.txt` took them (2026-12-01): 1.247, 1.508, 1.600, 1.729, 1.931 - x1.209, x1.283, x1.387
+and x1.549 at 2,000, 4,000, 6,000 and 8,000 ft - each written to 3 decimals. These are not the
+AH-64D rows quoted above (1.502 to 1.912). Say in the pack's comment and the record that they are
+stand-ins, and sweep them as those records do: `airframe.py sweep --pa --fat 20 --gwt <fitGrossMass>
+--bc --cg` at each height, recording the speed at the max range torque of the standard curve (the
+--mr speed's torque). A refit of the 0 ft row (step 3) moves them: raise the new row the same way.
+Replace them with a `drag_trim.py` solve when the chart is in hand.
+
 **8. Control mixing.** Where the aircraft's mixing unit is published, its gains are the mixes,
 and refitting these tables does not move them. Map each one through the real travels (see
 "Control mixing"). The UH-60's are its mixing unit's: NASA CR-166309 and TM-85890, worked in the
@@ -1470,6 +1557,19 @@ thing the real aircraft's numbers are.
    cyclic coefficient by a factor, the gains on that axis were sized for the old one: scale them by
    old over new (the AH-64D's yaw rows went up four times when its pedal came down to the real
    power). The SAS authority is the aircraft's; leave it.
+
+   Which rows follow which axis (as `fits/uh60.txt` step 9; the fields are `fmc.hpp`'s):
+   - pitch: `Sas` `pitch[]`, `AttitudeHold` `posPitch[]` and `attPitch[]`, `FlightDirector`
+     `pitch[]`, `pidRateCommandPitch[]`, `pidAutoTaxi[]`;
+   - roll: `Sas` `roll[]`, `AttitudeHold` `posRoll[]` and `attRoll[]`, `FlightDirector` `roll[]`,
+     `pidRateCommandRoll[]`, `pidAutoTaxiRoll[]`;
+   - yaw: `Sas` `yaw[]`, `HeadingHold` `hdg[]` and `trn[]`, `FlightDirector` `yaw[]`,
+     `pidRateCommandYaw[]`, `pidAutoPedalHdg[]`, `pidAutoPedalNtt[]`, `pidAutoPedalAero[]`.
+
+   Scale kp, ki and kd; leave the limit, the fourth value. Rows that output an attitude or the
+   collective are not scaled: `AttitudeHold` `spdPitch[]`, `FlightDirector` `ias[]`, `hvrPitch[]`,
+   `hvrRoll[]` and `vs[]`, and `AltitudeHold`. Scale the rows as the pack has them, and write each
+   gain to 4 significant figures.
 
 10. **Build, fly, read the log.** Fly with the flight log on (CBA setting Enable Flight Log).
     Then compare like with like - the rig at the flight's own weight, and at the pedal and power
@@ -1687,6 +1787,10 @@ damping among them - moves or turns it there. Under Arma's physics a taxiing UH-
 on full pedal, the same at 3 kt as at 6 kt (flown 2026-12-11). Arma's physics has the aircraft
 while it is held on its wheels, on the ground without wheels, and for a second
 (`RIGID_BODY_CONTACT_TIME`) after touching anything (`EpeContactStart`): collisions are Arma's.
+What one of Core's wheels on the ground stands on - the terrain, a roof, a deck - is not a
+collision: it is the model's own wheels, which Core's carry (`bmkhs_fnc_rigidBodyContact`). With the
+flight log each touch writes a `CONTACT` line - `arma` or `ignored`, what it touched, the point in
+the model frame, and what the wheels on the ground stand on.
 Arma steps the aircraft once more after each write, so while the rigid body has it the wheels read
 Core's velocity, rates and position, not the engine's.
 Core limits the result: the body rates to 240 deg/s in pitch, roll and yaw and the speed
@@ -1720,6 +1824,33 @@ against the airstream, the ball follows the sideslip, and stepping on the ball c
 hold's turn coordination and auto pedal work the pedals that way with the switch on. Draw the ball
 to the low side at every speed (minus `bmkhs_aero_beta_g`); a display that turned it about at speed
 for Arma's physics reads backwards here.
+
+A pack can draw the ball on a display it does not own, such as another mod's helmet display. Put
+that mod in `requiredAddons`, so the pack loads after it, and reopen its classes exactly as it
+declares them, with the same parents, `Turrets` and `MainTurret` included, down to each seat's
+display. On the display's ball bone override five keys: `source = "user"`, `sourceIndex`,
+`sourceScale = 1`, `min = -1` and `max = 1`. The index must be one nothing else uses (no
+`source = "user"` on it in the mod's displays, no `setUserMFDValue` on it in the mod's scripts) and
+under the vehicle's `mfdMaxUserValues`, 50 unless it sets more (BI wiki, `setUserMFDValue`). Every
+frame, on each crew member's own machine, set that value (`setUserMFDValue`) to minus
+`bmkhs_aero_beta_g` over 0.15 g, clamped to -1 to +1, so -1 must draw on the left. Check the side
+in game: on BW-Mod's Tiger HMD, with the mod's own `minPos[]` at x 0.41 and `maxPos[]` at x 0.59,
++0.21 drew left of centre (2026-12-13; why is not known), so the EC665 overrides both, `minPos[]`
+at x 0.59 and `maxPos[]` at x 0.41. 0.15 g is the AH-64D's full scale
+(`fn_avionicsSlipIndicator.sqf`) and the UH-60's (its trim ball bone's `min` and `max`). Core sends
+`bmkhs_aero_beta_g` to every machine, so each seat draws its own ball, as the AH-64D's IHADSS
+does. The EC665 keeps the AH-64D's reading of `bmkhs_useCoreRigidBody`: if Core turns its rigid
+body off on a config error (`fn_rigidBodyVariables.sqf`), the ball turns about from 10 kt, fully at
+30 kt, as the AH-64D draws it on Arma's physics. On a machine that does not own the aircraft that
+switch is nil until Core has configured its copy, so set nothing until it is there: a guess turns
+the ball about at speed. The EC665 pack does this for BW-Mod's Tiger HMD on user value 0
+(`config/custom/hmdTrimBall.hpp`, `config/cfgVehicles.hpp`,
+`functions/custom/fn_updateTrimBall.sqf`). Where the mod declares the same class twice in one
+class (BW-Mod's Tiger declares `MFD` twice for each seat with a helmet display, once for it and
+once for a cockpit screen, and its RMK declares `Turrets` twice), check in game which copy the
+patch landed on: on the EC665's first flight with it (2026-12-13) the pilot's helmet display
+(`BWA3_Tiger`) took it, and with the ends swapped its ball reads correctly (flown 2026-12-13). The
+gunner's reads correctly too (flown 2026-12-13).
 
 In multiplayer the rigid body's velocity, rates and whether it is flying the aircraft ride in the
 packed running state, and a machine that does not own the aircraft keeps its position and attitude
@@ -1996,8 +2127,10 @@ so `emptyMom = 6314 x 5.207 = 32877`, which puts the empty CG at model y
 `bmkhs_config/helisim_wheels.hpp`, for an aircraft on wheels. Core's wheels carry it: delete
 Arma's own wheels - the vehicle's `class Wheels`, and the `damper` and `wheel` animation sources
 that read them - and, where the model allows, its land contacts. Whatever stays holds the aircraft
-too while Arma's physics has it. With `useCoreRigidBody` the wheels' forces go to Core's rigid body
-on the ground as in flight ("Core's rigid body", above). An aircraft on skids declares no
+too while Arma's physics has it. Wheels the model keeps (the EC665 Tiger's) touching what Core's
+wheels stand on - the terrain, a roof, a deck - do not hand the aircraft to Arma ("Core's rigid
+body", above). With `useCoreRigidBody` the wheels' forces go to Core's rigid body on the ground as
+in flight ("Core's rigid body", above). An aircraft on skids declares no
 `class Wheels`, keeps its land contacts and changes nothing.
 
 ```cpp
@@ -2093,6 +2226,11 @@ UH-60's sag went from 0.35 to 0.369 m on the mains and from 0.25 to 0.232 m on t
 and named here by `variableName`. Core reads `bmkhs_<name>On`. A `braked` wheel with no
 `brakeControl`, or a control the aircraft does not declare, is a WHEELS CONFIG ERROR: the wheel
 rolls free, or never pins. A castoring wheel with `lockControl = ""` castors always.
+
+**Core's engine display reads them too** (shown with `useSystems = 0`, or the debug setting):
+`PRK BRK` while the brake control is on, and for each castoring wheel with a lock, `TW LOCK` while
+its pin is in - locked and within `castorPinAngle` of centre - and `TW UNLK` while it is out. It
+says TW for any castoring wheel. The pin is `bmkhs_wheelCastorPinned`.
 
 **Both need `crew[]`, the pilot seats that can reach them** (Step 6, Crew). Without it, it is a
 WHEELS CONFIG ERROR and Core refuses the control from every seat. Core's "Parking Brake -
@@ -2449,9 +2587,10 @@ is read outside the flight model, network it.
 **Running state travels packed.** What changes continuously - engine speeds,
 temperatures, the governor's terms, drivetrain rpm - is sent by the owner as the
 one variable `bmkhs_netState`, 10 times a second (`core/fn_coreNetSend.sqf`), and
-unpacked on the crew's machines (`core/fn_coreNetReceive.sqf`, which `coreUpdate`
-runs for an aircraft this machine does not own - Core schedules that one itself,
-from `event/fn_eventPreInit.sqf`). The list is
+unpacked on every other machine (`core/fn_coreNetReceive.sqf`, which `coreUpdate`
+runs for every living aircraft this machine does not own - Core schedules those
+itself, from `event/fn_eventPreInit.sqf`). A player outside the aircraft reads it
+too, so a sound driven from it plays for them. The list is
 `core/netState.hpp`: everything a crew station displays, and everything a new
 owner needs to carry on rather than start cold. A value the model carries from one
 frame to the next and that a handover must not reset belongs in it.
@@ -2552,14 +2691,14 @@ machines, and what it means. Inputs are the config field references
 - **Where it lives.** Every variable is on the aircraft - `_heli getVariable "bmkhs_..."` - except
   the CBA settings, which are globals.
 - **Where it exists.** The pack calls `bmkhs_fnc_coreUpdate`, on the machine where the aircraft
-  is local (see Step 2); the only aircraft Core schedules itself is the one a player crews but does
-  not own, which it keeps current from the packed state rather than solving. **local** means the value is written only
+  is local (see Step 2); Core schedules every aircraft a machine does not own itself, and keeps
+  it current from the packed state rather than solving it. **local** means the value is written only
   there; every other machine sees its init seed or nil. Anything another crew station displays
   must be **net**.
 - **net** means Core publishes it. *On change* - sent when the value changes (through
   `bmkhs_fnc_utilUpdateNetworkGlobal` / `bmkhs_fnc_utilSetArrayVariable`). *10 Hz* - in the
   packed running state (`core/netState.hpp`) the owner sends every 0.1 s in multiplayer, unpacked
-  only on the machines of the crew of that aircraft. *Every frame* -
+  on every machine with a player. *Every frame* -
   written with a public `setVariable` each update.
 - **Per engine / per rotor** means an array with one slot each, in `Engine01`, `Engine02`... order.
 - **Fractions**: 1.0 = 100%.
@@ -2776,6 +2915,8 @@ A separated blade's centrifugal pull (`m × r × ω²`) is applied at the hub, t
 | `bmkhs_radAlt` | Number, metres, exact | 10 Hz | Height above the ground, `getPos _heli # 2`, unrounded and unclamped. A radar altimeter's steps and range are the reader's to apply - Core publishes no display values. (set in `state/fn_stateAltitude.sqf`) |
 | `bmkhs_rtrRpm` | Number, ratio (1.0 = 100 % Nr) | local (owner only) | Rotor speed: `bmkhs_xmsnOutputRpm` / `bmkhs_engDesignRpm`. Forced to 0 when main rotor damage is 1.0. (set in `state/fn_stateRtrRpm.sqf`) |
 | `bmkhs_wheelCompression` | Array, metres, one per `Wheels` class | 10 Hz | Each wheel's strut compression, -1 while it is off the ground. Empty on an aircraft with no `class Wheels`. (set in `suspension/fn_suspensionWheel.sqf`) |
+| `bmkhs_wheelGround` | Array, one [object, parent] per `Wheels` class | local (owner only) | What each wheel stands on: the object its ray hit and the object that one belongs to, `objNull` for the terrain. Meaningful only while that wheel's `bmkhs_wheelCompression` is 0 or more. `bmkhs_fnc_rigidBodyContact` reads it. (set in `suspension/fn_suspensionWheel.sqf` and `suspension/fn_suspensionPlace.sqf`) |
+| `bmkhs_wheelCastorPinned` | Array of Bool, one per `Wheels` class | local (owner only) | Each wheel's lock pin in: a castoring wheel whose `lockControl` is on and whose swivel sits within `castorPinAngle` of centre. False for a wheel that does not castor or has no lock. Worked out each frame ahead of the parked hold, so a parked aircraft's is current. `fn_suspensionCastor.sqf` and the engine display's `TW LOCK` / `TW UNLK` read it. (set in `suspension/fn_suspensionUpdate.sqf`) |
 
 Ground contact is not a variable. Call `[_heli] call bmkhs_fnc_stateOnGround` (`state/fn_stateOnGround.sqf`). With `class Wheels` declared, Core's or Arma's, it is weight on wheels: true while the wheel named by `weightOnWheels` (any wheel, if none is named) has a `bmkhs_wheelCompression` entry of 0 or more. Without wheels it is true when `isTouchingGround` is true or `bmkhs_radAlt` < 0.15 m. Both inputs are in the net state, so it answers on the crew's machines as well as the owner's.
 

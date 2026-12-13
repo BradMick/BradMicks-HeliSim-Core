@@ -278,14 +278,13 @@ bmkhs_envRainT                   = -1.0;
 //A crew member's control move, sent to the aircraft's owner by bmkhs_fnc_controlCrewSet
 ["bmkhs_controlSet", {_this call bmkhs_fnc_controlSet}] call CBA_fnc_addEventHandler;
 
-//The aircraft this player crews but does not own. A pack ticks only what its machine owns, so
-//Core hands this one to coreUpdate itself - there is nothing for a pack to add.
+//Every aircraft this machine does not own, crewed or not: its sounds read the owner's state
+//too. A pack ticks only what its machine owns, so Core hands these to coreUpdate itself.
 if (hasInterface) then {
-    bmkhs_crewedRemoteHandler = addMissionEventHandler ["EachFrame", {
-        private _heli = vehicle player;
-        if (!local _heli && {alive _heli} && {_heli getVariable ["bmkhs_initialised", false]}) then {
-            [_heli] call bmkhs_fnc_coreUpdate;
-        };
+    bmkhs_remoteHandler = addMissionEventHandler ["EachFrame", {
+        {
+            [_x] call bmkhs_fnc_coreUpdate;
+        } forEach (vehicles select {!local _x && {alive _x} && {_x getVariable ["bmkhs_initialised", false]}});
     }];
 };
 

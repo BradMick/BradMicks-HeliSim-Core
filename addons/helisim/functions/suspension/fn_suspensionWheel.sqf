@@ -82,6 +82,8 @@ if (_prev >= 0.0) then {
 };
 _rate = (_rate max -SUSP_MAX_RATE) min SUSP_MAX_RATE;
 [_heli, "bmkhs_wheelCompression", _index, _compression] call bmkhs_fnc_utilSetArrayVariable;
+//What it stands on, for the contacts (bmkhs_fnc_rigidBodyContact)
+[_heli, "bmkhs_wheelGround", _index, [_hits select 0 select 2, _hits select 0 select 3]] call bmkhs_fnc_utilSetArrayVariable;
 
 //A gas strut, per unit of the wheel's load: soft near full extension, stiffening as it compresses.
 //A low frame rate eases it about the static load from both sides, so its slope there falls with
