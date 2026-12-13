@@ -1709,6 +1709,10 @@ damping among them - moves or turns it there. Under Arma's physics a taxiing UH-
 on full pedal, the same at 3 kt as at 6 kt (flown 2026-12-11). Arma's physics has the aircraft
 while it is held on its wheels, on the ground without wheels, and for a second
 (`RIGID_BODY_CONTACT_TIME`) after touching anything (`EpeContactStart`): collisions are Arma's.
+What one of Core's wheels on the ground stands on - the terrain, a roof, a deck - is not a
+collision: it is the model's own wheels, which Core's carry (`bmkhs_fnc_rigidBodyContact`). With the
+flight log each touch writes a `CONTACT` line - `arma` or `ignored`, what it touched, the point in
+the model frame, and what the wheels on the ground stand on.
 Arma steps the aircraft once more after each write, so while the rigid body has it the wheels read
 Core's velocity, rates and position, not the engine's.
 Core limits the result: the body rates to 240 deg/s in pitch, roll and yaw and the speed
@@ -2018,8 +2022,10 @@ so `emptyMom = 6314 x 5.207 = 32877`, which puts the empty CG at model y
 `bmkhs_config/helisim_wheels.hpp`, for an aircraft on wheels. Core's wheels carry it: delete
 Arma's own wheels - the vehicle's `class Wheels`, and the `damper` and `wheel` animation sources
 that read them - and, where the model allows, its land contacts. Whatever stays holds the aircraft
-too while Arma's physics has it. With `useCoreRigidBody` the wheels' forces go to Core's rigid body
-on the ground as in flight ("Core's rigid body", above). An aircraft on skids declares no
+too while Arma's physics has it. Wheels the model keeps (the EC665 Tiger's) touching what Core's
+wheels stand on - the terrain, a roof, a deck - do not hand the aircraft to Arma ("Core's rigid
+body", above). With `useCoreRigidBody` the wheels' forces go to Core's rigid body on the ground as
+in flight ("Core's rigid body", above). An aircraft on skids declares no
 `class Wheels`, keeps its land contacts and changes nothing.
 
 ```cpp
@@ -2799,6 +2805,7 @@ A separated blade's centrifugal pull (`m × r × ω²`) is applied at the hub, t
 | `bmkhs_radAlt` | Number, metres, exact | 10 Hz | Height above the ground, `getPos _heli # 2`, unrounded and unclamped. A radar altimeter's steps and range are the reader's to apply - Core publishes no display values. (set in `state/fn_stateAltitude.sqf`) |
 | `bmkhs_rtrRpm` | Number, ratio (1.0 = 100 % Nr) | local (owner only) | Rotor speed: `bmkhs_xmsnOutputRpm` / `bmkhs_engDesignRpm`. Forced to 0 when main rotor damage is 1.0. (set in `state/fn_stateRtrRpm.sqf`) |
 | `bmkhs_wheelCompression` | Array, metres, one per `Wheels` class | 10 Hz | Each wheel's strut compression, -1 while it is off the ground. Empty on an aircraft with no `class Wheels`. (set in `suspension/fn_suspensionWheel.sqf`) |
+| `bmkhs_wheelGround` | Array, one [object, parent] per `Wheels` class | local (owner only) | What each wheel stands on: the object its ray hit and the object that one belongs to, `objNull` for the terrain. Meaningful only while that wheel's `bmkhs_wheelCompression` is 0 or more. `bmkhs_fnc_rigidBodyContact` reads it. (set in `suspension/fn_suspensionWheel.sqf` and `suspension/fn_suspensionPlace.sqf`) |
 
 Ground contact is not a variable. Call `[_heli] call bmkhs_fnc_stateOnGround` (`state/fn_stateOnGround.sqf`). With `class Wheels` declared, Core's or Arma's, it is weight on wheels: true while the wheel named by `weightOnWheels` (any wheel, if none is named) has a `bmkhs_wheelCompression` entry of 0 or more. Without wheels it is true when `isTouchingGround` is true or `bmkhs_radAlt` < 0.15 m. Both inputs are in the net state, so it answers on the crew's machines as well as the owner's.
 

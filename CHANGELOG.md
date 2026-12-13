@@ -36,6 +36,22 @@
   UH-60, OH-6A and EC665 Tiger use. "Fitting the whole aircraft" step 9 names the rows each axis
   scales, and says to write each gain to 4 significant figures.
 
+### Wheels
+- **A model's own wheels on the ground are Core's.** Core handed the aircraft to Arma's
+  physics for a second after any touch (`EpeContactStart`), so a model that keeps its wheels - the
+  EC665 Tiger's cannot lose them - was handed over each time they touched under Core's: on the
+  ground it was Arma's, held by Core's struts and the model's wheels both, and it bounced, the tail
+  wheel on and off the ground about every half second (2026-12-13: pitch rate to 3.8 deg/s with the
+  rotor turning; pitch -0.95 to -1.31 deg with it starting, where 295 touches in 80 s were every one
+  the terrain with a Core wheel on the ground). What one of Core's wheels on the ground stands on -
+  the terrain, a roof, a deck - no longer hands it over; touches with anything else still do. A
+  first version covered the terrain alone, and on a roof it still bounced: every touch was the
+  building, and Core had the aircraft in 28 of 208 log rows (2026-12-13). New
+  `bmkhs_fnc_rigidBodyContact` and `bmkhs_wheelGround`, and a `CONTACT` line in the flight log for
+  each touch. Flown 2026-12-13: on the terrain and on a tank top every touch with what the wheels
+  stood on was ignored (4,043 terrain, 880 the tank); on the tank Core had the aircraft in 317 of
+  327 log rows, no bounce.
+
 ### For aircraft authors
 - **Nothing changes in your pack.** A value in the packed state (`core/netState.hpp`, or your
   `netStateVars[]`) is now current on every machine, not only the crew's.

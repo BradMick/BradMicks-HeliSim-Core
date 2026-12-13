@@ -55,10 +55,12 @@ _heli setVariable ["bmkhs_rigidBodyVel",           [0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyDir",           [0.0, 1.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyUp",            [0.0, 0.0, 1.0]];
 _heli setVariable ["bmkhs_rigidBodyAngVel",        [0.0, 0.0, 0.0]];
-//When it last touched something - Arma's physics has the aircraft for RIGID_BODY_CONTACT_TIME after
+//When it last touched something - Arma's physics has the aircraft for RIGID_BODY_CONTACT_TIME after,
+//but for the ground under its own wheels (bmkhs_fnc_rigidBodyContact)
 _heli setVariable ["bmkhs_rigidBodyContactTime",   -1.0e9];
 if (isNil {_heli getVariable "bmkhs_rigidBodyContactEH"}) then {
     _heli setVariable ["bmkhs_rigidBodyContactEH", _heli addEventHandler ["EpeContactStart", {
-        (_this select 0) setVariable ["bmkhs_rigidBodyContactTime", CBA_missionTime];
+        params ["_heli", "_other", "", "", "", "", "_pos"];
+        [_heli, _other, _pos] call bmkhs_fnc_rigidBodyContact;
     }]];
 };
