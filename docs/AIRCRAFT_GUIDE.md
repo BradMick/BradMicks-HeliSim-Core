@@ -380,11 +380,32 @@ It needs Python 3 and nothing else.
    `class Compressor`, and set `fuelIdle` to the value it reports.
 
 It also flies every rating in its own copy of the engine and prints what it
-reached against what you asked for. Every line should land on its target.
+reached against what you asked for. Each line should land near its target: the
+map is smoothed, so a rating lands within about a point of N1 and ten degrees
+of T45, not on it (the EC665's: within 1 point and 9 C on the airflow trim its
+map was fitted on; today's trim lands them lower, a drift not looked into).
 Rows below your lowest rating (start, idle, flat pitch) come from Core's T700
 map scaled to your pressure ratio, and rows above your highest rating carry on
-along your last two. The checks fly your `helisim_simpleRotor.hpp` with every engine
-your pack declares, `Engine01` onward.
+along your last two. Then, from just below your lowest rating, the map is
+smoothed: every column a monotone cubic through the rows with a row every 0.005,
+and airflow and the turbine's share one cubic fitted to your ratings, straight
+on past the highest. The checks fly your `helisim_simpleRotor.hpp` with every
+engine your pack declares, `Engine01` onward.
+
+**A map must have no step.** Where airflow or the turbine's share jumps across a
+short stretch of Ng, torque against Ng goes near vertical, and below about 25 fps
+the governor carries Ng over the step and back every few frames: the torque
+cycles at a held collective. The EC665's map had one - four T700 rows kept inside
+the gap the generator leaves below the first rating - and cycled 0.10 to 0.83
+peak to peak at 22 to 15 fps. So the generator's last check holds the collective
+from 0.30 to 1.00 at 20 and 15 fps and prints the torque's swing: every line
+should read 0.000. A map made before Core 1.6.1.0 is smoothed, without solving
+the ratings again, with `--smooth`; paste the block it prints, as in step 4:
+
+    python tools\compressor_map.py path\to\yourPack\addons\...\config\bmkhs_config ratings.txt --smooth
+
+A smoothed map moves maximum power: the EC665's sea-level maximum torque moved
+-7.7 to +1.5 points across -40 to 45 C.
 
 **`maxNg` is also the compressor map's scale.** The map's Ng axis runs 0 to 1 as
 a fraction of it, so set it to the true mechanical maximum.
@@ -2206,6 +2227,11 @@ and named here by `variableName`. Core reads `bmkhs_<name>On`. A `braked` wheel 
 `brakeControl`, or a control the aircraft does not declare, is a WHEELS CONFIG ERROR: the wheel
 rolls free, or never pins. A castoring wheel with `lockControl = ""` castors always.
 
+**Core's engine display reads them too** (shown with `useSystems = 0`, or the debug setting):
+`PRK BRK` while the brake control is on, and for each castoring wheel with a lock, `TW LOCK` while
+its pin is in - locked and within `castorPinAngle` of centre - and `TW UNLK` while it is out. It
+says TW for any castoring wheel. The pin is `bmkhs_wheelCastorPinned`.
+
 **Both need `crew[]`, the pilot seats that can reach them** (Step 6, Crew). Without it, it is a
 WHEELS CONFIG ERROR and Core refuses the control from every seat. Core's "Parking Brake -
 Release/Set" and "Tail Wheel - Unlock/Lock" binds step them, so declare two positions and
@@ -2890,6 +2916,7 @@ A separated blade's centrifugal pull (`m × r × ω²`) is applied at the hub, t
 | `bmkhs_rtrRpm` | Number, ratio (1.0 = 100 % Nr) | local (owner only) | Rotor speed: `bmkhs_xmsnOutputRpm` / `bmkhs_engDesignRpm`. Forced to 0 when main rotor damage is 1.0. (set in `state/fn_stateRtrRpm.sqf`) |
 | `bmkhs_wheelCompression` | Array, metres, one per `Wheels` class | 10 Hz | Each wheel's strut compression, -1 while it is off the ground. Empty on an aircraft with no `class Wheels`. (set in `suspension/fn_suspensionWheel.sqf`) |
 | `bmkhs_wheelGround` | Array, one [object, parent] per `Wheels` class | local (owner only) | What each wheel stands on: the object its ray hit and the object that one belongs to, `objNull` for the terrain. Meaningful only while that wheel's `bmkhs_wheelCompression` is 0 or more. `bmkhs_fnc_rigidBodyContact` reads it. (set in `suspension/fn_suspensionWheel.sqf` and `suspension/fn_suspensionPlace.sqf`) |
+| `bmkhs_wheelCastorPinned` | Array of Bool, one per `Wheels` class | local (owner only) | Each wheel's lock pin in: a castoring wheel whose `lockControl` is on and whose swivel sits within `castorPinAngle` of centre. False for a wheel that does not castor or has no lock. Worked out each frame ahead of the parked hold, so a parked aircraft's is current. `fn_suspensionCastor.sqf` and the engine display's `TW LOCK` / `TW UNLK` read it. (set in `suspension/fn_suspensionUpdate.sqf`) |
 
 Ground contact is not a variable. Call `[_heli] call bmkhs_fnc_stateOnGround` (`state/fn_stateOnGround.sqf`). With `class Wheels` declared, Core's or Arma's, it is weight on wheels: true while the wheel named by `weightOnWheels` (any wheel, if none is named) has a `bmkhs_wheelCompression` entry of 0 or more. Without wheels it is true when `isTouchingGround` is true or `bmkhs_radAlt` < 0.15 m. Both inputs are in the net state, so it answers on the crew's machines as well as the owner's.
 

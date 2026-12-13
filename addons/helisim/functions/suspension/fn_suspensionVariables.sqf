@@ -150,6 +150,7 @@ _heli setVariable ["bmkhs_wheelCompression",    _wheels apply {-1.0}];
 _heli setVariable ["bmkhs_wheelGround",         _wheels apply {[objNull, objNull]}];
 _heli setVariable ["bmkhs_wheelGripBend",       _wheels apply {[0.0, 0.0]}];
 _heli setVariable ["bmkhs_wheelCastorAngle",    _wheels apply {0.0}];
+_heli setVariable ["bmkhs_wheelCastorPinned",   _wheels apply {false}];
 _heli setVariable ["bmkhs_wheelCastorAnimated", _wheels apply {0.0}];
 _heli setVariable ["bmkhs_wheelStrokeAnimated", _wheels apply {-1.0}];
 

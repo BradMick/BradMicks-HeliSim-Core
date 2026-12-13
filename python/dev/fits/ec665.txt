@@ -2769,3 +2769,40 @@ Hover, trim pedal +0.330: pedal travel left of it 1.33, right of it 0.67. Yaw mo
          | pitch, every 4 s: +0.0 +0.2 +0.1 +0.1 +0.0 -0.0 -0.1 -0.1 -0.2 -0.3 -0.3
          | sideslip, every 2 s: +5.0 -0.0 -0.0 -0.0 -0.0 -0.0 -0.0 -0.0 -0.0 -0.0 -0.0
 Flown stable at every speed checked.
+
+
+=================== Engine: compressor map smoothed (2026-12-13) - flown 2026-12-13: "everything checks out"
+Cause of the torque hitch the flights reported. The 1.2.1.0 rebuild (pack 6165d67) kept four
+scaled T700 rows, x 0.8369 / 0.8592 / 0.8712 / 0.8772, that compressor_map.py drops (BLEND_GAP).
+Between 0.8772 and the MCP row 0.8790 airflow went 0.9413 -> 1.0310 and the turbine's share
+0.5738 -> 0.5061: torque +25% for 0.4% Ng. In engine.py at 15 C, collective 0.64-0.84 held Ng on
+it (0.9650-0.9667), and below 25 fps the governor cycled the torque at 2 Hz: peak to peak
+0.10-0.50 at 22 fps, 0.16-0.58 at 20, 0.40-0.83 at 15. The AH-64D's (Core's T700 map): 0.000.
+
+Ratings, the pack's limits (MTR390, 5 C):
+    #name  FAT_C  N1     T45_C  torque
+    MCP    5      0.950  894    0.940
+    TOP    5      0.968  928    1.006
+    MAX    5      0.987  962    1.085
+    SUP    5      1.015  1036   1.339
+    python python/tools/compressor_map.py D:\bmkhs_ec665\addons\helisim\config\bmkhs_config ratings.txt --smooth
+The printed block pasted into helisim_engine.hpp, 65 rows.
+
+- Held collective 0.30-1.00 at 20 and 15 fps: torque swing 0.000 on every line.
+- Ratings on the airflow trim the map was fitted on (963b234, 5 C 0.935); the map before landed
+  all four exactly on it:
+    MCP  N1 0.9583 (0.950)  T45  903 ( 894)
+    TOP  N1 0.9669 (0.968)  T45  927 ( 928)
+    MAX  N1 0.9778 (0.987)  T45  955 ( 962)
+    SUP  N1 1.0189 (1.015)  T45 1036 (1036), torque 133.6% against 133.9
+  On today's trim (5106547's OGE fit, 5 C 1.025) every map lands them low, before and after
+  alike: a drift not looked into here.
+- Max torque at sea level, before -> after: -40 C 143.8 -> 136.3, -20 133.1 -> 126.8,
+  -10 144.7 -> 137.7, 0 156.9 -> 149.2, 5 147.4 -> 146.4, 15 128.7 -> 130.2, 30 124.6 -> 124.7,
+  45 118.0 -> 113.4. The user's choice: within 5% but at the extremes. The airflow trim is not
+  refit: the OGE chart file is not on hand.
+- 15 C hover, before -> after, Ng / TGT: collective 0.50 0.9308 -> 0.9156 / 739 -> 756;
+  0.60 0.9547 -> 0.9287 / 768 -> 798; 0.70 0.9656 -> 0.9464 / 826 -> 856; 0.80 0.9664 -> 0.9633 /
+  890 -> 909; 0.84 0.9667 -> 0.9702 / 916 -> 930. Fuel per engine -2.7 to +3.7 kg/h.
+- fuelIdle: the tool reports 0.544 against the pack's 0.542. Idle sits below the smoothed rows, so
+  the difference is not this change's; left at 0.542.

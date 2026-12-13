@@ -39,7 +39,8 @@
   Plate"); the stabilizer and centre fin kept on the NACA 4418, the stabilizer the user's choice on
   the record's measurement. The refit: 129 kt 3.13 deg nose low against 3, torque -0.5 to +2.3
   points off the power curve, stable at every speed in the rig. Flown: "flies great, no major
-  issues" (the user); the torque still hitches at some collective positions, not yet looked into.
+  issues" (the user); the torque still hitched at some collective positions - a step in its
+  compressor map, smoothed (`compressor_map.py`, below).
 - **Aircraft guide: stand-in front drag, and step 9's rows.** Main rotor fit step 7 gives the
   stand-in front drag rows above 0 ft for an aircraft with no max range chart, the method the
   UH-60, OH-6A and EC665 Tiger use. "Fitting the whole aircraft" step 9 names the rows each axis
@@ -56,6 +57,19 @@
   ball drew on the high side with BW-Mod's own ends (2026-12-13), so the guide says to check the
   side in game. With the ends swapped it reads correctly (flown 2026-12-13, the pilot's seat; the
   gunner's not yet flown).
+- **`compressor_map.py` prints a smooth map, and checks it at low frame rates.** A step in a
+  compressor map - airflow and the turbine's share jumping across a short stretch of Ng - makes
+  torque against Ng near vertical there, and below about 25 fps the governor carries Ng over the
+  step and back every few frames: the torque cycles at a held collective. The EC665 had one, four
+  scaled T700 rows its 1.2.1.0 rebuild kept that the generator drops, and cycled 0.10-0.83 peak to
+  peak at 22-15 fps in the rig: the torque hitch its flights reported. The generator now smooths
+  what it builds: from just below the lowest rating every column is a monotone cubic, a row every
+  0.005, and airflow and the turbine's share are one cubic fitted to the ratings, straight on past
+  the highest - so a rating lands near its row, not on it (the EC665's within 1 point of N1 and
+  9 C of T45 on the airflow trim its map was fitted on; today's trim lands them lower, a drift not
+  looked into). `--smooth` smooths a pack's existing map without solving the ratings again. Its
+  check also holds the collective from 0.30 to 1.00 at 20 and 15 fps: every line should read
+  0.000. The EC665's smoothed map flown 2026-12-13: "everything checks out".
 
 ### Wheels
 - **A model's own wheels on the ground are Core's.** Core handed the aircraft to Arma's
@@ -72,10 +86,19 @@
   each touch. Flown 2026-12-13: on the terrain and on a tank top every touch with what the wheels
   stood on was ignored (4,043 terrain, 880 the tank); on the tank Core had the aircraft in 317 of
   327 log rows, no bounce.
+- **The engine display shows the parking brake and the tail wheel lock.** `PRK BRK` while the
+  `brakeControl` is on; for each castoring wheel with a `lockControl`, `TW LOCK` while its pin is
+  in and `TW UNLK` while it is out, so the lock selected with the wheel more than `castorPinAngle`
+  off centre reads `TW UNLK` until it swings back. The pin is now worked out each frame ahead of the
+  parked hold, so a parked aircraft's is current, and published as `bmkhs_wheelCastorPinned`.
+  Shown where the engine display is: `useSystems = 0`, or the debug setting, on the aircraft's own
+  machine. Flown 2026-12-13 on the EC665: "everything checks out".
 
 ### For aircraft authors
 - **Nothing changes in your pack.** A value in the packed state (`core/netState.hpp`, or your
   `netStateVars[]`) is now current on every machine, not only the crew's.
+- **A compressor map you made with `compressor_map.py` stays as it is until you run it again.**
+  To smooth it without solving your ratings again, run it with `--smooth`.
 
 ## 1.6.0.0
 

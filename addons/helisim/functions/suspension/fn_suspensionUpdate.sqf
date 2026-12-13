@@ -26,6 +26,18 @@ params ["_heli"];
 private _wheels = _heli getVariable "bmkhs_wheels";
 if (_wheels isEqualTo []) exitWith {};
 
+//Each castoring wheel's pin, ahead of every exit, so a parked aircraft's is current: locked and near centre
+private _pinAngle = (_heli getVariable "bmkhs_wheelSettings") get "castorPinAngle";
+private _castorAngles = _heli getVariable "bmkhs_wheelCastorAngle";
+private _pins = [];
+{
+    private _lock = _x get "lockControl";
+    _pins pushBack ((_x get "castors") && {_lock isNotEqualTo ""}
+        && {_heli getVariable format ["bmkhs_%1On", _lock]}
+        && {abs (_castorAngles select _forEachIndex) <= _pinAngle});
+} forEach _wheels;
+_heli setVariable ["bmkhs_wheelCastorPinned", _pins];
+
 //0.0 until the frame clock has run once; the strut and grip divide by it
 private _deltaTime = _heli getVariable "bmkhs_deltaTime";
 if (_deltaTime <= 0.0) exitWith {};
