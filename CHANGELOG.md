@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.1.0
+
+### Tools
+- **`tailfit.py` and `windtunnel.py` fit a clockwise main rotor.** Both assumed left pedal raises
+  the tail rotor's lift, as it does with a counter-clockwise main rotor: `tailfit.py` dropped the
+  sign of the yaw moment per unit of tail lift, and both picked the side of the tail's drag polar
+  from that. On a clockwise rotor (the EC665) `tailfit.py` wrote the pedal rows reversed and
+  `windtunnel.py` read the other side's drag. Both now take the side from the table. The AH-64D's
+  and UH-60's output is unchanged.
+
 ## 1.6.0.0
 
 ### Wheels
