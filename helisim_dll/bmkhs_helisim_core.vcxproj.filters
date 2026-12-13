@@ -306,6 +306,9 @@
     <ClCompile Include="functions\engine\engineGovernor.cpp">
       <Filter>functions\engine</Filter>
     </ClCompile>
+    <ClCompile Include="functions\engine\engineSeedRunning.cpp">
+      <Filter>functions\engine</Filter>
+    </ClCompile>
     <ClCompile Include="functions\engine\engineUpdate.cpp">
       <Filter>functions\engine</Filter>
     </ClCompile>

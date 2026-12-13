@@ -59,7 +59,16 @@ if (local _heli) then {
         [_heli, "mainRotor", 0.9] call bmkhs_fnc_damageSet;
     };
     */
+    //The aircraft's first frame. An engine already on was placed running - a mission's flying start,
+    //a sim's hot start - and starts running, not from rest.
+    private _placedRunning = false;
+    if (_heli getVariable "bmkhs_engFirstFrame") then {
+        [_heli, "bmkhs_engFirstFrame", false] call bmkhs_fnc_utilUpdateNetworkGlobal;
+        _placedRunning = isEngineOn _heli;
+    };
+
     if (_useSystems) then {
+        //_placedRunning: the running start with systems goes here - not built yet.
         //The cockpit switches are LEVELS the engine reads, not commands pushed at it. A
         //start switch held at Start (+1) begins the sequence; ignition override (-1) aborts
         //it. The power lever's own value is what the throttle follows, and FLY against a set
@@ -157,37 +166,41 @@ if (local _heli) then {
         };
 
         if (_awake) then {
-            //Through the control so the lever animates over its normal travel - setting the
-            //state directly snaps it, and the rotor surges with it.
-            private _failed = _heli getVariable "bmkhs_engFailed";
-            {
-                if (_x == "OFF" && {!(_failed select _forEachIndex)}) then {
-                    [_heli, "bmkhs_engState", _forEachIndex, "STARTING", true] call bmkhs_fnc_utilSetArrayVariable;
-                    [_heli, "bmkhs_engPowerLeverState", _forEachIndex, "IDLE", true] call bmkhs_fnc_utilSetArrayVariable;
-                    [format ["eng%1PwrLvr", _forEachIndex + 1], 1, _heli] call bmkhs_fnc_controlSet;
-                };
-            } forEach _engState;
-
-            //Started at IDLE; to FLY once Ng has held at idle.
-            {
-                private _e = _forEachIndex;
-                if ((_engState select _e) == "ON" && {(_engPwrLvrState select _e) == "IDLE"}) then {
-                    private _since = _heli getVariable "bmkhs_engIdleSince" select _e;
-                    if ((_heli getVariable "bmkhs_engPctNg" select _e) < (GT_IDLE_STABLE_FRAC * (_x get "idleNg"))) then {
-                        _since = -1;
-                    } else {
-                        //The mission clock, not time - this travels in the packed state, so the
-                        //next owner reads it against its own clock.
-                        if (_since < 0) then { _since = CBA_missionTime };
-                        if (CBA_missionTime >= _since + GT_IDLE_TO_FLY_SEC) then {
-                            [_heli, "bmkhs_engPowerLeverState", _e, "FLY", true] call bmkhs_fnc_utilSetArrayVariable;
-                            [format ["eng%1PwrLvr", _e + 1], 2, _heli] call bmkhs_fnc_controlSet;
-                            _since = -1;
-                        };
+            if (_placedRunning) then {
+                [_heli] call bmkhs_fnc_engineSeedRunning;
+            } else {
+                //Through the control so the lever animates over its normal travel - setting the
+                //state directly snaps it, and the rotor surges with it.
+                private _failed = _heli getVariable "bmkhs_engFailed";
+                {
+                    if (_x == "OFF" && {!(_failed select _forEachIndex)}) then {
+                        [_heli, "bmkhs_engState", _forEachIndex, "STARTING", true] call bmkhs_fnc_utilSetArrayVariable;
+                        [_heli, "bmkhs_engPowerLeverState", _forEachIndex, "IDLE", true] call bmkhs_fnc_utilSetArrayVariable;
+                        [format ["eng%1PwrLvr", _forEachIndex + 1], 1, _heli] call bmkhs_fnc_controlSet;
                     };
-                    [_heli, "bmkhs_engIdleSince", _e, _since] call bmkhs_fnc_utilSetArrayVariable;
-                };
-            } forEach (_heli getVariable "bmkhs_engines");
+                } forEach _engState;
+
+                //Started at IDLE; to FLY once Ng has held at idle.
+                {
+                    private _e = _forEachIndex;
+                    if ((_engState select _e) == "ON" && {(_engPwrLvrState select _e) == "IDLE"}) then {
+                        private _since = _heli getVariable "bmkhs_engIdleSince" select _e;
+                        if ((_heli getVariable "bmkhs_engPctNg" select _e) < (GT_IDLE_STABLE_FRAC * (_x get "idleNg"))) then {
+                            _since = -1;
+                        } else {
+                            //The mission clock, not time - this travels in the packed state, so the
+                            //next owner reads it against its own clock.
+                            if (_since < 0) then { _since = CBA_missionTime };
+                            if (CBA_missionTime >= _since + GT_IDLE_TO_FLY_SEC) then {
+                                [_heli, "bmkhs_engPowerLeverState", _e, "FLY", true] call bmkhs_fnc_utilSetArrayVariable;
+                                [format ["eng%1PwrLvr", _e + 1], 2, _heli] call bmkhs_fnc_controlSet;
+                                _since = -1;
+                            };
+                        };
+                        [_heli, "bmkhs_engIdleSince", _e, _since] call bmkhs_fnc_utilSetArrayVariable;
+                    };
+                } forEach (_heli getVariable "bmkhs_engines");
+            };
         } else {
             //Engine off - the levers to OFF too, or the engine model keeps making power from them
             {

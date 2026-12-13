@@ -112,6 +112,7 @@ struct Heli {
     std::vector<Engine> engines;
     double engDesignRpm = 0.0;                  //power turbine rpm at 100% Np - the shaft reference
     bool engineInitialised = false;             //the levers and engine states are seeded once
+    bool engFirstFrame = true;                  //the engine switch not read yet: on at the first frame is placed running
     std::vector<EngineRuntime> engineRuntime;   //one to an engine, in step with engines
     bool isSingleEng = false;                   //one engine's torque is below 51% of another's
 

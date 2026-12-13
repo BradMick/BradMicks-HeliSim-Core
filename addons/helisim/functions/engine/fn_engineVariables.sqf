@@ -183,6 +183,8 @@ if !(_heli getVariable ["bmkhs_engineInitialised", false]) then {
     //so the animation travels rather than snapping.
     [_heli, "bmkhs_engPowerLeverState", _engines apply {"OFF"}, true] call bmkhs_fnc_utilSeed; //OFF, IDLE, FLY
     [_heli, "bmkhs_engState",           _engines apply {"OFF"}, true] call bmkhs_fnc_utilSeed; //OFF, STARTING, ON
+    //The engine switch is read once, on the owner's first frame: on then, the aircraft was placed running.
+    [_heli, "bmkhs_engFirstFrame",      true, true] call bmkhs_fnc_utilSeed;
 };
 
 if(isMultiplayer) then {

@@ -89,6 +89,19 @@ Status: IN PROGRESS.
   rotor reached 4.3 Nr at IDLE through both paths alike. The still and level starts below spin up to
   governed speed. The flying path's checks against the build before it are byte for byte the same on
   all seven packs. The input check, stage 5's and stage 6's give the same results as before.
+- A running start, in Core's SQF and the DLL alike (3.9): without systems, an aircraft whose engine
+  is already on at its first frame was placed running, and `engineSeedRunning` starts it running.
+  Before this, a DCS hot start spun up from rest - FLY at 46 s, Nr 0.9915 at 60 s - and one in
+  the air began with a stopped rotor. A running seed was taken out once before (AH-64D
+  `7a43e4e6c`): it set the states alone, so Ng, Nr and the hydraulics read as failed. This one
+  sets the chain, and only for an aircraft placed running. Measured on the OH-6A with the 1.6
+  governor limit (3.0), still on the skids, collective down: Nr 0.9913 to 1.0282, 1.0002 at 10 s,
+  within 0.5% of governed from 3.9 s. The same seed in the hover: Nr down to 0.937, within 0.5%
+  from 4.3 s; level at 30 m/s: down to 0.960, from 4.2 s. Nr at most about 1.028 in all three; Np
+  peaks at 1.028 against the first limit, 1.04; nothing latches. 13 cases by hand: DCS hot, hot in the air, cold then Engines
+  Start, the idle gate, an engine turned on later, a second `coreConfig`, and a pack with systems,
+  unchanged. The DCS check, the flying path's checks byte for byte, and the input, stage 5 and
+  stage 6 checks as before. HEMTT 1.18.3 compiles the SQF, no new warning. Not yet run in Arma.
 
 ## 2026-11-27 session - skeleton and declaration reader built; committed
 
@@ -400,6 +413,14 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
   arrays are copied on every write, so a start taken this frame is not seen until the next.
 - Without systems the signal is `Sim.isEngineOn`, the SQF's `isEngineOn`: the aircraft wakes, each
   engine starts at IDLE and goes to FLY once Ng has held at idle. The OH-6A pack is this path.
+- Placed running. `engineUpdate` reads the engine switch once, on the aircraft's first frame
+  (`engFirstFrame`, the SQF's networked `bmkhs_engFirstFrame`). On then, the aircraft was placed
+  running - a mission's flying start, a sim's hot start - and `engineSeedRunning` starts it
+  running: each engine ON at FLY, Ng at `idleNg`, Np 1, the freewheel gripping, the lever's fuel
+  schedule at `fuelFly`, and the drivetrain at governed speed. The governor takes over from that
+  fuel on the frame, as at FLY. An engine turned on after the first frame starts from OFF as
+  before. An empty aircraft held by the idle gate reads the switch on its first full frame.
+  Without systems only; with systems the first frame is read and the running start is to build.
 - Arma's own engine and rotor stay with the Arma entry: `engineOn`, the get-out handler that
   keeps an engine running, and the rotor lock (`shiftLocked`). The Arma entry gives `isEngineOn`
   after them.
@@ -645,7 +666,9 @@ A start, then one frame:
    Core's rigid body - and the pilot's controls as far as the AH-6 needs them. DONE, but for what
    it waits on from item 7: the rest of the controls, fuel, damage and Core's own mass.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core. Core's DCS entry and
-   `coreRotorRpm` (3.15): DONE. The AH-6J's declarations and its EFM are still to do.
+   `coreRotorRpm` (3.15): DONE. The running start without systems (3.9): DONE. Next, the
+   running start with systems, on the same first-frame read: the systems' switches, buses, APU and
+   hydraulics placed as running. Then the AH-6J's declarations and its EFM.
 5. Its cockpit, from what Core publishes.
 6. The old flight model and systems come out of the AH-6J.
 7. The rest of Core - systems, FMC, damage - then the Arma and Unity entries.
@@ -849,11 +872,11 @@ The DCS entry (2026-12-12) - to verify in DCS, or still open:
   for the axes, 3010-3033 for its own), but not checked against every DCS command.
 - `ed_fm_get_param`'s propeller pitch and tilt are not answered and read 0. What DCS does with them
   is not sourced.
-- A hot start, and a hot start in the air, start the engine the way Arma starts an aircraft placed
-  with its engine on: from rest, Ng spooling, then IDLE to FLY. On the OH-6A's declarations, still
-  on the skids: FLY by 46 s, Nr 0.9915 at 60 s. Level at 30 m/s: FLY by 44 s, Nr 0.993 at 60 s.
-  An aircraft placed in the air has a stopped rotor. This is Core's behaviour, as the SQF has it
-  (`fn_transmissionVariables.sqf` starts the drivetrain at 0); whether it should change is open.
+- A hot start, and a hot start in the air, start running without systems (3.9); with systems is
+  next (4, item 4). The keyboard collective starts down, so an aircraft placed in the air descends
+  until it is raised.
+- Whether Arma has `isEngineOn` true at Core's first frame for an aircraft placed "Flying" or
+  created with `"FLY"`, and whether `controlSet` moves the lever to FLY then: to test in Arma.
 - Auto pedal's aero loop takes its sign from which physics moves the aircraft
   (`inputAutoPedal.cpp` 197). Under DCS's physics it takes the sim's sense, as found in Arma. To
   verify in DCS.

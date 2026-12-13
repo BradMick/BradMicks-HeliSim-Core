@@ -183,6 +183,7 @@ struct PowerTurbine {
 
 void engineVariables(Heli& heli, const Config& config);
 void engineUpdate(Heli& heli);
+void engineSeedRunning(Heli& heli);
 Governor engineGovernor(Heli& heli, int index, const Engine& engine, double ng, double nc, double np, double tgt,
     EngPowerLeverState lever, double fat, double deltaTime);
 

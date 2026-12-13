@@ -158,6 +158,7 @@
     <ClCompile Include="functions\dcs\dcsStart.cpp" />
     <ClCompile Include="functions\dcs\dcsSuspensionFeedback.cpp" />
     <ClCompile Include="functions\engine\engineGovernor.cpp" />
+    <ClCompile Include="functions\engine\engineSeedRunning.cpp" />
     <ClCompile Include="functions\engine\engineUpdate.cpp" />
     <ClCompile Include="functions\engine\engineVariables.cpp" />
     <ClCompile Include="functions\engine\gasTurbine\gasTurbineCombustor.cpp" />

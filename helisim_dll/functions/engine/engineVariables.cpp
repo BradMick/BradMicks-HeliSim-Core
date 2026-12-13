@@ -221,6 +221,8 @@ void engineVariables(Heli& heli, const Config& config) {
         //Fuel the TGT and Ng limiters allow; wide open until one is near its limit.
         runtime.engLimFuel = engine.fuelFly;
     }
+    //The engine switch is read once, on the first frame: on then, the aircraft was placed running.
+    if (!heli.engineInitialised) heli.engFirstFrame = true;
     heli.engineInitialised = true;
 
     //The shaft reference the transmission and Nr read.

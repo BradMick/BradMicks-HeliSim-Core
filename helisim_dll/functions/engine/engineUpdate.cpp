@@ -6,7 +6,9 @@ Description:
 
     With systems the cockpit's switches say what each engine does. Without
     them the sim's own engine-on is the signal: the aircraft wakes, each
-    engine starts at IDLE and goes to FLY once its Ng has held at idle.
+    engine starts at IDLE and goes to FLY once its Ng has held at idle. On at
+    the aircraft's first frame, it was placed running, and starts running
+    (engineSeedRunning).
 
     Arma's own engine and rotor are the Arma entry's to hold: engineOn, the
     get-out handler and the rotor lock are not here.
@@ -41,7 +43,16 @@ void engineUpdate(Heli& heli) {
         engPwrLvrState[e] = heli.engineRuntime[e].engPowerLeverState;
     }
 
+    //The aircraft's first frame. An engine already on was placed running - a mission's flying start,
+    //a sim's hot start - and starts running, not from rest.
+    bool placedRunning = false;
+    if (heli.engFirstFrame) {
+        heli.engFirstFrame = false;
+        placedRunning      = heli.sim.isEngineOn;
+    }
+
     if (heli.useSystems) {
+        //placedRunning: the running start with systems goes here - not built yet.
         //The cockpit switches are LEVELS the engine reads, not commands pushed at it. A
         //start switch held at Start (+1) begins the sequence; ignition override (-1) aborts
         //it. The power lever's own value is what the throttle follows.
@@ -91,30 +102,34 @@ void engineUpdate(Heli& heli) {
         }
 
         if (awake) {
-            for (std::size_t e = 0; e < numEngines; ++e) {
-                EngineRuntime& runtime = heli.engineRuntime[e];
-                if (engState[e] == EngState::off && !runtime.engFailed) {
-                    runtime.engState           = EngState::starting;
-                    runtime.engPowerLeverState = EngPowerLeverState::idle;
-                }
-            }
-
-            //Started at IDLE; to FLY once Ng has held at idle.
-            const double missionTime = coreMission().missionTime;
-            for (std::size_t e = 0; e < numEngines; ++e) {
-                EngineRuntime& runtime = heli.engineRuntime[e];
-                if (engState[e] == EngState::on && engPwrLvrState[e] == EngPowerLeverState::idle) {
-                    double since = runtime.engIdleSince;
-                    if (runtime.engPctNg < (GT_IDLE_STABLE_FRAC * heli.engines[e].idleNg)) {
-                        since = -1;
-                    } else {
-                        if (since < 0) since = missionTime;
-                        if (missionTime >= since + GT_IDLE_TO_FLY_SEC) {
-                            runtime.engPowerLeverState = EngPowerLeverState::fly;
-                            since = -1;
-                        }
+            if (placedRunning) {
+                engineSeedRunning(heli);
+            } else {
+                for (std::size_t e = 0; e < numEngines; ++e) {
+                    EngineRuntime& runtime = heli.engineRuntime[e];
+                    if (engState[e] == EngState::off && !runtime.engFailed) {
+                        runtime.engState           = EngState::starting;
+                        runtime.engPowerLeverState = EngPowerLeverState::idle;
                     }
-                    runtime.engIdleSince = since;
+                }
+
+                //Started at IDLE; to FLY once Ng has held at idle.
+                const double missionTime = coreMission().missionTime;
+                for (std::size_t e = 0; e < numEngines; ++e) {
+                    EngineRuntime& runtime = heli.engineRuntime[e];
+                    if (engState[e] == EngState::on && engPwrLvrState[e] == EngPowerLeverState::idle) {
+                        double since = runtime.engIdleSince;
+                        if (runtime.engPctNg < (GT_IDLE_STABLE_FRAC * heli.engines[e].idleNg)) {
+                            since = -1;
+                        } else {
+                            if (since < 0) since = missionTime;
+                            if (missionTime >= since + GT_IDLE_TO_FLY_SEC) {
+                                runtime.engPowerLeverState = EngPowerLeverState::fly;
+                                since = -1;
+                            }
+                        }
+                        runtime.engIdleSince = since;
+                    }
                 }
             }
         } else {

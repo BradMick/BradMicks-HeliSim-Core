@@ -92,6 +92,7 @@ class CfgFunctions
             class engineGovernor {R;};
             class engineDamage {R;};
             class engineFuelAvail {R;};
+            class engineSeedRunning {R;};
             class engineVariables {R;};
         };
         class engineGasTurbine {
