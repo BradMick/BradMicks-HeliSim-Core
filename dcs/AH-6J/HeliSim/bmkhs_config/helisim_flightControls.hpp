@@ -17,6 +17,11 @@
         gate[] = {};
     };
 
+    //Keyboard rate command, sized to this aircraft's control authority: control per deg/s of rate error
+    pidRateCommandPitch[] = {0.0300, 0.1500, 0.00030, 1.0};
+    pidRateCommandRoll[]  = {0.0150, 0.0750, 0.00015, 1.0};
+    pidRateCommandYaw[]   = {0.0200, 0.0500, 0.00020, 1.0};
+
     //Auto-pedal
     pidAutoAttPitch[]   = {0.0925, 0.0025, 0.0220, 0.0025};
     pidAutoAttRoll[]    = {0.0400, 0.0015, 0.0250, 0.0015};

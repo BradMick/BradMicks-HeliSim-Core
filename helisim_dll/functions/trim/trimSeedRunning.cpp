@@ -6,6 +6,8 @@ Description:
     (trimSolve): the collective where it holds the aircraft up, held there until
     the pilot's collective meets it, and the cyclic and pedal trimmed, so a
     centred stick and pedals hold it. On the ground the controls start at rest.
+    Where it was placed is the sim's to say (Sim.placedInAir): Core's own
+    ground check reads a model origin above the skids as flying in DCS.
 
     A trim that takes more than the engines' continuous torque - the first tier
     of tqLimits[] - is not flown: the collective goes where the torque meets
@@ -23,7 +25,6 @@ Returns:
 #include "functions/core/core.h"
 #include "functions/core/core.hpp"
 #include "functions/input/input.h"
-#include "functions/state/state.h"
 
 #include <algorithm>
 #include <cmath>
@@ -33,7 +34,7 @@ Returns:
 namespace bmkhs {
 
 void trimSeedRunning(Heli& heli) {
-    if (stateOnGround(heli)) return;
+    if (!heli.sim.placedInAir) return;
 
     //The continuous torque limit: the engines' lowest first tier
     double limit = std::numeric_limits<double>::infinity();

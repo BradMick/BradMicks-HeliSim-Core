@@ -1,0 +1,81 @@
+/* ----------------------------------------------------------------------------
+Function: coreGetNumber
+
+Description:
+    A value Core publishes, by its published name - what a pack reads in Arma
+    with getVariable, in the same units and senses (AIRCRAFT_GUIDE). Names
+    match without regard to case. An array's element is by index; a single
+    value's index is 0. Each name is one line of the table below.
+
+Parameters:
+    heli  - The caller's number for the aircraft [Number]
+    name  - The published name, bmkhs_... [String]
+    index - The element, for an array; 0 otherwise [Number]
+
+Returns:
+    The value; 0 for a name Core does not publish here, logged once, or an
+    index out of range [Number]
+---------------------------------------------------------------------------- */
+#include "bmkhs_helisim_core.h"
+#include "functions/config/config.h"
+#include "functions/core/core.h"
+
+#include <algorithm>
+#include <string>
+
+namespace bmkhs {
+
+namespace {
+
+//A value, or false when the index is out of range
+using Reader = bool (*)(const Heli& heli, int index, double& value);
+
+struct Published {
+    const char* name;
+    Reader read;
+};
+
+bool single(int index, double source, double& value) {
+    if (index != 0) return false;
+    value = source;
+    return true;
+}
+
+const Published PUBLISHED[] = {
+    //Nr, 1.0 = 100%
+    {"bmkhs_rtrRpm", [](const Heli& h, int i, double& v) { return single(i, h.state.rtrRpm, v); }},
+    //Each simple rotor's first blade, deg clockwise from above
+    {"bmkhs_rtrAzimuth", [](const Heli& h, int i, double& v) {
+        if (i < 0 || i >= static_cast<int>(h.simpleRotorRuntime.size())) return false;
+        v = h.simpleRotorRuntime[i].rtrAzimuth;
+        return true;
+    }},
+    //What the rotors get: pitch + forward, roll + left, yaw + right pedal, each -1..1; collective 0..1
+    {"bmkhs_fltCtrlPitchOut", [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlPitchOut, v); }},
+    {"bmkhs_fltCtrlRollOut",  [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlRollOut, v); }},
+    {"bmkhs_fltCtrlYawOut",   [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlYawOut, v); }},
+    {"bmkhs_fltCtrlCollOut",  [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlCollOut, v); }},
+};
+
+}
+
+}
+
+double coreGetNumber(int heli, const char* name, int index) {
+    using namespace bmkhs;
+    Heli& helicopter = coreHeli(heli);
+    const std::string asked = name ? name : "";
+
+    for (const Published& published : PUBLISHED) {
+        if (!configSameName(published.name, asked)) continue;
+        double value = 0.0;
+        return published.read(helicopter, index, value) ? value : 0.0;
+    }
+
+    std::vector<std::string>& unknown = helicopter.unknownNames;
+    if (std::find(unknown.begin(), unknown.end(), asked) == unknown.end()) {
+        unknown.push_back(asked);
+        diagLog(helicopter, "[BMKHS] coreGetNumber: " + asked + " is not a value Core publishes here. It reads 0.");
+    }
+    return 0.0;
+}

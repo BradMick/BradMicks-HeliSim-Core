@@ -130,6 +130,7 @@
     <ClCompile Include="functions\core\coreConfig.cpp" />
     <ClCompile Include="functions\core\coreConfigErrors.cpp" />
     <ClCompile Include="functions\core\coreForces.cpp" />
+    <ClCompile Include="functions\core\coreGetNumber.cpp" />
     <ClCompile Include="functions\core\coreHeli.cpp" />
     <ClCompile Include="functions\core\coreInit.cpp" />
     <ClCompile Include="functions\core\coreInput.cpp" />

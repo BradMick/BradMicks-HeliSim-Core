@@ -40,6 +40,7 @@ void dcsSim(Heli& heli) {
     sim.crewHasPlayer        = true;
     sim.currentPilotIsPlayer = true;
     sim.isEngineOn           = dcs.engineOn;
+    sim.placedInAir          = dcs.placedInAir;
 
     sim.airGiven       = dcs.airGiven;
     sim.airTemperature = dcs.airTemperature - DEG_C_TO_KELVIN;

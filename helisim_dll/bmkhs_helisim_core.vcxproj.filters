@@ -222,6 +222,9 @@
     <ClCompile Include="functions\core\coreForces.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
+    <ClCompile Include="functions\core\coreGetNumber.cpp">
+      <Filter>functions\core</Filter>
+    </ClCompile>
     <ClCompile Include="functions\core\coreHeli.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>

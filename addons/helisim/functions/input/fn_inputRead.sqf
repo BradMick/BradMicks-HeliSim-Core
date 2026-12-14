@@ -162,7 +162,6 @@ if (bmkhs_keyboardCollective) then {
         //The keys move the lever from where it is
         if (_keyCollectiveUp > 0.1) then { _collectiveValue = _collectiveValue + ((1.0 / 4.0) * _deltaTime); };
         if (_keyCollectiveDn > 0.1) then { _collectiveValue = _collectiveValue - ((1.0 / 4.0) * _deltaTime); };
-        _collectiveValue = (round (_collectiveValue / 0.005)) * 0.005;
         _collectiveValue = [_collectiveValue, 0.0, 1.0] call bis_fnc_clamp;
         _collectiveMoved = _keyCollectiveUp > 0.1 || _keyCollectiveDn > 0.1;
     };

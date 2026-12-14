@@ -48,6 +48,7 @@ struct Sim {
     bool crewHasPlayer = false;     //crew and isPlayer - a player is aboard
     bool currentPilotIsPlayer = false;  //currentPilot is player, and the aircraft local - this machine flies it
     bool isEngineOn = false;        //isEngineOn - without systems, what wakes the aircraft and its engines
+    bool placedInAir = false;       //the sim placed it in the air - a running start trims there. Arma says no such thing
     //getHitPointDamage, by hitpoint. One the sim does not name reads -1.
     std::unordered_map<std::string, double> hitPointDamage;
 
@@ -168,6 +169,7 @@ struct Heli {
 
     std::vector<std::string> log;               //diagLog's lines since coreLog last handed them out
     std::string logText;                        //the same, one to a line - what coreLog hands out
+    std::vector<std::string> unknownNames;      //names coreGetNumber was asked for and Core does not publish, each logged once
 };
 
 Heli& coreHeli(int heli);

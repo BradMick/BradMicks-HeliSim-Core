@@ -2,6 +2,35 @@
 
 Status: IN PROGRESS.
 
+## 2026-12-14 session - first flown in DCS; keyboard flight, the start's place, the rotor hub
+
+- Flown (user): DCS loaded the new EFM from the mod's `bin\`, and Core ran - the hot start's line and
+  the three missing rate command rows in its log. Three things wrong. DCS's controls had no cyclic,
+  pedal or collective to bind on the keyboard. A hot start on the skids lifted off by itself:
+  altimeter 481.8, 487.6, 481.4 m in `dcs.log`, the debrief 480.2 m, 2.3 m/s, about 31 m from where it
+  was placed, after 14.9 s. The rotor did not turn: `MH6_HUB: No complete EFM hub pose received after
+  5 seconds`, with `ED_FM_PROPELLER_0_RPM` at 484.
+- Why: the mod's keyboard file has the old EFM's keys only, and nothing binds Core's 10000-10012. On
+  the first frame Core read the aircraft as flying - `radAlt` in DCS is the model origin's height,
+  1.6 to 1.8 m on the skids, so `stateOnGround`'s 0.15 m never holds, and no gear had reported yet -
+  so `trimSeedRunning` set the hover collective, and the keyboard collective held it. The model's
+  rotor is turned by the hub's pose, `MH6_HUB_*`, which the old EFM published and nothing does now.
+- Done (stage A):
+  - Where a start is placed is the sim's: `Sim.placedInAir`, set by `ed_fm_hot_start_in_air`. A
+    running start trims there only (3.14, 3.15).
+  - Keyboard flight as in Arma: the AH-6J's `Input/keyboard/default.lua`, V1.4's with Core's 13
+    commands added, Arma's names and keys (3.16).
+  - The AH-6J declares the keyboard rate command rows, OH-6A 0.1.2.0's (3.16).
+  - `coreGetNumber`: a value Core publishes, by its published name (3.2).
+  - The EFM publishes the rotor hub's pose from Core's values, through ED's cockpit header; its
+    exports are declared by ED's own header, so each signature is checked against ED's (3.16).
+  - The keyboard collective is no longer rounded to steps of 0.005 - SQF and DLL, Core 1.6.2.0. At
+    DCS's 0.006 s frames each frame's move, 0.0015, was under half a step and was rounded away: the
+    lever moved once, onto a step, and stopped.
+- The check, a driver loading a copy of `bin\` and `HeliSim\` as DCS does (3.16): passed. Installed
+  over the 2026-12-13 install; the old EFM's source folder and `Saved Games\DCS\AH-6J-backup\` deleted
+  (the V1.4 download, `D:\AH-6J Little Bird V1.4`, holds both). Not yet flown.
+
 ## 2026-12-13 session - DCS on this computer; the AH-6J V1.4; installed
 
 - DCS World is installed on this computer: `D:\DCS World`, 2.9.33.31054.1. ED's own EFM API is in
@@ -362,6 +391,13 @@ Core's `CfgUserActions` gives it (3.14).
 `coreRotorRpm(heli, rotor)` hands out a rotor's speed this frame, rpm, in the order the pack declares
 its rotors; 0 for a rotor not declared (3.15).
 
+`coreGetNumber(heli, name, index)` hands out a value Core publishes, by the name a pack reads it by in
+Arma (`bmkhs_...`, AIRCRAFT_GUIDE), in the same units and senses; an array's element by index, a
+single value's at 0. Names match without regard to case. A name not published here reads 0 and is
+logged once per start (`Heli.unknownNames`); an index out of range reads 0. Each name is one line of
+the table in `coreGetNumber.cpp`: `bmkhs_rtrRpm`, `bmkhs_rtrAzimuth` (each simple rotor's),
+`bmkhs_fltCtrlPitchOut`, `RollOut`, `YawOut` and `CollOut` so far.
+
 The DCS entry's exports, `dcs*`, are DCS's EFM API calls one to one: `ed_fm_<name>` is
 `dcs<Name>` (3.15).
 
@@ -641,8 +677,8 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
   mouse's axes. What 1.6 reads then is the entry's to give (5).
 - `inputUpdate` runs in `fn_coreUpdate`'s place, after the state group and before
   `stateAeroValues`. `inputRead` takes the axes through keyboard sticky and the mouse's
-  sensitivity, and moves the collective keys' lever a quarter of its travel a second, in steps of
-  0.005. `inputWrite` turns them into the control positions and what the rotors get:
+  sensitivity, and moves the collective keys' lever a quarter of its travel a second.
+  `inputWrite` turns them into the control positions and what the rotors get:
   - Unsupplied hydraulics freeze the controls (`fltCtrlsSupplied`); the tail rotor's freeze too
     without its own supply or drive (`tailRtrSupplied`, `tailRtrDriven`). Hydraulic boost never
     freezes. The three are written by a pack's system components by name; unwritten, the SQF reads
@@ -659,7 +695,9 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
     the pack's `inputLagValue`. In 1.6 the lag shows only when the FMC has failed or is turned off.
   - What the rotors get is each control over its force trim, with the FMC's and the mixes'
     outputs, held to its trim ± 1 (`inputToRotors`).
-- Placed running in the air, `trimSeedRunning` starts the controls in trim:
+- Placed running in the air, `trimSeedRunning` starts the controls in trim. Where it was placed is
+  the sim's, `Sim.placedInAir` (3.15): Core's own ground check reads a model origin above the skids
+  as flying in DCS. Arma says no such thing, so the SQF keeps `stateOnGround`.
   - `trimSolve` finds the collective, and the cyclic and pedal trim, at which the lift along the
     world's vertical meets the weight and the three moments are nil, at the aircraft's own speed,
     attitude and air. Newton's method from mid collective, each control's effect found by moving it
@@ -696,7 +734,7 @@ A start, then one frame:
 
 | When | DCS calls | The entry |
 |---|---|---|
-| A start | `ed_fm_cold_start`, `_hot_start`, `_hot_start_in_air` | `dcsStart`: a new aircraft (`Heli{}`), the binds back to the keys, as `fn_eventGetIn`. The engine is off for a cold start, on for a hot one. `coreInit` and `coreConfig` wait for the first frame |
+| A start | `ed_fm_cold_start`, `_hot_start`, `_hot_start_in_air` | `dcsStart`: a new aircraft (`Heli{}`), the binds back to the keys, as `fn_eventGetIn`. The engine is off for a cold start, on for a hot one; placed in the air for `_hot_start_in_air` only. `coreInit` and `coreConfig` wait for the first frame |
 | Between frames | `ed_fm_set_command` | `dcsSetCommand`: a bind, the engine switch, or a flight control action (below) |
 | | `ed_fm_suspension_feedback` | `dcsSuspensionFeedback`: a gear carrying force puts the aircraft on the ground for the next frame |
 | Before the frame | `ed_fm_set_surface`, `_set_atmosphere`, `_set_current_mass_state`, `_set_current_state`, `_set_current_state_body_axis` | Kept, in DCS's axes and units |
@@ -720,6 +758,7 @@ A start, then one frame:
     is false.
   - `crewHasPlayer` and `currentPilotIsPlayer` are true: an EFM flies the player's own aircraft.
   - `isEngineOn` (3.9) is set by the start's type, then by Core's Engines Start and Stop commands.
+  - `placedInAir` (3.14) is the start's type: `ed_fm_hot_start_in_air` only.
 - The mission clock. `Mission.missionTime` is `CBA_missionTime`: `engineUpdate` times IDLE to FLY
   with it, and `rigidBodyUpdate` times its contact. DCS gives none, so `dcsSimulate` sums its frames.
   Under the sim's own air, nothing else of `Mission` is read.
@@ -746,7 +785,7 @@ A start, then one frame:
   An axis takes its control when it is moved, meaning its value differs from the last; an axis that
   sends the value it had does not. A value that is not finite, or a command not listed, is ignored.
   The senses are the old AH-6J EFM's (`FlightControls.h`). 2001-2004 are DCS's own axis commands;
-  10000 and up are Core's, for the pack's input Lua to bind.
+  10000 and up are Core's, for the pack's input Lua to bind - the AH-6J's keyboard file does (3.16).
 - What goes out to DCS:
   - `ed_fm_add_local_force` is `coreForces`' force, plain (3.11), turned into DCS's body axes by
     `frameFromCore`, at the center of mass DCS gave. `ed_fm_add_local_moment` is its moment,
@@ -784,12 +823,12 @@ What the old EFM did (`AH6.cpp`), who reads it, and where each stands:
 |---|---|---|
 | A blade element main and tail rotor, fuselage and tails (`Aero`), with a level speed governor, G-load resistance, retreating blade stall, command assist and vortex ring | DCS, as forces | Core's flight model, the simple rotor |
 | A force for each part through `ed_fm_add_local_force_component` and `_moment_component`; `ed_fm_add_local_force` empty | DCS | One force at the centre of mass and one moment, `ed_fm_add_local_force` and `_moment` (3.15) |
-| The flight controls: axes 2001-2004, its own keys (3010-3033), trim nudge, force trim release, trim reset, force feedback on and off | The mod's binds | The axes, through Core's entry. Core's keys, force trim and engine commands are 10000-10012, not bound yet |
+| The flight controls: axes 2001-2004, its own keys (3010-3033), trim nudge, force trim release, trim reset, force feedback on and off | The mod's binds | The axes, through Core's entry. Core's keys, force trim and engine commands, 10000-10012, bound in the keyboard file (below). The old keys stay in it, read by nothing |
 | The engine: N1, N2, TOT, oil, torque, starter, throttle, idle cutoff | `ed_fm_get_param`'s engine values - "engine sounds, heatblur", per its comment - and the cockpit | Core's engine runs. Its values are not handed out: the engine params read 0 |
 | Fuel, a main tank and the Goliath aux, their mass through `ed_fm_change_mass` (DCS gives the dry mass: `FuelSystem.h` 66-71); `ed_fm_set_internal_fuel`, `_get_internal_fuel` and the rest | DCS's mass and fuel | Not in. The aircraft flies without its fuel's mass |
 | The electrics - battery, generator, inverter - and `DC_POWER_AVAIL` | The clock, radar altimeter, RPM display, torque display, RWR, external lights and weapons scripts | Not set: they read 0 |
-| `N2_RPM` (`EFM_N2_RPM` in `Avionics.lua`) | The RPM display; the blade flex, arg 512 (`EFM_Helper.lua`) | Not set |
-| `MH6_HUB_*` | The hub's animation (`MH6_Hub.lua`) | Not set |
+| `N2_RPM` (`EFM_N2_RPM` in `Avionics.lua`) | The RPM display; the blade flex, arg 512 (`EFM_Helper.lua`) | Core's Nr x 100, with the hub (below) |
+| `MH6_HUB_*` | The hub's animation (`MH6_Hub.lua`): the rotor's turn, the swashplate, blades and links | The EFM, from Core's values (below) |
 | `MH6_INTERNAL_FUEL_KG`, the main tank (V1.4, `ModCompatibility.h`) | The fuel gauge (`Avionics.lua` 219) | Not set |
 | `EFM_NR_RPM`, `V6_MR_TORQUE`, `V7_MR_INFLOW` | The rotor's sound (`J_Rotor_Sound.lua` 7), through V1.4's `bin\AH6J_AudioState.dll`, which the sound's Lua loads itself; it imports only `KERNEL32` | Not set. The sound DLL stays as installed |
 | Draw args: the stick, collective and pedals inside and out, the OAT needle | DCS | Not set |
@@ -797,19 +836,23 @@ What the old EFM did (`AH6.cpp`), who reads it, and where each stands:
 | The head shake | DCS | Not exported |
 | Damage and repair, immortal, unlimited fuel, the lighting device's commands, the rotor brake command | DCS, the cockpit | Not exported, not read |
 | `ed_fm_make_balance`: false | DCS | Not exported (5) |
-| `ED_FM_PROPELLER_0_RPM`, 1 for the tail - "necessary for rotor sound", to match the Lua's `rotor_RPM`, 477 - with the blade pitch and a tilt of -3 deg | DCS: the rotors' animation and sound | `coreRotorRpm`: 484 governed. Pitch and tilt 0 |
+| `ED_FM_PROPELLER_0_RPM`, 1 for the tail - "necessary for rotor sound", to match the Lua's `rotor_RPM`, 477 - with the blade pitch and a tilt of -3 deg | DCS. Not the main rotor's turn: at 484 it did not turn (flown 2026-12-14) | `coreRotorRpm`: 484 governed. Pitch and tilt 0 |
 | The gear post state, 1 for the four skid contacts | DCS | 1 for gears 0 to 10 |
 
 Its own `lb_*` exports are called by no Lua in the mod.
 
 The thin EFM, `EFM/AH6J_LittleBird.cpp`:
 
-- Each `ed_fm_<name>` it exports hands its arguments to Core's `dcs<Name>` (3.15), and nothing
-  else: the three starts, `set_surface`, `set_atmosphere`, `set_current_mass_state`,
-  `set_current_state`, `set_current_state_body_axis`, `set_command`, `suspension_feedback`,
-  `simulate`, `add_local_force`, `add_local_moment` and `get_param` - 14. The rest of ED's API is
-  not exported. DCS finds an export by its name; that it passes over one not exported is
-  understood, not sourced.
+- Each `ed_fm_<name>` it exports hands its arguments to Core's `dcs<Name>` (3.15): the three
+  starts, `set_surface`, `set_atmosphere`, `set_current_mass_state`, `set_current_state`,
+  `set_current_state_body_axis`, `set_command`, `suspension_feedback`, `simulate`,
+  `add_local_force`, `add_local_moment` and `get_param` - 14. `simulate` also publishes the hub
+  (below). The rest of ED's API is not exported. DCS finds an export by its name; that it passes
+  over one not exported is understood, not sourced.
+- The exports are declared by ED's own header, `wHumanCustomPhysicsAPI_ImplementationDeclare.h`,
+  its export macro set first, as ED's template declares its own: a signature that is not ED's does
+  not build. The definitions are plain, as the template's. ED's headers are in `EFM/include/`,
+  copied unchanged from DCS's `API\include\`, in its layout.
 - Core's DLL is delay-loaded (`/DELAYLOAD`), and the delay-load hook loads it by its full path in
   the EFM's own folder (`LoadLibraryExW`, `LOAD_WITH_ALTERED_SEARCH_PATH`). Where Windows looks for
   an EFM's imports depends on how DCS loads the EFM, which is not sourced; a full path does not.
@@ -817,14 +860,56 @@ The thin EFM, `EFM/AH6J_LittleBird.cpp`:
   EFM's, handed to Core at each start.
 - Core's log: after each frame, `coreLog(0)`'s lines go to `HeliSim\bmkhs_core.log`. It is started
   new at each start, with a line naming the start and the declarations.
-- The project, `EFM/AH6J_LittleBird.vcxproj`: x64, v143, C++20, `/MD`. It references Core's
-  project. Release builds into `dcs/AH-6J/bin/` and copies Core's DLL beside it. Its build folders
-  are ignored (`.gitignore`).
+- The project, `EFM/AH6J_LittleBird.vcxproj`: x64, v143, C++20, `/MD`, Unicode, `NOMINMAX` (as
+  V1.4's, for `MH6HubAnimation.h`'s `std::max`). It references Core's project. Release builds into
+  `dcs/AH-6J/bin/` and copies Core's DLL beside it. Its build folders are ignored (`.gitignore`).
 - Core's DLL in the mod's `bin\` departs from 2's shared Core. Whether DCS loads a DLL from another
   mod's folder is open (5), and the minimum to fly needs Core found. The shared install is for
   after.
 - The file name is the old EFM's, `AH6J_LittleBird`, the name V1.4's `entry.lua` loads, so it
   loads unchanged.
+
+The rotor hub. V1.4's `MH6_Hub.lua` turns the model's rotor and moves its swashplate, blades and
+links: once `MH6_HUB_FRAME` is even it reads the 209 `MH6_HUB_ARG_600..808` and `N2_RPM`, and
+writes the model's args 600-808. The EFM gives them as V1.4's did (`ModCompatibility.h`
+`PublishLittleBirdCockpit`), after each frame, through ED's cockpit parameters (`ccParametersAPI.h`):
+
+- V1.4's `MH6HubAnimation.h`, unchanged, solves the pose: `animate(args, size, collective, pitch,
+  roll, phase, pedal, rpm)`.
+- Its inputs are Core's values, through `coreGetNumber` (3.2): the collective `bmkhs_fltCtrlCollOut`,
+  pitch -`bmkhs_fltCtrlPitchOut`, roll -`bmkhs_fltCtrlRollOut`, pedal `bmkhs_fltCtrlYawOut`, phase
+  -`bmkhs_rtrAzimuth`[0] / 360 turns, rpm `bmkhs_rtrRpm`. The signs turn Core's senses (+ forward,
+  + left, + right) into the hub's (+ aft, + right, + right), at the call: V1.4 turned its own the
+  same way (`AH6.cpp` 460-470, `FlightControls.h` 110-145, `ModCompatibility.h` 39-41). The main
+  rotor is ccw, so its azimuth falls (`simpleRotor.cpp` 152) and the phase rises, as V1.4's.
+- Each frame, in V1.4's order: `N2_RPM` (Nr x 100), `MH6_HUB_FRAME` odd, the 209 args,
+  `MH6_HUB_VALID`, `MH6_HUB_FRAME` even.
+- The handles are taken on the first frame, as V1.4's. Without `CockpitBase.dll` loaded - the check's
+  driver - nothing is published.
+- ED's cockpit header calls `GetModuleHandle` with a narrow string, which does not build in a Unicode
+  project. The EFM points `GetModuleHandle` at `GetModuleHandleA` around its `#include` only; the
+  header is unchanged.
+- V1.4's other cockpit values - `DC_POWER_AVAIL`, `AC_POWER_AVAIL`, `MH6_INTERNAL_FUEL_KG`, draw args
+  4 and 5 - are not set (4, item 5).
+
+The keyboard file, `Input/keyboard/default.lua`: V1.4's, every entry kept - the old EFM's keys, read
+by nothing now, stay for later (user) - with Core's 13 added, in "HeliSim Flight Controls", by
+Arma's names (`CfgUserActions.hpp`) and keys (`CfgDefaultKeysPresets.hpp`). A key sends 1 pressed,
+0 released.
+
+| Name | Key | Command |
+|---|---|---|
+| Keyboard Pitch Forward, Backward | W, S | 10000, 10001 |
+| Keyboard Roll Left, Right | A, D | 10002, 10003 |
+| Keyboard/Gamepad Pedal Left, Right | Q, E | 10004, 10005 |
+| Keyboard Collective Up, Down | R, F | 10006, 10007 |
+| Force Trim, Force Trim Reset, Sticky Control Interrupt | unbound, as Arma | 10008-10010 |
+| Engines Start, Engines Stop | RShift+Home, RShift+End (DCS's own) | 10011, 10012 |
+
+Arma's collective keys, LShift and LCtrl, are modifiers in DCS (`Config\Input\Aircrafts\modifiers.lua`),
+so the collective is R and F (user). Each key was checked against the file's own entries: alone, none
+of the eight is taken. DCS's Lua (`bin\luae.exe`, 5.1.5) loads the file: 196 entries, V1.4's 183 and
+Core's 13.
 
 The declarations, `HeliSim/`, are the OH-6A pack's - `BradMicks-HeliSim-OH6A` `68f1164`, 0.1.1.0,
 its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` - as 2 has it: the AH-6J on the OH-6A pack's data
@@ -839,13 +924,14 @@ to begin with. Changed only:
   30 m/s, 58 kt, the columns meant for 57 to 62 m/s - and `autoTorque` at 196.85 times its value.
   The pack has no other field in those units.
 - The governor's `pid[]` limit, 0.0750 to 3.0 (5).
+- The keyboard rate command rows, `pidRateCommandPitch[]`, `Roll[]` and `Yaw[]`: OH-6A 0.1.2.0's
+  (`99b0ecb`), the same at that branch's head (`274c9fe`).
 - The header, and a line where the positions moved.
 
 Every flight value is the OH-6A pack's, which marks them the Bo 105's, a flyable placeholder.
 Not changed:
 
 - Mass and fuel positions: Core takes DCS's mass, and fuel is not in.
-- The pack has no `pidRateCommand*` rows (5).
 - The fuselage is the pack's from before 1.6: the front set's `dragCoefTable` is read; the top and
   side sets have no `coefTable`, so they make no force (5).
 
@@ -911,6 +997,31 @@ a copy of the installed `bin\` and `HeliSim\` under `...\space test\Saved Games\
 passed, identical every frame, Core loaded from that `bin\`, the declarations read by their full
 path.
 
+The check (2026-12-14, stage A): a driver loading a copy of `bin\` and `HeliSim\` as DCS does, 0.006 s
+frames, 998 kg (weight 9,786 N), sea level air, the aircraft held still. Run without a cockpit, and
+with a stand-in `CockpitBase.dll` that records what the EFM writes. Passed:
+
+| What | Measured |
+|---|---|
+| Hot start on the skids, 9 s, no input | Lift 1,490 N on frame 1, 1,575 N at most (0.16 of the weight); collective 0 |
+| Hot start in the air, frame 1 | Lift 9,786 N (1.000); collective 0.6865 |
+| Pitch forward, back, 1 s | Pitch moment -31,233, +29,855 N m (nose down, up) |
+| Roll left, right | -16,019, +16,517 N m (left, right) |
+| Pedal left, right | Yaw moment +21,906, -21,988 N m (nose left, right) |
+| Collective up, down, 1.002 s | The lever +0.2505, -0.2505, against 0.25 a second |
+| Main rotor azimuth | -17.78 deg a frame, ccw at Nr x 484 rpm: -17.78 |
+| `coreGetNumber` | Case ignored; an index out of range, a single value's index 1 and an unknown name read 0; the unknown name logged once |
+| Config errors | None |
+| The hub, through the stand-in | Each frame `N2_RPM`, frame odd, 209 args, valid 1, frame even; the frame 2 a frame. Pitch out +1 as `STICK_PITCH` -1, roll +0.9966 as `STICK_ROLL` -0.9966, yaw +0.612 as `PEDAL` +0.612, `COLLECTIVE` 0.6865, `SPIN` -azimuth/360, `N2_RPM` 101.5 at Nr 1.015 |
+| Without a cockpit | Nothing published; the rest as above |
+| The EFM's exports | The same 14 |
+
+Nr 1.8 s into the air start: 1.020 against `npFly` 1.00.
+
+Installed (2026-12-14): the new `bin\` DLLs, `HeliSim\` and `Input\keyboard\default.lua` over the
+2026-12-13 install. `EFM Source Code\` deleted from the installed mod and `Saved Games\DCS\AH-6J-backup\`
+deleted: the V1.4 download, `D:\AH-6J Little Bird V1.4`, holds both, the same files.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
@@ -927,18 +1038,18 @@ path.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core. Core's DCS entry and
    `coreRotorRpm` (3.15): DONE. The running start without systems (3.9), its controls in trim in
    the air (3.14): DONE. The minimum that flies it - the thin EFM, Core beside it, the OH-6A pack's
-   declarations moved onto the DCS model (3.16): BUILT, checked by a driver, installed over V1.4 on
-   this computer's DCS; to fly. Next, the engine started at the trim's power, TGT checked. Then
+   declarations moved onto the DCS model (3.16): flown 2026-12-14 (session log). Stage A -
+   keyboard flight, the start's place, the rate command rows, the rotor hub (3.16): BUILT, checked
+   by a driver, installed; to fly. Next, the engine started at the trim's power, TGT checked. Then
    the running start with systems, on the same first-frame read: the systems' switches, buses, APU
    and hydraulics placed as running.
 5. Its cockpit, from what Core publishes. Core hands DCS what the AH-6J's cockpit and model read of
-   the old EFM (3.16): `N2_RPM` and `DC_POWER_AVAIL`, the stick, collective and pedal draw args, the
-   hub's `MH6_HUB_*`, the fuel gauge's `MH6_INTERNAL_FUEL_KG`, the rotor sound's `EFM_NR_RPM`,
-   `V6_MR_TORQUE` and `V7_MR_INFLOW`, the engine's values for its sound and heat blur, and stick
-   force feedback -
-   the cockpit's values through ED's cockpit parameters, as the old EFM's `cockpitAPI` set them.
-   The AH-6J's binds for Core's commands 10000-10012: the keys, force trim, Engines Start and Stop.
-   The rotor's rpm against the Lua's `rotor_RPM`, 477 against Core's 484, for its sound.
+   the old EFM (3.16), each value through `coreGetNumber` (3.2): `DC_POWER_AVAIL`, the stick,
+   collective and pedal draw args, the fuel gauge's `MH6_INTERNAL_FUEL_KG`, the rotor sound's
+   `EFM_NR_RPM`, `V6_MR_TORQUE` and `V7_MR_INFLOW`, the engine's values for its sound and heat blur,
+   and stick force feedback - the cockpit's values through ED's cockpit parameters, as the hub's
+   are. The hub's `MH6_HUB_*` and `N2_RPM`, and the binds for Core's commands 10000-10012: DONE
+   (stage A). The rotor's rpm against the Lua's `rotor_RPM`, 477 against Core's 484, for its sound.
 6. The rest of the old EFM's work, from Core: fuel - its mass through `ed_fm_change_mass`, and
    DCS's fuel calls - the electrics, lights, damage and repair, the rotor brake and the shake. The
    old flight model is out of the flight already (3.16); its source stays in the mod's folder.
@@ -1057,10 +1168,9 @@ path.
 - Arma's limits on `callExtension` - buffer size, argument count, cost per frame. Not yet sourced.
 - Pack positions are measured from the Arma model's origin; a DCS model has its own. The AH-6J's
   are moved onto its DCS model (3.16).
-- The OH-6A pack is on Core 1.4.3: it has no `pidRateCommandPitch[]`, `pidRateCommandRoll[]` or
-  `pidRateCommandYaw[]`, which 1.6 requires. In 1.6 and the DLL it gives the three config errors,
-  and the keyboard and the mouse do not fly it. The AH-6J pack must declare the three rows. Its
-  declarations, the OH-6A's, do not yet: there are no values for the AH-6J to give them (3.16).
+- 1.6 requires `pidRateCommandPitch[]`, `pidRateCommandRoll[]` and `pidRateCommandYaw[]`; without
+  them the keyboard and the mouse do not fly. The AH-6J declares OH-6A 0.1.2.0's (3.16), the OH-6A's
+  own values, not the AH-6J's.
 - `frameMotion` gives `Sim.posWorld` and `Sim.posASL` the same point, the game's position: only
   Arma places an aircraft by a second point on the gear animation. The Arma entry gives its
   `getPosASL` apart.
@@ -1136,8 +1246,6 @@ The controls (2026-12-12) - what is the sim's, the entries', or waits on a group
   packs declare the three.
 - `inputLagValue` is read once, in `inputVariables`; 1.6 reads it from the config each frame in
   `inputWrite`. The DLL keeps no config after `coreConfig`.
-- The keyboard collective is rounded to steps of 0.005; a frame time can put it on a half step.
-  `std::round` takes a half away from 0; Arma's `round` at a half is not sourced (above).
 - The `autoTaxi` setting comes with auto taxi.
 
 The DCS entry (2026-12-12) - to verify in DCS, or still open:
@@ -1163,11 +1271,27 @@ The DCS entry (2026-12-12) - to verify in DCS, or still open:
   (`wHumanCustomPhysicsAPI.h` 212-215); the rates are right-handed, in world axes;
   `ed_fm_set_current_state_body_axis`'s pitch and roll are + nose up and + right.
 - The aircraft is on the ground when a gear carried force since the last frame. Whether DCS calls
-  `ed_fm_suspension_feedback` for skids, and on every frame, is to verify.
+  `ed_fm_suspension_feedback` for skids, and on every frame, is to verify; so is whether it calls
+  it before a start's first `ed_fm_simulate`. Where a start is placed no longer hangs on it
+  (`placedInAir`, 3.14).
+- `radAlt` in DCS is the model origin's height above the ground, `pos.z`: 1.6 to 1.8 m on the skids.
+  `stateOnGround`'s 0.15 m therefore never holds, so on the ground only a gear's force says so. Ground
+  effect (`simpleRotor.cpp` 277) and auto pedal's 50 and 45 ft (`AUTOPEDAL_AERO_IN_FT`, `_OUT_FT`)
+  read that height too. Open.
+- Sticky Control Interrupt acts only while a keyboard sticky setting is on (`inputRead.cpp` 63-72).
+  Core's settings are at their defaults in DCS, sticky off (above), so it does nothing yet.
+- The hub's senses (3.16) are V1.4's turned from Core's at the call. To see in DCS: the swashplate
+  and blades lean the way the stick does, and the rotor turns the right way.
+- `coreRotorRpm` stays beside `coreGetNumber` for DCS's propeller rpm. Whether it goes into
+  `coreGetNumber` is a later call (user).
+- Without the sim saying where an aircraft was placed, `trimSeedRunning` does not trim: the Arma
+  entry gives `placedInAir` as the SQF decides it, `stateOnGround`.
 - An EFM flies the player's own aircraft, so the entry gives a player aboard and at the controls.
   An AI's aircraft, or another player's in multiplayer, is not settled.
 - Core's command numbers start at 10000. That is clear of the numbers the old AH-6J uses (2001-2004
-  for the axes, 3010-3033 for its own), but not checked against every DCS command.
+  for the axes, 3010-3033 for its own), but not checked against every DCS command. Whether DCS
+  hands a keyboard file's 10000 and up to `ed_fm_set_command` is not sourced: the old EFM's
+  3010-3033 reached it. To see in DCS: the keys fly it or they do not.
 - `ed_fm_get_param`'s propeller pitch and tilt are not answered and read 0. What DCS does with them
   is not sourced.
 - A hot start, and a hot start in the air, start running without systems (3.9); with systems is
@@ -1200,17 +1324,23 @@ The AH-6J in DCS (2026-12-12) - to verify in DCS, or still open:
 - Core's log and declarations are found from the EFM's own path. That path is turned into the
   system's code page (`std::filesystem::path::string()`); a character outside it, in a user or
   folder name, can make it throw, and the EFM does not catch it.
-- What the cockpit reads of the old EFM is not set (3.16): with `DC_POWER_AVAIL` at 0, its
-  displays, RWR, lights and weapons are expected dark or not working; the fuel gauge reads 0; the
-  rotor's sound gets 0 for the rotor's rpm, torque and inflow. Not seen.
-- The engine params read 0: its sound and heat blur are not checked. The rotor turns, and is heard,
-  at Core's 484 rpm against the Lua's `rotor_RPM`, 477.
+- What the cockpit reads of the old EFM, but for the hub and `N2_RPM`, is not set (3.16): with
+  `DC_POWER_AVAIL` at 0, its displays, RWR, lights and weapons are expected dark or not working; the
+  fuel gauge reads 0; the rotor's sound gets 0 for the rotor's rpm, torque and inflow. Not seen.
+- The engine params read 0: its sound and heat blur are not checked. The main rotor turns by the
+  hub's pose, not by DCS's propeller rpm: at 484 it did not turn (flown 2026-12-14). What DCS does
+  with the propeller rpm, 484 against the Lua's `rotor_RPM`, 477, is not seen.
 - DCS gives the dry mass and the old EFM added the fuel's (`FuelSystem.h` 66-71, from its own
   recordings of DCS): the AH-6J flies without its fuel's mass - the Lua's `M_empty`, 885 kg with
   two crew, and what is loaded. What DCS shows for fuel without `ed_fm_get_internal_fuel` is not
   sourced.
-- The keyboard and the mouse: the AH-6J's keys send the old EFM's commands, which Core does not
-  read, and Core's are not bound. A cold start cannot be started: Engines Start is not bound.
+- The keyboard flies it through Core's commands, bound in the keyboard file (3.16); not yet flown.
+  The mouse does not: nothing gives Core the mouse's axes in DCS. A cold start's Engines Start,
+  RShift+Home, is not yet tried.
+- The keyboard collective under the mechanical lag (no boost, no SAS on the collective): the key's
+  step is added to the lagged lever, `collectiveOutput` (`inputRead.cpp` 87, `inputWrite.cpp`
+  191-192), so the lag takes almost all of it - about 0.004 a second at 60 fps, with the 0.005 steps
+  or without (worked out frame by frame, not flown). SQF and DLL alike. The AH-6J is boosted.
 - The trim balances lift and the three moments, not the side force: hovering wings level, 273 N to
   the right in the check, 0.27 m/s² at 998 kg.
 - The tail rotor is the OH-6A pack's, 5.037 m aft of the mast and 1.055 m below the hub, against

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.6.2.0
+
+### Input
+- **The keyboard collective moves at the same speed at any frame rate.** Held, it moves a quarter
+  of its travel a second. Each frame it was rounded to steps of 0.005, so its speed followed the
+  frame rate - 0.225 to 0.45 a second between 30 and 90 fps - and above 100 fps a frame's move was
+  under half a step, rounded away: the lever did not move. The rounding is gone, and the lever
+  stops wherever it is released.
+
 ## 1.6.0.0
 
 ### Wheels

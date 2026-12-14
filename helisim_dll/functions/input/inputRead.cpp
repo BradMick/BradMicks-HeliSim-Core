@@ -90,7 +90,6 @@ bool inputRead(Heli& heli) {
         //The keys move the lever from where it is
         if (input.kbCollectiveUp) collectiveValue += (1.0 / 4.0) * deltaTime;
         if (input.kbCollectiveDn) collectiveValue -= (1.0 / 4.0) * deltaTime;
-        collectiveValue = std::round(collectiveValue / 0.005) * 0.005;
         collectiveValue = std::clamp(collectiveValue, 0.0, 1.0);
         collectiveMoved = input.kbCollectiveUp || input.kbCollectiveDn;
     } else {

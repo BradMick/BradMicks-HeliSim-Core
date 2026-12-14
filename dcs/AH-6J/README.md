@@ -15,7 +15,10 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `bin/bmkhs_helisim_core.dll` | HeliSim Core. The flight model |
 | `HeliSim/bmkhs_ah6j_config.hpp` | The AH-6J's declarations, read by Core at each start |
 | `HeliSim/bmkhs_config/*.hpp` | The declarations, one file per domain |
+| `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls added |
 | `EFM/` | The EFM's source and Visual Studio project |
+| `EFM/include/` | ED's headers from DCS's `API\include\`, unchanged |
+| `EFM/MH6HubAnimation.h` | V1.4's rotor hub pose, unchanged |
 
 The DLLs are built from this branch, at the commit that adds them.
 
@@ -25,24 +28,25 @@ The installed AH-6J is the folder under `Saved Games\DCS...\Mods\aircraft\` that
 `entry.lua` and `bin\AH6J_LittleBird.dll`.
 
 1. Close DCS.
-2. Copy the installed `bin\AH6J_LittleBird.dll` somewhere outside the mod, to go back to it later.
-3. Copy this folder's `bin\AH6J_LittleBird.dll` and `bin\bmkhs_helisim_core.dll` into the
+2. Copy this folder's `bin\AH6J_LittleBird.dll` and `bin\bmkhs_helisim_core.dll` into the
    installed mod's `bin\`, replacing `AH6J_LittleBird.dll`.
-4. Copy this folder's `HeliSim\` into the installed mod's folder, beside its `bin\`.
+3. Copy this folder's `HeliSim\` into the installed mod's folder, beside its `bin\`.
+4. Copy this folder's `Input\keyboard\default.lua` over the installed mod's.
 
 The result:
 
 ```
 <AH-6J mod>\
-    entry.lua                  (as installed)
-    bin\AH6J_LittleBird.dll    (this folder's)
-    bin\bmkhs_helisim_core.dll (this folder's)
+    entry.lua                     (as installed)
+    bin\AH6J_LittleBird.dll       (this folder's)
+    bin\bmkhs_helisim_core.dll    (this folder's)
     HeliSim\bmkhs_ah6j_config.hpp
     HeliSim\bmkhs_config\*.hpp
+    Input\keyboard\default.lua    (this folder's)
 ```
 
-To go back: put the old `AH6J_LittleBird.dll` back in `bin\`. Core's DLL and `HeliSim\` are not
-read without the new EFM.
+To go back: copy `bin\AH6J_LittleBird.dll` and `Input\keyboard\default.lua` back from the V1.4
+download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\` are not read without the new EFM.
 
 The new EFM has the old one's file name, `AH6J_LittleBird`, the name V1.4's `entry.lua` loads, so
 it loads unchanged. Leave the mod's `bin\AH6J_AudioState.dll` where it is: the rotor sound's Lua
@@ -50,18 +54,31 @@ loads it, not the EFM. The DLLs need the Visual C++ x64 runtime, as the old EFM 
 
 ## Flying it
 
-- **Starts.** Take a hot start: on the ground, or in the air. On the ground the engine is running
-  and the rotor at governed speed. In the air the controls start in trim for the speed DCS places
-  it at, and the collective is held until the lever meets it: move the collective lever slowly
-  through its travel and it takes over when it comes to the held position. A cold start does not
-  start yet: Core's Engines Start is not bound (below).
-- **Controls.** Fly on HOTAS axes: DCS's own pitch, roll, rudder and collective axes, which the
-  installed mod's input files already bind. The keyboard and the mouse do not fly it yet: the
-  AH-6J's keys send the old EFM's commands, which Core does not read, and the declarations have no
-  rate command rows (the log says so, three lines).
+- **Starts.** Take a hot start: on the ground, or in the air. On the ground the engine is running,
+  the rotor at governed speed and the collective down. In the air the controls start in trim for
+  the speed DCS places it at, and the collective is held until you take it: the first collective
+  key, or the lever moved slowly through its travel until it meets the held position. A cold start
+  is Engines Start (RShift+Home); not yet tried.
+- **Keyboard, as in Arma.** In DCS's controls, under "HeliSim Flight Controls":
+
+  | Control | Key |
+  |---|---|
+  | Pitch forward, back | W, S |
+  | Roll left, right | A, D |
+  | Pedal left, right | Q, E |
+  | Collective up, down | R, F - a quarter of its travel a second |
+  | Engines Start, Stop | RShift+Home, RShift+End |
+  | Force Trim, Force Trim Reset, Sticky Control Interrupt | unbound, as in Arma |
+
+  The cyclic keys ask for a rate; released, the attitude is held. Auto pedal is on, as Core's
+  default. The old EFM's own keys are still in the list and do nothing.
+- **HOTAS** still works: DCS's own pitch, roll, rudder and collective axes. Moving an axis gives it
+  that control; pressing a key gives it back to the keys.
 - **The flight values** are the OH-6A pack's, which are the Bo 105's as a flyable placeholder (the
   declarations' header says so). Positions are moved onto the DCS model, and the rotors' speeds
-  are in Core 1.6's units.
+  are in Core 1.6's units. The keyboard's rate command rows are OH-6A 0.1.2.0's.
+- **The rotor** turns, and its swashplate, blades and links move with the controls, as V1.4's did:
+  the EFM gives V1.4's hub its pose from Core's rotor and controls.
 
 ## What does not work yet
 
@@ -76,10 +93,12 @@ yet (3.16 lists each), so expect, unverified until flown:
   weapons read `DC_POWER_AVAIL`, which nothing sets now: dark or not working.
 - The fuel gauge reads 0 (`MH6_INTERNAL_FUEL_KG`). The rotor's own sound gets 0 for the rotor's
   rpm, torque and inflow (`EFM_NR_RPM`, `V6_MR_TORQUE`, `V7_MR_INFLOW`).
-- The stick, collective and pedals do not move in the cockpit. The rotor's blade flex
-  (`N2_RPM`) does not follow the rotor.
-- Engine sound and heat blur: DCS's engine parameters read 0. The rotor turns, and sounds, at
-  Core's rotor rpm (484) against the mod's `rotor_RPM` of 477.
+- The stick, collective and pedals do not move in the cockpit.
+- Engine sound and heat blur: DCS's engine parameters read 0.
+- The keys are Core's own command numbers, 10000 and up. That DCS hands them to the EFM is not yet
+  seen: if no key does anything, that is the first thing to report.
+- Sticky Control Interrupt does nothing: Core's keyboard sticky settings are off, and cannot be set
+  in DCS yet.
 - No fuel: DCS gives the dry mass and the old EFM added the fuel's mass. The aircraft flies
   without its fuel's weight, and the fuel does not burn.
 - No damage, no failures, no force feedback, no rotor brake.
@@ -91,6 +110,9 @@ yet (3.16 lists each), so expect, unverified until flown:
 - `Saved Games\DCS...\Logs\dcs.log`, the lines about the AH-6J or its EFM.
 - For each start you fly: whether it stays together, sits on its skids, lifts and hovers, where
   the collective sits in the hover, how it holds in forward flight, and anything that looks wrong.
+- Whether each key moves its control the right way, and the collective at its speed.
+- Whether the rotor turns, the way it should, and whether the swashplate and blades lean the way
+  the stick does.
 
 ## Building
 
@@ -102,4 +124,5 @@ MSBuild.exe dcs\AH-6J\EFM\AH6J_LittleBird.vcxproj -p:Configuration=Release -p:Pl
 
 It builds Core first (the project references `helisim_dll\bmkhs_helisim_core.vcxproj`), then the
 EFM into `dcs\AH-6J\bin\`, and copies Core's DLL there beside it. A Debug build stays in
-`EFM\x64\Debug\`.
+`EFM\x64\Debug\`. The EFM's exports are declared by ED's own header in `EFM\include\`, so a
+signature that is not ED's does not build.

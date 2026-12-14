@@ -76,6 +76,7 @@ struct Dcs {
     std::string config;                 //the pack's declarations
     bool startPending = false;          //coreInit and coreConfig wait for the first frame, the sim's state in
     bool engineOn = false;              //the player's Engines Start and Stop - Arma's engineOn
+    bool placedInAir = false;           //the start was ed_fm_hot_start_in_air
 
     //ed_fm_set_surface
     double surfaceHeight = 0.0;         //the terrain under the aircraft's center, m above sea level
@@ -110,7 +111,7 @@ struct Dcs {
 };
 
 Dcs& dcsEntry();
-void dcsStart(const char* config, bool engineOn);
+void dcsStart(const char* config, bool engineOn, bool inAir);
 void dcsSim(Heli& heli);
 void dcsInput(Heli& heli);
 void dcsSetCommand(Heli& heli, int command, double value);

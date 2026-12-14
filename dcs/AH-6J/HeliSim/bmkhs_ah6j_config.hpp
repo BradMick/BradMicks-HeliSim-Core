@@ -4,6 +4,7 @@
 //docs/DLL_PORT_PLAN.md 3.16 says: every position Core reads moved into the DCS
 //AH-6J model's frame, the rotors' speeds in Core 1.6's units (kt, fpm), and the
 //governor's integral limit 3.0.
+//The keyboard rate command rows are OH-6A 0.1.2.0's (99b0ecb).
 //
 //TODO(OH6A): every flight value below is the Bo 105's, as a flyable placeholder. Each
 //file says what in it is still the Bo 105's.
