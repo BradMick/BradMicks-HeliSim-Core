@@ -92,6 +92,7 @@
     <ClInclude Include="functions\core\core.h" />
     <ClInclude Include="functions\damage\damage.h" />
     <ClInclude Include="functions\dcs\dcs.h" />
+    <ClInclude Include="functions\debug\debug.h" />
     <ClInclude Include="functions\engine\engine.h" />
     <ClInclude Include="functions\environment\environment.h" />
     <ClInclude Include="functions\fmc\fmc.h" />
@@ -158,6 +159,7 @@
     <ClCompile Include="functions\dcs\dcsSimulate.cpp" />
     <ClCompile Include="functions\dcs\dcsStart.cpp" />
     <ClCompile Include="functions\dcs\dcsSuspensionFeedback.cpp" />
+    <ClCompile Include="functions\debug\debugFlightLog.cpp" />
     <ClCompile Include="functions\engine\engineGovernor.cpp" />
     <ClCompile Include="functions\engine\engineSeedRunning.cpp" />
     <ClCompile Include="functions\engine\engineUpdate.cpp" />

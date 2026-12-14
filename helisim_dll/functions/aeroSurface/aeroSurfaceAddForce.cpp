@@ -7,6 +7,7 @@ Description:
 
 Parameters:
     heli             - The helicopter [Heli]
+    label            - The surface's name in the flight log's forces [String]
     elements         - The elements [Array of AeroElement]
     coefTable        - Rows {AoA deg, CL, CD} [Array]
     downwash         - Air added to what each element meets, model space, m/s.
@@ -27,8 +28,8 @@ Returns:
 
 namespace bmkhs {
 
-void aeroSurfaceAddForce(Heli& heli, std::span<const AeroElement> elements, std::span<const std::array<double, 3>> coefTable,
-    const Vec3& downwash, double dynPressureRatio) {
+void aeroSurfaceAddForce(Heli& heli, const std::string& label, std::span<const AeroElement> elements,
+    std::span<const std::array<double, 3>> coefTable, const Vec3& downwash, double dynPressureRatio) {
     const double rho          = heli.environment.rho * dynPressureRatio;
     const Vec3 velModelSpace  = heli.state.velModelSpace;
     const Vec3 angularVel     = heli.state.angVelModelSpace;
@@ -71,6 +72,8 @@ void aeroSurfaceAddForce(Heli& heli, std::span<const AeroElement> elements, std:
 
         //Drag acts along the relative wind
         const Vec3 dragVector = relativeWindNormalized * drag;
+
+        if (coreSettings().flightLog) heli.dbgForces.push_back({label, liftVector + dragVector, e - heliCom});
 
         utilAddForce(heli, liftVector, e);
         utilAddForce(heli, dragVector, e);

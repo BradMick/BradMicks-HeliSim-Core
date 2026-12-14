@@ -23,6 +23,7 @@ local HeliSim = {
     stickyInterrupt = 10010,
     enginesStart    = 10011,
     enginesStop     = 10012,
+    flightLog       = 10013,
 }
 
 return {
@@ -42,6 +43,9 @@ keyCommands = {
 	{down = HeliSim.stickyInterrupt, up = HeliSim.stickyInterrupt, value_down = 1.0, value_up = 0.0, name = _('Sticky Control Interrupt'), category = _('HeliSim Flight Controls')},
 	{combos = {{key = 'Home', reformers = {'RShift'}}}, down = HeliSim.enginesStart, up = HeliSim.enginesStart, value_down = 1.0, value_up = 0.0, name = _('Engines Start'), category = _('HeliSim Flight Controls')},
 	{combos = {{key = 'End', reformers = {'RShift'}}}, down = HeliSim.enginesStop, up = HeliSim.enginesStop, value_down = 1.0, value_up = 0.0, name = _('Engines Stop'), category = _('HeliSim Flight Controls')},
+
+-- HeliSim Debug: Core's testing settings (Arma's CBA "Testing" group). Unbound; each press switches it.
+	{down = HeliSim.flightLog, value_down = 1.0, name = _('Flight Log'), category = _('HeliSim Debug')},
 
 -- Systems
 	{combos = {{key = 'Home'}}, down = EFM_commands.starterButton, up = EFM_commands.starterButton, value_down = 1.0, value_up = 0.0, name = _('Starter Button'), category = _('Systems')},

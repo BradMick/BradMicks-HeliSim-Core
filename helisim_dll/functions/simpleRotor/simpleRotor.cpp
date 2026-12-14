@@ -27,6 +27,7 @@ Returns:
 #include <array>
 #include <cmath>
 #include <numbers>
+#include <string>
 
 #include "functions/core/core.hpp"
 #include "functions/rotor/rotor.hpp"
@@ -70,13 +71,15 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     //Calculate positions
     const Vec3 pos     = rotor.pivot + (uVec * rotor.mastLength);
     const Vec3 heliCom = heli.sim.centerOfMass;
+    //The flight log's rows - main0, tail1
+    const bool logForces      = coreSettings().flightLog;
+    const std::string logName = std::string((type == TAIL) ? "tail" : "main") + std::to_string(rotorIndex);
     //Environment
     const double airDensity = heli.environment.rho;
 
-    //Velocity in hub axes - the hub's own: the airframe's turning moves it through the air (the rates are left-handed).
-    //Only while Core's rigid body turns the aircraft: under Arma's physics its own rate damping stands in for this.
+    //Velocity in hub axes - the hub's own: the airframe's turning moves it through the air (the rates are left-handed)
     const Vec3 velModel    = heli.state.velModelSpace;
-    const Vec3 angVelModel = heli.rigidBody.rigidBodyActive ? heli.state.angVelModelSpace : Vec3{0.0, 0.0, 0.0};
+    const Vec3 angVelModel = heli.state.angVelModelSpace;
     const Vec3 velHub      = velModel - vectorCrossProduct(angVelModel, pos - heliCom);
     double velX  = vectorDotProduct(velHub, rVec);
     double velY  = vectorDotProduct(velHub, fVec);
@@ -291,6 +294,11 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         //Thrust acts at the thrust position, drag at the drag position
         utilAddForce(heli, bladeLiftVector, frame.bladeThrustPos);
         utilAddForce(heli, bladeDragVector, bladeDragPos);
+        if (logForces) {
+            const std::string name = logName + " blade " + std::to_string(i);
+            heli.dbgForces.push_back({name, bladeLiftVector, frame.bladeThrustPos - heliCom});
+            heli.dbgForces.push_back({name, bladeDragVector, bladeDragPos - heliCom});
+        }
     }
 
     //The pack's side force correction - a fraction of the thrust by airspeed, to the retreating side. A force only:
@@ -299,6 +307,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         const Vec3 sideForce = (rVec * ((dir == CW) ? 1.0 : -1.0))
                              * (mathLinearInterp(rotor.sideForceCorrection, velXY)[1] * rotorThrust);
         utilAddForce(heli, sideForce, pos, false);
+        if (logForces) heli.dbgForces.push_back({logName + " side force", sideForce, Vec3{}});
     }
 
     //A separated blade's centrifugal pull is unopposed
@@ -312,6 +321,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
             }
         }
         utilAddForce(heli, imbalance, pos);
+        if (logForces) heli.dbgForces.push_back({logName + " imbalance", imbalance, pos - heliCom});
     }
     runtime.rtrImbalance = vectorMagnitude(imbalance);
 

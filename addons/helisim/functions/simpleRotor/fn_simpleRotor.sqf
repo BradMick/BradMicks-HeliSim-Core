@@ -85,10 +85,9 @@ private _altitude       = _heli getVariable "bmkhs_barAlt";
 private _temperature    = _heli getVariable "bmkhs_fat";
 private _airDensity     = _heli getVariable "bmkhs_rho";
 
-//Velocity in hub axes - the hub's own: the airframe's turning moves it through the air (the rates are left-handed).
-//Only while Core's rigid body turns the aircraft: under Arma's physics its own rate damping stands in for this.
+//Velocity in hub axes - the hub's own: the airframe's turning moves it through the air (the rates are left-handed)
 private _velModel    = _heli getVariable "bmkhs_velModelSpace";
-private _angVelModel = if (_heli getVariable "bmkhs_rigidBodyActive") then { _heli getVariable "bmkhs_angVelModelSpace" } else { [0.0, 0.0, 0.0] };
+private _angVelModel = _heli getVariable "bmkhs_angVelModelSpace";
 private _velHub      = _velModel vectorDiff (_angVelModel vectorCrossProduct (_pos vectorDiff _heliCom));
 private _velX        = _velHub vectorDotProduct _rVec;
 private _velY        = _velHub vectorDotProduct _fVec;

@@ -5,8 +5,9 @@ Description:
     ed_fm_set_command: a bind, as Core's own handlers take one in Arma
     (inputAnalogHandler, inputNonAnalogHandler, inputControlHandle). Moving an
     axis gives the HOTAS its axis, and a key gives it to the keys - the last
-    used has it. The flight control actions go to inputControlHandle, and
-    Engines Start and Stop are the player's engine switch, Arma's engineOn.
+    used has it. The flight control actions go to inputControlHandle,
+    Engines Start and Stop are the player's engine switch, Arma's engineOn,
+    and Flight Log switches Core's Enable Flight Log setting.
 
 Parameters:
     heli    - The helicopter [Heli]
@@ -101,6 +102,14 @@ void dcsSetCommand(Heli& heli, int command, double value) {
             break;
         case DcsCommand::enginesStop:
             if (pressed) dcs.engineOn = false;
+            break;
+        //Core's Enable Flight Log setting, a press each way
+        case DcsCommand::flightLog:
+            if (pressed) {
+                Settings& settings = coreSettings();
+                settings.flightLog = !settings.flightLog;
+                diagLog(heli, settings.flightLog ? "[BMKHS] Flight log on" : "[BMKHS] Flight log off");
+            }
             break;
         default:
             break;

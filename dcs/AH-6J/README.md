@@ -15,7 +15,7 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `bin/bmkhs_helisim_core.dll` | HeliSim Core. The flight model |
 | `HeliSim/bmkhs_ah6j_config.hpp` | The AH-6J's declarations, read by Core at each start |
 | `HeliSim/bmkhs_config/*.hpp` | The declarations, one file per domain |
-| `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls added |
+| `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added |
 | `EFM/` | The EFM's source and Visual Studio project |
 | `EFM/include/` | ED's headers from DCS's `API\include\`, unchanged |
 | `EFM/MH6HubAnimation.h` | V1.4's rotor hub pose, unchanged |
@@ -72,6 +72,10 @@ loads it, not the EFM. The DLLs need the Visual C++ x64 runtime, as the old EFM 
 
   The cyclic keys ask for a rate; released, the attitude is held. Auto pedal is on, as Core's
   default. The old EFM's own keys are still in the list and do nothing.
+- **The flight log.** "Flight Log", under "HeliSim Debug" in DCS's controls, is unbound: bind a key.
+  Each press switches it on or off, and it is off at each start. While on, Core writes the flight
+  to `HeliSim\bmkhs_core.log` 10 times a second - Arma's flight log columns, blank where Core does
+  not keep the value yet (plan 3.17). `python/dev/flightlog.py <path to bmkhs_core.log>` reads it.
 - **HOTAS** still works: DCS's own pitch, roll, rudder and collective axes. Moving an axis gives it
   that control; pressing a key gives it back to the keys.
 - **The flight values** are the OH-6A pack's, which are the Bo 105's as a flyable placeholder (the
@@ -106,7 +110,8 @@ yet (3.16 lists each), so expect, unverified until flown:
 ## What to report
 
 - `<AH-6J mod>\HeliSim\bmkhs_core.log`. It is started new at each start; its first line names the
-  start and the declarations Core read. No log at all means DCS did not load the new EFM.
+  start and the declarations Core read. No log at all means DCS did not load the new EFM. With the
+  flight log on, it also holds the flight, row by row.
 - `Saved Games\DCS...\Logs\dcs.log`, the lines about the AH-6J or its EFM.
 - For each start you fly: whether it stays together, sits on its skids, lifts and hovers, where
   the collective sits in the hover, how it holds in forward flight, and anything that looks wrong.

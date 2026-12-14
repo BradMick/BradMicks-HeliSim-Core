@@ -25,13 +25,14 @@ Returns:
 #include "functions/damage/damage.h"
 
 #include <array>
+#include <string>
 
 #include "functions/core/core.hpp"
 #include "functions/systems/systems.hpp"
 
 namespace bmkhs {
 
-void wing(Heli& heli, int /*wingIndex*/, const Wing& wing) {
+void wing(Heli& heli, int wingIndex, const Wing& wing) {
     //Fields are the config's own property names - see helisim_wings.hpp.
     const std::vector<AeroElement>* elements = &wing.elements;
     const bool isStab = configSameName(wing.name, "stabilator");
@@ -102,7 +103,7 @@ void wing(Heli& heli, int /*wingIndex*/, const Wing& wing) {
         downwash = Vec3{0.0, 0.0, -(mathLinearInterp(wing.downwashTable, heli.state.vel2D)[1])};
     }
 
-    aeroSurfaceAddForce(heli, *elements, wing.airfoilTable, downwash, wing.dynPressureRatio);
+    aeroSurfaceAddForce(heli, "wing " + std::to_string(wingIndex), *elements, wing.airfoilTable, downwash, wing.dynPressureRatio);
 }
 
 }

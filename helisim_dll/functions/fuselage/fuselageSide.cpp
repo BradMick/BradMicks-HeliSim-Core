@@ -19,7 +19,7 @@ void fuselageSide(Heli& heli) {
     const FuselagePanelSet* panelSet = fuselagePanelSet(heli, "fuselageSide");
     if (!panelSet) return;
 
-    aeroSurfaceAddForce(heli, panelSet->elements, panelSet->coefTable);
+    aeroSurfaceAddForce(heli, "fuse side", panelSet->elements, panelSet->coefTable);
 }
 
 }

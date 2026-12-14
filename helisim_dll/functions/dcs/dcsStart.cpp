@@ -7,7 +7,8 @@ Description:
     Arma: coreInit and coreConfig run on its first frame, once DCS has given
     its state. The engine starts as DCS places it - off cold, running hot -
     and the binds go back to the keys, as the SQF's GetIn does. Where DCS
-    places it, on the ground or in the air, is the start's own.
+    places it, on the ground or in the air, is the start's own. The flight
+    log starts off.
 
 Parameters:
     config   - The pack's declarations, its main .hpp file [String]
@@ -32,6 +33,7 @@ void dcsStart(const char* config, bool engineOn, bool inAir) {
     dcs.engineOn     = engineOn;
     dcs.placedInAir  = inAir;
     dcs.binds        = DcsBinds{};
+    coreSettings().flightLog = false;
 }
 
 }

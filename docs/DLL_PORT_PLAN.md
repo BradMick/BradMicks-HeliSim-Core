@@ -36,6 +36,30 @@ Status: IN PROGRESS.
   level, lever full down, engine stopped, the cyclic holding the speed: at 85 kt Nr 1.751 -> 1.150,
   2,874 fpm down; 1.15-1.17 from 40 to 120 kt. Engine running, 85 kt, lever at 0.10: Nr 1.214 -> 1.000.
   Nose raised 20 deg from the 85 kt glide: Nr peak 1.164. Not yet flown.
+- Flown (user), the AH-6J's refit (uncommitted): no pitch authority in forward flight, and the auto
+  pedal swings full left and right and spins the aircraft. `bmkhs_core.log` held only the start's
+  line and `dcs.log` the altimeter every 5 s: the DLL wrote no flight state.
+- Done: the flight log in the DLL (3.17) - Arma's columns and order, switched by the AH-6J's Flight
+  Log bind (unbound, off at each start), the rows into `bmkhs_core.log`. The check passed (3.17);
+  Release build, no warnings. Installed: Core's DLL and the keyboard file. Not yet flown.
+- Flown (user), with the flight log: in the hover the heading hold's pedal moved at the foot's top
+  speed, 1.02 pedal/s, and the yaw grew from ±12 to -33 to +135 deg/s. The tail rotor's moment
+  followed the pedal alone, about -2,500 Nm a unit of pedal at any yaw rate: no rotor damped a rate.
+- Why: the simple rotor took the airframe's turning only while Core's rigid body moved the
+  aircraft, which it never does in DCS (`e45c04f`, ported 1:1 in `91cda7a`). The refit's scaled
+  rate command and auto pedal gains were wrong.
+- Done: the simple rotor always takes the airframe's turning - SQF and DLL, Core 1.6.2.0 (3.10). The
+  AH-6J's six rate command and auto pedal rows back to their committed values.
+- The check, a scratch driver on Core's sources and the AH-6J's declarations, out of ground effect, at
+  the rig's trim controls: each part's moment per deg/s of rate, - resisting, against the rig's
+  `airframe.py` at its trim. Hover: main rotor pitch -36.30 (rig -34.84), roll -36.22 (-34.76),
+  tail rotor yaw -4.96 (-4.77). 100 kt: main rotor pitch -32.20 (-30.96), roll -32.89 (-31.63), tail
+  rotor yaw -0.88 (-0.85); the stabilizer and fin as the rig's. Core's Nr held at 1.020 and 1.018,
+  the rig's 1.00: Nr squared is 4.1% and 3.6% of the 4.0-4.2% over; the last 0.4% at 100 kt is not
+  traced. With the condition put back, the rotors give 0.00 on every axis. The user's flight log,
+  each rate against its attitude's change (rows under 10 deg/s of yaw): yaw +1.03, pitch -1.04, bank
+  -1.02 - DCS's rates reach Core in Arma's sense, as the rotor and surfaces read them. Release build,
+  no warnings. Installed: Core's DLL and `helisim_flightControls.hpp`. Not yet flown.
 
 ## 2026-12-13 session - DCS on this computer; the AH-6J V1.4; installed
 
@@ -576,9 +600,11 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
 - `sideForceCorrection[]`, where a rotor declares it, is a fraction of the rotor's thrust by
   airspeed, to the retreating side, applied at the hub with no moment (`utilAddForce`'s
   `applyTorque` false).
-- The hub's velocity, and each blade's for its inflow, take the aircraft's rotation only while
-  Core's rigid body moves it, as `fn_simpleRotor` does; under a sim's own physics the sim's rate
-  damping stands in. The rotor reads the rigid body's `rigidBodyActive` for it.
+- The hub's velocity, and each blade's for its inflow, take the aircraft's rotation, as
+  `fn_simpleRotor` does: the center of mass's velocity plus the airframe's turning, whatever moves
+  the aircraft. A yawing tail rotor's axial flow and a pitching or rolling main rotor's blade inflow
+  resist the rate. Until 2026-12-14 both took it only while Core's rigid body moved the aircraft,
+  which it never does in DCS (Core 1.6.2.0).
 - A blade's drag acts in the mast's plane, at its 75% point about the mast, so the rotor's torque
   reaches the airframe about the mast whatever the disc's tilt.
 - `damageGet` reads a role's hitpoints from `Heli.damagePoints` and their damage from
@@ -740,7 +766,7 @@ A start, then one frame:
 
 | When | DCS calls | The entry |
 |---|---|---|
-| A start | `ed_fm_cold_start`, `_hot_start`, `_hot_start_in_air` | `dcsStart`: a new aircraft (`Heli{}`), the binds back to the keys, as `fn_eventGetIn`. The engine is off for a cold start, on for a hot one; placed in the air for `_hot_start_in_air` only. `coreInit` and `coreConfig` wait for the first frame |
+| A start | `ed_fm_cold_start`, `_hot_start`, `_hot_start_in_air` | `dcsStart`: a new aircraft (`Heli{}`), the binds back to the keys, as `fn_eventGetIn`. The engine is off for a cold start, on for a hot one; placed in the air for `_hot_start_in_air` only. The flight log off (3.17). `coreInit` and `coreConfig` wait for the first frame |
 | Between frames | `ed_fm_set_command` | `dcsSetCommand`: a bind, the engine switch, or a flight control action (below) |
 | | `ed_fm_suspension_feedback` | `dcsSuspensionFeedback`: a gear carrying force puts the aircraft on the ground for the next frame |
 | Before the frame | `ed_fm_set_surface`, `_set_atmosphere`, `_set_current_mass_state`, `_set_current_state`, `_set_current_state_body_axis` | Kept, in DCS's axes and units |
@@ -787,6 +813,7 @@ A start, then one frame:
 | Collective up, down | 10006, 10007 | Held; the keys have the collective |
 | Force trim, its panic, the sticky interrupt | 10008-10010 | `inputControlHandle`: `bmkhs_forceTrim`, `bmkhs_forceTrimPanic`, `bmkhs_stickyInterrupt` |
 | Engines Start, Engines Stop | 10011, 10012 | Pressed: `isEngineOn` on, or off |
+| Flight Log | 10013 | Pressed: Core's Enable Flight Log on, or off (3.17) |
 
   An axis takes its control when it is moved, meaning its value differs from the last; an axis that
   sends the value it had does not. A value that is not finite, or a command not listed, is ignored.
@@ -899,9 +926,10 @@ writes the model's args 600-808. The EFM gives them as V1.4's did (`ModCompatibi
   4 and 5 - are not set (4, item 5).
 
 The keyboard file, `Input/keyboard/default.lua`: V1.4's, every entry kept - the old EFM's keys, read
-by nothing now, stay for later (user) - with Core's 13 added, in "HeliSim Flight Controls", by
-Arma's names (`CfgUserActions.hpp`) and keys (`CfgDefaultKeysPresets.hpp`). A key sends 1 pressed,
-0 released.
+by nothing now, stay for later (user) - with Core's 13 flight control commands added, in "HeliSim
+Flight Controls", by Arma's names (`CfgUserActions.hpp`) and keys (`CfgDefaultKeysPresets.hpp`). A
+key sends 1 pressed, 0 released. Core's Flight Log is in "HeliSim Debug", unbound (user); it sends 1
+pressed only, each press switching the log (3.17).
 
 | Name | Key | Command |
 |---|---|---|
@@ -911,11 +939,12 @@ Arma's names (`CfgUserActions.hpp`) and keys (`CfgDefaultKeysPresets.hpp`). A ke
 | Keyboard Collective Up, Down | R, F | 10006, 10007 |
 | Force Trim, Force Trim Reset, Sticky Control Interrupt | unbound, as Arma | 10008-10010 |
 | Engines Start, Engines Stop | RShift+Home, RShift+End (DCS's own) | 10011, 10012 |
+| Flight Log | unbound (user) | 10013 |
 
 Arma's collective keys, LShift and LCtrl, are modifiers in DCS (`Config\Input\Aircrafts\modifiers.lua`),
 so the collective is R and F (user). Each key was checked against the file's own entries: alone, none
-of the eight is taken. DCS's Lua (`bin\luae.exe`, 5.1.5) loads the file: 196 entries, V1.4's 183 and
-Core's 13.
+of the eight is taken. DCS's Lua (`bin\luae.exe`, 5.1.5) loads the file: 197 entries, V1.4's 183 and
+Core's 14 (2026-12-14, with Flight Log).
 
 The declarations, `HeliSim/`, are the OH-6A pack's - `BradMicks-HeliSim-OH6A` `68f1164`, 0.1.1.0,
 its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` - as 2 has it: the AH-6J on the OH-6A pack's data
@@ -1028,6 +1057,39 @@ Installed (2026-12-14): the new `bin\` DLLs, `HeliSim\` and `Input\keyboard\defa
 2026-12-13 install. `EFM Source Code\` deleted from the installed mod and `Saved Games\DCS\AH-6J-backup\`
 deleted: the V1.4 download, `D:\AH-6J Little Bird V1.4`, holds both, the same files.
 
+### 3.17 The flight log
+
+`functions/debug/debugFlightLog.cpp`, ported from `fn_debugFlightLog.sqf`: the flight 10 times a
+second of mission time as `BMKHSLOG` rows under a `BMKHSLOG_HDR` header, written through `diagLog`,
+so each sim puts them in its own log - DCS's EFM in the mod's `HeliSim\bmkhs_core.log`.
+`python/dev/flightlog.py <file>` reads them as it reads an RPT.
+
+- The switch is Core's `Settings::flightLog`, Arma's Enable Flight Log, off by default. In DCS the
+  pack's Flight Log bind, `DcsCommand::flightLog` (10013), switches it at each press, and Core logs
+  `[BMKHS] Flight log on` or `off`. Each start, `dcsStart`, puts it off. A header is written each
+  time it comes on, as in the SQF.
+- The columns are the SQF's, in its order. A column whose state Core does not keep is blank: `id`
+  and `type`, Arma's; `altAv`, `hdgAv`, `fdAv` and the hold sub-modes, the FMC not ported; auto
+  taxi; the flight director; `engTqTimer`; `bc`; `fps` and the frame cost (below). The flight
+  director's targets, the damage roles and the systems' variables add columns as the SQF builds
+  them, none until those groups are ported.
+- Each scheme's own input is Core's for the axis that scheme has, blank for the others: Core is
+  given the axis that has it only (3.14). `pedalInL` and `pedalInR` are Core's pedal split by its
+  sense, so both keys held reads 0 and 0.
+- `forces`: while the log is on, each force generator adds its rows to `Heli::dbgForces`, by the
+  SQF's names - `aeroSurfaceAddForce` a row an element under its surface's label (`fuse front`,
+  `fuse side`, `fuse top`, `wing N`), `simpleRotor` its blades' lift and drag, its side force and
+  its imbalance (`main0`, `tail1`). `coreUpdate` empties them at the start of each frame. The trim's
+  runs are on a copy of the aircraft (`trimForces`), so none of theirs reach the log.
+- A row is one line. The SQF splits rows over 900 characters only because the RPT cuts long lines;
+  `flightlog.py` reads either.
+
+The check (2026-12-14): a scratch driver through the DCS entry, the AH-6J's declarations, 80 kt,
+0.006 s frames, the log switched on, off, on, then a new start. The header written each time it came
+on, the on and off lines, off after the new start; 36 rows, 24 and 12, two tables of 116 columns,
+every row read back by `flightlog.py` against its header. Over 600 frames each frame's rows summed
+to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000 N m.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
@@ -1090,8 +1152,8 @@ deleted: the V1.4 download, `D:\AH-6J Little Bird V1.4`, holds both, the same fi
   by its area, 0. Not sourced. No pack declares one.
 - A surface facing none of the six has no elements in the DLL; the SQF's `find` gives -1 and
   `select -1`. Not sourced. Every pack's facing is one of the six.
-- `aeroSurfaceAddForce`'s label and the elements' debug lines are not ported - the debug is
-  Arma's drawing.
+- `aeroSurfaceAddForce`'s label names the surface's rows in the flight log's `forces` (3.17). The
+  elements' debug lines are not ported - the debug is Arma's drawing.
 - The AH-64D's `heliSimStabTable[]` rows hold fifteen airspeed values; `fn_wing` reads fourteen.
   The last is never read, in the SQF or the DLL.
 - Names are matched without regard to case, as Arma is understood to. Not yet sourced.
@@ -1117,8 +1179,9 @@ deleted: the V1.4 download, `D:\AH-6J Little Bird V1.4`, holds both, the same fi
 - `coreForces` hands the moment out right-handed, in Core's axes. The SQF hands Arma's `addTorque`
   the moment turned round (`fn_utilAddForce.sqf` 17: "addTorque is world space and left-handed").
   That turn, and the world axes, are the Arma entry's.
-- `rotorEffects`, the rotor's sounds and shake, is the sim's and is not ported. Nor are the debug
-  lines and the force log, `BMKHS_FM_DEBUG` and `BMKHS_FORCES_DEBUG`.
+- `rotorEffects`, the rotor's sounds and shake, is the sim's and is not ported. Nor are FM
+  debugging's lines and drawing, `BMKHS_FM_DEBUG`, or the forces readout window. The force rows
+  `BMKHS_FORCES_DEBUG` gathers are ported, for the flight log (3.17).
 - Placed running in the air, the engine starts at idle Ng with the controls in trim, so Nr droops
   (0.911 in the OH-6A's 998 kg hover) while the governor brings it up, and torque reaches 105 to
   111% doing so. The engine started at the trim's power, its TGT checked against its limits, is next (4).
@@ -1187,8 +1250,8 @@ deleted: the V1.4 download, `D:\AH-6J Little Bird V1.4`, holds both, the same fi
   writes it. DCS's and Unity's are the entries' to turn.
 - Messages the SQF writes about Arma's physics - the rigid body's config error and its discard
   line - name the sim's.
-- `fn_coreUpdate`'s frame cost tally (`diag_tickTime`, for the flight log) is not ported, with
-  the flight log.
+- `fn_coreUpdate`'s frame cost tally (`diag_tickTime`, for the flight log) is not ported: the
+  flight log's `fps` and frame cost columns are blank (3.17).
 
 The 1.6 line check (2026-12-12) - what is the sim's, the entries', or waits on a group:
 

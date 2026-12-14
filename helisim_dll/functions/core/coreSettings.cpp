@@ -28,7 +28,8 @@ Settings& coreSettings() {
         .keyboardStickyRoll = false,
         .keyboardGamepadStickyYaw = false,
         .autoPedal = true,
-        .mouseSense = 1.0
+        .mouseSense = 1.0,
+        .flightLog = false
     };
     return settings;
 }

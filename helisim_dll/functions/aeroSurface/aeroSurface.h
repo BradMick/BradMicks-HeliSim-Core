@@ -23,8 +23,8 @@ struct AeroElement {
 std::vector<AeroElement> aeroSurface(const std::vector<std::array<Vec3, 4>>& surface, const std::string& facing,
     double numElements, double chordLinePos);
 AeroElement aeroSurfaceGroup(const std::vector<AeroElement>& elements);
-void aeroSurfaceAddForce(Heli& heli, std::span<const AeroElement> elements, std::span<const std::array<double, 3>> coefTable,
-    const Vec3& downwash = {}, double dynPressureRatio = 1.0);
+void aeroSurfaceAddForce(Heli& heli, const std::string& label, std::span<const AeroElement> elements,
+    std::span<const std::array<double, 3>> coefTable, const Vec3& downwash = {}, double dynPressureRatio = 1.0);
 
 }
 

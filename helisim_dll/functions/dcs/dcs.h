@@ -39,7 +39,9 @@ enum class DcsCommand : int {
     forceTrimPanic  = 10009,
     stickyInterrupt = 10010,
     enginesStart    = 10011,
-    enginesStop     = 10012
+    enginesStop     = 10012,
+    //Core's debug
+    flightLog       = 10013     //Enable Flight Log, on and off
 };
 
 //What ed_fm_get_param asks that the entry answers - ed_fm_param_enum's numbers

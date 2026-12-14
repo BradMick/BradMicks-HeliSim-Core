@@ -23,6 +23,7 @@ void coreUpdate(Heli& heli, double deltaTime) {
     //Last frame's forces have been taken
     heli.force  = Vec3{};
     heli.moment = Vec3{};
+    heli.dbgForces.clear();
 
     //Repair - before the idle gate: a shut-down aircraft is repaired with nobody aboard
     //repair - not ported yet
@@ -87,6 +88,9 @@ void coreUpdate(Heli& heli, double deltaTime) {
     //suspensionUpdate - not ported yet
     //Core's rigid body - after every force of the frame
     rigidBodyUpdate(heli);
+
+    //Flight log - to Core's log, for analysis
+    debugFlightLog(heli);
 
     //The rest of fn_coreUpdate is the sim's: damageEffects' camera shake, the network, the displays and the debug readouts
 }

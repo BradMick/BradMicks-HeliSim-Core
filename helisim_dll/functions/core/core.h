@@ -4,6 +4,7 @@
 #include "functions/actuator/actuator.h"
 #include "functions/aeroSurface/aeroSurface.h"
 #include "functions/airfoil/airfoil.h"
+#include "functions/debug/debug.h"
 #include "functions/engine/engine.h"
 #include "functions/environment/environment.h"
 #include "functions/fmc/fmc.h"
@@ -93,6 +94,9 @@ struct Settings {
     bool keyboardGamepadStickyYaw = false;
     bool autoPedal = false;
     double mouseSense = 0.0;        //0.1 to 1
+
+    //Testing
+    bool flightLog = false;         //Enable Flight Log - debugFlightLog's rows to Core's log
 };
 
 //One helicopter - what the SQF keeps as variables on the aircraft
@@ -163,6 +167,12 @@ struct Heli {
     //coreUpdate zeroes both at the start of each frame.
     Vec3 force;
     Vec3 moment;
+
+    //The flight log - debugFlightLog. While it is on, each force generator adds its rows to dbgForces;
+    //coreUpdate empties it at the start of each frame.
+    bool flightLogHdr = false;                  //the header is written
+    double flightLogLast = -1.0;                //mission time of the last row, s
+    std::vector<ForceRow> dbgForces;
 
     std::vector<std::string> configErrors;      //each once, in the order found
     std::string configErrorsText;               //the same, one to a line - what coreConfigErrors hands out

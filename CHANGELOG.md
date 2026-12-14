@@ -9,6 +9,14 @@
   under half a step, rounded away: the lever did not move. The rounding is gone, and the lever
   stops wherever it is released.
 
+### Rotor
+- **A simple rotor resists the airframe's turning on every aircraft.** Its hub, and each blade
+  position's inflow, took the airframe's turning only while Core's rigid body moved the aircraft.
+  On an aircraft Arma's physics turns, and on the AH-64D while a wheel touched, they met the air at
+  the center of mass's velocity, so a yawing tail rotor or a pitching or rolling main rotor did not
+  resist the rate. They now always take the velocity at their own points: the center of mass's
+  plus the airframe's turning. Steady flight is unchanged.
+
 ## 1.6.0.0
 
 ### Wheels

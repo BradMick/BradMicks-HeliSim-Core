@@ -25,6 +25,9 @@
     <Filter Include="functions\dcs">
       <UniqueIdentifier>{C3C029A9-ED03-4454-A534-B52A717EBDF8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\debug">
+      <UniqueIdentifier>{BC7159F9-0E86-48FA-8492-C198C51340A8}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\engine">
       <UniqueIdentifier>{5A2F1537-EA37-449B-AC4F-717FA739C481}</UniqueIdentifier>
     </Filter>
@@ -111,6 +114,9 @@
     </ClInclude>
     <ClInclude Include="functions\dcs\dcs.h">
       <Filter>functions\dcs</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\debug\debug.h">
+      <Filter>functions\debug</Filter>
     </ClInclude>
     <ClInclude Include="functions\engine\engine.h">
       <Filter>functions\engine</Filter>
@@ -305,6 +311,9 @@
     </ClCompile>
     <ClCompile Include="functions\dcs\dcsSuspensionFeedback.cpp">
       <Filter>functions\dcs</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\debug\debugFlightLog.cpp">
+      <Filter>functions\debug</Filter>
     </ClCompile>
     <ClCompile Include="functions\engine\engineGovernor.cpp">
       <Filter>functions\engine</Filter>
