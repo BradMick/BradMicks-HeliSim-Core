@@ -1167,6 +1167,11 @@ fitted to it as written. It must start at 0 kt on the first `--hover` point's to
    |---|---|---|---|---|---|---|---|
    | `z` | 1 | 1/2 | 1/4 | 1/6 | 1/12 | 1/18 | 1/36 |
    | AH-64D, % per engine | 18 | 9 | 4.5 | 3 | 1.5 | 1 | 0.5 |
+
+   Lift at collective 0 balances the rate of descent in an autorotation, and `autoTorque` spins
+   the rotor up. Set `autoTorque` at `fitGrossMass`, the aircraft's autorotation speed, level, the
+   collective full down, the cyclic holding the speed. Nr settles above the normal band, about
+   1.15 (past the maximum is fine), and the pilot holds it with the collective.
 7. Round to four places and write both tables: CL rows from step 4.1, CD rows from step 4.5, the
    columns above.
 

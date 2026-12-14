@@ -30,6 +30,12 @@ Status: IN PROGRESS.
 - The check, a driver loading a copy of `bin\` and `HeliSim\` as DCS does (3.16): passed. Installed
   over the 2026-12-13 install; the old EFM's source folder and `Saved Games\DCS\AH-6J-backup\` deleted
   (the V1.4 download, `D:\AH-6J Little Bird V1.4`, holds both). Not yet flown.
+- Flown (user), stage A: the auto pedal is too aggressive, and lowering the collective in forward
+  flight overspeeds the rotor.
+- The overspeed: `autoTorque` 0.4064 -> 0.0279 per fpm. Measured on Core in a scratch driver, 2,200 lb,
+  level, lever full down, engine stopped, the cyclic holding the speed: at 85 kt Nr 1.751 -> 1.150,
+  2,874 fpm down; 1.15-1.17 from 40 to 120 kt. Engine running, 85 kt, lever at 0.10: Nr 1.214 -> 1.000.
+  Nose raised 20 deg from the 85 kt glide: Nr peak 1.164. Not yet flown.
 
 ## 2026-12-13 session - DCS on this computer; the AH-6J V1.4; installed
 

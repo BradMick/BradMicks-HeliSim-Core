@@ -87,7 +87,7 @@
             pitchLiftCoef    = 0.451;   //0.315 x 1.3 x 1.1 - flight tests 2026-10-27
             gndEffValue      = 1.225;
             reacTqScalar     = 0.50;
-            autoTorque       = 0.4064;    //per fpm of descent
+            autoTorque       = 0.0279;    //per fpm of descent - Nr 1.15 at 85 kt, level, lever down, 2,200 lb
 
             //rotortables.py --bc 0.003 -0.074 2.365 --cg 0.054 0.983 -0.691 --hover 2200lb:62 2550lb:76 2640lb:80
             //  --curve 0:62 10:56 20:48 30:40 40:35 50:32 60:31 70:31 80:34 90:38 100:44 110:50 120:60 130:71
