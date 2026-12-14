@@ -1,8 +1,8 @@
 # AH-6J Little Bird on HeliSim Core - DCS
 
 The AH-6J's own flight model is replaced by HeliSim Core. This folder is the part of the AH-6J
-mod that changes: it goes over an installed AH-6J. The whole mod (2.7 GB, mostly textures) is not
-in this repository.
+mod that changes: it goes over an installed AH-6J, `AH-6J Little Bird V1.4`. The whole mod
+(3.9 GB, mostly textures) is not in this repository.
 
 The design, the decisions and what is still to do are in `docs/DLL_PORT_PLAN.md`: 3.15 (Core's
 DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
@@ -44,10 +44,9 @@ The result:
 To go back: put the old `AH6J_LittleBird.dll` back in `bin\`. Core's DLL and `HeliSim\` are not
 read without the new EFM.
 
-The new EFM has the old one's file name (the old project's `TargetName`, `AH6J_LittleBird`), so the
-installed `entry.lua` loads it unchanged. That is read from the old project, not from the
-installed `entry.lua`, which is not in the source folder. The DLLs need the Visual C++ x64 runtime,
-as the old EFM did.
+The new EFM has the old one's file name, `AH6J_LittleBird`, the name V1.4's `entry.lua` loads, so
+it loads unchanged. Leave the mod's `bin\AH6J_AudioState.dll` where it is: the rotor sound's Lua
+loads it, not the EFM. The DLLs need the Visual C++ x64 runtime, as the old EFM did.
 
 ## Flying it
 
@@ -75,6 +74,8 @@ yet (3.16 lists each), so expect, unverified until flown:
 
 - The cockpit gauges, clock, radar altimeter, RPM and torque displays, RWR, external lights and
   weapons read `DC_POWER_AVAIL`, which nothing sets now: dark or not working.
+- The fuel gauge reads 0 (`MH6_INTERNAL_FUEL_KG`). The rotor's own sound gets 0 for the rotor's
+  rpm, torque and inflow (`EFM_NR_RPM`, `V6_MR_TORQUE`, `V7_MR_INFLOW`).
 - The stick, collective and pedals do not move in the cockpit. The rotor's blade flex
   (`N2_RPM`) does not follow the rotor.
 - Engine sound and heat blur: DCS's engine parameters read 0. The rotor turns, and sounds, at

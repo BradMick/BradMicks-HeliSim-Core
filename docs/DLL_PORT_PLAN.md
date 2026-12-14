@@ -2,6 +2,23 @@
 
 Status: IN PROGRESS.
 
+## 2026-12-13 session - DCS on this computer; the AH-6J V1.4; installed
+
+- DCS World is installed on this computer: `D:\DCS World`, 2.9.33.31054.1. ED's own EFM API is in
+  it, `API\include\FM\` and the template `API\ExternalFMTemplate\`. What it confirms of Core's DCS
+  entry, and what it leaves open, is in 5.
+- The AH-6J is now `AH-6J Little Bird V1.4`, the most current (user). Against V1.2, the folder 3.16
+  was first written from, its non-asset files: 123 the same, 15 changed, 39 new - `entry.lua`, the
+  cockpit's device files and `bin\` among them - and 2 only in V1.2. What the branch takes from it is
+  unchanged: the EFM's name, the datums in `Aero.h`, the aircraft Lua's rotor and gear positions,
+  `AH6.cpp`, the axes' binds. Its `entry.lua` puts the centre of mass at the model's origin, where
+  the trim was solved. New: two values the cockpit reads of the old EFM, and a sound DLL (3.16).
+- Installed in `Saved Games\DCS\Mods\aircraft\AH-6J Little Bird`, a copy of V1.4 (519 files, each
+  the same as V1.4's), with `dcs/AH-6J/` over it as its README says. The old EFM's `bin\` files are
+  in `Saved Games\DCS\AH-6J-backup\bin\`. The EFM check, run again on a copy of the installed
+  `bin\` and `HeliSim\` under a path with spaces: passed, identical every frame, Core loaded from
+  that `bin\`. Not yet flown.
+
 ## 2026-12-12 session - 1.6 merged; the flying path brought to it, 1:1
 
 - 1.6 is finished and on `master` (`c288ec8`, 1.6.0.0). It is merged into this branch (`bf93285`),
@@ -296,11 +313,11 @@ Decisions (user, 2026-12-12):
   the engine. The continuous torque is the limit. Not taken: placing it at its max endurance speed.
   Next, the engine started at the trim's power, its TGT checked.
 - The contract: Core replaces the AH-6J's existing flight model entirely. The AH-6J is the mod
-  folder `AH-6J Little Bird V1.2`, which its flying version was built from.
+  folder `AH-6J Little Bird V1.4`, the most current (2026-12-13); V1.2 before it.
 - The minimum that flies the AH-6J comes first.
 - This branch carries the part of the AH-6J that changes (`dcs/AH-6J/`), to go over the installed
-  mod: the computer with DCS has the flying AH-6J installed, and its `entry.lua`, cockpit and binds
-  are used as they are. The user tests on that computer, from this branch.
+  mod: its `entry.lua`, cockpit and binds are used as they are. The user tests from this branch, on
+  the computer with DCS - since 2026-12-13 this one too, V1.4 installed in it.
 - Everything done and decided is written down in this branch: this plan, and
   `dcs/AH-6J/README.md`.
 - No testing in Arma during this work. The tests are DCS's.
@@ -747,12 +764,19 @@ A start, then one frame:
 `dcs/AH-6J/`. Core replaces the AH-6J's flight model entirely (2). This folder is the minimum that
 flies it: Core's DLL, a thin EFM, and the declarations. It goes over the AH-6J as installed -
 `entry.lua`, the model, the cockpit and the binds are the installed mod's - and its README says
-how. The mod is 2.7 GB, 2.4 GB of it textures, so it is not in this repository.
+how. The mod is 3.9 GB, 3.1 GB of it textures, so it is not in this repository.
 
-The AH-6J that flies in DCS today is built from the mod folder `AH-6J Little Bird V1.2`. Its EFM
-is `EFM Source Code\FlightModel\` (`AH6.vcxproj`, target `AH6J_LittleBird`, built into the mod's
-`bin\`). The folder has no `entry.lua`, nothing in `bin\`, and none of the cockpit's device files
-(`devices.lua`, `command_defs.lua` and the rest); the installed copy has them.
+The AH-6J is the mod folder `AH-6J Little Bird V1.4` (2). Its EFM is `EFM Source Code\FlightModel\`
+(`AH6.vcxproj`, target `AH6J_LittleBird`, built into the mod's `bin\`). This section was first
+written from V1.2, which has no `entry.lua`, nothing in `bin\` and none of the cockpit's device
+files; V1.4 has them all. Between them, what this section takes is unchanged: `AH6.cpp`, the datums
+in `Aero.h` (V1.4 adds a Pitt-Peters inflow), the aircraft Lua's `rotor_pos`, `tail_pos`, gear and
+`rotor_RPM`, and the axes' binds.
+
+V1.4's `entry.lua`: it loads `binaries = {'AH6J_LittleBird'}`, and its flight model is
+`AH6J_LittleBird`, the centre of mass of the empty aircraft at the model's origin, `{0,0,0}`,
+moments of inertia `{446, 979, 1219, 128}` kg m², and four skid contacts from
+`AH6J_EFM_Ground.lua`.
 
 What the old EFM did (`AH6.cpp`), who reads it, and where each stands:
 
@@ -766,6 +790,8 @@ What the old EFM did (`AH6.cpp`), who reads it, and where each stands:
 | The electrics - battery, generator, inverter - and `DC_POWER_AVAIL` | The clock, radar altimeter, RPM display, torque display, RWR, external lights and weapons scripts | Not set: they read 0 |
 | `N2_RPM` (`EFM_N2_RPM` in `Avionics.lua`) | The RPM display; the blade flex, arg 512 (`EFM_Helper.lua`) | Not set |
 | `MH6_HUB_*` | The hub's animation (`MH6_Hub.lua`) | Not set |
+| `MH6_INTERNAL_FUEL_KG`, the main tank (V1.4, `ModCompatibility.h`) | The fuel gauge (`Avionics.lua` 219) | Not set |
+| `EFM_NR_RPM`, `V6_MR_TORQUE`, `V7_MR_INFLOW` | The rotor's sound (`J_Rotor_Sound.lua` 7), through V1.4's `bin\AH6J_AudioState.dll`, which the sound's Lua loads itself; it imports only `KERNEL32` | Not set. The sound DLL stays as installed |
 | Draw args: the stick, collective and pedals inside and out, the OAT needle | DCS | Not set |
 | Stick force feedback: the trim's centre and spring | DCS | 0 |
 | The head shake | DCS | Not exported |
@@ -797,8 +823,8 @@ The thin EFM, `EFM/AH6J_LittleBird.cpp`:
 - Core's DLL in the mod's `bin\` departs from 2's shared Core. Whether DCS loads a DLL from another
   mod's folder is open (5), and the minimum to fly needs Core found. The shared install is for
   after.
-- The file name is the old EFM's, so the installed `entry.lua` loads it unchanged. That is read
-  from the old project, not from the installed `entry.lua`.
+- The file name is the old EFM's, `AH6J_LittleBird`, the name V1.4's `entry.lua` loads, so it
+  loads unchanged.
 
 The declarations, `HeliSim/`, are the OH-6A pack's - `BradMicks-HeliSim-OH6A` `68f1164`, 0.1.1.0,
 its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` - as 2 has it: the AH-6J on the OH-6A pack's data
@@ -843,8 +869,8 @@ model's axes (`ed_fm_set_current_mass_state`, `frameToCore`), and the force goes
   changed: there is no AH-6J value in the pack's terms yet (5).
 - The centre of mass is DCS's (3.5, 3.15), not the OH-6A fit's. The fit's, moved the same way, is
   {0.054, 0.123, -0.223}: 0.123 m ahead of the mast and 1.071 m below the hub. The DCS model's
-  origin is under the mast, 0.848 m below the hub. Where DCS puts the AH-6J's is in the installed
-  mod, not read here. An air start's trim (3.14) is solved about the one DCS gives.
+  origin is under the mast, 0.848 m below the hub, and V1.4's `entry.lua` puts the empty
+  aircraft's centre of mass there. An air start's trim (3.14) is solved about the one DCS gives.
 
 The check (2026-12-12): `efm_check`, a driver that loads `bin\AH6J_LittleBird.dll` as DCS does
 (`LoadLibraryEx`, each export by name) and runs it beside Core's DCS entry compiled into the
@@ -877,6 +903,14 @@ were converted, the same driver gives the OH-6A pack's own trims exactly (sessio
 onto the DCS model changes nothing. A forced 5 m/s descent from the hover, the collective full
 down, 10 s: Nr 1.47; 21.4 with `autoTorque` as copied.
 
+Installed on this computer (2026-12-13): `Saved Games\DCS\Mods\aircraft\AH-6J Little Bird`, V1.4
+copied whole (519 files, each the same as V1.4's), then this folder over it as its README says.
+The old EFM's `AH6J_LittleBird.dll`, `.pdb`, `.lib` and `.exp` are in
+`Saved Games\DCS\AH-6J-backup\bin\`; `AH6J_AudioState.dll` stays in `bin\`. `efm_check` run again on
+a copy of the installed `bin\` and `HeliSim\` under `...\space test\Saved Games\AH-6J Little Bird`:
+passed, identical every frame, Core loaded from that `bin\`, the declarations read by their full
+path.
+
 ## 4. Work, in order
 
 1. DLL skeleton - the project and the three exports. DONE.
@@ -893,12 +927,15 @@ down, 10 s: Nr 1.47; 21.4 with `autoTorque` as copied.
 4. AH-6J pack for DCS: its declarations and a thin EFM DLL that calls Core. Core's DCS entry and
    `coreRotorRpm` (3.15): DONE. The running start without systems (3.9), its controls in trim in
    the air (3.14): DONE. The minimum that flies it - the thin EFM, Core beside it, the OH-6A pack's
-   declarations moved onto the DCS model (3.16): BUILT, checked by a driver; to fly in DCS. Next,
-   the engine started at the trim's power, TGT checked. Then the running start with systems, on the
-   same first-frame read: the systems' switches, buses, APU and hydraulics placed as running.
+   declarations moved onto the DCS model (3.16): BUILT, checked by a driver, installed over V1.4 on
+   this computer's DCS; to fly. Next, the engine started at the trim's power, TGT checked. Then
+   the running start with systems, on the same first-frame read: the systems' switches, buses, APU
+   and hydraulics placed as running.
 5. Its cockpit, from what Core publishes. Core hands DCS what the AH-6J's cockpit and model read of
    the old EFM (3.16): `N2_RPM` and `DC_POWER_AVAIL`, the stick, collective and pedal draw args, the
-   hub's `MH6_HUB_*`, the engine's values for its sound and heat blur, and stick force feedback -
+   hub's `MH6_HUB_*`, the fuel gauge's `MH6_INTERNAL_FUEL_KG`, the rotor sound's `EFM_NR_RPM`,
+   `V6_MR_TORQUE` and `V7_MR_INFLOW`, the engine's values for its sound and heat blur, and stick
+   force feedback -
    the cockpit's values through ED's cockpit parameters, as the old EFM's `cockpitAPI` set them.
    The AH-6J's binds for Core's commands 10000-10012: the keys, force trim, Engines Start and Stop.
    The rotor's rpm against the Lua's `rotor_RPM`, 477 against Core's 484, for its sound.
@@ -1105,11 +1142,25 @@ The controls (2026-12-12) - what is the sim's, the entries', or waits on a group
 
 The DCS entry (2026-12-12) - to verify in DCS, or still open:
 
-- Nothing of the entry has run in DCS: DCS is not installed here - this computer has DCS's updater
-  and its downloads only. A driver checked it, by hand and against Core given the same state
-  directly (session log). The user flies it on the computer with DCS (2).
-- Assumed, to verify in DCS: the orientation quaternion is Hamilton's, body to world, with the
-  body's x forward, y up and z right; the rates are right-handed, in world axes;
+- Nothing of the entry has run in DCS yet. A driver checked it, by hand and against Core given the
+  same state directly (session log). DCS is installed on this computer since 2026-12-13, the AH-6J
+  in it (3.16); the user flies it (2).
+- Confirmed by ED's own EFM API, `D:\DCS World\API` (2.9.33):
+  - The body's axes: x forward, y up, z right (`include\FM\wHumanCustomPhysicsAPI.h` 8-10).
+  - Every parameter number in `dcs.h` - the propellers' rpm and integrity, the engine block and its
+    stride, the gear post state and the suspension stride - is ED's enum's value: ED's header
+    compiled and its values printed.
+  - `ed_fm_suspension_info`'s fields and order (`wHumanCustomPhysicsAPI.h` 1187-1194).
+  - The force at the centre of mass and the moment about it: ED's template returns its summed
+    force at the centre of gravity `ed_fm_set_current_mass_state` gave, and the moment of each force
+    about it (`ExternalFMTemplate\ED_FM_Template\ED_FM_Template.cpp` 157-161, 177-184, 297-299).
+  - Commands 2001 pitch, 2002 roll and 2004 collective, the collective `0.5 * (-value + 1)`
+    (`ED_FM_Template.cpp` 362-370). 2003, the pedals, is from the old AH-6J EFM.
+  - ED's template exports part of the API too: not `ed_fm_suspension_feedback`, `ed_fm_release`
+    or `ed_fm_make_balance`.
+- Not stated by ED's header, to verify in DCS: the orientation quaternion is Hamilton's, body to
+  world - the header says only "orientation quaternion components in world coordinate system"
+  (`wHumanCustomPhysicsAPI.h` 212-215); the rates are right-handed, in world axes;
   `ed_fm_set_current_state_body_axis`'s pitch and roll are + nose up and + right.
 - The aircraft is on the ground when a gear carried force since the last frame. Whether DCS calls
   `ed_fm_suspension_feedback` for skids, and on every frame, is to verify.
@@ -1121,11 +1172,11 @@ The DCS entry (2026-12-12) - to verify in DCS, or still open:
   is not sourced.
 - A hot start, and a hot start in the air, start running without systems (3.9); with systems is
   next (4, item 4). In the air the controls start in trim, the collective held until the lever
-  meets it (3.14). The trim is Core's own. ED's EFM header has `ed_fm_make_balance`, "called after
-  ed_fm_hot_start_in_air for balance FM at actual speed and height", which returns whether it
-  balanced and hands DCS the aircraft's state (IGServal/DCS-Basic-EFM-Template,
-  `include/FM/wHumanCustomPhysicsAPI.h`). The AH-6J's EFM does not export it (3.16), so it hands
-  nothing back; the old EFM's returned false.
+  meets it (3.14). The trim is Core's own. ED's EFM header has `ed_fm_make_balance`, "for experts
+  only : called after ed_fm_hot_start_in_air for balance FM at actual speed and height", which
+  returns whether it balanced and hands DCS the aircraft's state (`wHumanCustomPhysicsAPI.h`
+  936-939). The AH-6J's EFM does not export it (3.16), so it hands nothing back; the old EFM's
+  returned false.
 - Whether Arma has `isEngineOn` true at Core's first frame for an aircraft placed "Flying" or
   created with `"FLY"`, and whether `controlSet` moves the lever to FLY then: to test in Arma.
 - Auto pedal's aero loop takes its sign from which physics moves the aircraft
@@ -1143,13 +1194,15 @@ The AH-6J in DCS (2026-12-12) - to verify in DCS, or still open:
   no force. And the fit trims the pitch attitude, where these hold level. Which makes the gap is
   not measured. The OH-6A trims at 30 and 60 m/s in the session log were taken with its tables
   read at the wrong speed.
-- The installed `entry.lua` is not read here: that it loads `AH6J_LittleBird`, and where it puts
-  the centre of mass, are taken from the old project and the model's datum.
+- Settled (2026-12-13): V1.4's `entry.lua` loads `AH6J_LittleBird` and puts the empty aircraft's
+  centre of mass at the model's origin (3.16). Where DCS moves it with crew, fuel and stores is not
+  sourced; Core takes the one DCS gives.
 - Core's log and declarations are found from the EFM's own path. That path is turned into the
   system's code page (`std::filesystem::path::string()`); a character outside it, in a user or
   folder name, can make it throw, and the EFM does not catch it.
 - What the cockpit reads of the old EFM is not set (3.16): with `DC_POWER_AVAIL` at 0, its
-  displays, RWR, lights and weapons are expected dark or not working. Not seen.
+  displays, RWR, lights and weapons are expected dark or not working; the fuel gauge reads 0; the
+  rotor's sound gets 0 for the rotor's rpm, torque and inflow. Not seen.
 - The engine params read 0: its sound and heat blur are not checked. The rotor turns, and is heard,
   at Core's 484 rpm against the Lua's `rotor_RPM`, 477.
 - DCS gives the dry mass and the old EFM added the fuel's (`FuelSystem.h` 66-71, from its own
