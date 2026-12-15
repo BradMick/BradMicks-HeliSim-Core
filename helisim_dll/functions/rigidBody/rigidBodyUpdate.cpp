@@ -19,7 +19,8 @@ Description:
     On Core's wheels it has the aircraft on the ground too: the struts and
     grip are forces of the frame like any other. The sim's physics has it
     while it is held on its wheels, on the ground without wheels, and for
-    RIGID_BODY_CONTACT_TIME after touching anything: collisions are the sim's.
+    RIGID_BODY_CONTACT_TIME after touching anything but the ground under its
+    own wheels: collisions are the sim's.
 
     Limits keep it sane: each body rate inside RIGID_BODY_RATE_MAX_PITCH /
     _ROLL / _YAW, the speed inside RIGID_BODY_SPEED_MAX, and a frame whose
@@ -47,7 +48,8 @@ void rigidBodyUpdate(Heli& heli) {
     const Sim& sim = heli.sim;
     const double missionTime = coreMission().missionTime;
 
-    //EpeContactStart - the SQF's handler notes when it last touched something
+    //EpeContactStart - when it last touched something. Without Core's wheels every touch counts:
+    //rigidBodyContact, which lets by the ground under them, comes with the suspension - not ported yet
     if (sim.epeContactStart) rigidBody.rigidBodyContactTime = missionTime;
 
     //Nothing written until this frame writes it

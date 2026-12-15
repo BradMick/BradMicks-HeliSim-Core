@@ -182,6 +182,16 @@ if (_heli getVariable ["bmkhs_altHoldActive", false]) then {
     _advs pushBack (["BAR HOLD", "RAD HOLD"] select ((_heli getVariable ["bmkhs_altHoldSubMode", ""]) == "rad"));
 };
 
+//Wheels - the parking brake set, and each castoring wheel's lock pin
+private _brakeCtl = (_heli getVariable "bmkhs_wheelSettings") get "brakeControl";
+if (_brakeCtl isNotEqualTo "" && {_heli getVariable format ["bmkhs_%1On", _brakeCtl]}) then { _advs pushBack "PRK BRK" };
+private _pinned = _heli getVariable "bmkhs_wheelCastorPinned";
+{
+    if ((_x get "castors") && {(_x get "lockControl") isNotEqualTo ""}) then {
+        _advs pushBack (["TW UNLK", "TW LOCK"] select (_pinned select _forEachIndex));
+    };
+} forEach (_heli getVariable "bmkhs_wheels");
+
 // ── Geometry ─────────────────────────────────────────────────────────────────
 private _pad   = _W * 0.030;
 private _inner = _W - (_pad * 2);

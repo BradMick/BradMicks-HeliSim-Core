@@ -1,0 +1,45 @@
+# EC665 Tiger - the numbers the pack is fitted to.
+# Read by trim6.py, windtunnel.py, ratefit.py, sidefit.py, tailfit.py and stability.py (--targets).
+# A "-" is a number the data does not give; nothing is solved against it.
+# There is no Tiger flight test data on file. Each line says whose number it is.
+
+# Conditions every number below is taken at: 4,923 kg, sea level, 15 C, out of ground effect.
+gwt = 4923                  # kg
+pa  = 0                     # pressure altitude, ft
+fat = 15                    # C
+bc  = 0 0 0                 # read in game (flight log, pack 1.3.0.0)
+cg  = 0 1.625 0.224         # read in game: 0.028 1.625 0.224, x from an asymmetric stores load, so 0 here
+
+# Pedal: no Tiger pedal travel on file, so an "inch" is the whole travel either side of center.
+# 59 kNm: full pedal for 1 s averages the Tiger's 40 deg of heading (Flight International,
+# "Riding the Tiger", 1 March 1995, read through a web fetch, not from the printed page) over left
+# and right, with the pack's inertia.
+pedalInchesLeft  = 1
+pedalInchesRight = 1
+yawPowerPerInch  = 59       # kNm
+
+# Steady rate at full stick throw in the hover, deg/s, SAS at its limit. Pitch 120: the user's choice
+# after the first flight ("we did 120 for the uh-60 and that worked"), the UH-60's starting figure,
+# which no source gives (uh60_targets.txt:24-26). Roll 117: the AH-64D's.
+ratePitch = 120
+rateRoll  = 117
+
+# By airspeed, at the rotor tables' power curve columns.
+#   sideslip  deg, + = the air from the right. The AH-64D's, mirrored (its rotor turns the other way)
+#   bank      deg, + = right. The hover hangs 3 deg right side low: the AH-64D's, mirrored
+#   pedal     -1 = full left, +1 = full right. The AH-64D's, mirrored
+#   torque    % - the pack's power curve: hover 66.9 at 4,923 kg, max endurance 70 kt 43.3, max
+#             range 129 kt (pack commit d476117; where the hover torque came from is not recorded)
+#   pitch     deg, - = nose low. 129 kt: the main rotor's mast tilt as nose-low pitch (guide, cruise
+#             attitude): 3 deg forward, the pack author's figure; no published source on file
+# The AH-64D's sideslip and pedal are read at these speeds on straight lines between its own.
+kt    sideslip  bank   pedal    torque  pitch  cycFwd  cycLeft
+0     0         3      0.330    66.9    -      -       -
+20.6  -         -      0.172    55.4    -      -       -
+41.2  -5.84     0      -0.105   45.9    -      -       -
+70    -2        0      -0.225   43.3    -      -       -
+88    -2.45     0      -0.270   44.6    -      -       -
+96.2  -         0      -0.272   47.1    -      -       -
+120.8 -4.04     0      -0.175   59.9    -      -       -
+129   -         0      -0.126   66.9    -3     -       -
+138.2 -4.91     0      -0.063   80.9    -      -       -

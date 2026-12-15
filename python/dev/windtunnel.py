@@ -69,7 +69,7 @@ def solve(af, pack, row, gwt, rho, pa, guess):
     mL, mD = column(pack['mainL'], V), column(pack['mainD'], V)
     (_, tLl), (_, tLm), (_, tLr) = column(pack['tailL'], V)
     (_, tDl), (_, tDm), (_, tDr) = column(pack['tailD'], V)
-    polar = lambda c: tDm + (tDl - tDm) * (c - tLm) / (tLl - tLm) if c >= tLm else tDm + (tDr - tDm) * (c - tLm) / (tLr - tLm)
+    polar = lambda c: tDm + (tDl - tDm) * (c - tLm) / (tLl - tLm) if (c - tLm) * (tLl - tLm) >= 0.0 else tDm + (tDr - tDm) * (c - tLm) / (tLr - tLm)
     W = gwt * E.GRAVITY
 
     def res(x):

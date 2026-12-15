@@ -60,6 +60,10 @@ Status: IN PROGRESS.
   each rate against its attitude's change (rows under 10 deg/s of yaw): yaw +1.03, pitch -1.04, bank
   -1.02 - DCS's rates reach Core in Arma's sense, as the rotor and surfaces read them. Release build,
   no warnings. Installed: Core's DLL and `helisim_flightControls.hpp`. Not yet flown.
+- Master merged in: HeliSim 1.6.1.0 (`48317c8`); the CHANGELOG keeps both, 1.6.2.0 above 1.6.1.0.
+  1.6.1's suspension, engine display and remote aircraft handler have no DLL counterpart yet.
+  `rigidBodyContact` lets by the ground under Core's wheels, so it comes with the suspension; without
+  Core's wheels it counts every touch, as `rigidBodyUpdate` does - its description now says so.
 
 ## 2026-12-13 session - DCS on this computer; the AH-6J V1.4; installed
 

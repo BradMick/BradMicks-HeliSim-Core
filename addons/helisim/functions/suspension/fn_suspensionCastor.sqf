@@ -27,10 +27,9 @@ params ["_heli", "_index", "_onGround", "_velX", "_velY", "_yawRate", "_deltaTim
 
 private _wheel    = (_heli getVariable "bmkhs_wheels") select _index;
 private _settings = _heli getVariable "bmkhs_wheelSettings";
-private _lock    = _wheel get "lockControl";
 private _angle    = (_heli getVariable "bmkhs_wheelCastorAngle") select _index;
-private _locked   = _lock isNotEqualTo "" && {_heli getVariable format ["bmkhs_%1On", _lock]};
-private _pinned   = _locked && {abs _angle <= (_settings get "castorPinAngle")};
+//Worked out by fn_suspensionUpdate ahead of its exits
+private _pinned   = (_heli getVariable "bmkhs_wheelCastorPinned") select _index;
 
 if (_pinned) then {
     _angle = 0.0;

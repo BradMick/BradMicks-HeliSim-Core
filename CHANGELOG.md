@@ -17,6 +17,105 @@
   resist the rate. They now always take the velocity at their own points: the center of mass's
   plus the airframe's turning. Steady flight is unchanged.
 
+## 1.6.1.0
+
+### Multiplayer
+- **Every machine keeps every aircraft current.** Core unpacked the owner's packed running state
+  only for the aircraft the player was crewing, so a player standing outside had the engine and
+  rotor state of an aircraft they had never been in at its seeds, and of one they had got out of
+  at the moment they left. Sounds driven from that state - the AH-64D's rotor, engine, light-off,
+  engine-out and blade loading - stayed silent or froze for anyone outside. Core now unpacks it for
+  every living aircraft the machine does not own (`bmkhs_remoteHandler`, which replaces
+  `bmkhs_crewedRemoteHandler`), and builds that machine's copy of the config if it never had one.
+  No network traffic is added: the packet already went to every machine. Each machine now spends
+  the unpack on each remote aircraft.
+
+### Tools
+- **`tailfit.py` and `windtunnel.py` fit a clockwise main rotor.** Both assumed left pedal raises
+  the tail rotor's lift, as it does with a counter-clockwise main rotor: `tailfit.py` dropped the
+  sign of the yaw moment per unit of tail lift, and both picked the side of the tail's drag polar
+  from that. On a clockwise rotor (the EC665) `tailfit.py` wrote the pedal rows reversed and
+  `windtunnel.py` read the other side's drag. Both now take the side from the table. The AH-64D's
+  and UH-60's output is unchanged.
+- **Fit record: the EC665 Tiger's, refit on the rigid body.**
+  `python/dev/fits/ec665.txt` carries the 2026-12-12 whole aircraft fit with its targets in
+  `ec665_targets.txt`, each number's source named: the main rotor mast tilted 3 deg forward (the
+  pack author's figure) with 129 kt trimmed at it, the centre of mass read in game, main blade
+  chord 0.52 m from Eurocopter's rotor loads paper, cone 6.74 deg, the fins mirrored. Against the
+  targets: torque -0.3 to +2.6 points off the power curve, 129 kt 3.32 deg nose low against 3, pedal
+  within 0.000 and sideslip within 0.02 deg of the targets; the front drag above sea level (stand-ins
+  rising as the AH-64D's do, no Tiger altitude chart) not fitted; the forward-flight auto pedal limit
+  0.50, as the AH-64D's and UH-60's, the user's choice. After the first flight the full-stick pitch
+  rate target went from 94 (the AH-64D's) to 120, the user's choice: the UH-60's starting figure,
+  which no source gives. That refit was flown 2026-12-13: hover authority as wanted, pitch authority
+  falling off in forward flight, measured to the horizontal stabilizer's pitch stiffness (about six
+  times the AH-64D's at 138 kt). Changed after it and refit from step 1, flown 2026-12-13: the tail
+  geometry from the pack author's measurements on a three-view drawing (fins toed 7 and 6 deg, the
+  tail rotor canted 5 deg, the mast 1 deg right), the stabilizer in 0.4 of the free stream's dynamic
+  pressure, the user's choice, and the end fins on a flat-plate section of their own ("Laminar Flat
+  Plate"); the stabilizer and centre fin kept on the NACA 4418, the stabilizer the user's choice on
+  the record's measurement. The refit: 129 kt 3.13 deg nose low against 3, torque -0.5 to +2.3
+  points off the power curve, stable at every speed in the rig. Flown: "flies great, no major
+  issues" (the user); the torque still hitched at some collective positions - a step in its
+  compressor map, smoothed (`compressor_map.py`, below).
+- **Aircraft guide: stand-in front drag, and step 9's rows.** Main rotor fit step 7 gives the
+  stand-in front drag rows above 0 ft for an aircraft with no max range chart, the method the
+  UH-60, OH-6A and EC665 Tiger use. "Fitting the whole aircraft" step 9 names the rows each axis
+  scales, and says to write each gain to 4 significant figures.
+- **Aircraft guide: a section of your own.** How to make an airfoil section in the pack's file,
+  with the AH-64D's fin and the EC665's flat plate as examples, and where the plate's numbers come
+  from (NACA TN 3221, a laminar-start flat-plate skin friction).
+- **Aircraft guide: reversing a face without Object Builder.** Section 3 says where a face's corners
+  sit in the .p3d and how to write them back in reverse order, with the EC665's stabilizer and
+  centre fin as the example.
+- **Aircraft guide: the ball on a display the pack does not own.** "Core's rigid body" says how
+  to draw Core's ball on another mod's helmet display: reopen its ball bone on a user value and
+  set it on each crew member's own machine, with the EC665's Tiger HMD as the example. On it the
+  ball drew on the high side with BW-Mod's own ends (2026-12-13), so the guide says to check the
+  side in game. With the ends swapped it reads correctly (flown 2026-12-13, both seats).
+- **`compressor_map.py` prints a smooth map, and checks it at low frame rates.** A step in a
+  compressor map - airflow and the turbine's share jumping across a short stretch of Ng - makes
+  torque against Ng near vertical there, and below about 25 fps the governor carries Ng over the
+  step and back every few frames: the torque cycles at a held collective. The EC665 had one, four
+  scaled T700 rows its 1.2.1.0 rebuild kept that the generator drops, and cycled 0.10-0.83 peak to
+  peak at 22-15 fps in the rig: the torque hitch its flights reported. The generator now smooths
+  what it builds: from just below the lowest rating every column is a monotone cubic, a row every
+  0.005, and airflow and the turbine's share are one cubic fitted to the ratings, straight on past
+  the highest - so a rating lands near its row, not on it (the EC665's within 1 point of N1 and
+  9 C of T45 on the airflow trim its map was fitted on; today's trim lands them lower, a drift not
+  looked into). `--smooth` smooths a pack's existing map without solving the ratings again. Its
+  check also holds the collective from 0.30 to 1.00 at 20 and 15 fps: every line should read
+  0.000. The EC665's smoothed map flown 2026-12-13: "everything checks out".
+
+### Wheels
+- **A model's own wheels on the ground are Core's.** Core handed the aircraft to Arma's
+  physics for a second after any touch (`EpeContactStart`), so a model that keeps its wheels - the
+  EC665 Tiger's cannot lose them - was handed over each time they touched under Core's: on the
+  ground it was Arma's, held by Core's struts and the model's wheels both, and it bounced, the tail
+  wheel on and off the ground about every half second (2026-12-13: pitch rate to 3.8 deg/s with the
+  rotor turning; pitch -0.95 to -1.31 deg with it starting, where 295 touches in 80 s were every one
+  the terrain with a Core wheel on the ground). What one of Core's wheels on the ground stands on -
+  the terrain, a roof, a deck - no longer hands it over; touches with anything else still do. A
+  first version covered the terrain alone, and on a roof it still bounced: every touch was the
+  building, and Core had the aircraft in 28 of 208 log rows (2026-12-13). New
+  `bmkhs_fnc_rigidBodyContact` and `bmkhs_wheelGround`, and a `CONTACT` line in the flight log for
+  each touch. Flown 2026-12-13: on the terrain and on a tank top every touch with what the wheels
+  stood on was ignored (4,043 terrain, 880 the tank); on the tank Core had the aircraft in 317 of
+  327 log rows, no bounce.
+- **The engine display shows the parking brake and the tail wheel lock.** `PRK BRK` while the
+  `brakeControl` is on; for each castoring wheel with a `lockControl`, `TW LOCK` while its pin is
+  in and `TW UNLK` while it is out, so the lock selected with the wheel more than `castorPinAngle`
+  off centre reads `TW UNLK` until it swings back. The pin is now worked out each frame ahead of the
+  parked hold, so a parked aircraft's is current, and published as `bmkhs_wheelCastorPinned`.
+  Shown where the engine display is: `useSystems = 0`, or the debug setting, on the aircraft's own
+  machine. Flown 2026-12-13 on the EC665: "everything checks out".
+
+### For aircraft authors
+- **Nothing changes in your pack.** A value in the packed state (`core/netState.hpp`, or your
+  `netStateVars[]`) is now current on every machine, not only the crew's.
+- **A compressor map you made with `compressor_map.py` stays as it is until you run it again.**
+  To smooth it without solving your ratings again, run it with `--smooth`.
+
 ## 1.6.0.0
 
 ### Wheels
