@@ -17,6 +17,7 @@ Parameters:
     onGround   - Weight on the ground [Boolean]
     share      - Share of its rate the key asks for; the rest asks rest. 0 on the wheels, under 1 climbing out of a rolling takeoff [Number]
     rest       - The rate the rest of the key asks for, in the control's sense, deg/s [Number]
+    ease       - Taking the control, the rate asked builds from nothing at this, deg/s2; 0 at once [Number]
 
 Returns:
     The control, in its own sense [Number]
@@ -33,7 +34,7 @@ Returns:
 namespace bmkhs {
 
 double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double key, bool isKeyboard, double measured,
-    double attitude, bool onGround, double share, double rest) {
+    double attitude, bool onGround, double share, double rest, double ease) {
     Input& input = heli.input;
     Fmc& fmc     = heli.fmc;
     RateCommand* rateCommand = &input.rateCommandPitch;
@@ -70,6 +71,11 @@ double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double k
         command = key * ((isKeyboard && held <= RATECMD_TAP_TIME) ? RATECMD_RATE_TAP : rateHold);
         //On the wheels, or climbing out of a rolling takeoff, the key is all or partly the ground's
         if (share < 1.0) command = share * command + (1.0 - share) * rest;
+        //Eased in: from nothing as the control is taken
+        if (ease > 0.0) {
+            const double from = rateCommand->on ? rateCommand->rate : 0.0;
+            command = from + std::clamp(command - from, -ease * deltaTime, ease * deltaTime);
+        }
     } else {
         //Hold where the rotation will have stopped - forward and left both lower the attitude
         if (released) ref = attitude - measured * RATECMD_COAST;

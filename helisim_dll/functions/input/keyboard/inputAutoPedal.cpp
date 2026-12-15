@@ -18,14 +18,16 @@ Description:
     The foot moves at a pilot's pace - brisk for a nudge, faster the further it has to go, a
     full stroke in about a second - and stops on the pedal without overshooting. It is the
     pedal: a held pedal asks for a rate of yaw (inputRateCommand) and the foot
-    strokes toward the pedal that gives it. On release it strokes toward the loop's - in the
+    strokes toward the pedal that gives it - in the hover a rate that builds from nothing at
+    RATECMD_EASE_YAW, as a pilot eases a pedal in. On release it strokes toward the loop's - in the
     hover and on the wheels, the pedal that stops the yaw, then the heading hold on the heading
     the turn stopped on: in the hover once the yaw is under AUTOPEDAL_HDG_SETTLE_DPS or the foot
     is on that pedal; on the wheels once both, or AUTOPEDAL_TAXI_STOP_TIME after the release. An
     analog pedal springing back faster than a foot moves is a release, the same as a key.
 
     The foot works the primary pedal. Settled with the pedal released, its position becomes the
-    yaw trim, so another crew member takes the controls without a jump.
+    yaw trim, so another crew member takes the controls without a jump, and the pedal that holds
+    the heading: turns are made from it, and in the hover the hold starts on it.
 
     On the wheels a held pedal asks one steady rate, AUTOPEDAL_TAXI_RATE, with no tap - a pilot
     taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
@@ -154,8 +156,9 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         input.autoPedalHdg      = desiredHdg;
         input.autoPedalHdgSet   = !engaged;     //slowing into the hover holds at once
         input.autoPedalEaseTime = 0.0;
-        //The pedal before the turn: the foot, until the press is underway - the foot moves during it
-        if (!sprung && (!onPedals || !wasEngaged)) {
+        //The pedal that holds the heading: off the pedals the foot's; on the ground the foot's as a press starts.
+        //In the air a press leaves it - the settled foot sets it below
+        if (!sprung && (!onPedals || (!wasEngaged && onGround))) {
             trim = pos;
             input.autoPedalTrim = trim;
         }
@@ -174,6 +177,13 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
                 desiredHdg = heli.sim.direction;
                 input.autoPedalHdg    = desiredHdg;
                 input.autoPedalHdgSet = true;
+                //In the hover the hold starts on the trim, its derivative on the turn still going
+                if (!onWheels) {
+                    pidAutoPedalHdg.integral  = (pidAutoPedalHdg.ki == 0) ? 0.0
+                        : std::clamp(trim / pidAutoPedalHdg.ki, -pidAutoPedalHdg.ki_clamp, pidAutoPedalHdg.ki_clamp);
+                    pidAutoPedalHdg.prevError = 0.0;
+                    pidAutoPedalHdg.derivFilt = -yawRate;
+                }
             }
         }
     }
@@ -286,8 +296,10 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         const double key   = std::max(std::abs(pedalLeftRight), RATECMD_DEADBAND) * ((pedalLeftRight < 0.0) ? -1.0 : 1.0);
         //On the wheels the pedal is all the taxi rate; climbing out of a rolling takeoff it blends into the air's
         const double share = onWheels ? 0.0 : (climb ? climbShare : 1.0);
+        //In the hover the turn eases in, as a pilot's foot does
+        const double ease  = (regime == AutoPedalRegime::hdg) ? RATECMD_EASE_YAW : 0.0;
         const double out   = inputRateCommand(heli, deltaTime, ControlAxis::yaw, key, input.pedalScheme == PedalScheme::kbGamepad,
-            yawRate, -curHdg, onGround, share, key * AUTOPEDAL_TAXI_RATE);
+            yawRate, -curHdg, onGround, share, key * AUTOPEDAL_TAXI_RATE, ease);
         target = std::clamp(trim + out, -1.0, 1.0);
     } else {
         input.rateCommandYaw.on   = false;
@@ -306,6 +318,8 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     //Trim - where a centred pedal rests, so another crew member takes the controls without a jump
     double settled = input.rateCommandYaw.settled;
     settled = (!engaged && !onGround && std::abs(yawRate) < RATECMD_TRIM_RATE) ? settled + deltaTime : 0.0;
+    //Settled, the foot holds the heading
+    if (settled > RATECMD_TRIM_TIME) input.autoPedalTrim = pos;
     if (fmc.fmcTrimOn) {
         //Neutral on the ground
         if (onGround) ftYaw = utilSmooth(ftYaw, 0.0, deltaTime, RATECMD_TRIM_TIME);

@@ -9,6 +9,19 @@
   under half a step, rounded away: the lever did not move. The rounding is gone, and the lever
   stops wherever it is released.
 
+### Auto pedal
+- **A pedal turn in the hover eases in.** The rate a held pedal asks built at once to 15 deg/s,
+  then 45, and the foot stroked at its full pace from the first frame. It now builds from nothing at
+  `RATECMD_EASE_YAW`, 30 deg/s2, as a pilot eases a pedal in, and the foot follows it. Released, the
+  foot comes off at its pace, as before. Forward flight and the wheels are unchanged.
+- **The yaw trim is the pedal that holds the heading.** It was the foot wherever it stood as a key
+  went down, mid-swing too, and the next turn and its release worked from that. In the air it is
+  now the foot settled with the pedal released, as the yaw force trim; a press leaves it.
+- **The hover's heading hold starts on the trim.** At the capture its integral was the foot
+  mid-ease, a hundredth of a pedal per deg/s off the trim, with the derivative on top, so the hold
+  rocked and sat off the heading until the integral unwound. It now starts on the trim, its
+  derivative on the yaw rate.
+
 ### Rotor
 - **A simple rotor resists the airframe's turning on every aircraft.** Its hub, and each blade
   position's inflow, took the airframe's turning only while Core's rigid body moved the aircraft.

@@ -88,7 +88,7 @@ struct Input {
     double autoPedalHdg = 0.0;          //the heading held, deg
     AutoPedalRegime autoPedalRegime = AutoPedalRegime::hdg;
     double autoPedalPos = 0.0;          //where the feet have the pedals
-    double autoPedalTrim = 0.0;         //the pedal before the pilot's turn
+    double autoPedalTrim = 0.0;         //the pedal that holds the heading
     bool autoPedalHdgSet = true;        //heading captured
     double autoPedalEaseTime = 0.0;     //s since the pedal was released, until it is
     double autoPedalRawPrev = 0.0;      //the pilot's raw pedal, last frame
@@ -106,7 +106,7 @@ void inputCenterTrimMode(Heli& heli);
 void inputControlHandle(Heli& heli, std::string_view name, bool state);
 void stickyInterrupt(Heli& heli, bool state);
 double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double key, bool isKeyboard, double measured,
-    double attitude, bool onGround, double share = 1.0, double rest = 0.0);
+    double attitude, bool onGround, double share = 1.0, double rest = 0.0, double ease = 0.0);
 double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, double climbShare);
 
 }

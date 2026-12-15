@@ -64,6 +64,19 @@ Status: IN PROGRESS.
   1.6.1's suspension, engine display and remote aircraft handler have no DLL counterpart yet.
   `rigidBodyContact` lets by the ground under Core's wheels, so it comes with the suspension; without
   Core's wheels it counts every touch, as `rigidBodyUpdate` does - its description now says so.
+- Flown (user), 17:54 log: the auto pedal slams in and out, and the hold swings after a turn. The
+  log: the foot at its full pace from the first frame of every press and release; a press mid-swing
+  took the trim there (-0.976 at 45.98, then +82.6 deg). Core 1.6.2.0, DLL and SQF: in the hover the
+  pedal's rate eases in at `RATECMD_EASE_YAW` 30 deg/s2; the trim is the settled foot in the air; the
+  hover's hold starts on the trim. The AH-6J's `pidAutoPedalHdg` 0.05/0.0025/0.0125 ->
+  0.025/0.0025/0.02. Scratch driver, Core through DCS's entry, out of ground effect, 12 turns of 0.2-3 s
+  each way: today 2-6 reversals, two spun; now 0-1, the yaw under 1 deg/s 0.3-3.3 s after release,
+  past the captured heading up to 8.9 deg left and 11.2 right, ending within 0.4 deg. The log's own
+  key presses replayed: each hold within 1.65 deg, at most one reversal. Easing only the foot (2-5
+  pedal/s2) made the rate command overshoot to 117-191 deg/s, and putting the foot on the pedal at
+  once on release was worse than its pace. Release build, no warnings. Installed: Core's DLL and
+  `helisim_flightControls.hpp`. Flown (user), 19:21 log: "perfect - excellent, predictable". The SQF
+  passes `hemtt check`, not run in Arma.
 
 ## 2026-12-13 session - DCS on this computer; the AH-6J V1.4; installed
 

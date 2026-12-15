@@ -25,6 +25,6 @@
     //Auto-pedal
     pidAutoAttPitch[]   = {0.0925, 0.0025, 0.0220, 0.0025};
     pidAutoAttRoll[]    = {0.0400, 0.0015, 0.0250, 0.0015};
-    pidAutoPedalHdg[]   = {0.0500, 0.0025, 0.0125, 30.000};
+    pidAutoPedalHdg[]   = {0.0250, 0.0025, 0.0200, 30.000};
     pidAutoPedalNtt[]   = {0.0150, 0.0040, 0.0025, 18.750};
     pidAutoPedalAero[]  = {0.3000, 0.2500, 0.1000, 0.2000};
