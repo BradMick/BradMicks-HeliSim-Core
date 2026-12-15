@@ -10,8 +10,9 @@ AH-6J Little Bird - DCS flight model
     - The declarations are the mod's HeliSim\bmkhs_ah6j_config.hpp, found from
       this DLL's folder and given at each start.
     - Core's log (coreLog) goes to HeliSim\bmkhs_core.log, new at each start.
-    - Each frame the model's rotor hub gets its pose (MH6HubAnimation.h, V1.4's)
-      from what Core publishes (coreGetNumber), through ED's cockpit parameters.
+    - Each frame the cockpit gets its values, and the model's rotor hub its pose
+      (MH6HubAnimation.h, V1.4's), from what Core publishes (coreGetNumber),
+      through ED's cockpit parameters.
 
     The exports are declared by ED's own headers (include\, from DCS's API), so
     each signature is checked against ED's; DCS finds each export by its name.
@@ -33,6 +34,7 @@ AH-6J Little Bird - DCS flight model
 
 #include "MH6HubAnimation.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -83,6 +85,48 @@ void logFrame() {
     }
 }
 
+//The cockpit's values, by name: the control indicator, the electrics, and the engine and rotor displays
+//(Avionics.lua, J_Rotor_Sound.lua, MH6_Hub.lua, EFM_Helper.lua). Nothing without the cockpit (CockpitBase.dll).
+void publishCockpit() {
+    static const cockpit_param_api api = ed_get_cockpit_param_api();
+    const auto handle = api.pfn_ed_cockpit_get_parameter_handle;
+    const auto set    = api.pfn_ed_cockpit_update_parameter_with_number;
+    if (!handle || !set) return;
+    static void* const pitchHandle      = handle("PITCH_INPUT");
+    static void* const rollHandle       = handle("ROLL_INPUT");
+    static void* const pedalHandle      = handle("PEDAL_INPUT");
+    static void* const collectiveHandle = handle("COLLECTIVE_INPUT");
+    static void* const dcPowerHandle    = handle("DC_POWER_AVAIL");
+    static void* const dcVoltsHandle    = handle("DC_Bus_Voltage");
+    static void* const acVoltsHandle    = handle("AC_115_Bus_Voltage");
+    static void* const n1Handle         = handle("EFM_N1_RPM");
+    static void* const n2Handle         = handle("EFM_N2_RPM");
+    static void* const nrHandle         = handle("EFM_NR_RPM");
+    static void* const totHandle        = handle("ENGINE_TOT");
+    static void* const trqHandle        = handle("ENGINE_TRQ");
+    const auto core = [](const char* name) { return coreGetNumber(CORE_HELI, name, 0); };
+
+    //The indicator's senses: pitch + forward, roll + right, pedal + left - each as far as the rotor takes it
+    set(pitchHandle, std::clamp(core("bmkhs_fltCtrlPitchOut"), -1.0, 1.0));
+    set(rollHandle, std::clamp(-core("bmkhs_fltCtrlRollOut"), -1.0, 1.0));
+    set(pedalHandle, std::clamp(-core("bmkhs_fltCtrlYawOut"), -1.0, 1.0));
+    set(collectiveHandle, std::clamp(core("bmkhs_fltCtrlCollOut"), 0.0, 1.0));
+
+    //The buses at their nominal volts: the instruments need 20 V DC, their gyros 100 V AC
+    const bool dc = core("bmkhs_dcBusOn") > 0.5;
+    const bool ac = core("bmkhs_acBusOn") > 0.5;
+    set(dcPowerHandle, dc ? 1.0 : 0.0);
+    set(dcVoltsHandle, dc ? 28.0 : 0.0);
+    set(acVoltsHandle, ac ? 115.0 : 0.0);
+
+    //The displays' units: N1, N2 and Nr in %, TOT in deg C, torque's % read as psi
+    set(n1Handle, core("bmkhs_engPctNg") * 100.0);
+    set(n2Handle, core("bmkhs_engPctNp") * 100.0);
+    set(nrHandle, core("bmkhs_rtrRpm") * 100.0);
+    set(totHandle, core("bmkhs_engTgt"));
+    set(trqHandle, core("bmkhs_engPctTq") * 100.0);
+}
+
 //The model's rotor hub, as V1.4's EFM gave it: MH6_Hub.lua reads MH6_HUB_ARG_600..808 once
 //MH6_HUB_FRAME is even - odd while they are written. Nothing without the cockpit (CockpitBase.dll).
 void publishHub() {
@@ -90,7 +134,6 @@ void publishHub() {
     const auto handle = api.pfn_ed_cockpit_get_parameter_handle;
     const auto set    = api.pfn_ed_cockpit_update_parameter_with_number;
     if (!handle || !set) return;
-    static void* const n2Handle    = handle("N2_RPM");
     static void* const frameHandle = handle("MH6_HUB_FRAME");
     static void* const validHandle = handle("MH6_HUB_VALID");
     static void* argHandles[MH6Hub::ARG_COUNT] = {};
@@ -112,7 +155,6 @@ void publishHub() {
         coreGetNumber(CORE_HELI, "bmkhs_fltCtrlCollOut", 0), -coreGetNumber(CORE_HELI, "bmkhs_fltCtrlPitchOut", 0),
         -coreGetNumber(CORE_HELI, "bmkhs_fltCtrlRollOut", 0), phase, coreGetNumber(CORE_HELI, "bmkhs_fltCtrlYawOut", 0),
         rpm);
-    set(n2Handle, rpm * 100.0);
     set(frameHandle, ++frame);
     for (int i = 0; i < MH6Hub::ARG_COUNT; ++i) set(argHandles[i], visual[MH6Hub::BASE + i].f);
     set(validHandle, valid ? 1.0 : 0.0);
@@ -188,6 +230,7 @@ void ed_fm_suspension_feedback(int idx, const ed_fm_suspension_info* info) {
 
 void ed_fm_simulate(double dt) {
     dcsSimulate(dt);
+    publishCockpit();
     publishHub();
     logFrame();
 }

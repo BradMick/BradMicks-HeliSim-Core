@@ -77,6 +77,17 @@ Status: IN PROGRESS.
   once on release was worse than its pace. Release build, no warnings. Installed: Core's DLL and
   `helisim_flightControls.hpp`. Flown (user), 19:21 log: "perfect - excellent, predictable". The SQF
   passes `hemtt check`, not run in Arma.
+- Done: the cockpit's control indicator, electrics and engine and rotor displays, from Core (3.16).
+  `coreGetNumber` publishes each engine's Ng, Np, torque and TGT and the DC and AC buses, Core
+  1.6.2.0 (3.2). The EFM hands them out by name, each in its display's units: torque's % is the
+  gauge's psi (user), 0.80 reads 80. N1 is a named parameter, `EFM_N1_RPM`, not V1.4's arg 320 (user:
+  the Lua route, for what comes after). The mod's `N2_RPM` carried Nr: the hub and blade flex read
+  `EFM_NR_RPM` now, and the unused RPM display reads N2 and Nr each from its own (user). The five Lua
+  files are kept in `dcs/AH-6J/Cockpit/Scripts/`. Release build, no warnings. Installed: both DLLs and
+  the five Lua files; DCS's Lua (`bin\luae.exe`, 5.1.5) compiles each. Flown (user): "she hovers
+  great, the systems worked". `dcs.log`, two hot starts: no Lua error, the hub's pose applied, and
+  `Avionics.lua`'s first reading DC 28.0 V, AC 115.0 V, N1 77.5, N2 102.9, NR 102.9 - the freewheel
+  engaged, so N2 is Nr; governed Np 102.9 against `npFly` 1.00.
 
 ## 2026-12-13 session - DCS on this computer; the AH-6J V1.4; installed
 
@@ -443,7 +454,9 @@ Arma (`bmkhs_...`, AIRCRAFT_GUIDE), in the same units and senses; an array's ele
 single value's at 0. Names match without regard to case. A name not published here reads 0 and is
 logged once per start (`Heli.unknownNames`); an index out of range reads 0. Each name is one line of
 the table in `coreGetNumber.cpp`: `bmkhs_rtrRpm`, `bmkhs_rtrAzimuth` (each simple rotor's),
-`bmkhs_fltCtrlPitchOut`, `RollOut`, `YawOut` and `CollOut` so far.
+`bmkhs_fltCtrlPitchOut`, `RollOut`, `YawOut` and `CollOut`, `bmkhs_engPctNg`, `bmkhs_engPctNp`,
+`bmkhs_engPctTq` and `bmkhs_engTgt` (each engine's), and `bmkhs_dcBusOn` and `bmkhs_acBusOn` (1 while
+on) so far.
 
 The DCS entry's exports, `dcs*`, are DCS's EFM API calls one to one: `ed_fm_<name>` is
 `dcs<Name>` (3.15).
@@ -874,13 +887,15 @@ What the old EFM did (`AH6.cpp`), who reads it, and where each stands:
 | A blade element main and tail rotor, fuselage and tails (`Aero`), with a level speed governor, G-load resistance, retreating blade stall, command assist and vortex ring | DCS, as forces | Core's flight model, the simple rotor |
 | A force for each part through `ed_fm_add_local_force_component` and `_moment_component`; `ed_fm_add_local_force` empty | DCS | One force at the centre of mass and one moment, `ed_fm_add_local_force` and `_moment` (3.15) |
 | The flight controls: axes 2001-2004, its own keys (3010-3033), trim nudge, force trim release, trim reset, force feedback on and off | The mod's binds | The axes, through Core's entry. Core's keys, force trim and engine commands, 10000-10012, bound in the keyboard file (below). The old keys stay in it, read by nothing |
-| The engine: N1, N2, TOT, oil, torque, starter, throttle, idle cutoff | `ed_fm_get_param`'s engine values - "engine sounds, heatblur", per its comment - and the cockpit | Core's engine runs. Its values are not handed out: the engine params read 0 |
+| The engine: N1, N2, TOT, oil, torque, starter, throttle, idle cutoff | `ed_fm_get_param`'s engine values - "engine sounds, heatblur", per its comment - and the cockpit | Core's engine runs. The cockpit gets N1, N2, TOT and torque (below). Oil and draw args 4 and 5 are not set, and the engine params read 0 |
 | Fuel, a main tank and the Goliath aux, their mass through `ed_fm_change_mass` (DCS gives the dry mass: `FuelSystem.h` 66-71); `ed_fm_set_internal_fuel`, `_get_internal_fuel` and the rest | DCS's mass and fuel | Not in. The aircraft flies without its fuel's mass |
-| The electrics - battery, generator, inverter - and `DC_POWER_AVAIL` | The clock, radar altimeter, RPM display, torque display, RWR, external lights and weapons scripts | Not set: they read 0 |
-| `N2_RPM` (`EFM_N2_RPM` in `Avionics.lua`) | The RPM display; the blade flex, arg 512 (`EFM_Helper.lua`) | Core's Nr x 100, with the hub (below) |
+| The electrics - battery, generator, inverter - `DC_POWER_AVAIL`, `DC_Bus_Voltage` and `AC_115_Bus_Voltage` | `DC_POWER_AVAIL`: the clock, radar altimeter, RPM display, torque display, RWR, external lights and weapons scripts. The volts: the J instruments, on at 20 V DC, their gyros at 100 V AC (`Avionics.lua` 143) | The EFM, from Core's buses (below). The electrics are not in |
+| `PITCH_INPUT`, `ROLL_INPUT`, `PEDAL_INPUT`, `COLLECTIVE_INPUT` (`FlightControls.h` 161-164) | The control indicator (`ControlsIndicator_page.lua`) | The EFM, from Core's control outputs (below) |
+| `EFM_N2_RPM`, `EFM_NR_RPM`, `ENGINE_TOT`, `ENGINE_TRQ` (psi), N1 as args 320 and 321 | The N1, N2, NR, TOT and torque displays (`Avionics.lua` 212-226); N1 also the rotor's sound (`J_Rotor_Sound.lua` 65) | The EFM, from Core (below). N1 by name, `EFM_N1_RPM` |
+| `N2_RPM`: the rotor's speed, whatever its name (`ModCompatibility.h` 11) | The hub's pose (`MH6_Hub.lua`), the blade flex, arg 512 (`EFM_Helper.lua`), and the RPM display, which `device_init.lua` does not draw | Gone: each reads `EFM_NR_RPM`, and the RPM display N2 and Nr each from its own (below) |
 | `MH6_HUB_*` | The hub's animation (`MH6_Hub.lua`): the rotor's turn, the swashplate, blades and links | The EFM, from Core's values (below) |
 | `MH6_INTERNAL_FUEL_KG`, the main tank (V1.4, `ModCompatibility.h`) | The fuel gauge (`Avionics.lua` 219) | Not set |
-| `EFM_NR_RPM`, `V6_MR_TORQUE`, `V7_MR_INFLOW` | The rotor's sound (`J_Rotor_Sound.lua` 7), through V1.4's `bin\AH6J_AudioState.dll`, which the sound's Lua loads itself; it imports only `KERNEL32` | Not set. The sound DLL stays as installed |
+| `EFM_NR_RPM`, `V6_MR_TORQUE`, `V7_MR_INFLOW` | The rotor's sound (`J_Rotor_Sound.lua` 7), through V1.4's `bin\AH6J_AudioState.dll`, which the sound's Lua loads itself; it imports only `KERNEL32` | `EFM_NR_RPM` (below). The rotor's torque and inflow are not set: the load and slap read 0. The sound DLL stays as installed |
 | Draw args: the stick, collective and pedals inside and out, the OAT needle | DCS | Not set |
 | Stick force feedback: the trim's centre and spring | DCS | 0 |
 | The head shake | DCS | Not exported |
@@ -896,8 +911,8 @@ The thin EFM, `EFM/AH6J_LittleBird.cpp`:
 - Each `ed_fm_<name>` it exports hands its arguments to Core's `dcs<Name>` (3.15): the three
   starts, `set_surface`, `set_atmosphere`, `set_current_mass_state`, `set_current_state`,
   `set_current_state_body_axis`, `set_command`, `suspension_feedback`, `simulate`,
-  `add_local_force`, `add_local_moment` and `get_param` - 14. `simulate` also publishes the hub
-  (below). The rest of ED's API is not exported. DCS finds an export by its name; that it passes
+  `add_local_force`, `add_local_moment` and `get_param` - 14. `simulate` also publishes the
+  cockpit's values and the hub (below). The rest of ED's API is not exported. DCS finds an export by its name; that it passes
   over one not exported is understood, not sourced.
 - The exports are declared by ED's own header, `wHumanCustomPhysicsAPI_ImplementationDeclare.h`,
   its export macro set first, as ED's template declares its own: a signature that is not ED's does
@@ -920,7 +935,7 @@ The thin EFM, `EFM/AH6J_LittleBird.cpp`:
   loads unchanged.
 
 The rotor hub. V1.4's `MH6_Hub.lua` turns the model's rotor and moves its swashplate, blades and
-links: once `MH6_HUB_FRAME` is even it reads the 209 `MH6_HUB_ARG_600..808` and `N2_RPM`, and
+links: once `MH6_HUB_FRAME` is even it reads the 209 `MH6_HUB_ARG_600..808` and `EFM_NR_RPM`, and
 writes the model's args 600-808. The EFM gives them as V1.4's did (`ModCompatibility.h`
 `PublishLittleBirdCockpit`), after each frame, through ED's cockpit parameters (`ccParametersAPI.h`):
 
@@ -932,15 +947,46 @@ writes the model's args 600-808. The EFM gives them as V1.4's did (`ModCompatibi
   + left, + right) into the hub's (+ aft, + right, + right), at the call: V1.4 turned its own the
   same way (`AH6.cpp` 460-470, `FlightControls.h` 110-145, `ModCompatibility.h` 39-41). The main
   rotor is ccw, so its azimuth falls (`simpleRotor.cpp` 152) and the phase rises, as V1.4's.
-- Each frame, in V1.4's order: `N2_RPM` (Nr x 100), `MH6_HUB_FRAME` odd, the 209 args,
-  `MH6_HUB_VALID`, `MH6_HUB_FRAME` even.
+- Each frame, after the cockpit's values (`EFM_NR_RPM` among them), in V1.4's order:
+  `MH6_HUB_FRAME` odd, the 209 args, `MH6_HUB_VALID`, `MH6_HUB_FRAME` even.
 - The handles are taken on the first frame, as V1.4's. Without `CockpitBase.dll` loaded - the check's
   driver - nothing is published.
 - ED's cockpit header calls `GetModuleHandle` with a narrow string, which does not build in a Unicode
   project. The EFM points `GetModuleHandle` at `GetModuleHandleA` around its `#include` only; the
   header is unchanged.
-- V1.4's other cockpit values - `DC_POWER_AVAIL`, `AC_POWER_AVAIL`, `MH6_INTERNAL_FUEL_KG`, draw args
-  4 and 5 - are not set (4, item 5).
+- V1.4's other cockpit values - `AC_POWER_AVAIL`, which nothing in the mod reads,
+  `MH6_INTERNAL_FUEL_KG`, draw args 4 and 5 - are not set (4, item 5).
+
+The cockpit's values. Each frame, before the hub, `publishCockpit` hands the cockpit Core's values
+through `coreGetNumber` (3.2), by name, in each display's units:
+
+| Parameter | From Core |
+|---|---|
+| `PITCH_INPUT`, `ROLL_INPUT`, `PEDAL_INPUT` | `bmkhs_fltCtrlPitchOut`, -`RollOut`, -`YawOut`, each held to -1..1 as the rotor takes it (`simpleRotor.cpp` 58). The indicator's senses are + forward, + right, + left pedal (`FlightControls.h` 87-91) |
+| `COLLECTIVE_INPUT` | `bmkhs_fltCtrlCollOut`, 0..1 |
+| `DC_POWER_AVAIL` | 1 while `bmkhs_dcBusOn` |
+| `DC_Bus_Voltage`, `AC_115_Bus_Voltage` | 28 V while `bmkhs_dcBusOn` (V1.4's nominal, `ElectricSystem.h` 50), 115 V while `bmkhs_acBusOn`; 0 off |
+| `EFM_N1_RPM`, `EFM_N2_RPM`, `EFM_NR_RPM` | `bmkhs_engPctNg`, `bmkhs_engPctNp` and `bmkhs_rtrRpm`, x 100 |
+| `ENGINE_TOT` | `bmkhs_engTgt`, deg C |
+| `ENGINE_TRQ` | `bmkhs_engPctTq` x 100: % torque, which the gauge reads as psi (user) |
+
+N1 is a parameter, not V1.4's draw arg 320: ED's cockpit header has no way to set a draw arg, and the
+mod's cockpit already runs by name - the EFM's parameters, `Avionics.lua`'s `J_*`, and
+`mainpanel_init.lua`'s gauges onto the model's args (N1's needles 902 and 903). Args 318-321 and
+411-426 were only V1.4's way to the Lua (`mainpanel_init.lua` 36). Each value to come goes the same
+way (user).
+
+The mod's Lua, changed and kept in `Cockpit/Scripts/` as the keyboard file is:
+
+- `Systems/MH6_Hub.lua` and `Systems/EFM_Helper.lua`: the hub's pose and the blade flex read
+  `EFM_NR_RPM`. V1.4's `N2_RPM` carried Nr; nothing sets it now.
+- `RPM_Display/base_page.lua`: its N2 column reads `EFM_N2_RPM` and its Nr column `EFM_NR_RPM`. Not
+  drawn: `device_init.lua` does not list it.
+- `Systems/Avionics.lua` and `Systems/J_Rotor_Sound.lua`: N1 from `EFM_N1_RPM`. With N1 and Nr the
+  rotor's sound has its turbine whine, its start and its ETL transition (`J_Rotor_Sound_Logic.lua`
+  12-54).
+
+DCS's Lua (`bin\luae.exe`, 5.1.5) compiles each.
 
 The keyboard file, `Input/keyboard/default.lua`: V1.4's, every entry kept - the old EFM's keys, read
 by nothing now, stay for later (user) - with Core's 13 flight control commands added, in "HeliSim
@@ -1133,8 +1179,12 @@ to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000
    collective and pedal draw args, the fuel gauge's `MH6_INTERNAL_FUEL_KG`, the rotor sound's
    `EFM_NR_RPM`, `V6_MR_TORQUE` and `V7_MR_INFLOW`, the engine's values for its sound and heat blur,
    and stick force feedback - the cockpit's values through ED's cockpit parameters, as the hub's
-   are. The hub's `MH6_HUB_*` and `N2_RPM`, and the binds for Core's commands 10000-10012: DONE
-   (stage A). The rotor's rpm against the Lua's `rotor_RPM`, 477 against Core's 484, for its sound.
+   are. The hub's `MH6_HUB_*`, and the binds for Core's commands 10000-10012: DONE (stage A). The
+   control indicator, `DC_POWER_AVAIL` and the bus volts, N1, N2, Nr, TOT and torque, each by name,
+   and the mod's Lua reading Nr as `EFM_NR_RPM`: DONE (flown 2026-12-14). Next, by name the same
+   way: oil temperature (not in Core) and pressure (Core's is a gauge fraction), fuel, the caution
+   lamps from Core's failures, the rotor's torque and inflow for its sound. The rotor's rpm against
+   the Lua's `rotor_RPM`, 477 against Core's 484, for its sound.
 6. The rest of the old EFM's work, from Core: fuel - its mass through `ed_fm_change_mass`, and
    DCS's fuel calls - the electrics, lights, damage and repair, the rotor brake and the shake. The
    old flight model is out of the flight already (3.16); its source stays in the mod's folder.
@@ -1410,9 +1460,10 @@ The AH-6J in DCS (2026-12-12) - to verify in DCS, or still open:
 - Core's log and declarations are found from the EFM's own path. That path is turned into the
   system's code page (`std::filesystem::path::string()`); a character outside it, in a user or
   folder name, can make it throw, and the EFM does not catch it.
-- What the cockpit reads of the old EFM, but for the hub and `N2_RPM`, is not set (3.16): with
-  `DC_POWER_AVAIL` at 0, its displays, RWR, lights and weapons are expected dark or not working; the
-  fuel gauge reads 0; the rotor's sound gets 0 for the rotor's rpm, torque and inflow. Not seen.
+- What the cockpit reads of the old EFM, but for the hub, the control indicator, the electrics' power
+  and the N1, N2, Nr, TOT and torque displays, is not set (3.16): oil reads 0, the caution lamps are
+  dark, the fuel gauge reads 0, and the rotor's sound gets 0 for the rotor's torque and inflow. Not
+  seen.
 - The engine params read 0: its sound and heat blur are not checked. The main rotor turns by the
   hub's pose, not by DCS's propeller rpm: at 484 it did not turn (flown 2026-12-14). What DCS does
   with the propeller rpm, 484 against the Lua's `rotor_RPM`, 477, is not seen.

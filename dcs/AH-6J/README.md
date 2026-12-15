@@ -16,6 +16,7 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `HeliSim/bmkhs_ah6j_config.hpp` | The AH-6J's declarations, read by Core at each start |
 | `HeliSim/bmkhs_config/*.hpp` | The declarations, one file per domain |
 | `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added |
+| `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, and the N1 display and rotor sound read N1 as `EFM_N1_RPM` |
 | `EFM/` | The EFM's source and Visual Studio project |
 | `EFM/include/` | ED's headers from DCS's `API\include\`, unchanged |
 | `EFM/MH6HubAnimation.h` | V1.4's rotor hub pose, unchanged |
@@ -32,6 +33,7 @@ The installed AH-6J is the folder under `Saved Games\DCS...\Mods\aircraft\` that
    installed mod's `bin\`, replacing `AH6J_LittleBird.dll`.
 3. Copy this folder's `HeliSim\` into the installed mod's folder, beside its `bin\`.
 4. Copy this folder's `Input\keyboard\default.lua` over the installed mod's.
+5. Copy this folder's `Cockpit\` over the installed mod's: five files, each replacing its own.
 
 The result:
 
@@ -43,10 +45,12 @@ The result:
     HeliSim\bmkhs_ah6j_config.hpp
     HeliSim\bmkhs_config\*.hpp
     Input\keyboard\default.lua    (this folder's)
+    Cockpit\Scripts\Systems\MH6_Hub.lua, EFM_Helper.lua, Avionics.lua, J_Rotor_Sound.lua
+    Cockpit\Scripts\RPM_Display\base_page.lua    (this folder's)
 ```
 
-To go back: copy `bin\AH6J_LittleBird.dll` and `Input\keyboard\default.lua` back from the V1.4
-download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\` are not read without the new EFM.
+To go back: copy `bin\AH6J_LittleBird.dll`, `Input\keyboard\default.lua` and the five `Cockpit\`
+files back from the V1.4 download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\` are not read without the new EFM.
 
 The new EFM has the old one's file name, `AH6J_LittleBird`, the name V1.4's `entry.lua` loads, so
 it loads unchanged. Leave the mod's `bin\AH6J_AudioState.dll` where it is: the rotor sound's Lua
@@ -83,6 +87,9 @@ loads it, not the EFM. The DLLs need the Visual C++ x64 runtime, as the old EFM 
   are in Core 1.6's units. The keyboard's rate command rows are OH-6A 0.1.2.0's.
 - **The rotor** turns, and its swashplate, blades and links move with the controls, as V1.4's did:
   the EFM gives V1.4's hub its pose from Core's rotor and controls.
+- **The cockpit** reads Core: the control indicator shows the controls as the rotor gets them; the
+  instruments have power while Core's buses are on; N1, N2, NR, TOT and torque are Core's engine and
+  rotor. Torque reads Core's % torque as psi: 80% reads 80.
 
 ## What does not work yet
 
@@ -93,10 +100,10 @@ before Core 1.6 (plan 3.16 and 5).
 The old EFM also ran the AH-6J's systems and fed the cockpit. Core does not publish those to DCS
 yet (3.16 lists each), so expect, unverified until flown:
 
-- The cockpit gauges, clock, radar altimeter, RPM and torque displays, RWR, external lights and
-  weapons read `DC_POWER_AVAIL`, which nothing sets now: dark or not working.
+- Oil pressure and temperature read 0, and the caution lamps are dark.
 - The fuel gauge reads 0 (`MH6_INTERNAL_FUEL_KG`). The rotor's own sound gets 0 for the rotor's
-  rpm, torque and inflow (`EFM_NR_RPM`, `V6_MR_TORQUE`, `V7_MR_INFLOW`).
+  torque and inflow (`V6_MR_TORQUE`, `V7_MR_INFLOW`): its turbine whine, start and ETL transition
+  play, its load and blade slap do not.
 - The stick, collective and pedals do not move in the cockpit.
 - Engine sound and heat blur: DCS's engine parameters read 0.
 - The keys are Core's own command numbers, 10000 and up. That DCS hands them to the EFM is not yet

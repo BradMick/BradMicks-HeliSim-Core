@@ -41,6 +41,12 @@ bool single(int index, double source, double& value) {
     return true;
 }
 
+bool perEngine(const Heli& heli, int index, double EngineRuntime::*field, double& value) {
+    if (index < 0 || index >= static_cast<int>(heli.engineRuntime.size())) return false;
+    value = heli.engineRuntime[index].*field;
+    return true;
+}
+
 const Published PUBLISHED[] = {
     //Nr, 1.0 = 100%
     {"bmkhs_rtrRpm", [](const Heli& h, int i, double& v) { return single(i, h.state.rtrRpm, v); }},
@@ -55,6 +61,14 @@ const Published PUBLISHED[] = {
     {"bmkhs_fltCtrlRollOut",  [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlRollOut, v); }},
     {"bmkhs_fltCtrlYawOut",   [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlYawOut, v); }},
     {"bmkhs_fltCtrlCollOut",  [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlCollOut, v); }},
+    //Each engine's Ng and Np, 1.0 = 100%; torque, 1.0 = 100% (refTq); TGT, deg C
+    {"bmkhs_engPctNg", [](const Heli& h, int i, double& v) { return perEngine(h, i, &EngineRuntime::engPctNg, v); }},
+    {"bmkhs_engPctNp", [](const Heli& h, int i, double& v) { return perEngine(h, i, &EngineRuntime::engPctNp, v); }},
+    {"bmkhs_engPctTq", [](const Heli& h, int i, double& v) { return perEngine(h, i, &EngineRuntime::engPctTq, v); }},
+    {"bmkhs_engTgt",   [](const Heli& h, int i, double& v) { return perEngine(h, i, &EngineRuntime::engTgt, v); }},
+    //The buses, 1 while on
+    {"bmkhs_dcBusOn", [](const Heli& h, int i, double& v) { return single(i, h.systems.dcBusOn ? 1.0 : 0.0, v); }},
+    {"bmkhs_acBusOn", [](const Heli& h, int i, double& v) { return single(i, h.systems.acBusOn ? 1.0 : 0.0, v); }},
 };
 
 }
