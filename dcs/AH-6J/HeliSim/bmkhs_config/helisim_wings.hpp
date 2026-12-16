@@ -29,7 +29,7 @@
             name           = "verticalFin";
             facing         = "right";
             numElements    = 4;
-            airfoil        = "NACA 4418";
+            airfoil        = "NACA 0012";
             chordLinePos   = 0.25;
             panels[] = {
                  {{-0.003,-5.333, 1.092},{-0.003,-4.663,-0.096},{-0.003,-5.143,-0.083},{-0.003,-5.593, 1.099}}

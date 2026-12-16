@@ -22,6 +22,11 @@
     //Casual mode center of mass
     casualModeCom[]     = {0.000, 0.810, 0.975};
 
+    //Inertia tensor - DCS's own (entry.lua moment_of_inertia, empty aircraft: Ixx 446, Iyy 979, Izz 1219,
+    //Ixz 128), in Core's model axes. For the rig: useCoreRigidBody stays off, DCS turns the aircraft.
+    inertia[]         = {1219, 446, 979};   //{pitch, roll, yaw}, kg m2
+    inertiaProducts[] = {0, 0, 128};        //{xy, xz, yz}, kg m2 - Ixz read as forward-up
+
 /////////////////////////////////////////////////////////////////////////////////////////////
 // Indexed mass items ///////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
