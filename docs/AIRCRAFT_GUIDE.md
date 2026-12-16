@@ -1603,7 +1603,13 @@ tail sits in the rotor's or fuselage's wake and there is data for it, multiply t
   and the canted stabilizer's share. Scale Padfield's shape between them.
 
 **7. What is left alone.** The disc's tilt limits (`pitchFlap*`, `rollFlap*`) stay as they are; they are not fitting variables.
-`autoTorque` is set by flying autorotations, not by a tool: the OH-6A's is 0.0307 per fpm (0.0279 to 2026-12-16).
+`autoTorque` is set by flying autorotations, not by a tool. Read the rotor's speed with the collective down beside `nrLimits[]`. The OH-6A's:
+
+| `autoTorque`, per fpm | Flown, collective down | Rotor, % | Then |
+|---|---|---|---|
+| 0.0279 | 2026-12-16 04:48, from 68 kt, to 3,700 fpm | 99.3 to 103.4 | 10% more |
+| 0.0307 | 2026-12-16 06:24, 61 to 28 kt, to 3,970 fpm | 99.4 to 104.1 | 30% more |
+| 0.0399 | Not flown | | |
 
 #### C. The targets
 
