@@ -36,8 +36,6 @@ struct SimpleRotor {
     double rollFlapMid = 0.0;
     double rollFlapMax = 0.0;
     double coneAngle = 0.0;             //deg at full collective
-    double rollLiftCoef = 0.0;
-    double pitchLiftCoef = 0.0;
     double gndEffValue = 0.0;
     double reacTqScalar = 0.0;
     double autoTorque = 0.0;            //per m/s of descent; per fpm in the pack
@@ -57,6 +55,9 @@ struct SimpleRotor {
     //Rows are the control axis that loads this rotor, columns the airspeeds, m/s - kt in the pack
     InterpGrid liftCoefTable;
     InterpGrid dragCoefTable;
+    //The cyclic's, rows the stick, columns the airspeeds, m/s - main rotors only
+    InterpGrid rollLiftCoefTable;
+    InterpGrid pitchLiftCoefTable;
 
     //LCT schedule - tandem only, optional
     InterpGrid lctSchedule;
@@ -74,7 +75,7 @@ struct BladeState {
 struct SimpleRotorRuntime {
     double reqEngTorque = 0.0;          //what it asks of the engines, at their shaft, Nm
     double reqEngTorqueInstant = 0.0;   //the same this frame, before its filter, Nm
-    double rtrThrust = 0.0;
+    double rtrThrust = 0.0;             //N
     double rtrMoi = 0.0;                //kg m2 at the rotor
     double rtrAzimuth = 0.0;            //deg
     double rtrImbalance = 0.0;          //N
@@ -105,7 +106,7 @@ void simpleRotorUpdate(Heli& heli);
 void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool destroyed);
 SimpleRotorControls simpleRotorControl(Heli& heli, int rotorIndex, const SimpleRotor& rotor);
 LiftCoefDelta simpleRotorGetLiftCoefDelta(const Heli& heli, const SimpleRotor& rotor, double psi,
-    const SimpleRotorControls& controls, double liftCoef, double cyclicScale);
+    const SimpleRotorControls& controls, double rollLift, double pitchLift);
 void simpleRotorTorque(Heli& heli, int rotorIndex, double rotorTorque, double gearRatio, double numBlades,
     double bladeMass, double bladeRadius, double torqueTau, double deltaTime, bool destroyed);
 

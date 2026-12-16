@@ -17,7 +17,8 @@ Parameters:
     onGround   - Weight on the ground [Boolean]
     share      - Share of its rate the key asks for; the rest asks rest. 0 on the wheels, under 1 climbing out of a rolling takeoff [Number]
     rest       - The rate the rest of the key asks for, in the control's sense, deg/s [Number]
-    ease       - Taking the control, the rate asked builds from nothing at this, deg/s2; 0 at once [Number]
+    ease       - Taking the control, the rate asked builds from start at this, deg/s2; 0 at once [Number]
+    start      - The rate it builds from, in the control's sense, deg/s [Number]
 
 Returns:
     The control, in its own sense [Number]
@@ -34,24 +35,23 @@ Returns:
 namespace bmkhs {
 
 double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double key, bool isKeyboard, double measured,
-    double attitude, bool onGround, double share, double rest, double ease) {
+    double attitude, bool onGround, double share, double rest, double ease, double start) {
     Input& input = heli.input;
     Fmc& fmc     = heli.fmc;
     RateCommand* rateCommand = &input.rateCommandPitch;
     double* trim             = &fmc.forceTrimPosPitch;
-    double rateHold          = RATECMD_RATE_HOLD_PITCH;
     if (axis == ControlAxis::roll) {
         rateCommand = &input.rateCommandRoll;
         trim        = &fmc.forceTrimPosRoll;
-        rateHold    = RATECMD_RATE_HOLD_ROLL;
     } else if (axis == ControlAxis::yaw) {
         rateCommand = &input.rateCommandYaw;
         trim        = &fmc.forceTrimPosYaw;
-        rateHold    = RATECMD_RATE_HOLD_YAW;
     }
     Pid& pid    = rateCommand->pid;
     double ref  = rateCommand->ref;
     double held = rateCommand->held;
+    const double rateTap  = rateCommand->rateTap;
+    const double rateHold = rateCommand->rateHold;
 
     //A mouse at rest is not exactly zero
     if (std::abs(key) < RATECMD_DEADBAND) key = 0.0;
@@ -68,12 +68,12 @@ double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double k
     double command = 0.0;
     if (key != 0) {
         //A key's tap is slow, its hold quick. The mouse has no tap - its travel is the rate.
-        command = key * ((isKeyboard && held <= RATECMD_TAP_TIME) ? RATECMD_RATE_TAP : rateHold);
+        command = key * ((isKeyboard && held <= RATECMD_TAP_TIME) ? rateTap : rateHold);
         //On the wheels, or climbing out of a rolling takeoff, the key is all or partly the ground's
         if (share < 1.0) command = share * command + (1.0 - share) * rest;
-        //Eased in: from nothing as the control is taken
+        //Eased in as the control is taken
         if (ease > 0.0) {
-            const double from = rateCommand->on ? rateCommand->rate : 0.0;
+            const double from = rateCommand->on ? rateCommand->rate : start;
             command = from + std::clamp(command - from, -ease * deltaTime, ease * deltaTime);
         }
     } else {
@@ -103,7 +103,7 @@ double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double k
         }
         //Settled with the control released: the stick's position becomes the trim and the stick centres
         if (settled > RATECMD_TRIM_TIME && std::abs(out) > RATECMD_DEADBAND) {
-            *trim = std::clamp(inputGetInterp(out, *trim), -1.0, 1.0);
+            *trim = inputGetInterp(out, *trim);
             pidReset(pid);
             out     = 0.0;
             settled = 0.0;

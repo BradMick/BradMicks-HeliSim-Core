@@ -1,11 +1,11 @@
 /////////////////////////////////////////////////////////////////////////////////////////////
 // Flight Controls //////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
-//TODO(OH6A): the Bo 105's gains (the EC665 Tiger's) as a placeholder - retune once the OH-6A flies.
+//TODO(OH6A): pidAutoPedalNtt is still the Bo 105's (the EC665 Tiger's). The pitch, roll and yaw rate command
+//rows are the Bo 105's, scaled.
     inputLagValue     = 0.95;
-    //Casual mode auto pitch target
-    autoAttLevelPitch = -5.0;     //deg
-    autoAttRollLimit  = 30.0;     //deg, bank commanded by the roll key
+    //Auto taxi pitch floor
+    autoTaxiPitchFloor = -5.0;    //deg
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 // Hydraulic boost //////////////////////////////////////////////////////////////////////////
@@ -17,14 +17,22 @@
         gate[] = {};
     };
 
+    //Keyboard and mouse rates, deg/s: {tap, held}. Held is three quarters of what full control gives, 80 / 100 / 60.
+    rateCommandPitch[] = {15, 60};
+    rateCommandRoll[]  = {15, 75};
+    rateCommandYaw[]   = {15, 45};    //auto pedal
+
     //Keyboard rate command, sized to this aircraft's control authority: control per deg/s of rate error
-    pidRateCommandPitch[] = {0.0300, 0.1500, 0.00030, 1.0};
-    pidRateCommandRoll[]  = {0.0150, 0.0750, 0.00015, 1.0};
-    pidRateCommandYaw[]   = {0.0200, 0.0500, 0.00020, 1.0};
+    //2026-12-15, for the 80 / 100 / 60 deg/s tables: pitch and roll x 1.15, old over new power; yaw x 0.5, between
+    //the hover and cruise. Flown 2026-12-15 21:11. Checked against the refit after it: no row needed to change.
+    pidRateCommandPitch[] = {0.0345, 0.1725, 0.000345, 1.0};
+    pidRateCommandRoll[]  = {0.01725, 0.08625, 0.0001725, 1.0};
+    pidRateCommandYaw[]   = {0.0100, 0.0250, 0.00010, 1.0};
 
     //Auto-pedal
-    pidAutoAttPitch[]   = {0.0925, 0.0025, 0.0220, 0.0025};
-    pidAutoAttRoll[]    = {0.0400, 0.0015, 0.0250, 0.0015};
-    pidAutoPedalHdg[]   = {0.0250, 0.0025, 0.0200, 30.000};
+    //Pedal at lift-off, + right, fed in as the skids get light. From the 2026-12-15 21:11 and 2026-12-16 04:48 logs, 1,088 kg. Flown 2026-12-16.
+    autoPedalLiftoff    = -0.15;
+    pidAutoPedalHdg[]   = {0.0200, 0.0050, 0.0200, 1.0000};
     pidAutoPedalNtt[]   = {0.0150, 0.0040, 0.0025, 18.750};
-    pidAutoPedalAero[]  = {0.3000, 0.2500, 0.1000, 0.2000};
+    //loopbench.py on the 60 deg/s tail, 2026-12-15: damps the yaw, does not center the ball. Flown 2026-12-15 21:11.
+    pidAutoPedalAero[]  = {0.1500, 0.0250, 0.0150, 0.4000};

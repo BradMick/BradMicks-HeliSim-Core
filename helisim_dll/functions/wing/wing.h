@@ -28,7 +28,7 @@ struct Wing {
     //Rotor downwash at the surface, {airspeed, downwash}, m/s - declared in kt and fpm. Empty: none
     std::vector<std::array<double, 2>> downwashTable;
     double dynPressureRatio = 1.0;              //optional, 1.0 when not declared
-    std::vector<AeroElement> elements;          //the panels cut, once at init - the stabilator's every frame
+    std::vector<AeroElement> elements;          //the panels as one element, once at init - the stabilator's every frame
     AirfoilTable airfoilTable;                  //the section, resolved once at init
 };
 

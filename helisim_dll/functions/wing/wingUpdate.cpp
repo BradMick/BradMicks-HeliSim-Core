@@ -35,8 +35,9 @@ void wingUpdate(Heli& heli) {
         const Wing& surface = heli.wings[i];
         std::string name = surface.name;
         std::transform(name.begin(), name.end(), name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        const bool gone = (stabilatorLost && std::find(std::begin(stabilatorWings), std::end(stabilatorWings), name) != std::end(stabilatorWings))
-                       || (finLost && std::find(std::begin(finWings), std::end(finWings), name) != std::end(finWings));
+        const auto startsWith = [&name](std::string_view part) { return name.starts_with(part); };
+        const bool gone = (stabilatorLost && std::any_of(std::begin(stabilatorWings), std::end(stabilatorWings), startsWith))
+                       || (finLost && std::any_of(std::begin(finWings), std::end(finWings), startsWith));
         if (gone) continue;
 
         wing(heli, static_cast<int>(i), surface);

@@ -70,8 +70,6 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
         rotor.rollFlapMid         = getNumber(r, "rollFlapMid");
         rotor.rollFlapMax         = getNumber(r, "rollFlapMax");
         rotor.coneAngle           = getNumber(r, "coneAngle");
-        rotor.rollLiftCoef        = getNumber(r, "rollLiftCoef");
-        rotor.pitchLiftCoef       = getNumber(r, "pitchLiftCoef");
         rotor.gndEffValue         = getNumber(r, "gndEffValue");
         rotor.reacTqScalar        = getNumber(r, "reacTqScalar");
         rotor.autoTorque          = getNumber(r, "autoTorque");
@@ -106,6 +104,11 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
         const std::string named = "simple rotor " + std::to_string(i - 1) + " ";
         rotor.liftCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "liftCoefTable")), named + "liftCoefTable");
         rotor.dragCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "dragCoefTable")), named + "dragCoefTable");
+        //The cyclic's, by stick and airspeed - main rotors only
+        if (rotor.type == MAIN) {
+            rotor.rollLiftCoefTable  = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "rollLiftCoefTable")), named + "rollLiftCoefTable");
+            rotor.pitchLiftCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "pitchLiftCoefTable")), named + "pitchLiftCoefTable");
+        }
 
         //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is
         //the actuator's full travel, so lctTime sets its rate.

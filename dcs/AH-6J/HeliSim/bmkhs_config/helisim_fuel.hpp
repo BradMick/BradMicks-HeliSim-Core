@@ -24,7 +24,7 @@
     class FuelTanks {
         class FuelTank01 {
             variableName = "mainTank";
-            arm[]     = {0.000, 0.886, 0.000};  //FS 100.0 in, fsDatum 3.426
+            arm[]     = {0.000, 0.740, 0.000};  //FS 100.0 in, fsDatum 3.280
             capacity  = 166.0;                  //kg, 366 lb
             lowFuelKg = 0.0;
             removable = 0;

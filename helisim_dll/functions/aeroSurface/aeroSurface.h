@@ -12,7 +12,7 @@ namespace bmkhs {
 
 struct Heli;
 
-//One element of a surface - a wing strip, or a fuselage set grouped into one
+//One element of a surface - a strip of it, or the whole surface grouped into one
 struct AeroElement {
     Vec3 point;                 //where its force acts, model space, m
     double area = 0.0;          //m2

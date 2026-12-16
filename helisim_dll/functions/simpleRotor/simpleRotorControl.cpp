@@ -36,7 +36,7 @@ SimpleRotorControls simpleRotorControl(Heli& heli, int rotorIndex, const SimpleR
     switch (heli.controlScheme) {
         case CONVENTIONAL: {
             switch (rotor.type) {
-                //Pitch, roll and yaw as inputWrite limits them - the trim ± 1
+                //Pitch, roll and yaw as inputToRotors limits them - the stops
                 case MAIN: {
                     controls.pitchOutput = pitchInput;
                     controls.rollOutput  = rollInput;

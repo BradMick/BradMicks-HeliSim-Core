@@ -195,9 +195,13 @@ void inputWrite(Heli& heli, bool piloted) {
     /////////////////////////////////////////////////////////////////////////////////////////////
     // To the rotors        /////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////////////////////
-    //While the feet are not flying, the foot follows the pedal - they take it from where it is
+    //While the feet are not flying, the foot follows the pedal and no heading is held - they take both from where they are
     if (!piloted || !autoPedal) {
-        input.autoPedalPos = inputGetInterp(input.pedalLeftRight, fmc.forceTrimPosYaw);
+        const double foot      = inputGetInterp(input.pedalLeftRight, fmc.forceTrimPosYaw);
+        input.autoPedalPos     = foot;
+        input.autoPedalTrim    = foot;
+        input.autoPedalHdgSet  = false;
+        input.autoPedalKeyTime = 0.0;
     }
     //Pilot and trim, SAS, the holds and mixing
     inputToRotors(heli, tailFrozen);

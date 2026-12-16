@@ -25,7 +25,7 @@ _controls params ["_coll", "_trimPitch", "_trimRoll", "_trimYaw"];
 
 //What the run and the controls write, to put back
 private _kept = [
-    "bmkhs_rtrAzimuth", "bmkhs_rtrImbalance", "bmkhs_reqEngTorque", "bmkhs_reqEngTorqueInstant",
+    "bmkhs_rtrAzimuth", "bmkhs_rtrImbalance", "bmkhs_rtrThrust", "bmkhs_reqEngTorque", "bmkhs_reqEngTorqueInstant",
     "bmkhs_stabilatorPosition", "bmkhs_dbgForces",
     "bmkhs_collectiveOutput", "bmkhs_forceTrimPosPitch", "bmkhs_forceTrimPosRoll", "bmkhs_forceTrimPosYaw",
     "bmkhs_cyclicFwdAft", "bmkhs_cyclicLeftRight", "bmkhs_pedalLeftRight",

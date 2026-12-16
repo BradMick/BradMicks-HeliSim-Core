@@ -44,14 +44,9 @@ inline Vec3 mathQuaternionRotate(const Vec3& v, const Vec3& q, double w) {
     return v + (t * w) + vectorCrossProduct(q, t);
 }
 
-//mathGetArea: the area of a four point polygon
+//mathGetArea: the area of a flat four point polygon of any shape - half the cross product of its diagonals
 inline double mathGetArea(const Vec3& A, const Vec3& B, const Vec3& C, const Vec3& D) {
-    const double AB = vectorMagnitude(B - A);
-    const double BC = vectorMagnitude(B - C);
-    const double CD = vectorMagnitude(C - D);
-    const double DA = vectorMagnitude(A - D);
-    const double s  = (AB + BC + CD + DA) * 0.5;
-    return std::sqrt((s - AB) * (s - BC) * (s - CD) * (s - DA));
+    return 0.5 * vectorMagnitude(vectorCrossProduct(C - A, D - B));
 }
 
 //Three rows of three. Times a vector, each row gives one component of the answer.

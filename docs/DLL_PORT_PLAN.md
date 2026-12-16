@@ -2,6 +2,41 @@
 
 Status: IN PROGRESS.
 
+## 2026-12-16 session - Core 1.6.2 merged; the OH-6A 0.1.2's flight model on the AH-6J
+
+- Core's `release/1.6.2` (`348fc00`) merged into this branch. Seven files conflicted. The keyboard
+  functions, `core.hpp` and the guide take 1.6.2's side, which holds this branch's auto pedal; kept
+  beside it are the trim solve's constants, `gStress.hpp`'s C++ form, `inputToRotors`, the running
+  start, the simple rotor always taking the airframe's turning, and the keyboard collective. The trim
+  solve puts `bmkhs_rtrThrust` back, as the simple rotor now writes it.
+- Ported to the DLL, 1:1: the stick law and the stops (3.14), the pack's rate command rates, auto
+  pedal's tap, skids and share of the travel (3.14), the cyclic's tables and the damping that follows
+  the lift (3.10), every surface as one element, the true panel area and lost surfaces by the start of
+  their name (3.12).
+- The AH-6J flies the OH-6A's flight model whole, 0.1.2 (`f09827b`), `autoTorque` 0.0399 among it
+  (user: it is flight tested and validated in Arma, and is the flight model now). Only its positions
+  move, and its inertia goes in the mod's `entry.lua` (3.16). The AH-6J's own refit, as flown on
+  2026-12-14, is `9da8d79`.
+- Why the refit had no pitch authority: its `pitchLiftCoef` was 0, so the stick only tilted the disc,
+  which does little with the collective down; and the stick moved from its trim one for one, so from
+  0.750 forward full aft reached -0.25.
+- The check, `python/dev/trim6.py`, 998 kg, sea level, 0 to 120 kt: the AH-6J with its centre of mass
+  at the DCS model's origin and the OH-6A with its at the same station give the same pitch, bank,
+  pedal, cyclic, collective and torque at all seven speeds, to the last digit printed. Release build,
+  no warnings; `hemtt check` passes. The DLL itself has not been run outside DCS on these changes.
+- Installed over the mod: Core's DLL, `HeliSim\` and `entry.lua`.
+- Flown 2026-12-16 (07:22 log, 188 s, keyboard, 885 kg): the user's verdict, perfect. No config errors.
+  - Hover: 48% torque, the heading within 0.7 deg over 10 s. Cruise, 75 to 100 kt: the ball 0.04 g out,
+    steady, no swing.
+  - Collective down from 73 and 76 kt, to 3,300 fpm: Nr 99.3 to 104.6%. Aft cyclic then flared it to 22
+    deg nose up and under 20 kt, twice.
+  - N2 under power 98.5 to 99.7%, 99.2 steady, on the OH-6A's governor limit.
+  - In both flares the nose swung right with no pedal key: 113 to 161 deg, 40 deg/s at most, and 265 to
+    345, 58 at most. Auto pedal was in `ntt`, its foot at 0.48 and 0.69, the way of the swing, as the
+    collective came up. The second ended in a touchdown at 23 kt and 570 fpm, yawing 23 deg/s, and a
+    rollover (5).
+  - Lifting off, the nose went 30 deg left on the skids, 15 deg/s at most, before it left the ground.
+
 ## 2026-12-14 session - first flown in DCS; keyboard flight, the start's place, the rotor hub
 
 - Flown (user): DCS loaded the new EFM from the mod's `bin\`, and Core ran - the hot start's line and
@@ -635,6 +670,14 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
   the aircraft. A yawing tail rotor's axial flow and a pitching or rolling main rotor's blade inflow
   resist the rate. Until 2026-12-14 both took it only while Core's rigid body moved the aircraft,
   which it never does in DCS (Core 1.6.2.0).
+- The blades' turning inflow is kept apart from the flight's. It works on the lift the collective asks
+  for, before the air down through the disc is taken off, and on a main rotor it grows with the lift an
+  upflow gives, so a flare with the collective down is damped as level flight is (Core 1.6.2.0).
+- The cyclic's lift is the stick times its table, `rollLiftCoefTable[]` and `pitchLiftCoefTable[]`,
+  by stick and airspeed, times `cyclicFade[]`'s scale. Main rotors only; a missing table is a config
+  error and gives no cyclic lift.
+- A rotor's thrust is kept, `SimpleRotorRuntime.rtrThrust`: auto pedal reads it for the weight the
+  rotor carries on skids (3.14).
 - A blade's drag acts in the mast's plane, at its 75% point about the mast, so the rotor's torque
   reaches the airframe about the mast whatever the disc's tilt.
 - `damageGet` reads a role's hitpoints from `Heli.damagePoints` and their damage from
@@ -670,7 +713,8 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
   - `aeroSurface` cuts each panel into `numElements` elements along its span, by the way it faces,
     each with its point on the chord line at `chordLinePos`, its area, its chord and its normal -
     an `AeroElement`.
-  - `aeroSurfaceGroup` makes a set of elements one, its point, chord and normal weighted by area.
+  - `aeroSurfaceGroup` makes a surface's elements one, its point, chord and normal weighted by area.
+    Every surface goes through it, the wings as the fuselage sets (Core 1.6.2.0).
   - `aeroSurfaceAddForce` gives each element its lift and drag: the relative wind at the element,
     the aircraft's rotation and any downwash in it, less its spanwise part; the AoA from the
     normal; CL and CD from a coefficient table; lift square to the wind, drag along it. Each goes
@@ -682,12 +726,14 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
   - The top and side sets take their own `coefTable`.
   - The front set's drag is its `dragCoefTable` by pressure altitude, handed on as a one-row table
     - CL 0 and that CD at every AoA.
-- A wing is every class in `Wings`, its section resolved and its elements cut once. A wing's
+- A panel's area is half the cross product of its diagonals, exact for any flat panel (`mathGetArea`).
+- A wing is every class in `Wings`, its section resolved and its panels cut and grouped once. A wing's
   `downwashTable` (kt, fpm in the pack; m/s in the DLL) puts the rotor's downwash, straight down,
   into its wind by airspeed; `dynPressureRatio` scales its density, 1 where it declares none.
 - A surface named `stabilator` follows `heliSimStabTable`; the DLL reads that table once, in
   `wingVariables`, where the SQF reads it from the config each frame. Its trailing edges turn about
-  its leading edge by its incidence, and it is cut again each frame.
+  its leading edge by its incidence, and it is cut and grouped again each frame.
+- A wing whose name starts with a lost part's goes with it: `verticalFinUpper` with the fin.
 - The stabilator's position is `Heli.stabilatorPosition`. Animating it is the sim's.
 
 ### 3.13 Core's rigid body, and the frame
@@ -747,16 +793,21 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
     them true, and the DLL holds them true on `Heli` until the systems are ported.
   - The rate command is how the keyboard and the mouse fly: an input asks for a rate, and released
     the attitude is held. Its gains are the pack's `pidRateCommandPitch[]`, `pidRateCommandRoll[]`
-    and `pidRateCommandYaw[]`; one missing is a config error, and that axis does nothing.
+    and `pidRateCommandYaw[]`, and the rates a tap and a held key ask `rateCommandPitch[]`, `Roll[]`
+    and `Yaw[]`; one missing is a config error, and that axis does nothing.
   - Auto pedal is the feet of a player without HOTAS pedals: the heading held in the hover, the
     ground track on the nose accelerating low, the ball centred above 50 ft. Its gains are the
-    pack's `pidAutoPedalHdg[]`, `pidAutoPedalNtt[]` and `pidAutoPedalAero[]`. Its taxi regime is
-    the wheels', and does not run until the suspension is ported.
+    pack's `pidAutoPedalHdg[]`, `pidAutoPedalNtt[]` and `pidAutoPedalAero[]`. In the hover a key's tap
+    moves the heading held 1 degree. On skids the foot rests at neutral and feeds in the pack's
+    `autoPedalLiftoff` from 75% of the weight on the rotor. Its taxi regime is the wheels', and does
+    not run until the suspension is ported.
   - The actuator: crisp where the FMC's SAS is available and that axis's channel is on, or where
     hydraulic boost is declared, switched on and its gate holds; otherwise the mechanical lag of
     the pack's `inputLagValue`. In 1.6 the lag shows only when the FMC has failed or is turned off.
   - What the rotors get is each control over its force trim, with the FMC's and the mixes'
-    outputs, held to its trim ± 1 (`inputToRotors`).
+    outputs, held to its stops (`inputToRotors`). A control is the share of the travel left from its
+    trim to the stop on its side, so full stick and full pedal reach the stop from any trim
+    (`inputGetInterp`).
 - Placed running in the air, `trimSeedRunning` starts the controls in trim. Where it was placed is
   the sim's, `Sim.placedInAir` (3.15): Core's own ground check reads a model origin above the skids
   as flying in DCS. Arma says no such thing, so the SQF keeps `stateOnGround`.
@@ -864,9 +915,9 @@ A start, then one frame:
 ### 3.16 The AH-6J in DCS
 
 `dcs/AH-6J/`. Core replaces the AH-6J's flight model entirely (2). This folder is the minimum that
-flies it: Core's DLL, a thin EFM, and the declarations. It goes over the AH-6J as installed -
-`entry.lua`, the model, the cockpit and the binds are the installed mod's - and its README says
-how. The mod is 3.9 GB, 3.1 GB of it textures, so it is not in this repository.
+flies it: Core's DLL, a thin EFM, the declarations, and the mod's files that change with them -
+`entry.lua`, the keyboard file and the cockpit's Lua. It goes over the AH-6J as installed, and its
+README says how. The mod is 3.9 GB, 3.1 GB of it textures, so it is not in this repository.
 
 The AH-6J is the mod folder `AH-6J Little Bird V1.4` (2). Its EFM is `EFM Source Code\FlightModel\`
 (`AH6.vcxproj`, target `AH6J_LittleBird`, built into the mod's `bin\`). This section was first
@@ -878,7 +929,9 @@ in `Aero.h` (V1.4 adds a Pitt-Peters inflow), the aircraft Lua's `rotor_pos`, `t
 V1.4's `entry.lua`: it loads `binaries = {'AH6J_LittleBird'}`, and its flight model is
 `AH6J_LittleBird`, the centre of mass of the empty aircraft at the model's origin, `{0,0,0}`,
 moments of inertia `{446, 979, 1219, 128}` kg m², and four skid contacts from
-`AH6J_EFM_Ground.lua`.
+`AH6J_EFM_Ground.lua`. Kept here since 2026-12-16 with one line changed: the moments of inertia are
+the OH-6A's, `{415, 934, 1186, 127}` (roll, yaw, pitch, product), NASA CR-3144 Fig. II-3b at 998 kg,
+the tensor its tables are fitted on. DCS turns the aircraft with them.
 
 What the old EFM did (`AH6.cpp`), who reads it, and where each stands:
 
@@ -946,7 +999,7 @@ writes the model's args 600-808. The EFM gives them as V1.4's did (`ModCompatibi
   -`bmkhs_rtrAzimuth`[0] / 360 turns, rpm `bmkhs_rtrRpm`. The signs turn Core's senses (+ forward,
   + left, + right) into the hub's (+ aft, + right, + right), at the call: V1.4 turned its own the
   same way (`AH6.cpp` 460-470, `FlightControls.h` 110-145, `ModCompatibility.h` 39-41). The main
-  rotor is ccw, so its azimuth falls (`simpleRotor.cpp` 152) and the phase rises, as V1.4's.
+  rotor is ccw, so its azimuth falls (`simpleRotor.cpp` 159) and the phase rises, as V1.4's.
 - Each frame, after the cockpit's values (`EFM_NR_RPM` among them), in V1.4's order:
   `MH6_HUB_FRAME` odd, the 209 args, `MH6_HUB_VALID`, `MH6_HUB_FRAME` even.
 - The handles are taken on the first frame, as V1.4's. Without `CockpitBase.dll` loaded - the check's
@@ -962,7 +1015,7 @@ through `coreGetNumber` (3.2), by name, in each display's units:
 
 | Parameter | From Core |
 |---|---|
-| `PITCH_INPUT`, `ROLL_INPUT`, `PEDAL_INPUT` | `bmkhs_fltCtrlPitchOut`, -`RollOut`, -`YawOut`, each held to -1..1 as the rotor takes it (`simpleRotor.cpp` 58). The indicator's senses are + forward, + right, + left pedal (`FlightControls.h` 87-91) |
+| `PITCH_INPUT`, `ROLL_INPUT`, `PEDAL_INPUT` | `bmkhs_fltCtrlPitchOut`, -`RollOut`, -`YawOut`, each held to -1..1. The indicator's senses are + forward, + right, + left pedal (`FlightControls.h` 87-91) |
 | `COLLECTIVE_INPUT` | `bmkhs_fltCtrlCollOut`, 0..1 |
 | `DC_POWER_AVAIL` | 1 while `bmkhs_dcBusOn` |
 | `DC_Bus_Voltage`, `AC_115_Bus_Voltage` | 28 V while `bmkhs_dcBusOn` (V1.4's nominal, `ElectricSystem.h` 50), 115 V while `bmkhs_acBusOn`; 0 off |
@@ -1009,52 +1062,43 @@ so the collective is R and F (user). Each key was checked against the file's own
 of the eight is taken. DCS's Lua (`bin\luae.exe`, 5.1.5) loads the file: 197 entries, V1.4's 183 and
 Core's 14 (2026-12-14, with Flight Log).
 
-The declarations, `HeliSim/`, are the OH-6A pack's - `BradMicks-HeliSim-OH6A` `68f1164`, 0.1.1.0,
-its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` - as 2 has it: the AH-6J on the OH-6A pack's data
-to begin with. Changed only:
+The declarations, `HeliSim/`, are the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
+0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). The AH-6J keeps
+no tuning of its own. Changed only:
 
-- Every position Core reads, moved onto the DCS model (below).
-- The rotors' speeds, into 1.6's units, which 1.6 reads them in (`simpleRotorVariables.cpp`
-  92-102). The tables' airspeed rows from m/s to the kt they were fitted at - the main rotor's
-  0, 10 ... 160, 180, the tail's 0, 20, 40, 70 ... 140 (written as 0, 5.14, 10.29 ... m/s) - and
-  the main rotor's `autoTorque` from 80 per m/s to 0.4064 per fpm, as the AH-64D's became
-  (`b1e7d8363`). Read in m/s as kt, the tables were read at the wrong speed out of the hover - at
-  30 m/s, 58 kt, the columns meant for 57 to 62 m/s - and `autoTorque` at 196.85 times its value.
-  The pack has no other field in those units.
-- The governor's `pid[]` limit, 0.0750 to 3.0 (5).
-- The keyboard rate command rows, `pidRateCommandPitch[]`, `Roll[]` and `Yaw[]`: OH-6A 0.1.2.0's
-  (`99b0ecb`), the same at that branch's head (`274c9fe`).
-- The header, and a line where the positions moved.
+- The panels and the rotors' pivots, moved onto the DCS model (below), with a line saying so.
+- `useCoreRigidBody`, the OH-6A's 1, is left off: DCS moves the aircraft. `helisim_mass.hpp` keeps the
+  inertia the OH-6A's, for the rig; DCS takes the same figures from `entry.lua` (above).
+- The header.
 
-Every flight value is the OH-6A pack's, which marks them the Bo 105's, a flyable placeholder.
-Not changed:
+Mass and fuel positions are not moved: Core takes DCS's mass, and fuel is not in.
 
-- Mass and fuel positions: Core takes DCS's mass, and fuel is not in.
-- The fuselage is the pack's from before 1.6: the front set's `dragCoefTable` is read; the top and
-  side sets have no `coefTable`, so they make no force (5).
+Until 2026-12-16 they were the pack's 0.1.1.0 (`68f1164`), its speeds turned into 1.6's units, then the
+AH-6J's own refit of it (`9da8d79`).
 
 The frame. In Arma, a pack's rotor pivots are model space, and its panels Object Builder positions
 less `boundingCenter` (`frameDeclaredPosition`; `python/dev/airframe.py` 19-23). In DCS they are
 the DCS model's, from its origin: `armaBoundingCenter` is 0, DCS gives the centre of mass in the
 model's axes (`ed_fm_set_current_mass_state`, `frameToCore`), and the force goes back about it.
 
-- The DCS model's origin is the old EFM's CG datum, FS 100, WL 49.6, BL 0 (`Aero.h` 200-202); its
-  forces are placed from it. The main rotor hub is FS 100, WL 83 (`Aero.h` 206-207): 0.848 m
-  straight above the origin. The aircraft Lua's `rotor_pos` is {0, 0.86, 0}.
-- The OH-6A pack's hub is its pivot {0.000, 0.860, -0.280} and its mast, 0.66 up:
-  {0.000, 0.860, 0.380}. To {0, 0, 0.848} is {0.000, -0.860, +0.468} m (right, forward, up). Both
-  rotors' pivots take it: the main {0.000, 0.000, 0.188}, the tail {-0.850, -5.037, -0.207}.
-- The panels are measured before the OH-6A's `boundingCenter`, {0.003, -0.074, 2.365} (its fit,
-  `python/dev/fits/oh6a.txt` 9). They take the pivots' shift less it, {-0.003, -0.786, -1.897} m:
-  116 fuselage corners and 12 wing corners, to 3 decimals. Every part keeps its place from the
-  main hub, as the OH-6A pack has it.
-- So the tail rotor is the OH-6A's: 5.037 m aft of the mast and 1.055 m below the hub. The old
-  EFM's is 4.877 m aft and 0.732 m below, at BL -11 (FS 292, WL 54.17; `Aero.h` 253-255). Not
-  changed: there is no AH-6J value in the pack's terms yet (5).
-- The centre of mass is DCS's (3.5, 3.15), not the OH-6A fit's. The fit's, moved the same way, is
-  {0.054, 0.123, -0.223}: 0.123 m ahead of the mast and 1.071 m below the hub. The DCS model's
-  origin is under the mast, 0.848 m below the hub, and V1.4's `entry.lua` puts the empty
-  aircraft's centre of mass there. An air start's trim (3.14) is solved about the one DCS gives.
+- Each part goes to its own station. The DCS model's origin is the old EFM's CG datum, FS 100, WL 49.6,
+  BL 0 (`Aero.h` 200-202). In the OH-6A pack, FS 100 is {y 0.740}: its station 0 is at 3.280 and 100 in
+  is 2.540 m. WL 49.6 is {z 1.810}, its `comCorrection[]` (`helisim_mass.hpp`).
+- So the panels take {0.000, -0.740, -1.810} m (right, forward, up): 112 fuselage corners and 12 wing
+  corners.
+- The pivots are measured from the OH-6A's `boundingCenter`, {0.003, -0.074, 2.365}
+  (`python/dev/fits/oh6a.txt`), so they take the panels' shift plus it, {+0.003, -0.814, +0.555} m: the
+  main {0.000, -0.019, 0.601}, the tail {0.000, -4.600, 0.009}. Every part keeps its place from every
+  other, as the OH-6A pack has it.
+- The main hub is then {0.000, 0.000, 0.958}, on the mast line and 0.11 m above the DCS model's drawn
+  hub, WL 83 (0.848; `Aero.h` 206-207).
+- The old EFM's tail rotor is 4.877 m aft of the mast and 0.732 m below the hub (FS 292, WL 54.17;
+  `Aero.h` 253-255). The OH-6A's is 4.600 m aft and 0.949 m below.
+- The centre of mass is DCS's (3.5, 3.15). V1.4's `entry.lua` puts the empty aircraft's at the model's
+  origin, FS 100: inside the OH-6A's limits, FS 96.9 to 103.9. An air start's trim (3.14) is solved
+  about the one DCS gives.
+
+The checks below of 2026-12-12 to 2026-12-14 are of the declarations as they were then.
 
 The check (2026-12-12): `efm_check`, a driver that loads `bin\AH6J_LittleBird.dll` as DCS does
 (`LoadLibraryEx`, each export by name) and runs it beside Core's DCS entry compiled into the
@@ -1211,7 +1255,7 @@ to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000
 - Those five packs also write their rotor tables' header row in m/s and `autoTorque` per m/s. 1.6
   reads both as kt and fpm, and the DLL with it, so their rotors are not as fitted until the packs
   are brought to 1.6's units. The AH-1G's rotors are the OH-6A's, a placeholder its pack marks.
-  The AH-6J's declarations, the OH-6A's, are brought to 1.6's units (3.16).
+  The OH-6A is at 1.6's units and has its `coefTable`s since 0.1.2, which the AH-6J takes (3.16).
 - The rig's lift delta (`forces.py` `simple_rotor_get_lift_coef_delta`) has no cyclic fade, and
   its `simple_rotor` takes the rotation rates whether or not the rigid body is active. The stage 3
   check adds both from the SQF.
@@ -1233,7 +1277,7 @@ to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000
   Since `63528e7` the fourth value is the limit in output units, and the AH-64D's became 3.0
   (0.075 x ki 40). Read by 1.6 as it stands, the T63's integral sits on its limit and governed Np
   holds 1.1 to 1.3% low in the check's runs; at 3.0 it holds 1.0000. The AH-1G pack has the same
-  value. The AH-6J's declarations have 3.0 (3.16).
+  value. The AH-6J had 3.0 until 2026-12-16; it takes the OH-6A's 0.0750 with the rest (3.16).
 - A gate entry can also name a variable on the aircraft - `"bmkhs_ignitionOn"`, a control's
   `bmkhs_<variableName>On`. The DLL keeps typed fields and reads nothing by name yet, so such an
   entry does not hold - even one naming a variable Core sets, `bmkhs_dcBusOn` or `bmkhs_pneuAvail`,
@@ -1305,8 +1349,8 @@ to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000
 - Pack positions are measured from the Arma model's origin; a DCS model has its own. The AH-6J's
   are moved onto its DCS model (3.16).
 - 1.6 requires `pidRateCommandPitch[]`, `pidRateCommandRoll[]` and `pidRateCommandYaw[]`; without
-  them the keyboard and the mouse do not fly. The AH-6J declares OH-6A 0.1.2.0's (3.16), the OH-6A's
-  own values, not the AH-6J's.
+  them the keyboard and the mouse do not fly. 1.6.2 requires `rateCommandPitch[]`, `Roll[]` and
+  `Yaw[]` with them, and `autoPedalLiftoff` on skids. The AH-6J declares the OH-6A's (3.16).
 - `frameMotion` gives `Sim.posWorld` and `Sim.posASL` the same point, the game's position: only
   Arma places an aircraft by a second point on the gear animation. The Arma entry gives its
   `getPosASL` apart.
@@ -1412,7 +1456,7 @@ The DCS entry (2026-12-12) - to verify in DCS, or still open:
   (`placedInAir`, 3.14).
 - `radAlt` in DCS is the model origin's height above the ground, `pos.z`: 1.6 to 1.8 m on the skids.
   `stateOnGround`'s 0.15 m therefore never holds, so on the ground only a gear's force says so. Ground
-  effect (`simpleRotor.cpp` 277) and auto pedal's 50 and 45 ft (`AUTOPEDAL_AERO_IN_FT`, `_OUT_FT`)
+  effect (`simpleRotor.cpp` 298) and auto pedal's 50 and 45 ft (`AUTOPEDAL_AERO_IN_FT`, `_OUT_FT`)
   read that height too. Open.
 - Sticky Control Interrupt acts only while a keyboard sticky setting is on (`inputRead.cpp` 63-72).
   Core's settings are at their defaults in DCS, sticky off (above), so it does nothing yet.
@@ -1439,21 +1483,21 @@ The DCS entry (2026-12-12) - to verify in DCS, or still open:
   returned false.
 - Whether Arma has `isEngineOn` true at Core's first frame for an aircraft placed "Flying" or
   created with `"FLY"`, and whether `controlSet` moves the lever to FLY then: to test in Arma.
-- Auto pedal's aero loop takes its sign from which physics moves the aircraft
-  (`inputAutoPedal.cpp` 197). Under DCS's physics it takes the sim's sense, as found in Arma. To
-  verify in DCS.
+- Auto pedal's aero loop takes its sign, and what its row's kd damps, from which physics moves the
+  aircraft (`inputAutoPedal.cpp` 246, 297). Under DCS's it takes the sim's sense. Flown 2026-12-14
+  (19:21 log), 103 to 45 kt, no pedal key: the ball within 0.020 g and the foot between -0.203 and
+  -0.171, no swing. On the OH-6A's 0.1.2 row (2026-12-16 07:22 log), 75 to 100 kt: the ball 0.04 g out, no swing.
+- Open: auto pedal in a flare. Slowing through 45 to 20 kt with the collective coming up from the bottom,
+  `ntt` feeds its foot the way the nose then swings, to 58 deg/s (2026-12-16 07:22 log, 96 to 99 s and
+  167 to 170 s). The cause is not traced.
 - Not used: `ed_fm_set_surface`'s surface type and normal, and `ed_fm_set_current_state`'s
   accelerations.
 
 The AH-6J in DCS (2026-12-12) - to verify in DCS, or still open:
 
-- Forward flight is not on the OH-6A fit's power curve: trimmed level, 26.3% torque at 58 kt and
-  33.7% at 117 kt against the curve's 31% and about 57% (3.16; `python/dev/fits/oh6a.txt`). The
-  pack at `68f1164` is not the airframe the record's 2026-12-01 refit used: its top and side
-  fuselage sets have no `coefTable`, which the refit put on Padfield's coefficients, so they make
-  no force. And the fit trims the pitch attitude, where these hold level. Which makes the gap is
-  not measured. The OH-6A trims at 30 and 60 m/s in the session log were taken with its tables
-  read at the wrong speed.
+- Settled (2026-12-16): forward flight is on the OH-6A fit's power curve. `trim6.py` on the AH-6J's
+  declarations, 998 kg: torque 62.1% hovering, 34.2 at 40 kt, 30.0 at 60, 42.4 at 100 and 58.4 at 120,
+  against the curve's 62, 35, 31, 44 and 60 (3.16).
 - Settled (2026-12-13): V1.4's `entry.lua` loads `AH6J_LittleBird` and puts the empty aircraft's
   centre of mass at the model's origin (3.16). Where DCS moves it with crew, fuel and stores is not
   sourced; Core takes the one DCS gives.
@@ -1480,7 +1524,7 @@ The AH-6J in DCS (2026-12-12) - to verify in DCS, or still open:
   or without (worked out frame by frame, not flown). SQF and DLL alike. The AH-6J is boosted.
 - The trim balances lift and the three moments, not the side force: hovering wings level, 273 N to
   the right in the check, 0.27 m/s² at 998 kg.
-- The tail rotor is the OH-6A pack's, 5.037 m aft of the mast and 1.055 m below the hub, against
+- The tail rotor is the OH-6A pack's, 4.600 m aft of the mast and 0.949 m below the hub, against
   the old EFM's 4.877 m and 0.732 m (3.16).
 - `ed_fm_release` is not exported. A start makes a new aircraft, so nothing carries into the next
   one; between, Core keeps the last aircraft's state.

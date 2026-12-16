@@ -22,12 +22,14 @@ enum class ControlAxis { pitch, roll, yaw, collective };
 //Auto pedal's regime: hdg in the hover, ntt accelerating, aero high and fast, taxi on the wheels
 enum class AutoPedalRegime { hdg, ntt, aero, taxi };
 
-//One axis's keyboard rate command: the attitude held, how long the key has been down, the rate asked for, its loop
+//One axis's keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the pack's rates, its loop
 struct RateCommand {
     double ref = 0.0;                   //the attitude held, deg
     double held = 0.0;                  //s the key has been down
     bool on = false;
     double rate = 0.0;                  //deg/s asked for
+    double rateTap = 0.0;               //deg/s a key's tap asks
+    double rateHold = 0.0;              //deg/s a held key asks, and full mouse travel
     double settled = 0.0;               //s settled
     bool rest = false;                  //pitch and roll: resting, the FMC has the axis
     Pid pid;
@@ -94,6 +96,10 @@ struct Input {
     double autoPedalRawPrev = 0.0;      //the pilot's raw pedal, last frame
     bool autoPedalSprung = false;       //an analog pedal springing back - released
     bool autoPedalClimb = false;        //a pedal held through lift-off, until AUTOTAXI_BLEND_FT
+    double autoPedalKeyTime = 0.0;      //s the pedal has been held
+    double autoPedalTapDeg = 0.0;       //deg tapped, not yet in the heading held, + right
+    double autoPedalLiftoff = 0.0;      //the pedal at lift-off from skids, + right
+    double autoPedalTaxiRate = 0.0;     //deg/s a held pedal asks on the wheels
 };
 
 void inputVariables(Heli& heli, const Config& config);
@@ -106,7 +112,7 @@ void inputCenterTrimMode(Heli& heli);
 void inputControlHandle(Heli& heli, std::string_view name, bool state);
 void stickyInterrupt(Heli& heli, bool state);
 double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double key, bool isKeyboard, double measured,
-    double attitude, bool onGround, double share = 1.0, double rest = 0.0, double ease = 0.0);
+    double attitude, bool onGround, double share = 1.0, double rest = 0.0, double ease = 0.0, double start = 0.0);
 double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, double climbShare);
 
 }

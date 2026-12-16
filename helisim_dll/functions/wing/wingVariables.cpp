@@ -53,7 +53,9 @@ void wingVariables(Heli& heli, const Config& config) {
             }
             wing.panels.push_back(quad);
         }
+        //The surface acts as one: its summed area at its area-weighted center
         wing.elements = aeroSurface(wing.panels, wing.facing, wing.numElements, wing.chordLinePos);
+        if (!wing.elements.empty()) wing.elements = {aeroSurfaceGroup(wing.elements)};
 
         //The surface NAMES itself, so a table or a readout says "vertical fin" rather than wing 3.
         if (wing.name.empty()) wing.name = "wing " + std::to_string(wings.size() + 1);

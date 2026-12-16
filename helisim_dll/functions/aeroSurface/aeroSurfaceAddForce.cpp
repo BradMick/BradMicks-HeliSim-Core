@@ -2,8 +2,8 @@
 Function: aeroSurfaceAddForce
 
 Description:
-    Lift and drag on each element - a wing strip or a whole fuselage group -
-    at its point.
+    Lift and drag on each element at its point. Every surface is one element
+    (aeroSurfaceGroup).
 
 Parameters:
     heli             - The helicopter [Heli]

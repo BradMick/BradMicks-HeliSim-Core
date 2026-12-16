@@ -1634,7 +1634,7 @@ tail sits in the rotor's or fuselage's wake and there is data for it, multiply t
 |---|---|---|---|
 | 0.0279 | 2026-12-16 04:48, from 68 kt, to 3,700 fpm | 99.3 to 103.4 | 10% more |
 | 0.0307 | 2026-12-16 06:24, 61 to 28 kt, to 3,970 fpm | 99.4 to 104.1 | 30% more |
-| 0.0399 | Not flown | | |
+| 0.0399 | The AH-6J in DCS, on the same flight model, 2026-12-16 07:22, 76 to 15 kt, to 3,300 fpm | 99.3 to 104.6 | |
 
 #### C. The targets
 

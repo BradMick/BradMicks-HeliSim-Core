@@ -29,8 +29,14 @@ Description:
     yaw trim, so another crew member takes the controls without a jump, and the pedal that holds
     the heading: turns are made from it, and in the hover the hold starts on it.
 
-    On the wheels a held pedal asks one steady rate, AUTOPEDAL_TAXI_RATE, with no tap - a pilot
-    taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
+    In the hover a key's tap moves the heading held by AUTOPEDAL_TAP_DEG; held past
+    AUTOPEDAL_TAP_TIME it is a turn.
+
+    On skids nothing holds a heading. The feet rest at neutral and, from AUTOPEDAL_LIGHT of the
+    weight on the rotor, feed in the pack's autoPedalLiftoff ahead of lift-off.
+
+    On the wheels a held pedal asks one steady rate, the pack's autoPedalTaxiRate, with no tap - a
+    pilot taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
     key's: the rate command blends it from that rate into the air's by AUTOTAXI_BLEND_FT, until
     then or the wheels. Lifting off with no pedal held, the air's rates.
 
@@ -46,13 +52,15 @@ Parameters:
     climbShare     - Climbing out of a rolling takeoff, a held key's share of its rate, by height [Number]
 
 Returns:
-    The pedal - the foot's, over the yaw trim [Number]
+    The foot's pedal, as inputGetInterp takes it: the share of the travel from the yaw trim to
+    the stop on its side, -1..1 [Number]
 ---------------------------------------------------------------------------- */
 #include "functions/input/input.h"
 
 #include "functions/core/core.h"
 #include "functions/core/core.hpp"
 #include "functions/pid/pid.h"
+#include "functions/rotor/rotor.hpp"
 #include "functions/util/util.h"
 
 #include <algorithm>
@@ -125,6 +133,18 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     }
     input.autoPedalRegime = regime;
 
+    //On skids: neutral, and the lift-off pedal fed in as the rotor takes the weight
+    const bool onSkids  = onGround && !wheels && regime == AutoPedalRegime::hdg;
+    double liftoffPedal = 0.0;
+    if (onSkids) {
+        double lift = 0.0;
+        for (std::size_t i = 0; i < heli.simpleRotors.size(); ++i) {
+            if (heli.simpleRotors[i].type != TAIL) lift = lift + heli.simpleRotorRuntime[i].rtrThrust;
+        }
+        const double light = lift / (std::max(heli.mass.gwt, 1.0) * GRAVITY);
+        liftoffPedal       = linearConversion(AUTOPEDAL_LIGHT, 1.0, light, 0.0, input.autoPedalLiftoff, true);
+    }
+
     const double yawRate = deg(heli.state.angVelModelSpace.z);
     double ftYaw         = fmc.forceTrimPosYaw;
     double pos           = input.autoPedalPos;
@@ -146,20 +166,33 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     }
     input.autoPedalRawPrev = raw;
     input.autoPedalSprung  = sprung;
-    const bool engaged    = onPedals && !sprung;
+    bool engaged          = onPedals && !sprung;
     const bool wasEngaged = rawPrev > 0.01 && !sprungPrev;
 
-    //The setpoint tracks the aircraft while the pilot is on the pedals, and at any speed above the hover
-    //gate - there the slip channels own the axis. Otherwise the heading holds.
-    if (engaged || velFwd > AUTOPEDAL_NTT_SPD) {
+    //A key's tap in the hover: the hold keeps the foot, and the heading it holds moves
+    const double keyTimePrev = input.autoPedalKeyTime;
+    const double keyTime     = engaged ? keyTimePrev + deltaTime : 0.0;
+    input.autoPedalKeyTime   = keyTime;
+    if (engaged && keyTime <= AUTOPEDAL_TAP_TIME && input.pedalScheme == PedalScheme::kbGamepad
+        && regime == AutoPedalRegime::hdg && !onGround && pedalLeftRight != 0.0) {
+        engaged = false;
+        if (keyTimePrev == 0.0) {
+            input.autoPedalTapDeg = input.autoPedalTapDeg + (AUTOPEDAL_TAP_DEG * ((pedalLeftRight < 0.0) ? -1.0 : 1.0));
+        }
+    }
+
+    //The setpoint tracks the aircraft while the pilot is on the pedals, on skids, and at any speed above the
+    //hover gate - there the slip channels own the axis. Otherwise the heading holds.
+    if (engaged || onSkids || velFwd > AUTOPEDAL_NTT_SPD) {
         desiredHdg = heli.sim.direction;
         input.autoPedalHdg      = desiredHdg;
-        input.autoPedalHdgSet   = !engaged;     //slowing into the hover holds at once
+        input.autoPedalHdgSet   = !engaged && !onSkids;     //slowing into the hover holds at once
         input.autoPedalEaseTime = 0.0;
-        //The pedal that holds the heading: off the pedals the foot's; on the ground the foot's as a press starts.
-        //In the air a press leaves it - the settled foot sets it below
-        if (!sprung && (!onPedals || (!wasEngaged && onGround))) {
-            trim = pos;
+        input.autoPedalTapDeg   = 0.0;
+        //The pedal that holds the heading: off the pedals the foot's; on the wheels the foot's as a press starts; on
+        //skids the one that lifts off. In the air a press leaves it - the settled foot sets it below
+        if (onSkids || (!sprung && (!onPedals || (!wasEngaged && onGround)))) {
+            trim = onSkids ? liftoffPedal : pos;
             input.autoPedalTrim = trim;
         }
     } else {
@@ -185,6 +218,12 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
                     pidAutoPedalHdg.derivFilt = -yawRate;
                 }
             }
+        }
+        //The taps, once there is a heading to move
+        if (input.autoPedalTapDeg != 0.0 && input.autoPedalHdgSet) {
+            desiredHdg = std::fmod(desiredHdg + input.autoPedalTapDeg + 360.0, 360.0);
+            input.autoPedalHdg    = desiredHdg;
+            input.autoPedalTapDeg = 0.0;
         }
     }
 
@@ -298,8 +337,10 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         const double share = onWheels ? 0.0 : (climb ? climbShare : 1.0);
         //In the hover the turn eases in, as a pilot's foot does
         const double ease  = (regime == AutoPedalRegime::hdg) ? RATECMD_EASE_YAW : 0.0;
+        //A key held past a tap is as far along as if it had eased in from the press
+        const double start = key * ease * keyTimePrev;
         const double out   = inputRateCommand(heli, deltaTime, ControlAxis::yaw, key, input.pedalScheme == PedalScheme::kbGamepad,
-            yawRate, -curHdg, onGround, share, key * AUTOPEDAL_TAXI_RATE, ease);
+            yawRate, -curHdg, onGround, share, key * input.autoPedalTaxiRate, ease, start);
         target = std::clamp(trim + out, -1.0, 1.0);
     } else {
         input.rateCommandYaw.on   = false;
@@ -332,8 +373,10 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     }
     input.rateCommandYaw.settled = settled;
 
-    //The foot's pedal over the trim - the reverse of inputGetInterp
-    return pos - ftYaw;
+    //The foot's pedal as a share of the travel left on its side of the trim - the reverse of inputGetInterp
+    const double over   = pos - ftYaw;
+    const double travel = (over < 0.0) ? 1.0 + ftYaw : 1.0 - ftYaw;
+    return (travel > 0.0) ? over / travel : 0.0;
 }
 
 }

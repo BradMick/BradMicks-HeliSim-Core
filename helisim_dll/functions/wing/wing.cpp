@@ -7,8 +7,8 @@ Description:
 
     A surface named "stabilator" is the scheduled one: its incidence follows
     heliSimStabTable by collective and airspeed, travelling to it over time,
-    while it is undamaged and the DC bus is up. It moves, so its elements are
-    cut every frame.
+    while it is undamaged and the DC bus is up. It moves, so it is cut and
+    grouped every frame.
 
     The stabilator's animation is the sim's; its position is kept for it,
     stabilatorPosition.
@@ -92,8 +92,9 @@ void wing(Heli& heli, int wingIndex, const Wing& wing) {
             panels.push_back({A_wingRootLeadingEdge, B_wingTipLeadingEdge, C_wingTipTrailingEdge, D_wingRootTrailingEdge});
         }
 
-        //It moves, so its elements are cut every frame
+        //It moves, so it is cut and grouped every frame
         stabElements = aeroSurface(panels, wing.facing, wing.numElements, wing.chordLinePos);
+        if (!stabElements.empty()) stabElements = {aeroSurfaceGroup(stabElements)};
         elements     = &stabElements;
     }
 

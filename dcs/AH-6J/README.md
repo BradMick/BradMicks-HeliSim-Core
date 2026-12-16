@@ -15,6 +15,7 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `bin/bmkhs_helisim_core.dll` | HeliSim Core. The flight model |
 | `HeliSim/bmkhs_ah6j_config.hpp` | The AH-6J's declarations, read by Core at each start |
 | `HeliSim/bmkhs_config/*.hpp` | The declarations, one file per domain |
+| `entry.lua` | V1.4's, with the OH-6A's moments of inertia: DCS turns the aircraft with them |
 | `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added |
 | `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, and the N1 display and rotor sound read N1 as `EFM_N1_RPM` |
 | `EFM/` | The EFM's source and Visual Studio project |
@@ -34,12 +35,13 @@ The installed AH-6J is the folder under `Saved Games\DCS...\Mods\aircraft\` that
 3. Copy this folder's `HeliSim\` into the installed mod's folder, beside its `bin\`.
 4. Copy this folder's `Input\keyboard\default.lua` over the installed mod's.
 5. Copy this folder's `Cockpit\` over the installed mod's: five files, each replacing its own.
+6. Copy this folder's `entry.lua` over the installed mod's.
 
 The result:
 
 ```
 <AH-6J mod>\
-    entry.lua                     (as installed)
+    entry.lua                     (this folder's)
     bin\AH6J_LittleBird.dll       (this folder's)
     bin\bmkhs_helisim_core.dll    (this folder's)
     HeliSim\bmkhs_ah6j_config.hpp
@@ -49,12 +51,13 @@ The result:
     Cockpit\Scripts\RPM_Display\base_page.lua    (this folder's)
 ```
 
-To go back: copy `bin\AH6J_LittleBird.dll`, `Input\keyboard\default.lua` and the five `Cockpit\`
-files back from the V1.4 download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\` are not read without the new EFM.
+To go back: copy `bin\AH6J_LittleBird.dll`, `entry.lua`, `Input\keyboard\default.lua` and the five
+`Cockpit\` files back from the V1.4 download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\`
+are not read without the new EFM.
 
-The new EFM has the old one's file name, `AH6J_LittleBird`, the name V1.4's `entry.lua` loads, so
-it loads unchanged. Leave the mod's `bin\AH6J_AudioState.dll` where it is: the rotor sound's Lua
-loads it, not the EFM. The DLLs need the Visual C++ x64 runtime, as the old EFM did.
+The new EFM has the old one's file name, `AH6J_LittleBird`, the name V1.4's `entry.lua` loads. Leave
+the mod's `bin\AH6J_AudioState.dll` where it is: the rotor sound's Lua loads it, not the EFM. The
+DLLs need the Visual C++ x64 runtime, as the old EFM did.
 
 ## Flying it
 
@@ -82,9 +85,11 @@ loads it, not the EFM. The DLLs need the Visual C++ x64 runtime, as the old EFM 
   not keep the value yet (plan 3.17). `python/dev/flightlog.py <path to bmkhs_core.log>` reads it.
 - **HOTAS** still works: DCS's own pitch, roll, rudder and collective axes. Moving an axis gives it
   that control; pressing a key gives it back to the keys.
-- **The flight values** are the OH-6A pack's, which are the Bo 105's as a flyable placeholder (the
-  declarations' header says so). Positions are moved onto the DCS model, and the rotors' speeds
-  are in Core 1.6's units. The keyboard's rate command rows are OH-6A 0.1.2.0's.
+- **The flight model** is the OH-6A pack's whole, 0.1.2. Only the positions are moved, onto the DCS
+  model. Full stick asks 80 deg/s in pitch and 100 in roll, full pedal 60; a held key three quarters of
+  that. Full stick and full pedal reach the stop from any trim.
+- **Auto pedal.** In the hover a tap of a pedal key moves the heading 1 degree; held, it is a turn. On
+  the skids the pedal rests at neutral and feeds in as the aircraft gets light.
 - **The rotor** turns, and its swashplate, blades and links move with the controls, as V1.4's did:
   the EFM gives V1.4's hub its pose from Core's rotor and controls.
 - **The cockpit** reads Core: the control indicator shows the controls as the rotor gets them; the
@@ -92,10 +97,6 @@ loads it, not the EFM. The DLLs need the Visual C++ x64 runtime, as the old EFM 
   rotor. Torque reads Core's % torque as psi: 80% reads 80.
 
 ## What does not work yet
-
-The hover is as fitted. Forward flight is not yet: trimmed level, it takes 26% torque at 58 kt and
-34% at 117 kt, against the fit's 31% and 57%. The declarations' fuselage is the OH-6A pack's from
-before Core 1.6 (plan 3.16 and 5).
 
 The old EFM also ran the AH-6J's systems and fed the cockpit. Core does not publish those to DCS
 yet (3.16 lists each), so expect, unverified until flown:

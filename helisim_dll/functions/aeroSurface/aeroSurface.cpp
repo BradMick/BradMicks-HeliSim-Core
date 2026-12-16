@@ -2,7 +2,7 @@
 Function: aeroSurface
 
 Description:
-    Quads cut into elements for aeroSurfaceAddForce: each panel cut along its
+    Quads cut into elements for aeroSurfaceGroup: each panel cut along its
     span, each element its point, area, chord and normal.
 
     A surface facing none of the six has no elements, and makes no force.

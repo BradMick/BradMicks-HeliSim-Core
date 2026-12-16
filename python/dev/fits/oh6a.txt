@@ -1685,6 +1685,8 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
      BEFORE IT: the flight above, 104.1% at most with the collective down. nrLimits[] is {0.98, 1.02, 1.05, 1.10}, so 30% more drive may pass 105%.
        How far is not known until it is flown. Core uses those limits for the engine display only.
      TO READ IN THE NEXT LOG: the rotor's speed and the descent rate with the collective down, at 60 kt and over if flown.
+     FLOWN ON THE AH-6J IN DCS, on this flight model whole, 2026-12-16 07:22 (Core's docs/DLL_PORT_PLAN.md, 2026-12-16): two descents with
+       the collective at 0 to 0.06, from 73 and 76 kt, to 3,302 and 3,188 fpm down: the rotor 99.3 to 102.8% and 99.3 to 104.6%. No log of it in Arma here.
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor
