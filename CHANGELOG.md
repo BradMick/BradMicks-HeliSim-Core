@@ -50,6 +50,16 @@
   repeats the old one (`fn_rotorAnim.sqf`, `fn_controlsAnim.sqf`): it should call
   `bmkhs_fnc_inputGetInterp`.
 
+### Flight controls
+- **The keys' and the mouse's rates are the aircraft's.** They were Core's, the same for every aircraft: 15 deg/s
+  for a tap, then 60 in pitch, 120 in roll and 45 on the pedals under auto pedal. An aircraft whose full stick gives
+  less than that had its stick put on the stop by a held key. Each pack now declares `rateCommandPitch[]`,
+  `rateCommandRoll[]` and `rateCommandYaw[]`, {tap, held} in deg/s, beside its gains. The held rate is also full mouse
+  travel's, and the fastest the aircraft is brought back to the attitude it holds. **Required in every pack**: a
+  missing row is a config error, and the keys and mouse do nothing on that axis.
+- **So is the rate a held pedal turns at on the wheels**, 20 deg/s before: `autoPedalTaxiRate`. **Required in every
+  pack with wheels.**
+
 ### Tools
 - **The aerosurface generator keeps what you tuned.** `fm_generateAeroSurfacePoints.py` wrote both files in
   full every time, every value back at its default. On files that are already there it now replaces only each

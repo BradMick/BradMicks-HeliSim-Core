@@ -31,7 +31,8 @@ params ["_heli", "_deltaTime", "_axis", "_key", "_isKeyboard", "_measured", "_at
 private _pid  = _heli getVariable ("bmkhs_pid_rateCommand" + _axis);
 private _ref  = _heli getVariable ("bmkhs_rateCommand" + _axis + "Ref");
 private _held = _heli getVariable ("bmkhs_rateCommand" + _axis + "Held");
-private _rateHold = [RATECMD_RATE_HOLD_PITCH, RATECMD_RATE_HOLD_ROLL, RATECMD_RATE_HOLD_YAW] select (["Pitch", "Roll", "Yaw"] find _axis);
+private _rateTap  = _heli getVariable ("bmkhs_rateCommand" + _axis + "RateTap");
+private _rateHold = _heli getVariable ("bmkhs_rateCommand" + _axis + "RateHold");
 
 //A mouse at rest is not exactly zero
 if (abs _key < RATECMD_DEADBAND) then { _key = 0.0 };
@@ -48,7 +49,7 @@ _held = [0.0, _held + _deltaTime] select (_key != 0);
 private _command = 0.0;
 if (_key != 0) then {
     //A key's tap is slow, its hold quick. The mouse has no tap - its travel is the rate.
-    _command = _key * ([_rateHold, RATECMD_RATE_TAP] select (_isKeyboard && {_held <= RATECMD_TAP_TIME}));
+    _command = _key * ([_rateHold, _rateTap] select (_isKeyboard && {_held <= RATECMD_TAP_TIME}));
     //On the wheels, or climbing out of a rolling takeoff, the key is all or partly the ground's
     if (_share < 1.0) then { _command = _share * _command + (1.0 - _share) * _rest };
 } else {

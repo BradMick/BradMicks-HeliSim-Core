@@ -27,8 +27,8 @@ Description:
     The foot works the primary pedal. Settled with the pedal released, its position becomes the
     yaw trim, so another crew member takes the controls without a jump.
 
-    On the wheels a held pedal asks one steady rate, AUTOPEDAL_TAXI_RATE, with no tap - a pilot
-    taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
+    On the wheels a held pedal asks one steady rate, the pack's autoPedalTaxiRate, with no tap - a
+    pilot taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
     key's: the rate command blends it from that rate into the air's by AUTOTAXI_BLEND_FT, until
     then or the wheels. Lifting off with no pedal held, the air's rates.
 
@@ -299,7 +299,7 @@ if (_asksRate) then {
     private _key   = ((abs _pedalLeftRight) max RATECMD_DEADBAND) * ([1, -1] select (_pedalLeftRight < 0.0));
     //On the wheels the pedal is all the taxi rate; climbing out of a rolling takeoff it blends into the air's
     private _share = [[1.0, _climbShare] select _climb, 0.0] select _onWheels;
-    private _out   = [_heli, _deltaTime, "Yaw", _key, bmkhs_pedalScheme == "kbGamepad", _yawRate, -_curHdg, _onGround, _share, _key * AUTOPEDAL_TAXI_RATE] call bmkhs_fnc_inputRateCommand;
+    private _out   = [_heli, _deltaTime, "Yaw", _key, bmkhs_pedalScheme == "kbGamepad", _yawRate, -_curHdg, _onGround, _share, _key * (_heli getVariable "bmkhs_autoPedalTaxiRate")] call bmkhs_fnc_inputRateCommand;
     _target = [_trim + _out, -1.0, 1.0] call BIS_fnc_clamp;
 } else {
     _heli setVariable ["bmkhs_rateCommandYawOn",   false];

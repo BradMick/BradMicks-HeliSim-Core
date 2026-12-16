@@ -1489,22 +1489,90 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
        pedal went +0.40, -0.92, +1.00, -0.99 and the yaw rate +44, -61, +139 deg/s. Its hover row is still the Bo 105's.
      Torque level at 108 to 110 kt: 63%, collective 0.74, 1,088 kg.
      NEXT: the main rotor tables on this cyclic, side force, the tail, the cyclic again; auto pedal's hover row.
+  20. THE WHOLE FIT RUN FROM STEP 1 TO 12, 2026-12-15, on 18's cyclic. IN THE PACK, FLOWN 2026-12-16 (22). 18 stopped after the cyclic and was built
+     on 14's rotor and tail: the guide's order was not finished. The user: "if you're having to check individual steps, that means you
+     didn't do the entire procedure as written". The guide's "Refitting an aircraft, start to finish", D, in order, every run exit 0.
+     Commands: 14's (rotortables.py with --cg 0.054 0.837 -0.555, the rest with --targets and --wings-level-from 200).
+     1, 2. As flown 21:11: torque 46.3 / 51.8 / 68.3 / 87.3 at 100 / 110 / 120 / 130 kt for 44 / 50 / 60 / 71. The rates as in 18.
+     3. ratefit.py: 18's cells again, nothing pasted.
+     4. rotortables.py, round 1: Fit OK. Lift at 0.85 collective, 100 / 120 / 130 kt: 0.5408 / 0.4085 / 0.3874 to 0.5965 / 0.4839 / 0.4792.
+       The drag moved by 0.0001 in two cells.
+     5. ratefit.py, round 2: moved, pasted. rotortables.py, round 2: moved 0.006 at most at 130 kt, pasted. Round 3 of both: the same
+       cells. So two rounds settle it, the third shows it.
+     6. sidefit.py: -0.0130 / -0.0094 / +0.0026 at 0 / 100 / 130 kt. Swings sign, left out.
+     7. tailfit.py: pasted. Second pass the same but for 0.0001 in three cells; the second pass's rows are in the pack. The first pass
+       printed "970 kg does not trim on these rows" for hot and heavy; the second trims it, 60.0 deg/s left, 35.4 deg turned. That
+       weight is the most the rotor lifts there, so a rounding decides it.
+     8. ratefit.py: the same cells. The tail did not move the cyclic.
+     The cells, kt 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130:
+       pitch aft and center   0.0587* 0.0022 0.0634* 0.0837* 0.0994 0.0926 0.0909 0.0880    (* center 0.0020 / 0.0466 / 0.0811)
+       pitch forward          0.0020  0.0122 0.0466  0.0811  0.1188 0.1377 0.1788 0.1996
+       roll right and center  0.0260  0.0246 0.0259  0.0355  0.0420 0.0430 0.0439 0.0466
+       roll left              0.0491  0.0483 0.0500  0.0611  0.0711 0.0745 0.0827 0.0905
+     9. trim6.py: trims 0 to 160 kt. Torque, 0 to 130 kt by 10: 62.2 56.0 47.8 39.8 34.7 31.6 30.5 30.4 33.4 37.3 43.2 49.2 59.1 70.4, for 62 56 48 40
+       35 32 31 31 34 38 44 50 60 71. Every fitted pedal on target. Main lift factor 1.002 / 0.982 / 1.007 at 0 / 100 / 130 kt.
+       Nose +0.4 / -2.6 / -4.3 at 0 / 100 / 130 (CR-3144 +1.8 / -2.9 / -6.0). Stick forward -0.256 / +0.107 / +0.315 (-0.126 / 0.387 /
+       0.722). Bank -2.3 / -1.5 / -3.2 (-3.0 / -2.1 / -3.0).
+       Full control, deg/s: pitch 80 each way from 20 to 130 kt (81 aft at 20, 79 at 120), the hover 94 / 80. Roll 100 each way, 99 right
+       at 120 and 130. Pedals 99 / 99 in the hover, 60 / 60 in every column; between columns 87 / 103 at 10 kt, 60 / 53 at 30, 60 / 59 at 110.
+       Full aft with the collective dropped, 70 / 90 / 100 / 120 / 130 kt: 83 / 75 / 66 / 51 / 43. Flown 21:11: 83 / 74 / 63 / 45 / 37. Forward 134 to
+       144 and roll 200 to 240, as before.
+     10. stability.py, awareness: pitch at 0, 10, 20, 80, 90, 100 and 120 kt, 5.3 deg off at most after 40 s.
+     11. GAINS: no row changed. Old is the pack flown 21:11. Old over new from what the tools print: pitch at half stick 1.00 to 1.03,
+       roll 0.98 to 1.00, the pedals' push 0.97 to 1.00. The cells alone rose more at 120 and 130 kt, 0.87 aft and 0.86 right at 130. That
+       the rates did not is put down to the rotor's lift, and so its damping, rising with them: a reading, not tested.
+     12. hemtt check and build, Core and pack: exit 0, warnings in Core's other files only. Built 2026-12-15 21:56. Flown 2026-12-16 (22).
+     NOT CURED BY IT: auto pedal in the hover (19), a held roll key asking 120 (cured by 21), the trim stick (18), part stick (OPEN 4).
+  21. THE KEYS' RATES ARE THE PACK'S, 2026-12-16. FLOWN THE SAME DAY (22). The user: "we need the ability to set the rates for the keyboard auto
+     pedal and rate command", and of the choices put to them, "in the pack". Core's five constants (RATECMD_RATE_TAP 15, _HOLD_PITCH 60,
+     _HOLD_ROLL 120, _HOLD_YAW 45, AUTOPEDAL_TAXI_RATE 20) are gone. The pack declares, {tap, held} in deg/s:
+       rateCommandPitch[] {15, 60}, rateCommandRoll[] {15, 75}, rateCommandYaw[] {15, 45}. Pitch and yaw as Core had them; roll 120 -> 75.
+     Held is three quarters of full control, 80 / 100 / 60. No wheels, so no autoPedalTaxiRate.
+     No gain and no table changed. By the roll row's kp, 0.01725, a held key still has the stick on its stop while the roll is more than
+       58 deg/s short of the rate asked, so briefly as it starts. Arithmetic, not flown.
+     Built 2026-12-16 04:42, Core and pack, check and build exit 0. 20's tables are in it, so one flight covers both.
+  22. 20 AND 21 FLOWN, 2026-12-16. Arma3_x64_2026-12-16_04-48-35.rpt, both local builds, rebuilt 04:48 from the same files, 378 s, 1,088 kg, no
+     script or config errors, no damage. Keys 161.9 to 193.4 s but for the pedals, HOTAS the rest. Auto pedal 165.7 to 294.9 s.
+     NOT TRIED: full stick or full pedal on the HOTAS (0.58 the most), a pitch key past 0.22 s, a pedal key past the hover but for one tap,
+       the mouse, level flight steady enough for airframe.py replay (it found none). So 80 / 100 / 60 are still the rig's numbers.
+     KEYS. Roll held left 0.23 s: asked 75, 71.5 reached, and the bank then held within 2 deg. Held right 0.22 s: 51. Pitch held
+       aft 0.22 s: asked 60, 33 and 34. Taps ask 15: most gave 6 to 19, three 36 and 33 in roll and 21 in pitch. Those may have
+       been held past 0.15 s; the log's 10 rows a second cannot tell. Full control for about 0.1 to 0.2 s of each held key.
+     TORQUE at 114 kt, 240 fpm down: 57.4%, collective 0.675. trim6.py --gwt 1088, level: 57.2 at 0.657. The build before flew 63% at 108 to
+       110, where the rig now gives 53.4.
+     AUTO ROTATION ON THE STICK, 290 to 321 s: collective to the floor at 68 kt, to 3,700 fpm down. Most nose up 26.6 deg/s, +20 deg of nose,
+       no snap, the control 0.68 aft at most. Rotor 99.3 to 103.4%, 102.5 and 103.4 in the two flares. Power back on from 104 ft, level at 37 ft.
+     AUTO PEDAL IN STEEP TURNS, 75 to 111 kt, to 86 deg of bank: the foot -0.35 to +0.06, never near a stop, 10.9 deg of sideslip at most. It
+       holds 6 to 7 deg in a straight climb: the ball is not centered, as known.
+     AUTO PEDAL IN THE HOVER IS STILL WRONG, AND WHY IS CLEARER. Left alone it is steady: 171 to 175.6 s, yaw within 1.4 deg/s. It goes wrong
+       on a pedal key and after one:
+                            asked   most reached   foot before the turn
+         left,  176.1 s      45        58.6          -0.23, the hover's pedal
+         right, 178.45       45        98.0          about +0.25, still stopping the turn before
+       The foot worked out from the code's sum (pedal before the turn + 0.010 x error + 0.025 x its sum) leads the logged foot by 0.05 to 0.13
+       through both, as its pace has it. Three parts:
+       a. Core, fn_inputAutoPedal: the "pedal before the turn" is where the foot is when the key goes down. Pressed while the foot is stopping
+          the last turn, that is not the hover's pedal. Here it was 0.5 too far right, and the release eases to the same wrong pedal.
+       b. Core, the same file: in the hover a release takes its heading once the yaw is under 2 deg/s OR the foot is on its pedal. The foot got
+          there first, with the nose still turning at 32, 50 and 27 deg/s (178.35, 180.99, 182.58 s). On the wheels it needs both, or 2 s.
+       c. The pack: pidRateCommandYaw's ki, 2.5 times its kp, puts in 0.40 to 0.67 of pedal while the foot is still on its way. After b took a
+          heading at 182.58, the hover row {0.05, 0.0025, 0.0125} ran the foot +0.46 to -0.83 and the nose 28 right to 25 left with no key.
+       How much each is worth is not known. No tool flies the hover: loopbench.py is forward flight only.
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor
      three times each, the tail. FLOWN 2026-12-15 15:24, the user happy with it (11). Refitted at new rates (14), flown 17:05,
      no nose up with the collective down. The original formula is back (15), the damping follows the lift (17) and the cyclic is
-     fitted by airspeed on both (18), FLOWN 21:11: "more or less there" (19). STILL TO DO on that cyclic: the main rotor's tables
-     (trim6.py: 87% torque for 71 at 130 kt), sidefit.py, tailfit.py, the cyclic again, trim6.py. The method is the guide's,
-     "Refitting an aircraft, start to finish".
+     fitted by airspeed on both (18), FLOWN 21:11: "more or less there" (19). Every table fitted on that cyclic, start to finish
+     (20), FLOWN 2026-12-16 (22), full stick and full pedal not tried. The method is the guide's, "Refitting an aircraft, start to finish".
      The stabilizer is fm.p3d's, 0.8 deg leading edge up. CR-3144's table does not say which way its 0.8 goes; up is assumed.
      Its scale has no share for the rotor's wake: the UH-60 and EC665 carry 0.4 for it. No OH-6A source.
      Commit what has been flown. The local 1.6.2 build calls itself 1.6.1.0, as the Workshop one does: note which flew.
   2. Loop gains (guide step 9): auto pedal's forward row picked and the three rate command rows scaled (AFTER THE FLIGHT 14), flown
      on the keys 21:11. Auto pedal's hover and nose-to-tail rows are still the Bo 105's, and the hover's swings the pedal stop to
-     stop, the nose to 139 deg/s (19). Keyboard roll (11): a key held past 0.15 s asks 120
-     deg/s, full stick now gives 100, so the stick sits on its stop. The user's call: leave it; cut the pack's row, which also
-     weakens the hold after the release; or change Core's tap time, its rate, or ramp the rate, for every aircraft.
+     stop, the nose to 139 deg/s (19). Keyboard roll (11): a held key asked 120 deg/s of a stick that gives 100. The rates are
+     the pack's now, roll's 75 (21), and a held key flew 71.5 (22). The pedal keys in the hover overshoot, 98 for 45, and the heading
+     swings after a release: two parts of it are Core's, not only the rows (22).
   3. The stick targets. AD0855043 fig 68 also gives the forward stick: about 0.24 at 100 kt and 0.55 at 130, a
      rough reading. The targets have CR-3144's 0.387 and 0.722; the rig has 0.136 and 0.413 (10 f). In the hover, fig 150
      (PDF p197, out of ground effect, 2,390 lb) reads roughly 0.36 aft, read once by the reviewer; the target
@@ -1513,7 +1581,7 @@ OPEN
   5. Side force: none, or 0 / 0.0196 / 0.0502 with the center of mass on the centerline. The user's call. Fig 150
      gives a hover bank of roughly 2 deg left, read once by the reviewer; the target is 3.01 (CR-3144) and the rig
      has 2.58 with no side force. Those rows are from the old airframe. On the new one they swing sign, -0.0075 /
-     -0.0069 / +0.0066 (AFTER THE FLIGHT 14), so none is written.
+     -0.0069 / +0.0066 (AFTER THE FLIGHT 14) and -0.0130 / -0.0094 / +0.0026 (20), so none is written.
   6. Settled 2026-12-15 (AFTER THE FLIGHT 7): the inertia has no turn.
   Core, not this aircraft:
   7. The AH-64D draws its pedals with the old sum: fn_rotorAnim.sqf's _effPedal should call

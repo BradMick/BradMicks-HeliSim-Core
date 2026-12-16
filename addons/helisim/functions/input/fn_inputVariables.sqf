@@ -67,13 +67,21 @@ _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 0.0];
 //Rate command resting: the FMC has the axis
 _heli setVariable ["bmkhs_rateCommandPitchRest", false];
 _heli setVariable ["bmkhs_rateCommandRollRest",  false];
-//Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains
+//Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the rates a tap and a hold ask, the gains
 {
     _heli setVariable ["bmkhs_rateCommand" + _x + "Ref",  0.0];
     _heli setVariable ["bmkhs_rateCommand" + _x + "Held", 0.0];
     _heli setVariable ["bmkhs_rateCommand" + _x + "On",   false];
     _heli setVariable ["bmkhs_rateCommand" + _x + "Rate", 0.0];
     _heli setVariable ["bmkhs_rateCommand" + _x + "Settled", 0.0];
+    private _rates = getArray (_config >> ("rateCommand" + _x));
+    if (count _rates != 2) then {
+        format ["[BMKHS] INPUT CONFIG ERROR: rateCommand%1[] {tap, held} is missing. The keys and mouse do nothing on that axis.", _x] call bmkhs_fnc_utilConfigError;
+        _rates = [0, 0];
+    };
+    _rates params ["_rateTap", "_rateHold"];
+    _heli setVariable ["bmkhs_rateCommand" + _x + "RateTap",  _rateTap];    //deg/s
+    _heli setVariable ["bmkhs_rateCommand" + _x + "RateHold", _rateHold];   //deg/s, and at full mouse travel
     private _gains = getArray (_config >> ("pidRateCommand" + _x));
     if (count _gains != 4) then {
         format ["[BMKHS] INPUT CONFIG ERROR: pidRateCommand%1[] {kp, ki, kd, limit} is missing. The rate command does nothing on that axis.", _x] call bmkhs_fnc_utilConfigError;
@@ -118,3 +126,8 @@ _heli setVariable ["bmkhs_autoPedalEaseTime",  0.0];     //s since the pedal was
 _heli setVariable ["bmkhs_autoPedalRawPrev",   0.0];     //pilot's raw pedal, last frame
 _heli setVariable ["bmkhs_autoPedalSprung",    false];   //analog pedal springing back - released
 _heli setVariable ["bmkhs_autoPedalClimb",     false];   //a pedal held through lift-off, until AUTOTAXI_BLEND_FT
+//The rate a held pedal asks for on the wheels. Wheels declared without it is a config error.
+if (isClass (_config >> "Wheels") && {!isNumber (_config >> "autoPedalTaxiRate")}) then {
+    "[BMKHS] INPUT CONFIG ERROR: Wheels declared but autoPedalTaxiRate is missing. Auto pedal does not turn the aircraft on the wheels." call bmkhs_fnc_utilConfigError;
+};
+_heli setVariable ["bmkhs_autoPedalTaxiRate",  getNumber (_config >> "autoPedalTaxiRate")];   //deg/s
