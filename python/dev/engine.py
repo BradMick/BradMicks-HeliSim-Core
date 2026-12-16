@@ -174,7 +174,7 @@ def simple_rotor_units(cfg):
     for r in cfg.get('SimpleRotors', {}).values():
         if not isinstance(r, dict):
             continue
-        for k in ('liftCoefTable', 'dragCoefTable'):
+        for k in ('liftCoefTable', 'dragCoefTable', 'rollLiftCoefTable', 'pitchLiftCoefTable'):
             if r.get(k):
                 r[k][0] = [c * KNOTS_TO_MPS if isinstance(c, (int, float)) else c for c in r[k][0]]
         for k in ('sideForceCorrection',):
@@ -301,12 +301,7 @@ def math_vector_rotate_around_axis(v, axis, angle):
 
 def math_get_area(A, B, C, D):
     """fn_mathGetArea."""
-    AB = vector_magnitude(vector_diff(B, A))
-    BC = vector_magnitude(vector_diff(B, C))
-    CD = vector_magnitude(vector_diff(C, D))
-    DA = vector_magnitude(vector_diff(A, D))
-    s = (AB + BC + CD + DA) * 0.5
-    return math.sqrt((s - AB) * (s - BC) * (s - CD) * (s - DA))
+    return 0.5 * vector_magnitude(vector_cross_product(vector_diff(C, A), vector_diff(D, B)))
 
 
 def math_linear_interp_from_center(inMin, inMax, x, outMin, outMid, outMax):
@@ -1209,7 +1204,7 @@ def simple_rotor(H, idx, rotor):
     if rotor['type'] == MAIN:
         collOutput = clamp(H['bmkhs_collectiveOutput'], 0.0, 1.0)
     else:
-        #fn_simpleRotorControl: the pedal as fn_inputWrite limits it - the trim ± 1
+        #fn_simpleRotorControl: the pedal as fn_inputWrite limits it - the stops
         collOutput = H['pedal']
     velXY = min(H['hubVelXY'], VEL_VNE)
     velZ = H['hubVelZ']
@@ -2380,14 +2375,14 @@ def pulled(pa, fat, single=False, coll=1.0, secs=100.0):
 PERF_ON_SPEED = 0.995
 
 
-def max_power(pa, fat, single=False, iters=10):
-    """The highest collective that still holds Nr on speed, and what the engine is doing there.
-    Held by is whichever limit sits closest: TGT or Ng."""
+def max_power(pa, fat, single=False, iters=10, tqMax=math.inf, tgtMax=math.inf):
+    """The highest collective that still holds Nr on speed, inside tqMax (fraction) and tgtMax (C), and what
+    the engine is doing there. Held by is whichever engine limit sits closest: TGT or Ng."""
     lo, hi, best = 0.0, 1.0, None
     for _ in range(iters):
         mid = (lo + hi) / 2.0
         a = pulled(pa, fat, single, mid)
-        if a.nrFrac() >= PERF_ON_SPEED:
+        if a.nrFrac() >= PERF_ON_SPEED and a.tq() <= tqMax and a.tgt() <= tgtMax:
             lo, best = mid, a
         else:
             hi = mid

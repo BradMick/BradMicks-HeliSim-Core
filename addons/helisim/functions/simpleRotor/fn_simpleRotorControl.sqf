@@ -24,7 +24,7 @@ private _lctOutput              = 0.0;
 switch (_heli getVariable "bmkhs_controlScheme") do {
 	case CONVENTIONAL: {
 		switch (_type) do {
-			//Pitch, roll and yaw as fn_inputWrite limits them - the trim ± 1
+			//Pitch, roll and yaw as fn_inputWrite limits them - the stops
 			case MAIN: {
 				_pitchOutput = _pitchInput;
 				_rollOutput  = _rollInput;

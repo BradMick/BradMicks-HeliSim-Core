@@ -34,7 +34,8 @@
 //Held on the tailRotor hitpoint so a repair shows as a drop - above fn_repair's 0.0001 margin
 #define GSTRESS_REPAIR_MARK     0.001
 
-//Wing names (lower case) each lost part takes with it - end plates sit on the horizontal tail
+//What the names (lower case) of the wings each lost part takes with it start with, so verticalFinUpper goes
+//with the fin - end plates sit on the horizontal tail
 #define GSTRESS_WINGS_STABILATOR ["stabilator", "horizontalstabilizer", "leftverticalfin", "rightverticalfin"]
 #define GSTRESS_WINGS_FIN        ["verticalfin"]
 

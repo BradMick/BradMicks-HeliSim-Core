@@ -64,8 +64,8 @@ if (_isStab) then {
         [_a_wingRootLeadingEdge, _b_wingTipLeadingEdge, _c_wingTipTrailingEdge, _d_wingRootTrailingEdge]
     };
 
-    //It moves, so its elements are cut every frame
-    _elements = [_panels, _wing get "facing", _wing get "numElements", _wing get "chordLinePos"] call bmkhs_fnc_aeroSurface;
+    //It moves, so it is cut and grouped every frame
+    _elements = [[[_panels, _wing get "facing", _wing get "numElements", _wing get "chordLinePos"] call bmkhs_fnc_aeroSurface] call bmkhs_fnc_aeroSurfaceGroup];
 };
 
 //Rotor downwash at the surface, by airspeed - straight down. None where the surface declares no table

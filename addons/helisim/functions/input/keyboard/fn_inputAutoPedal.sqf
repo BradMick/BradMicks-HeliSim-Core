@@ -44,7 +44,8 @@ Parameters:
     _climbShare     - Climbing out of a rolling takeoff, a held key's share of its rate, by height [Number].
 
 Returns:
-    The pedal - the foot's, over the yaw trim [Number].
+    The foot's pedal, as bmkhs_fnc_inputGetInterp takes it: the share of the travel from the
+    yaw trim to the stop on its side, -1..1 [Number].
 
 Author:
     BradMick
@@ -329,5 +330,7 @@ if (_heli getVariable "bmkhs_fmcTrimOn") then {
 };
 _heli setVariable ["bmkhs_rateCommandYawSettled", _settled];
 
-//The foot's pedal over the trim - the reverse of bmkhs_fnc_inputGetInterp
-_pos - _ftYaw
+//The foot's pedal as a share of the travel left on its side of the trim - the reverse of bmkhs_fnc_inputGetInterp
+private _over   = _pos - _ftYaw;
+private _travel = [1.0 - _ftYaw, 1.0 + _ftYaw] select (_over < 0.0);
+if (_travel > 0.0) then { _over / _travel } else { 0.0 }

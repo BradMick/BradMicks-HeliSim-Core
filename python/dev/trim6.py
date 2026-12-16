@@ -70,6 +70,14 @@ def load_targets(path):
     return {'cond': cond, 'rows': rows}
 
 
+def target_at(targets, col, kt):
+    """The targets' `col` at kt, on the straight line between the speeds that give one."""
+    pts = [[k, r[col]] for k, r in sorted(targets['rows'].items()) if r.get(col) is not None]
+    if not pts:
+        raise SystemExit('The targets file gives no ' + col)
+    return E.math_linear_interp(pts, kt)[1]
+
+
 def conditions(a, targets):
     """Weight, air and the two model points, from the command line or the targets file."""
     c = targets['cond'] if targets else {}
@@ -161,7 +169,7 @@ def solve(af, kt, gwt, rho, pa, hold, guess):
     F, M, tq, parts = af.forces(vel, x[4], x[5], x[6], x[3], rho, pa, parts=True, gwt=gwt)
     out = dict(zip(NAMES, x))
     out.update(ok=max(abs(v) for v in r0) < 1e-5 and 0.0 <= x[3] <= 1.0 and all(abs(x[i]) <= 1.0 for i in (4, 5, 6)),
-               kt=kt, tq=tq, ball=F[0] / W, vel=vel, parts=parts, x=list(x))
+               left=max(abs(v) for v in r0), kt=kt, tq=tq, ball=F[0] / W, vel=vel, parts=parts, x=list(x))
     return out
 
 
@@ -233,11 +241,29 @@ def args(ap):
     return ap
 
 
+def torque_side(af):
+    """The pedal held against the main rotor's torque: -1 left (counter-clockwise rotor), +1 right (clockwise)."""
+    main = [r for r in af.rotors if r['type'].lower() == 'main'][0]
+    return 1.0 if main['direction'].lower() == 'cw' else -1.0
+
+
+def hover_pedal(af, margin):
+    """The hover's pedal that leaves `margin` percent of the whole pedal travel on the side against the torque."""
+    return torque_side(af) * (1.0 - 2.0 * margin / 100.0)
+
+
 def setup(a):
-    """(airframe, targets or None, gwt, pa, rho) for parsed arguments."""
+    """(airframe, targets or None, gwt, pa, rho) for parsed arguments. The targets' pedalMargin gives the
+    hover's pedal."""
     targets = load_targets(a.targets) if a.targets else None
     gwt, pa, rho, bc, cg = conditions(a, targets)
-    return A.Airframe(bc, cg), targets, gwt, pa, rho
+    af = A.Airframe(bc, cg)
+    if targets and 'pedalMargin' in targets['cond']:
+        hover = targets['rows'].get(0.0)
+        if hover is None or hover.get('pedal') is not None:
+            raise SystemExit('The targets file gives pedalMargin: it needs a 0 kt row with "-" for the pedal, which the margin sets')
+        hover['pedal'] = hover_pedal(af, targets['cond']['pedalMargin'])
+    return af, targets, gwt, pa, rho
 
 
 if __name__ == '__main__':

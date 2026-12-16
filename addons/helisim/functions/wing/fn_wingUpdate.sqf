@@ -29,6 +29,7 @@ if ("verticalFin" in _lost) then { _gone append GSTRESS_WINGS_FIN };
 
 for "_i" from 0 to (_numWings - 1) do {
     private _wing = _wings select _i;
-    if ((toLower (_wing get "name")) in _gone) then { continue };
+    private _name = toLower (_wing get "name");
+    if ((_gone findIf {(_name find _x) == 0}) > -1) then { continue };
     [_heli, _i, _wing] call bmkhs_fnc_wing;
 };

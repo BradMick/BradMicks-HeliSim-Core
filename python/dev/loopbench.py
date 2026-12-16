@@ -11,6 +11,7 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/loopbench.py --t0 125.5 --secs 14 --step 0.5 --rows 2.4,8,0.03,0.5
          python python/dev/loopbench.py [Arma3.rpt] --t0 198 --settle 10 --secs 16 --laws switch A B B:8
          python python/dev/loopbench.py --trim 60 --hold-ft 120 --secs 120 --targets python/dev/fits/<pack>_targets.txt --laws A B
+         python python/dev/loopbench.py [Arma3.rpt] --t0 169 --secs 6 --step 0.2 --stick
 
 The RPT must hold a flight log (CBA setting Enable Flight Log) flown on Core's rigid body; with
 none given, the newest in %LOCALAPPDATA%\\Arma 3 is read. --t0 is the log's own time (its `t`
@@ -52,7 +53,13 @@ case a window rarely holds long enough: level flight inside the band. With --ram
 height the laws schedule on runs from FROM to TO at --fpm once --settle is flown, the aircraft
 still level at trim: the blend alone, without the collective a real climb moves.
 
-The SAS's yaw row damps throughout, inside its authority, as in the aircraft.
+--stick flies the pilot's logged cyclic over the logged force trim in place of the hands, from the
+logged pitch, roll and yaw rates, and prints pitch and the three rates beside the flight's. Nothing
+holds the attitude, so the rig drifts off the flight in time: keep the window to a few seconds, and
+fly one the change does not touch first - if the rig does not follow that one, do not trust the next.
+
+The SAS's yaw row damps throughout, inside its authority, as in the aircraft; with --stick its pitch
+and roll rows do too.
 
 Printed: the flight, the logged foot on the rig and each law side by side through the window
 (foot / ball / sideslip / yaw rate), then per run the largest yaw rate and sideslip, the time the
@@ -92,17 +99,12 @@ _vec = lambda s: [float(v) for v in s.split('|')]
 _clamp = lambda v, lo, hi: max(lo, min(hi, v))
 
 
-def interp(inp, trim):
-    """fn_inputGetInterp: the input moves the control from the trim one for one."""
-    return trim + inp
-
-
 def foot_of(r):
     """The pedal the log row had going out, before the SAS: auto pedal's foot, or the pilot's over the trim
     with the heading hold's command."""
     if r.get('apOn') == '1':
         return _f(r, 'apPos')
-    return interp(_f(r, 'pedal'), _f(r, 'ftYaw')) + _f(r, 'hdgY')
+    return A.input_interp(_f(r, 'pedal'), _f(r, 'ftYaw')) + _f(r, 'hdgY')
 
 
 def load(path):
@@ -237,21 +239,26 @@ class Feet:
         return self.foot
 
 
-def bench(af, b, gwt, rho, pa, secs, sched, cyc0, lat0, feet=None, settle=0.0, dt=0.025, every=0.5, ball0=None):
+def bench(af, b, gwt, rho, pa, secs, sched, cyc0, lat0, feet=None, settle=0.0, dt=0.025, every=0.5, ball0=None, stick=False):
     """Flies settle + secs. sched(t) gives the hands' pitch and bank, the collective, the height (ft) and ground
-    speed (kt) the laws schedule on, and the logged foot. feet None: that foot. Returns the observations from
-    settle on, t counted from there, and the foot's fastest stroke over STROKE_SECS from settle on."""
+    speed (kt) the laws schedule on, and the logged foot. feet None: that foot. stick: sched's own cyclic, cyc and
+    cycLR, in place of the hands. Returns the observations from settle on, t counted from there, and the foot's
+    fastest stroke over STROKE_SECS from settle on."""
     gain, auth = S.sas_rows()
     st = dict(pInt=0.0, rInt=0.0, feet=[])
 
     def controls(t, obs, body):
         s = sched(t)
-        #The hands: the pitch and bank held on the cyclic - test equipment
-        ep, er = obs['pitch'] - s['pitch'], obs['bank'] - s['bank']
-        st['pInt'] += ep * dt
-        st['rInt'] += er * dt
-        cyc = cyc0 + 0.06 * ep + 0.06 * st['pInt'] + 0.012 * math.degrees(body.rate[0])
-        lat = lat0 + 0.02 * er + 0.02 * st['rInt'] + 0.01 * math.degrees(body.rate[1])
+        if stick:
+            cyc = s['cyc'] + _clamp(gain[0] * math.degrees(body.rate[0]), -auth[0], auth[0])
+            lat = s['cycLR'] + _clamp(gain[1] * math.degrees(body.rate[1]), -auth[1], auth[1])
+        else:
+            #The hands: the pitch and bank held on the cyclic - test equipment
+            ep, er = obs['pitch'] - s['pitch'], obs['bank'] - s['bank']
+            st['pInt'] += ep * dt
+            st['rInt'] += er * dt
+            cyc = cyc0 + 0.06 * ep + 0.06 * st['pInt'] + 0.012 * math.degrees(body.rate[0])
+            lat = lat0 + 0.02 * er + 0.02 * st['rInt'] + 0.01 * math.degrees(body.rate[1])
         foot = s['foot'] if feet is None else feet.step(obs, body, s['ft'], s['gs'], dt)
         st['feet'].append((t, foot))
         sas = _clamp(gain[2] * math.degrees(body.rate[2]), -auth[2], auth[2])
@@ -266,9 +273,10 @@ def bench(af, b, gwt, rho, pa, secs, sched, cyc0, lat0, feet=None, settle=0.0, d
     return out, stroke
 
 
-def window(rows, t0, secs, feet=None, settle=0.0, dt=0.025, every=0.5):
+def window(rows, t0, secs, feet=None, settle=0.0, dt=0.025, every=0.5, stick=False):
     """Flies t0..t0+secs from the logged state at t0 - settle. feet None: the logged foot. Otherwise
-    feet(foot, ft, gs, regime) makes the Feet, from the row the rig starts on."""
+    feet(foot, ft, gs, regime) makes the Feet, from the row the rig starts on. stick: the logged cyclic, from the
+    logged rates."""
     start = t0 - settle
     at = lambda t: max((r for r in rows if _f(r, 't') <= t), key=lambda r: _f(r, 't'))
     r0 = min(rows, key=lambda r: abs(_f(r, 't') - start))
@@ -276,15 +284,20 @@ def window(rows, t0, secs, feet=None, settle=0.0, dt=0.025, every=0.5):
     af = A.Airframe(_vec(r0['bc']), _vec(r0['com']))
     trim = dict(pitch=_f(r0, 'pitch'), bank=_f(r0, 'bank'), beta=_f(r0, 'betaDeg'))
     b = S.from_trim(trim, _f(r0, 'kts'), climbFpm=_f(r0, 'vsFpm'))
-    cyc0 = _f(r0, 'cyc') + _f(r0, 'ftPitch') + _f(r0, 'sasP') + _f(r0, 'attP')
-    lat0 = _f(r0, 'cycLR') + _f(r0, 'ftRoll') + _f(r0, 'sasR') + _f(r0, 'attR')
+    if stick:
+        #The log's rates are + nose down, + roll left, + nose right; the body's + nose up, + roll right, + nose left
+        b.rate = [-math.radians(_f(r0, k)) for k in ('pRateDps', 'rRateDps', 'yRateDps')]
+    #The cyclic the log row had going out, before the SAS: the pilot's over the trim, with the attitude hold's command
+    cyclic = lambda r: (A.input_interp(_f(r, 'cyc'), _f(r, 'ftPitch')) + _f(r, 'attP'), A.input_interp(_f(r, 'cycLR'), _f(r, 'ftRoll')) + _f(r, 'attR'))
+    cyc0, lat0 = cyclic(r0)[0] + _f(r0, 'sasP'), cyclic(r0)[1] + _f(r0, 'sasR')
 
     def sched(t):
         r = at(start + t)
-        return dict(pitch=_f(r, 'pitch'), bank=_f(r, 'bank'), coll=_f(r, 'coll'), ft=_f(r, 'radAltFt'), gs=_f(r, 'gsKts'), foot=foot_of(r))
+        cyc, lat = cyclic(r)
+        return dict(pitch=_f(r, 'pitch'), bank=_f(r, 'bank'), cyc=cyc, cycLR=lat, coll=_f(r, 'coll'), ft=_f(r, 'radAltFt'), gs=_f(r, 'gsKts'), foot=foot_of(r))
     if feet is not None:
         feet = feet(foot_of(r0), _f(r0, 'radAltFt'), _f(r0, 'gsKts'), r0['apMode'] if r0.get('apOn') == '1' else '')
-    return bench(af, b, gwt, rho, 0.0, secs, sched, cyc0, lat0, feet, settle, dt, every, _f(r0, 'betaG'))
+    return bench(af, b, gwt, rho, 0.0, secs, sched, cyc0, lat0, feet, settle, dt, every, _f(r0, 'betaG'), stick)
 
 
 def summary(run):
@@ -320,6 +333,7 @@ if __name__ == '__main__':
     ap.add_argument('--settle', type=float, default=0.0, help='seconds flown before --t0, not printed - to the half second')
     ap.add_argument('--rows', nargs='*', default=[], help='pidAutoPedalAero rows to fly: kp,ki,kd,limit')
     ap.add_argument('--laws', nargs='*', default=[], help='forward-flight laws on the pack\'s rows: switch, A, B, A:T, B:T')
+    ap.add_argument('--stick', action='store_true', help='with --t0: the pilot\'s logged cyclic in place of the hands, from the logged rates')
     ap.add_argument('--trim', type=float, default=None, help='kt: fly from the rig\'s level trim, not a log')
     ap.add_argument('--hold-ft', type=float, default=120.0, help='with --trim: the radar altitude held, ft')
     ap.add_argument('--ramp-ft', type=float, nargs=2, default=None, help='with --trim: the radar altitude run FROM TO, ft')
@@ -332,7 +346,8 @@ if __name__ == '__main__':
         if a.t0 is None:
             ap.error('give --t0, or --trim')
         rows = load(a.rpt or FL.newest_rpt())
-        runs = [window(rows, a.t0, a.secs, None, settle)] + [window(rows, a.t0, a.secs, m, settle) for _, m in made]
+        every = min(0.5, a.step)
+        runs = [window(rows, a.t0, a.secs, m, settle, every=every, stick=a.stick) for m in [None] + [m for _, m in made]]
         at = lambda t: max((r for r in rows if _f(r, 't') <= t), key=lambda r: _f(r, 't'))
         r0 = at(a.t0)
         print('From t %.1f%s: %.0f kt, %.0f ft, %.0f kg, torque %.0f%%. foot / ball / sideslip / yaw rate (deg/s, + nose right)' % (
@@ -346,6 +361,16 @@ if __name__ == '__main__':
             print('  %6.1f %.2f %4.0f%% %5.0f | %+.2f %+.4f %+5.1f %+5.1f | ' % (
                 a.t0 + o['t'], _f(r, 'coll'), _f(r, 'tq1') * 100, _f(r, 'radAltFt'), foot_of(r), _f(r, 'betaG'), _f(r, 'betaDeg'), _f(r, 'yRateDps'))
                 + ' | '.join('%+.2f %+.4f %+5.1f %+5.1f' % (u[0][i]['foot'], u[0][i]['ball'], u[0][i]['beta'], u[0][i]['yawRate']) for u in runs))
+        if a.stick:
+            print('The logged cyclic. pitch / pitch rate / roll rate / yaw rate (deg, deg/s: + nose up, + roll right, + nose right) / kt')
+            print('      t  cyc fwd left | flight                          | ' + ' | '.join(n.ljust(31) for n in names))
+            for i, o in enumerate(runs[0][0]):
+                if abs(o['t'] / a.step - round(o['t'] / a.step)) > 1e-6:
+                    continue
+                r = at(a.t0 + o['t'])
+                print('  %6.1f   %+.2f %+.2f | %+6.1f %+6.1f %+6.1f %+6.1f %4.0f | ' % (
+                    a.t0 + o['t'], o['cyc'], o['cycLR'], _f(r, 'pitch'), -_f(r, 'pRateDps'), -_f(r, 'rRateDps'), _f(r, 'yRateDps'), _f(r, 'kts'))
+                    + ' | '.join('%+6.1f %+6.1f %+6.1f %+6.1f %4.0f' % (u[0][i]['pitch'], u[0][i]['pitchRate'], u[0][i]['rollRate'], u[0][i]['yawRate'], u[0][i]['kts']) for u in runs))
     else:
         af, targets, gwt, pa, rho = T.setup(a)
         t = T.sweep(af, [a.trim], gwt, rho, pa, a.wings_level_from)[a.trim]

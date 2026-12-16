@@ -134,13 +134,17 @@ private _weightRatio    = if (_fitGrossMass > 0.0) then { ((_heli getVariable "b
 //Blade lift coefficient - the same at all four positions. Air down through a lifting rotor's disc
 //costs angle of attack, taken off the collective at the blade pitch range - more of it the more weight is carried.
 private _liftKey        = _tableKey;
-private _weightLoss     = 0.0;
+private _gwtLiftScalar  = 1.0;
 if (_type != TAIL && {_bladeVel_75 > 1.0}) then {
     _liftKey            = _tableKey - ((sqrt _weightRatio) * (deg ((_velZ max 0.0) / _bladeVel_75)) / BLADE_PITCH_RANGE);
     //The blades give less for the collective over the fitted weight and more under it - in with airspeed, so the hover stands
-    _weightLoss         = ([ROTOR_WEIGHT_LIFT_GAIN, ROTOR_WEIGHT_LIFT_LOSS] select (_weightRatio > 1.0)) * (_weightRatio - 1.0) * ((_velXY / VEL_ETL) min 1.0);
+    _gwtLiftScalar      = 1.0 - (([ROTOR_WEIGHT_LIFT_GAIN, ROTOR_WEIGHT_LIFT_LOSS] select (_weightRatio > 1.0)) * (_weightRatio - 1.0) * ((_velXY / VEL_ETL) min 1.0));
 };
-private _liftCoef       = ([_liftCoefTable, _liftKey, _velXY] call bmkhs_fnc_mathLinearInterp2D) * (1.0 - _weightLoss);
+private _liftCoef       = ([_liftCoefTable, _liftKey, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _gwtLiftScalar;
+//Damping's lift - before the air down through the disc is taken off
+private _dampLiftCoef   = if (_liftKey == _tableKey) then { _liftCoef } else {
+    ([_liftCoefTable, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _gwtLiftScalar
+};
 //Axial speed along the thrust actually produced - a tail rotor's reverses with pedal
 private _axialVel       = _velZ * ([1.0, -1.0] select (_liftCoef < 0));
 
@@ -153,6 +157,8 @@ private _torqueSign     = [1.0, -1.0] select (_dir == CW);
 //only descent and VRS act here; a tail rotor takes both.
 private _viAxial        = if (_type == TAIL) then { _axialVel } else { _axialVel min 0.0 };
 private _viScalar       = if (_axialVel < -VEL_VRS && _velXY < VEL_ETL) then { 0.0 } else { 1 - (_viAxial / _viScalarDenom) };
+//A main rotor's damping grows with the lift the upflow gives it, so a descent holds the nose as level flight does
+private _dampScalar     = if (_type == TAIL) then { 1.0 } else { _viScalar max 1.0 };
 
 //Because the model is 4 fixed points, we have to scale based on the number of blades
 private _bladeScalar    = _numBlades / 4;
@@ -235,10 +241,12 @@ _discUVec               = [_discUVec, _discFVec, _latTilt] call bmkhs_fnc_mathVe
 private _discRVec       = [_rVec, _discFVec, _latTilt] call bmkhs_fnc_mathVectorRotateAroundAxis;
 
 //Blade frames in the tilted disc, lift coned along the blade, and each blade's axial flow along
-//its own lift - per-blade inflow, in the air at the blade's own point: a pitching or rolling airframe is damped by it
+//its own lift - per-blade inflow. The airframe's turning moves each blade through the air at its own point: kept
+//apart, it damps a pitching or rolling airframe
 private _thrustSign     = [1.0, -1.0] select (_liftCoef < 0);
 private _bladeFrames    = [];
 private _bladeInflow    = [];
+private _bladeTurnInflow = [];
 for "_i" from 0 to 3 do {
     private _psi            = _i * 90.0;
     private _locRVec        = [_discRVec, _discUVec, _psi] call bmkhs_fnc_mathVectorRotateAroundAxis;
@@ -246,20 +254,31 @@ for "_i" from 0 to 3 do {
     private _liftDir        = [_discUVec, _locFVec, _collCone] call bmkhs_fnc_mathVectorRotateAroundAxis;
     private _bladeOffset    = [_locRVec vectorMultiply _bladeRadius, _locFVec, _collCone] call bmkhs_fnc_mathVectorRotateAroundAxis;
     private _bladeThrustPos = _pos vectorAdd (_bladeOffset vectorMultiply 0.75);
-    private _velBlade       = _velModel vectorDiff (_angVelModel vectorCrossProduct (_bladeThrustPos vectorDiff _heliCom));
+    private _turnVel        = _angVelModel vectorCrossProduct (_bladeThrustPos vectorDiff _heliCom);
     _bladeFrames pushBack [_liftDir, _bladeOffset, _bladeThrustPos];
-    _bladeInflow pushBack (-((((_velBlade vectorDotProduct _liftDir) * _thrustSign) - _axialVel) / VEL_VRS));
+    _bladeInflow pushBack (-((((_velModel vectorDotProduct _liftDir) * _thrustSign) - _axialVel) / VEL_VRS));
+    _bladeTurnInflow pushBack ((_turnVel vectorDotProduct _liftDir) / VEL_VRS);
 };
 //Average held to the hub's
 private _inflowMean     = 0.0;
 { _inflowMean = _inflowMean + _x; } forEach _bladeInflow;
 _inflowMean             = _inflowMean / 4;
+private _turnInflowMean = 0.0;
+{ _turnInflowMean = _turnInflowMean + _x; } forEach _bladeTurnInflow;
+_turnInflowMean         = _turnInflowMean / 4;
 
 //Cyclic lift coefficients fade with collective, down to a floor - 1.0 where the pack declares none
 private _cyclicFade     = _heli getVariable "bmkhs_cyclicFade";
 private _cyclicScale    = if (_cyclicFade isEqualTo []) then { 1.0 } else {
     _cyclicFade params ["_floorScale", "_collAtFloor", "_collAtFull"];
     linearConversion [_collAtFloor, _collAtFull, _heli getVariable "bmkhs_collectiveOutput", _floorScale, 1.0, true]
+};
+//The cyclic's lift coefficient change - the stick times its coefficient, which the tables give by stick and airspeed
+private _rollLift       = 0.0;
+private _pitchLift      = 0.0;
+if (_type == MAIN) then {
+    _rollLift           = _rollOutput  * ([_rotor get "rollLiftCoefTable",  _rollOutput,  _velXY] call bmkhs_fnc_mathLinearInterp2D) * _cyclicScale;
+    _pitchLift          = _pitchOutput * ([_rotor get "pitchLiftCoefTable", _pitchOutput, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _cyclicScale;
 };
 
 private _rotorThrust = 0.0;
@@ -271,9 +290,10 @@ for "_i" from 0 to 3 do {
     //Blade lift
     private _bladeLift      = ((_liftCoef * (_liftMults select _i)) + (_pcLiftCoef * (_pcShares select _i))) * _bladeDynPressure;
     _bladeLift              = _bladeLift * _bladeScalar;
+    private _bladeDampLift  = abs (((_dampLiftCoef * (_liftMults select _i)) + (_pcLiftCoef * (_pcShares select _i))) * _bladeDynPressure * _bladeScalar);
 
     //Differential lift from the controls, mixed for the control scheme
-    ([_heli, _rotor, _psi, _controls, _liftCoef, _cyclicScale] call bmkhs_fnc_simpleRotorGetLiftCoefDelta)
+    ([_heli, _rotor, _psi, _controls, _rollLift, _pitchLift] call bmkhs_fnc_simpleRotorGetLiftCoefDelta)
         params ["_rollLiftCoef", "_pitchLiftCoef"];
     private _liftCoefDelta  = _rollLiftCoef + _pitchLiftCoef;
     private _bladeLiftDelta = _liftCoefDelta * _bladeDynPressure * (_cycMults select _i);
@@ -299,7 +319,8 @@ for "_i" from 0 to 3 do {
     };
 
     //Build the lift vector
-    _bladeLift               = (_bladeLift * (_viScalar + (_bladeInflow select _i) - _inflowMean) * _gndEffScalar) + _bladeLiftDelta;
+    _bladeLift               = (((_bladeLift * (_viScalar + (_bladeInflow select _i) - _inflowMean))
+                                 + (_bladeDampLift * _dampScalar * ((_bladeTurnInflow select _i) - _turnInflowMean))) * _gndEffScalar) + _bladeLiftDelta;
     private _bladeLiftVector = _liftDir vectorMultiply (_bladeLift * _deltaTime);
     _rotorThrust             = _rotorThrust + _bladeLift;
     //Build the drag vector - in the mast's plane, at the blade's 75% point about the mast: the rotor's torque

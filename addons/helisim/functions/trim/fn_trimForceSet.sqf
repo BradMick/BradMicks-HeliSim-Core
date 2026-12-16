@@ -23,8 +23,7 @@ private _noTrimRoll  = bmkhs_rollScheme  in ["kb", "mouse"];
 //Cyclic pitch trim
 private _curCyclicFwdAft  = (_heli getVariable "bmkhs_cyclicFwdAft");
 private _prevCyclicFwdAft = _heli getVariable "bmkhs_forceTrimPosPitch";
-//The trim stays within the stops
-private _pitchTrimVal     = [[_curCyclicFwdAft, _prevCyclicFwdAft] call bmkhs_fnc_inputGetInterp, -1.0, 1.0] call BIS_fnc_clamp;
+private _pitchTrimVal     = [_curCyclicFwdAft, _prevCyclicFwdAft] call bmkhs_fnc_inputGetInterp;
 if !(_heli getVariable "bmkhs_rateCommandPitchOn") then {
     if (bmkhs_springlessCyclic || _noTrimPitch) then {
         _heli setVariable ["bmkhs_forceTrimPosPitch", 0.0];
@@ -35,7 +34,7 @@ if !(_heli getVariable "bmkhs_rateCommandPitchOn") then {
 //Cyclic roll trim
 private _curCyclicLeftRight  = (_heli getVariable "bmkhs_cyclicLeftRight");
 private _prevCyclicLeftRight = _heli getVariable "bmkhs_forceTrimPosRoll";
-private _rollTrimVal         = [[_curCyclicLeftRight, _prevCyclicLeftRight] call bmkhs_fnc_inputGetInterp, -1.0, 1.0] call BIS_fnc_clamp;
+private _rollTrimVal         = [_curCyclicLeftRight, _prevCyclicLeftRight] call bmkhs_fnc_inputGetInterp;
 if !(_heli getVariable "bmkhs_rateCommandRollOn") then {
     if (bmkhs_springlessCyclic || _noTrimRoll) then {
         _heli setVariable ["bmkhs_forceTrimPosRoll",  0.0];
@@ -47,7 +46,7 @@ if !(_heli getVariable "bmkhs_rateCommandRollOn") then {
 if !(bmkhs_autoPedal && {bmkhs_pedalScheme != "hotas"}) then {
     private _curPedalLeftRight  = (_heli getVariable "bmkhs_pedalLeftRight");
     private _prevPedalLeftRight = _heli getVariable "bmkhs_forceTrimPosYaw";
-    private _pedalTrimVal       = [[_curPedalLeftRight, _prevPedalLeftRight] call bmkhs_fnc_inputGetInterp, -1.0, 1.0] call BIS_fnc_clamp;
+    private _pedalTrimVal       = [_curPedalLeftRight, _prevPedalLeftRight] call bmkhs_fnc_inputGetInterp;
     if (bmkhs_springlessPedals || {bmkhs_keyboardGamepadStickyYaw && {bmkhs_pedalScheme == "kbGamepad"}}) then {
         _heli setVariable ["bmkhs_forceTrimPosYaw", 0.0];
     } else {

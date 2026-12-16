@@ -100,7 +100,7 @@ def fuselage_sets(bc):
 
 
 def wings(bc):
-    """fn_wingVariables."""
+    """fn_wingVariables - each surface one group element."""
     out = []
     for i, w in enumerate(_WINGS['Wings'].values()):
         panels = [[_sub(v, bc) for v in q] for q in w['panels']]
@@ -109,15 +109,13 @@ def wings(bc):
                         airfoilTable=AIRFOILS[w['airfoil']], panels=panels,
                         downwashTable=[[kt * KNOTS_TO_MPS, fpm * E.FPM_TO_MPS] for kt, fpm in (w.get('downwashTable') or [])],
                         dynPressureRatio=float(w.get('dynPressureRatio', 1.0)),
-                        elements=aero_surface(panels, facing, n, cp)))
+                        elements=[aero_surface_group(aero_surface(panels, facing, n, cp))]))
     return out
 
 
 def get_area(a, b, c, d):
     """fn_mathGetArea."""
-    ab, bc_, cd, da = _mag(_sub(b, a)), _mag(_sub(b, c)), _mag(_sub(c, d)), _mag(_sub(a, d))
-    s = (ab + bc_ + cd + da) * 0.5
-    return math.sqrt(max((s - ab) * (s - bc_) * (s - cd) * (s - da), 0.0))
+    return 0.5 * _mag(_cross(_sub(c, a), _sub(d, b)))
 
 
 def density(paFt, fat):
@@ -168,11 +166,13 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
     #Air down through a lifting rotor's disc costs angle of attack, off the collective - more of it
     #the more weight is carried. The blades give less for the collective over the fitted weight and
     #more under it, in with airspeed so the hover stands.
-    liftKey, weightLoss = tableKey, 0.0
+    liftKey, gwtLiftScalar = tableKey, 1.0
     if not isTail and bladeVel75 > 1.0:
         liftKey = tableKey - (math.sqrt(weightRatio) * math.degrees(max(velZ, 0.0) / bladeVel75) / BLADE_PITCH_RANGE)
-        weightLoss = (ROTOR_WEIGHT_LIFT_LOSS if weightRatio > 1.0 else ROTOR_WEIGHT_LIFT_GAIN) * (weightRatio - 1.0) * min(velXY / E.VEL_ETL, 1.0)
-    liftCoef = E.math_linear_interp_2d(liftGrid, liftKey, velXY) * (1.0 - weightLoss)
+        gwtLiftScalar = 1.0 - (ROTOR_WEIGHT_LIFT_LOSS if weightRatio > 1.0 else ROTOR_WEIGHT_LIFT_GAIN) * (weightRatio - 1.0) * min(velXY / E.VEL_ETL, 1.0)
+    liftCoef = E.math_linear_interp_2d(liftGrid, liftKey, velXY) * gwtLiftScalar
+    #Damping's lift - before the air down through the disc is taken off
+    dampLiftCoef = E.math_linear_interp_2d(liftGrid, tableKey, velXY) * gwtLiftScalar
     axialVel = velZ * (-1.0 if liftCoef < 0 else 1.0)
     viDenom = E.linear_conversion(-7.62, -19.30, axialVel, E.VEL_VRS, E.VEL_VRS * 0.1, True)
     torqueSign = -1.0 if isCw else 1.0
@@ -184,6 +184,8 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
         viScalar = 0.0
     else:
         viScalar = 1 - ((axialVel if isTail else min(axialVel, 0.0)) / viDenom)
+    #A main rotor's damping grows with the lift the upflow gives it
+    dampScalar = 1.0 if isTail else max(viScalar, 1.0)
 
     #Flap back - main rotors only, realistic
     lonTilt, latTilt = flapLon, flapLat
@@ -212,19 +214,22 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
     discUVec = rot(discUVec, discFVec, latTilt)
     discRVec = rot(rVec, discFVec, latTilt)
 
-    #Per-blade inflow - each blade's axial flow along its own lift, in the air at the blade's own point; average
-    #held to the hub's
+    #Per-blade inflow - each blade's axial flow along its own lift; average held to the hub's. The airframe's turning
+    #moves each blade through the air at its own point: kept apart, it damps a pitching or rolling airframe
     thrustSign = -1.0 if liftCoef < 0 else 1.0
-    frames, inflow = [], []
+    frames, inflow, turnInflow = [], [], []
     for i in range(4):
         lf = rot(discFVec, discUVec, i * 90.0)
         ld = rot(discUVec, lf, collCone)
         bladeOffset = rot(_mul(rot(discRVec, discUVec, i * 90.0), r['bladeRadius']), lf, collCone)
         bladeThrustPos = _add(pos, _mul(bladeOffset, 0.75))
-        velBlade = _sub(vel, _cross(angVel, _sub(bladeThrustPos, com)))
+        turnVel = _cross(angVel, _sub(bladeThrustPos, com))
         frames.append((ld, bladeThrustPos))
-        inflow.append(-((_dot(velBlade, ld) * thrustSign) - axialVel) / E.VEL_VRS)
+        inflow.append(-((_dot(vel, ld) * thrustSign) - axialVel) / E.VEL_VRS)
+        turnInflow.append(_dot(turnVel, ld) / E.VEL_VRS)
     inflowMean = sum(inflow) / 4
+    turnInflowMean = sum(turnInflow) / 4
+    rollLift, pitchLift = FO.cyclic_lift(r, ctl, velXY)
 
     F, M, rotorTorque, thrust = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0, 0.0
     for i in range(4):
@@ -232,7 +237,8 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
         liftDir, bladeThrustPos = frames[i]
 
         bladeLift = liftCoef * q * bladeScalar
-        liftCoefDelta = sum(FO.simple_rotor_get_lift_coef_delta(r, psi, ctl, liftCoef))
+        bladeDampLift = abs(dampLiftCoef * q * bladeScalar)
+        liftCoefDelta = sum(FO.simple_rotor_get_lift_coef_delta(r, psi, ctl, rollLift, pitchLift))
         bladeLiftDelta = liftCoefDelta * q * bladeScalar
         bladeDrag = dragCoef * q * bladeScalar
         rotorTorque += bladeDrag * bladeRad75
@@ -241,7 +247,8 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
 
         gndEffScalar = 1.0  # out of ground effect
 
-        bladeLift = (bladeLift * (viScalar + inflow[i] - inflowMean) * gndEffScalar) + bladeLiftDelta
+        bladeLift = ((bladeLift * (viScalar + inflow[i] - inflowMean)
+                      + bladeDampLift * dampScalar * (turnInflow[i] - turnInflowMean)) * gndEffScalar) + bladeLiftDelta
         thrust += bladeLift
         liftVec = _mul(liftDir, bladeLift)
         #Drag in the mast's plane, at the blade's 75% point about the mast - the torque reaches the airframe about the mast
@@ -367,7 +374,7 @@ def wing(w, vel, rho, com, coll, angVel=(0.0, 0.0, 0.0)):
         panels = [[A, B, _sub(B, FO.math_vector_rotate_around_axis(_sub(B, C), [1.0, 0.0, 0.0], stabTheta)),
                    _sub(A, FO.math_vector_rotate_around_axis(_sub(A, D), [1.0, 0.0, 0.0], stabTheta))]
                   for A, B, C, D in w['panels']]
-        elements = aero_surface(panels, w['facing'], w['numElements'], w['chordLinePos'])
+        elements = [aero_surface_group(aero_surface(panels, w['facing'], w['numElements'], w['chordLinePos']))]
     #Rotor downwash at the surface, by airspeed - straight down
     downwash = [0.0, 0.0, 0.0]
     if w['downwashTable']:
@@ -394,36 +401,36 @@ class Airframe:
         self.fitGwt = float(E.CFG.get('fitGrossMass', 0.0))
         self.mixes = FO.control_mixes()
 
-    def control_outputs(self, pitch, roll, yaw, coll, vel, mixPedal=None, mix=True, trim=(0.0, 0.0, 0.0)):
+    def control_outputs(self, pitch, roll, yaw, coll, vel, mixPedal=None, mix=True):
         """fn_inputWrite's sums to the rotors (bmkhs_fltCtrl*Out): pitch, roll and yaw - the pilot's over
-        the trim, the SAS and the holds - plus the mixing, each held to its trim +/- 1; the collective plus
-        the collective mixes. The mixing reads mixPedal, the pilot's pedal over its trim (the yaw given
-        when None), the collective held to 0..1, and the forward speed in vel (model space, m/s). mix
-        False: none - a rotor on its own. Returns (pitch, roll, yaw, the rotors' collective)."""
+        the trim, the SAS and the holds - plus the mixing, each held to its stops; the collective plus the
+        collective mixes. The mixing reads mixPedal, the pilot's pedal
+        over its trim (the yaw given when None), the collective held to 0..1, and the forward speed in vel
+        (model space, m/s). mix False: none - a rotor on its own. Returns (pitch, roll, yaw, the rotors'
+        collective)."""
         rotorColl = coll
         if mix and self.mixes:
             kts = E.clamp(vel[1], 0.0, VEL_2D_MAX) * MPS_TO_KNOTS
             m = FO.fmc_control_mixing(self.mixes, E.clamp(coll, 0.0, 1.0), yaw if mixPedal is None else mixPedal, kts)
             pitch, roll, yaw, rotorColl = pitch + m[0], roll + m[1], yaw + m[2], coll + m[3]
-        pitch, roll, yaw = (E.clamp(v, c - 1.0, c + 1.0) for v, c in zip((pitch, roll, yaw), trim))
-        return pitch, roll, yaw, rotorColl
+        return E.clamp(pitch, -1.0, 1.0), E.clamp(roll, -1.0, 1.0), E.clamp(yaw, -1.0, 1.0), rotorColl
 
     def tail_command(self, pedal, coll, vel):
         """The yaw the tail rotor gets for a pilot's pedal, no SAS or hold in it: the pedal and the mixing."""
         return self.control_outputs(0.0, 0.0, pedal, coll, vel)[2]
 
     def forces(self, vel, pitch, roll, yaw, coll, rho, paFt, parts=False, gwt=None, angVel=(0.0, 0.0, 0.0),
-               mixPedal=None, mix=True, trim=(0.0, 0.0, 0.0)):
+               mixPedal=None, mix=True):
         """Sum of every aerodynamic force and moment about the CoM, model space, and the gauge
         torque per engine (fraction). parts returns each contributor too. The controls are before
-        the mixing; mixPedal, mix and trim as control_outputs()."""
+        the mixing; mixPedal and mix as control_outputs()."""
         out = {}
         tq = 0.0
         #fn_simpleRotor: gross weight over the fitted weight, and the air the tables were fitted in -
         #sea level, 15 C - over the air it is flown in
         weightRatio = ((gwt / self.fitGwt) * (E.ISA_STD_DAY_AIR_DENSITY / rho)) if (gwt and self.fitGwt > 0.0) else 1.0
         #The rotors take the mixed controls; the wings the pilot's collective, as fn_wing reads it
-        pitch, roll, yaw, rotorColl = self.control_outputs(pitch, roll, yaw, coll, vel, mixPedal, mix, trim)
+        pitch, roll, yaw, rotorColl = self.control_outputs(pitch, roll, yaw, coll, vel, mixPedal, mix)
         for r in self.rotors:
             ctl = FO.simple_rotor_control(r, pitch, roll, yaw, rotorColl, math.hypot(vel[0], vel[1]) * MPS_TO_KNOTS, paFt)
             f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel)
@@ -539,8 +546,10 @@ def report_parts(af, a, kt):
 
 
 def input_interp(current, previous):
-    """fn_inputGetInterp - the input moves the control from the force trim position one for one."""
-    return previous + current
+    """fn_inputGetInterp - the input is the share of the travel left from the trim to the stop on its side. A
+    log from Core 1.6.0 or 1.6.1 moved the control one for one."""
+    target = 1.0 if current > 0.0 else -1.0 if current < 0.0 else previous
+    return E.clamp(previous + (target - previous) * abs(current), -1.0, 1.0)
 
 
 def replay(af, path, gwt):
@@ -571,19 +580,18 @@ def replay(af, path, gwt):
         vel = [0.0, vy, -vy * math.tan(math.radians(pitch))]
         down = [0.0, -_sin(pitch), -_cos(pitch)]
         #fn_inputWrite: the stick moves the control from the force trim and the FMC outputs add; the
-        #aircraft adds its mixing in forces(), from the pilot's pedal, and holds each to the trim ± 1
+        #aircraft adds its mixing in forces(), from the pilot's pedal, and holds each to its travel
         def ctl(stick, trim, *adds):
             return sum(input_interp(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds) for r in s) / len(s)
         cycP = ctl('cyc', 'ftPitch', 'sasP', 'attP')
         cycR = ctl('cycLR', 'ftRoll', 'sasR', 'attR')
         yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY')
         pilotPedal = ctl('pedal', 'ftYaw')
-        trims = (m('ftPitch'), m('ftRoll'), m('ftYaw'))
         #The air as the log has it: pressure altitude and FAT, as the environment solved them
         paFt = m('baroAltFt')
         rho = density(paFt, m('fatC'))
-        F, M, g = af.forces(vel, cycP, cycR, yaw, m('coll'), rho, paFt, gwt=gwt, mixPedal=pilotPedal, trim=trims)
-        rotorCycP = af.control_outputs(cycP, cycR, yaw, m('coll'), vel, pilotPedal, trim=trims)[0]
+        F, M, g = af.forces(vel, cycP, cycR, yaw, m('coll'), rho, paFt, gwt=gwt, mixPedal=pilotPedal)
+        rotorCycP = af.control_outputs(cycP, cycR, yaw, m('coll'), vel, pilotPedal)[0]
         print('  %5.1f-%5.1f %6.1f  %+5.2f  %.3f  %+.3f  %5.1f   %5.1f   %+.4f  %+.4f' % (
             fl(s[0], 't'), fl(s[-1], 't'), m('kts'), pitch, m('coll'), rotorCycP, m('tq1') * 100, g * 100,
             (F[1] + W * down[1]) / W, (F[2] + W * down[2]) / W))

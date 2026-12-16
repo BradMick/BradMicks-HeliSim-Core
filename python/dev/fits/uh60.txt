@@ -570,9 +570,9 @@ and bank; ftPitch held; SAS; fn_fmcAttitudeHold's loops), pitch at 3.5 s / peak 
   spd, YawToPitch x0              -8.41 / 3.96 - the airspeed hold flying the nose up to the 50 kt it captured
 The kick is the auto pedal's stroke through YawToPitch outrunning the attitude hold's 0.1; the eased limit does not
 touch it.
-YawToPitch cut to {-1, -0.060}, {1, +0.060}, 0.2 of the mixing unit's 0.309. The user: "the simplest solution is that
-our yaw to pitch is to high. we're not building a damn uh-60 ... if it's causing a large, uncontrolled pitch up, then
-it's to big". Bench at 0.2: as built -16.43 -> -8.17 deg, attP up to +0.086 (the airspeed hold flying the nose up to
+YawToPitch cut to {-1, -0.060}, {1, +0.060}, 0.2 of the mixing unit's 0.309. The user's call: the simplest answer is that
+our yaw to pitch is too high. It does not have to match the real mixing unit, and if it causes a large, uncontrolled
+pitch up it is too big. Bench at 0.2: as built -16.43 -> -8.17 deg, attP up to +0.086 (the airspeed hold flying the nose up to
 its captured 50 kt); att only -15.22, 0.88 deg/s, attP +0.100 at the end. At 0.3 att only reaches +0.100 at 2.75 s and
 1.96 deg/s by 3.5 s. trim6 at 8165 kg (the targets).
 trim6, every speed trims; torque, pitch, bank, sideslip and pedal unchanged; forward stick -0.325 / -0.212 / -0.156

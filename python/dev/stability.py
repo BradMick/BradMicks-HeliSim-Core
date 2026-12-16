@@ -8,6 +8,10 @@ not write a fit that turns a line UNSTABLE.
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/stability.py --targets python/dev/fits/<pack>_targets.txt
          python python/dev/stability.py --targets <file> --kt 90 120 --secs 60
+         python python/dev/stability.py --targets <file> --pitch 120 --roll 120 --stick 0.7
+
+--pitch / --roll / --stick check the cyclic tables ratefit.py would write, before they are in the pack.
+--parts prints what each part of the aircraft gives of the pitch stability and damping, and flies nothing.
 
 At each speed's six-axis trim (trim6.py, wings level):
 
@@ -40,6 +44,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import airframe as A  # noqa: E402
 import trim6 as T  # noqa: E402
 import sixdof as S  # noqa: E402
+import ratefit as R  # noqa: E402
 
 
 def static(af, t, gwt, rho, pa):
@@ -60,6 +65,19 @@ def static(af, t, gwt, rho, pa):
                 yawDamp=(M(rate=(0.0, 0.0, 5.0))[2] - M(rate=(0.0, 0.0, -5.0))[2]) / 10.0 * k)
 
 
+def by_part(af, t, gwt, rho, pa):
+    """{part: (pitching moment Nm at the trim, per deg of angle of attack, per deg/s of pitch rate)}, controls fixed."""
+    v = t['vel']
+
+    def M(alpha=0.0, rate=0.0):
+        a = math.radians(alpha)
+        w = [v[0], v[1] * math.cos(a) + v[2] * math.sin(a), v[2] * math.cos(a) - v[1] * math.sin(a)]
+        parts = af.forces(w, t['cyc'], t['cycLR'], t['pedal'], t['coll'], rho, pa, parts=True, gwt=gwt, angVel=[-math.radians(rate), 0.0, 0.0])[3]
+        return {k: m[0] for k, (_, m) in parts.items()}
+    at, up, dn, qu, qd = M(), M(alpha=1.0), M(alpha=-1.0), M(rate=5.0), M(rate=-5.0)
+    return {k: (at[k], (up[k] - dn[k]) / 2.0, (qu[k] - qd[k]) / 10.0) for k in at}
+
+
 def flown(af, t, kt, gwt, rho, pa, secs):
     """(pitch off trim after a 1 deg/s kick, sideslip off trim from 5 deg off), sampled through the flight."""
     b = S.from_trim(t, kt)
@@ -77,13 +95,26 @@ def diverges(trace, start):
 
 
 if __name__ == '__main__':
-    ap = T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0]))
+    ap = R.args(T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0])))
     ap.add_argument('--kt', type=float, nargs='*', default=None, help='airspeeds; default: the targets file\'s, forward flight')
     ap.add_argument('--secs', type=float, default=40.0, help='length of the pitch flight')
+    ap.add_argument('--parts', action='store_true', help='pitch stability and damping by part of the aircraft')
     a = ap.parse_args()
     af, targets, gwt, pa, rho = T.setup(a)
     kts = a.kt or [k for k in (sorted(targets['rows']) if targets else [70, 90, 120, 140]) if k >= a.wings_level_from]
+    R.what_if(a, af, targets, gwt, rho, pa)
     trims = T.sweep(af, kts, gwt, rho, pa, a.wings_level_from)
+    if a.parts:
+        for kt in kts:
+            t = trims[kt]
+            if not t['ok']:
+                print('%.0f kt: does not trim' % kt)
+                continue
+            rows = by_part(af, t, gwt, rho, pa)
+            print('%.0f kt, pitch %+.2f. Pitching moment, Nm, + nose up: at the trim | per deg nose up | per deg/s nose up' % (kt, t['pitch']))
+            for k, r in list(rows.items()) + [('all', tuple(sum(v) for v in zip(*rows.values())))]:
+                print('  %-22s %+8.0f | %+8.1f | %+7.1f' % ((k,) + r))
+        raise SystemExit(0)
     print('%.0f kg, %.0f ft. Static: moments in kNm, negative = stable / damped. Flown: degrees off trim, controls held, SAS damping.' % (gwt, pa))
     bad = []
     for kt in kts:
