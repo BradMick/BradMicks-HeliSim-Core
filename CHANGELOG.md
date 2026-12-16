@@ -59,6 +59,28 @@
   missing row is a config error, and the keys and mouse do nothing on that axis.
 - **So is the rate a held pedal turns at on the wheels**, 20 deg/s before: `autoPedalTaxiRate`. **Required in every
   pack with wheels.**
+- **Auto pedal: a pedal turn in the hover eases in, and holds the heading it stops on.** An OH-6A's held key asking 45
+  deg/s reached 98 on the second of two quick turns, and the nose swung after the release. This is the DLL branch's auto
+  pedal, flown on the AH-6J in DCS. Every aircraft's hover changes; forward flight's keys and the wheels do not. Flown on
+  the OH-6A 2026-12-16: a tap did nothing, which the next entry changes.
+  - The rate a held pedal asks builds from nothing at `RATECMD_EASE_YAW`, 30 deg/s2. It was all there at once, with the
+    foot stroking at its full pace.
+  - The yaw trim is the pedal that holds the heading: in the air the foot settled with the pedal released. It was the foot
+    wherever it stood as a key went down, mid-stroke too, and the next turn and its release worked from that.
+  - The heading hold starts on the trim, its derivative on the yaw rate, not on the foot mid-ease.
+- **Auto pedal: a tap of a pedal key in the hover moves the heading 1 degree.** A key down no longer than
+  `AUTOPEDAL_TAP_TIME`, 0.25 s, moves the heading held by `AUTOPEDAL_TAP_DEG`; three taps move it three. Held longer it is
+  a turn, as before, its rate counted from the press. `rateCommandYaw[]`'s tap rate is now for the keys past the hover.
+  The mouse has no tap. Flown on the OH-6A 2026-12-16.
+- **Auto pedal on skids rests at neutral, and feeds in pedal for lift-off.** On the ground the heading hold wound the foot
+  over against a nose the skids hold: the OH-6A sat four minutes, reached full right pedal, and swung right at lift-off.
+  Nothing holds a heading there now. From 75% of the weight on the rotors (`AUTOPEDAL_LIGHT`) the foot feeds in the
+  pack's `autoPedalLiftoff`, all of it by the whole weight, and the hold in the air starts on it. **Required in every pack
+  with skids**: without it Core logs a config error and the foot stays at neutral until the aircraft is off the ground.
+  Flown on the OH-6A 2026-12-16.
+- **Going from the HOTAS to the keys in the hover**, auto pedal takes the pedal and the heading from where they are. It kept
+  the ones from before, and the first key press could swing the nose to an old heading. Not flown yet.
+- `bmkhs_rtrThrust` now holds the default rotor model's thrust too, on the machine that flies the aircraft. It stayed 0.
 
 ### Tools
 - **The aerosurface generator keeps what you tuned.** `fm_generateAeroSurfacePoints.py` wrote both files in
@@ -111,6 +133,11 @@
   with its own hands, holding the logged attitude, so it could not show what the stick did. With `--stick`
   it flies the logged cyclic over the logged force trim, from the logged rates, and prints pitch and the
   three rates beside the flight's. The hands now start from the stick under 1.6.2's input law.
+- **`loopbench.py --hover` flies auto pedal whole**: the heading hold in the hover, the pilot's pedal key and its rate
+  command, nose-to-tail and the ball. It flew forward flight only, so the hover's rows had no tool. The key is the log's,
+  or `--keys` from a trim, and rows for `pidRateCommandYaw[]` and `pidAutoPedalHdg[]` can be flown beside the pack's. For
+  each press it prints the rate reached, the time to stop, how far the nose came back and how far it had moved by the next
+  press. It has no ground, so it cannot show a lift-off.
 - **`windtunnel.py --fuselage-tilt`** turns the fuselage's panels about the center of mass, as a what-if.
 - **`engine.py`'s `max_power()` takes a torque and a TGT to stay inside.**
 

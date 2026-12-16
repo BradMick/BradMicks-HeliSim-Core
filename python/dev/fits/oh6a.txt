@@ -1558,6 +1558,126 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
        c. The pack: pidRateCommandYaw's ki, 2.5 times its kp, puts in 0.40 to 0.67 of pedal while the foot is still on its way. After b took a
           heading at 182.58, the hover row {0.05, 0.0025, 0.0125} ran the foot +0.46 to -0.83 and the nose 28 right to 25 left with no key.
        How much each is worth is not known. No tool flies the hover: loopbench.py is forward flight only.
+     CORRECTED BY 23: "left alone it is steady" is true of this flight only. The 21:11 flight (19) swung stop to stop with no key.
+  23. AUTO PEDAL IN THE HOVER: CORE'S FOOT AND ONE ROW, 2026-12-16. BUILT 05:30, NOT FLOWN. The user: "do it, fix the hover pedals and
+     rebuild", then "actually, look at the dll branch", "the overshoot was solved there on the auto pedal, we can combine this approach", and
+     to the two put together, "that was it, i wanted you to do exactly what i said".
+     THE BENCH FIRST. loopbench.py --hover is new: the heading hold, the pedal key, the rate command. On the code and rows as flown, 04:48
+       log, --t0 175.6 --secs 12: left press 57.6 for 58.6 flown, right 92.4 for 98.0. On the logged foot 58.8 and 100.6.
+     CORE (fn_inputAutoPedal, fn_inputRateCommand, core.hpp). From the DLL branch, origin/feature/helisim-dll 2c11810, flown in DCS on the
+       AH-6J ("perfect - excellent, predictable", DLL_PORT_PLAN.md): the rate asked builds at 30 deg/s2 in the hover; a turn starts from the
+       last settled foot; the hold starts on that pedal, its derivative on the yaw rate. From this session: the heading is taken once the
+       yaw is under 2 deg/s AND the foot is on its pedal, or after 2 s; the branch took either. The AH-6J flies a key row twice this one,
+       {0.02, 0.05, 0.0002}, and {0.025, 0.0025, 0.02} on the heading: its verdict is not this aircraft's.
+       What each is worth on the bench. 45 asked, pidRateCommandYaw as it is, 0 kt trim, deg/s right / left:
+                                         as flown      this session's    the branch's    both
+         1.5 s key                        64 / -        64.1 / 59.3       42.2 / 43.2     42.2 / 43.2
+         L 1.7 s, 0.6 s off, R 1.5 s      59.4, 98.6    59.4, 78.1        47.4, 53.8      47.4, 53.8
+         nose back after a release, deg   65.7          0.8 to 1.1        4.1 to 8.3      0.3 to 0.4
+       The first two columns on the old heading row, the last two on the new. Left, as flown, started in the swing from the right one.
+       This session's other fix, keeping the pedal from before a turn not yet stopped, is out: the settled trim does its job.
+     THE ROW. pidAutoPedalHdg {0.05, 0.0025, 0.0125, 30} -> {0.02, 0.005, 0.02, 1.0}. On the keys every row scores the same. What tells
+       them apart is the 21:11 log, no key: it came out of nose-to-tail and took a heading at 43.7 deg/s. --t0 355.2 --secs 5 --stick starts
+       there, and the logged foot follows the flight: -53.7 / +131.7 for -58.8 / +138.0.
+         row                        most yaw   most sideslip   foot
+         0.05  0.0025 0.0125 30       126         85.2         -1.00 to +1.00   as flown, and the same at limit 1.0
+         0.03  0.0025 0.0125 1         44         43.9         -0.93 to +0.17
+         0.03  0.0025 0.02   1         44         37.4         -0.91 to +0.17
+         0.025 0.0025 0.02   1         44         31.7         -0.89 to  0.00   the AH-6J's, but for its limit
+         0.02  0.0025 0.015  1         44         29.5         -0.80 to  0.00
+         0.02  0.0025 0.02   1         44         30.3         -0.82 to  0.00
+         0.02  0.005  0.02   1         44         18.0         -0.85 to  0.00   CHOSEN
+         0.02  0.008  0.02   1         44         18.0         -0.89 to  0.00
+         0.015 0.005  0.02   1         44         18.0         -0.80 to  0.00
+         0.025 0.008  0.025  1         44         18.0         -0.92 to +0.04
+       44 is the rate it starts from. The chosen row swings back once, 21.7 deg/s, and is under 6 after 3 s.
+       Its cost: from 353 s, hands on the cyclic, the collective coming up takes the nose to 18 deg/s where the old row let it go 11. That
+       window compares rows only: the tail has changed since and the logged foot does not follow the flight there, 172 for 141.
+     pidRateCommandYaw STAYS {0.01, 0.025, 0.0001, 1}. Before the branch was read, ki 0.01 cured the overshoot (45.7 / 47.7) but took the
+       key's rate down past the hover, 22.7 to 12.1 right at 120 kt. With the rate eased in it is not needed.
+     THE PACK AS WRITTEN, --hover pack: 1.5 s 42.2 / 43.2; 4 s 56.2 / 51.3; the reversal 47.4 then 53.8; 04:48 log 46.6 and 51.4, the foot -0.55
+       to +0.30 for -0.93 to +0.99 logged.
+     MISSES: a 4 s right key, 56 for 45. A 0.12 s tap gives 0.3 to 0.4 deg/s: it asks 4.5 at most by its end, not 15. Past the hover, not
+       touched by this: 1.5 s keys 25.8 / 28.4 at 60 kt, the nose back 8.1 / 13.1; 16.4 / 22.7 at 120, back 1.5 / 5.9. After one press in the
+       04:48 log the nose comes back 3.1.
+     LEFT ALONE: slowing under 10 kt forward Core still takes the heading at once, turning or not. pidAutoPedalNtt is still the Bo 105's, and in
+       that flight let the yaw build from 7 to 40 deg/s before the hover's row had it.
+     The trims at 60 and 120 kt need --wings-level-from 200: without it 120 kt does not trim (exit 1). Every other run exit 0.
+     hemtt check and build, Core and pack: exit 0, warnings in Core's other files only.
+     FLOWN 2026-12-16 05:35, AND IT DOES NOT WORK (24).
+  24. 23 FLOWN, AND CORE'S AUTO PEDAL MADE THE DLL BRANCH'S, 2026-12-16. Arma3_x64_2026-12-16_05-35-37.rpt, 262 s, auto pedal on throughout, the
+     first of the last four flights to lift off on it. The user: the settle rule does not work and was not asked for; then "the version in the
+     dll branch stops, and holds no problem. so just copy what it does".
+     WHAT HAPPENED, pedal + right:
+       0 to 248 s    on the skids. The nose creeps left, 16.6 to 10.5 deg, and the heading hold winds the foot over: 0.12 at 152 s, 0.55 at
+                     172, 1.00 by 192. Not new: 0.43 and 0.76 on the ground on the old row (04:48 and 20:55 flights), but those lifted off
+                     on the HOTAS. The new row's ki is twice the old one's, so it winds twice as fast for the same error.
+       248.4         a left tap on the ground: the foot, 0.99, becomes the pedal that holds the heading.
+       250           lift-off on 0.85. The nose swings right to 69.6 deg, 45 deg/s, and comes back over 8 s. Never under 1 deg/s for 0.5 s, so
+                     the stored pedal stays 0.99. About -0.2 was holding the heading.
+       258.89        a right tap, 0.12 s. Released at 0.4 deg/s, the foot goes for 0.99, to 0.64. 23's rule waits for the foot to arrive as well, so
+                     no heading is held: 85.7 deg/s, the nose from 16 to 210 deg, two more taps in it. Collective dropped at 261.7.
+     WHY THE BENCH MISSED IT: it has no ground, and starts every run with the stored pedal right.
+     CORE: 23's rule, the yaw stopped AND the foot arrived, is out. The hover takes either, as the branch. fn_inputAutoPedal is now the branch's but
+       for the pack's taxi rate (21) and the pedal's share of travel, the same thing with the OH-6A's yaw trim at 0. AUTOPEDAL_TAXI_STOP_TIME
+       has its name back. loopbench.py --hover flies the same. The pack is not changed: 23's row stays, as no row is carried over from another
+       aircraft. The AH-6J's is {0.025, 0.0025, 0.02, 30}.
+     THE BENCH, --hover pack, 45 asked, deg/s:
+       1.5 s keys          42.2 right, 43.3 left, the nose back 4.1 and 9.0 deg
+       quick reversal      47.4 then 53.8, back 5.1
+       0.12 s taps         0.3 and 0.5
+       04:48 log           46.6 and 51.4
+       05:35 log, --t0 258.3 --secs 3.4 --stick, the stored pedal right: the tap gives 1.0 for 50 flown by the next press, foot -0.26 to -0.16
+       The branch's own in DCS, on the AH-6J: past the heading up to 8.9 left and 11.2 right, "perfect - excellent, predictable".
+     NOT CURED, AND THE BRANCH HAS THE SAME CODE: the foot winding over on the skids, and a tap on the ground storing it. No DCS log was found to
+       show whether the AH-6J's nose creeps there. Put to the user, not changed.
+     Core built 05:48, check and build exit 0. FLOWN 05:50: taps do nothing (25).
+  25. A TAP MOVES THE HEADING 1 DEG, AND THE FEET REST AT NEUTRAL ON THE SKIDS, 2026-12-16. Core and pack built 06:19. FLOWN 06:24. The user, on
+     24's build: no tap authority on the pedals in the hover; "i should be able to fine tune heading in more or less 1 degree increments with a
+     tap ... long holds to really change the head, taps to fine tune"; "the feet start centered on the ground. that's the neutral point, as the
+     aircraft gets light the feet start feeding in left pedal in anticipation of taking off"; "which pid values did i fly? keep those".
+     24'S FLIGHT, Arma3_x64_2026-12-16_05-50-38.rpt, two flights in it, 1,088 kg. Lift-off at 71 s on auto pedal: the foot had wound to +0.21 right
+       on the skids, the tail 668 Nm short as they left the ground, the nose to 14.1 deg/s right. About -0.12 balanced it in the hover.
+     WHY A TAP DID NOTHING: the rate asked builds from nothing at 30 deg/s2, so 0.12 s asks under 4 deg/s, and the stored pedal was still 0 from the
+       ground, so the foot started from there. The DLL branch has the same code and no fix for either; its DCS flights started placed in the air.
+     THE PRESSES IN THE LAST LOGS: taps 0.10 to 0.24 s, a few at 0.32 to 0.42, long holds from 0.55. So 0.25 s parts them.
+     CORE (fn_inputAutoPedal, fn_inputRateCommand, fn_inputWrite, fn_inputVariables, fn_simpleRotor, core.hpp):
+       a. A key down no more than 0.25 s in the hover moves the heading held 1 deg. The heading hold keeps the foot.
+       b. Held longer it is a turn, its rate counted from the press.
+       c. On skids no heading is held. The foot is at neutral, and from 75% to 100% of the weight on the rotor feeds in autoPedalLiftoff.
+       d. While the HOTAS has the pedals the stored pedal follows them and no heading is held, so the first key does not go for an old one.
+       e. The default rotor model publishes its lift, bmkhs_rtrThrust, for c.
+     THE PACK: autoPedalLiftoff = -0.15. On the skids, pedal at neutral, the tail holds the rotor's torque to about 92% of the weight and is 265
+       to 272 Nm short at 103% (21:11 flight, 74.5 to 76 s). The user's cleanest HOTAS lift-off, 04:48: -0.18 from 81% to 90%, -0.09 at lift-off,
+       then the nose drifted right on -0.11, 5.6 deg/s by 159.1 s. So between the two. Sized at 1,088 kg only.
+       No gain row changed: pidAutoPedalHdg stays {0.02, 0.005, 0.02, 1}, as flown 05:35 and 05:50.
+       autoTorque 0.0279 -> 0.0307, 10% more (the user). Not from a tool.
+     THE BENCH, --trim 0 --hold-ft 20 --hover pack, deg and deg/s:
+       one tap, 0.12 / 0.2 / 0.24 s, each way     the nose moves 1.0 to 1.1 and stops, 1.6 to 2.5 at most
+       three quick taps, each way                 3.1
+       0.35 s press                               3.0 to 3.1
+       1.5 s keys                                 43.2 right, 43.5 left, the nose back 3.9 and 9.0 (24: 42.2 and 43.3, 4.1 and 9.0)
+       quick reversal                             47.5 then 46.5 (24: 47.4 then 53.8)
+       4 s right                                  55.7 for 45, as before
+       04:48 log, --t0 175.6 --secs 12            46.4 and 46.4 (24: 46.6 and 51.4; flown 58.6 and 98.0)
+       21:11 log, --t0 355.2 --secs 5 --stick     most yaw 44, sideslip 18.0, as 23
+     The first try counted a held key's rate from the end of the tap's 0.25 s: 32 and 35 in 1.5 s. Counted from the press it is b.
+     PAST THE HOVER NOTHING MOVED. --wings-level-from 200 --hold-ft 200 --secs 15 --keys 0:1 L:1.5 0:5 R:1.5 0:6 gives 23's numbers again: 25.8 / 28.4,
+       back 8.1 / 13.1, at 60 kt, and 16.4 / 22.7, back 1.5 / 5.9, at 120.
+     FOUND ON THE WAY, NOT CHANGED: the order of the keys matters there. Right first from the 60 kt trim, --hold-ft 120: 41.7 right, the nose
+       back 45.0, then 26.1 left, back 8.1. At 120 kt, right first: 26.5 back 7.6, then 23.3 back 1.2. 23 only flew left first. A 0.12 s tap at
+       60 kt moves the nose 0.3.
+     NOT CHECKED BY ANY TOOL: c and d. The bench has no ground and no HOTAS.
+     hemtt check and build, Core and pack: exit 0, warnings in Core's other files only.
+     THE FLIGHT, Arma3_x64_2026-12-16_06-24-08.rpt, 236 s, 1,089 kg, no script errors. The user: "bump the auto torque up by....30%", "everything
+       else is perfect".
+       On the skids, 0 to 116 s: the pedal within 0.002 of neutral, no heading held. The nose creeps left still, 14.1 to 11.9 deg.
+       Getting light, 116.7 to 119.3 s: -0.03 to -0.15 as the collective comes up, the nose within 0.5 deg. Off the skids at 119.3: the hold takes
+         10.9 deg, and the nose drifts right to 13.6, 2.9 deg/s at most, the pedal at -0.22 to -0.23 by 122 s.
+       Taps, 0.10 to 0.25 s: 13 left and 2 right, each 1 deg on the heading held. Five quick left ones: 7 deg/s at most.
+       Left key 1.37 s: 41.8 deg/s. Right key 2.19 s: 54.6, for 45.
+       Autorotation on the HOTAS, 211 to 226 s, collective 0 to 0.07, 61 to 29 kt: the rotor 99.3 to 104.1%, 2,200 to 3,970 fpm down.
+       Not flown: the HOTAS to the keys in the air (d). The one change was the other way, at 5 ft.
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor
@@ -1569,10 +1689,10 @@ OPEN
      Its scale has no share for the rotor's wake: the UH-60 and EC665 carry 0.4 for it. No OH-6A source.
      Commit what has been flown. The local 1.6.2 build calls itself 1.6.1.0, as the Workshop one does: note which flew.
   2. Loop gains (guide step 9): auto pedal's forward row picked and the three rate command rows scaled (AFTER THE FLIGHT 14), flown
-     on the keys 21:11. Auto pedal's hover and nose-to-tail rows are still the Bo 105's, and the hover's swings the pedal stop to
-     stop, the nose to 139 deg/s (19). Keyboard roll (11): a held key asked 120 deg/s of a stick that gives 100. The rates are
-     the pack's now, roll's 75 (21), and a held key flew 71.5 (22). The pedal keys in the hover overshoot, 98 for 45, and the heading
-     swings after a release: two parts of it are Core's, not only the rows (22).
+     on the keys 21:11. Auto pedal's hover row and Core's foot are changed for the swing (19) and the pedal keys (22): flown and wrong (23),
+     Core's foot made the DLL branch's, flown, taps dead (24). Taps, and the feet on the skids, changed and FLOWN, good (25). Its nose-to-tail
+     row is still the Bo 105's, and past the hover a right key from trim swings back 45 deg at 60 kt on the bench (25). Keyboard roll (11): a
+     held key asked 120 deg/s of a stick that gives 100. The rates are the pack's now, roll's 75 (21), and a held key flew 71.5 (22).
   3. The stick targets. AD0855043 fig 68 also gives the forward stick: about 0.24 at 100 kt and 0.55 at 130, a
      rough reading. The targets have CR-3144's 0.387 and 0.722; the rig has 0.136 and 0.413 (10 f). In the hover, fig 150
      (PDF p197, out of ground effect, 2,390 lb) reads roughly 0.36 aft, read once by the reviewer; the target
@@ -1588,7 +1708,9 @@ OPEN
      bmkhs_fnc_inputPedalPosition once Core 1.6.2 is out. fn_getEffInput.sqf stays for the cyclic.
   8. The AH-64D, EC665 and UH-60 targets files need yawRate and pedalMargin before tailfit.py fits them. The
      Bo 105's and AH-1G's pedals have not been checked.
-  9. The DLL branch (feature/helisim-dll) has its own copy of the input code and needs the same pedal change.
+  9. The DLL branch (feature/helisim-dll) has its own copy of the input code and needs the same pedal change and the pack's key rates (21).
+     Its auto pedal is in 1.6.2 by hand (23, 24), so a merge meets it twice. Trial merge 2026-12-16: conflicts in six files. It needs 25's
+     taps and skids too. The Bo 105 and AH-1G have skids: each needs its own autoPedalLiftoff before 1.6.2 ships.
   10. trim6.py --kt 60.1 never finishes: rounding in its sweep() picks 60.1 again. Whole knots work. Not fixed.
   11. stability.py --wings-level-from 200 without --kt stops on an error: it has no speeds left to check. Give it --kt. Not fixed.
   12. cyclicFade[] works at any height (fn_simpleRotor.sqf 271 to 281), so an aircraft that declares it loses its stick's lift with

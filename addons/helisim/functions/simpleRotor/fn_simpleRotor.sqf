@@ -349,6 +349,8 @@ for "_i" from 0 to 3 do {
 	};
 };
 
+[_heli, "bmkhs_rtrThrust", _rotorIndex, _rotorThrust] call bmkhs_fnc_utilSetArrayVariable;
+
 //The pack's side force correction - a fraction of the thrust by airspeed, to the retreating side. A force only:
 //no torque, it pushes without rolling the aircraft
 if (_sideForceCorr isNotEqualTo []) then {

@@ -17,6 +17,8 @@ Parameters:
     _onGround  - Weight on the ground [Bool].
     _share     - Share of its rate the key asks for; the rest asks _rest. 0 on the wheels, under 1 climbing out of a rolling takeoff [Number].
     _rest      - The rate the rest of the key asks for, in the control's sense, deg/s [Number].
+    _ease      - Taking the control, the rate asked builds from _start at this, deg/s2; 0 at once [Number].
+    _start     - The rate it builds from, in the control's sense, deg/s [Number].
 
 Returns:
     The control, in its own sense [Number].
@@ -26,7 +28,7 @@ Author:
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
-params ["_heli", "_deltaTime", "_axis", "_key", "_isKeyboard", "_measured", "_attitude", "_onGround", ["_share", 1.0], ["_rest", 0.0]];
+params ["_heli", "_deltaTime", "_axis", "_key", "_isKeyboard", "_measured", "_attitude", "_onGround", ["_share", 1.0], ["_rest", 0.0], ["_ease", 0.0], ["_start", 0.0]];
 
 private _pid  = _heli getVariable ("bmkhs_pid_rateCommand" + _axis);
 private _ref  = _heli getVariable ("bmkhs_rateCommand" + _axis + "Ref");
@@ -52,6 +54,11 @@ if (_key != 0) then {
     _command = _key * ([_rateHold, _rateTap] select (_isKeyboard && {_held <= RATECMD_TAP_TIME}));
     //On the wheels, or climbing out of a rolling takeoff, the key is all or partly the ground's
     if (_share < 1.0) then { _command = _share * _command + (1.0 - _share) * _rest };
+    //Eased in as the control is taken
+    if (_ease > 0.0) then {
+        private _from = [_start, _heli getVariable ("bmkhs_rateCommand" + _axis + "Rate")] select (_heli getVariable ("bmkhs_rateCommand" + _axis + "On"));
+        _command = _from + ([_command - _from, -_ease * _deltaTime, _ease * _deltaTime] call BIS_fnc_clamp);
+    };
 } else {
     //Hold where the rotation will have stopped - forward and left both lower the attitude
     if (_released) then { _ref = _attitude - _measured * RATECMD_COAST };

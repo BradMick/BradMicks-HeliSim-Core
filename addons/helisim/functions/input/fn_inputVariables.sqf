@@ -120,12 +120,19 @@ _heli setVariable ["bmkhs_pid_autoTaxiRoll", _taxiRollGains call bmkhs_fnc_pidCr
 _heli setVariable ["bmkhs_autoPedalHdg",       getDir _heli];
 _heli setVariable ["bmkhs_autoPedalRegime",    "hdg"];   //hdg | ntt | aero | taxi (live regime)
 _heli setVariable ["bmkhs_autoPedalPos",       0.0];     //where the feet have the pedals
-_heli setVariable ["bmkhs_autoPedalTrim",      0.0];     //pedal before the pilot's turn
+_heli setVariable ["bmkhs_autoPedalTrim",      0.0];     //the pedal that holds the heading
 _heli setVariable ["bmkhs_autoPedalHdgSet",    true];    //heading captured
 _heli setVariable ["bmkhs_autoPedalEaseTime",  0.0];     //s since the pedal was released, until it is
 _heli setVariable ["bmkhs_autoPedalRawPrev",   0.0];     //pilot's raw pedal, last frame
 _heli setVariable ["bmkhs_autoPedalSprung",    false];   //analog pedal springing back - released
 _heli setVariable ["bmkhs_autoPedalClimb",     false];   //a pedal held through lift-off, until AUTOTAXI_BLEND_FT
+_heli setVariable ["bmkhs_autoPedalKeyTime",   0.0];     //s the pedal has been held
+_heli setVariable ["bmkhs_autoPedalTapDeg",    0.0];     //deg tapped, not yet in the heading held, + right
+//The pedal at lift-off, fed in as skids get light. Skids without it is a config error.
+if (!isClass (_config >> "Wheels") && {!isNumber (_config >> "autoPedalLiftoff")}) then {
+    "[BMKHS] INPUT CONFIG ERROR: autoPedalLiftoff, the pedal at lift-off, is missing. Auto pedal stays at neutral until the skids are off the ground." call bmkhs_fnc_utilConfigError;
+};
+_heli setVariable ["bmkhs_autoPedalLiftoff",   getNumber (_config >> "autoPedalLiftoff")];    //+ right
 //The rate a held pedal asks for on the wheels. Wheels declared without it is a config error.
 if (isClass (_config >> "Wheels") && {!isNumber (_config >> "autoPedalTaxiRate")}) then {
     "[BMKHS] INPUT CONFIG ERROR: Wheels declared but autoPedalTaxiRate is missing. Auto pedal does not turn the aircraft on the wheels." call bmkhs_fnc_utilConfigError;

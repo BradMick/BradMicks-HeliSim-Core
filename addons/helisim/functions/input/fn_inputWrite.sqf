@@ -222,9 +222,13 @@ if (_piloted) then {
 /////////////////////////////////////////////////////////////////////////////////////////////
 // To the rotors        /////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
-//While the feet are not flying, the foot follows the pedal - they take it from where it is
+//While the feet are not flying, the foot follows the pedal and no heading is held - they take both from where they are
 if (!_piloted || !_autoPedal) then {
-    _heli setVariable ["bmkhs_autoPedalPos", [_heli getVariable "bmkhs_pedalLeftRight", _heli getVariable "bmkhs_forceTrimPosYaw"] call bmkhs_fnc_inputGetInterp];
+    private _foot = [_heli getVariable "bmkhs_pedalLeftRight", _heli getVariable "bmkhs_forceTrimPosYaw"] call bmkhs_fnc_inputGetInterp;
+    _heli setVariable ["bmkhs_autoPedalPos",     _foot];
+    _heli setVariable ["bmkhs_autoPedalTrim",    _foot];
+    _heli setVariable ["bmkhs_autoPedalHdgSet",  false];
+    _heli setVariable ["bmkhs_autoPedalKeyTime", 0.0];
 };
 //Pilot and trim, SAS, the holds and mixing - each held to its stops
 private _pitch = ([_heli getVariable "bmkhs_cyclicFwdAft", _heli getVariable "bmkhs_forceTrimPosPitch"] call bmkhs_fnc_inputGetInterp)

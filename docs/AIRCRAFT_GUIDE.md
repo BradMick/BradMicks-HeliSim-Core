@@ -1530,6 +1530,7 @@ where it stands.
 | `helisim_mass.hpp` | `inertia[]`, `inertiaProducts[]`; `useCoreRigidBody = 1` in `class BMKHS_HeliSim` | The fits are flown on Core's rigid body |
 | Beside `nrLimits[]` | `fitGrossMass` | The weight the tables are fitted at |
 | `helisim_flightControls.hpp` | `rateCommandPitch[]`, `Roll[]`, `Yaw[]`, {tap, held} in deg/s; with wheels, `autoPedalTaxiRate` | The rates the keys and the mouse ask for, Core's until 1.6.2: 15 and 60 in pitch, 15 and 120 in roll, 15 and 45 on the pedals, 20 on the wheels. Without a row that axis does nothing, and Core logs it. How to choose them: "The loop gains follow the control power", below |
+| `helisim_flightControls.hpp`, skids only | `autoPedalLiftoff`, the pedal at lift-off, + right | Auto pedal rests at neutral on skids and feeds this in as the rotor takes the weight. Without it the foot stays at neutral until the skids are off the ground, and Core logs it. How to choose it: "Tuning auto pedal from a flight", below |
 | `helisim_flightControls.hpp` | `pidRateCommandPitch[]`, `Roll[]`, `Yaw[]`; `pidAutoPedalAero[]`'s third value resized | Keyboard and mouse fly from them. On the rigid body the third value is pedal per deg/s of yaw rate: an old 0.1 puts the pedal on its stop in a turn (record 11) |
 | Wings | One surface each side of the aircraft, not one across both | A surface acts at one point, so one across both sides does not resist roll |
 | Wings, fins, fuselage sides | Check every scale and area again | Core 1.6.2 measures swept panels right; before, the OH-6A's upper fin read 12% too big |
@@ -1602,7 +1603,7 @@ tail sits in the rotor's or fuselage's wake and there is data for it, multiply t
   and the canted stabilizer's share. Scale Padfield's shape between them.
 
 **7. What is left alone.** The disc's tilt limits (`pitchFlap*`, `rollFlap*`) stay as they are; they are not fitting variables.
-`autoTorque` is set by flying autorotations, not by a tool: the OH-6A's is 0.0279 per fpm.
+`autoTorque` is set by flying autorotations, not by a tool: the OH-6A's is 0.0307 per fpm (0.0279 to 2026-12-16).
 
 #### C. The targets
 
@@ -1761,11 +1762,16 @@ Tried on the OH-6A, or proposed and ruled out. Do not go back to one without a n
 - Only full control is solved. Half stick on the OH-6A gives 33 to 47 deg/s forward and 22 to 44 aft for 40.
 - In the rig, full aft held for 3 s at speed with the collective down takes the nose past the vertical.
 - The aft cell at 20 kt and the forward one in the hover came out at next to nothing on the OH-6A (0.0022 and 0.0020). Not looked into.
-- Auto pedal's hover and nose-to-tail rows have no tool: `loopbench.py` tunes forward flight only, so they are tuned in the hover. The
-  OH-6A still has the Bo 105's, and under 15 kt it swung the pedal stop to stop and the nose to 139 deg/s (record 19).
-- Auto pedal's pedal keys in the hover. A key pressed while the foot is still stopping the last turn takes the foot's place then as the
-  hover's pedal, and a release takes its heading once the foot arrives, the nose still turning. On the OH-6A a held key asking 45 deg/s
-  reached 98, and the nose swung after the release (record 22). Both are Core's (`fn_inputAutoPedal`): no row cures them.
+- Auto pedal slowing into the hover. Core takes the heading the moment the aircraft is under 10 kt forward, turning or not. The OH-6A
+  came in at 42 deg/s, and on the Bo 105's hover row the pedal then went stop to stop and the nose to 139 deg/s with no key pressed
+  (records 19 and 23). A row fitted on that stretch holds it on the bench; not flown yet. No one has tuned a nose-to-tail row on the
+  bench: the OH-6A's is still the Bo 105's, and let that turn build.
+- Auto pedal's keys past the hover. The rate is not eased in there, and a key pressed as the foot comes back from the last turn still
+  starts from where the foot is, so what a key does depends on the one before it. On the OH-6A's bench a key held 1.5 s for 45 deg/s,
+  left first then right, gives 26 and 28 at 60 kt and 16 and 23 at 120, and the nose comes back as much as 13 deg. Right first from the
+  60 kt trim gives 42, and the nose comes back 45 (records 23 and 25). A tap there asks a rate and moves the nose 0.3 deg.
+- `loopbench.py` has no ground and no HOTAS, so nothing but a flight shows auto pedal's lift-off from skids (the OH-6A's is flown,
+  record 25) or the keys taking over from the HOTAS in the hover (not flown).
 - The rotor's speed rises little in a decel: 102 to 103% in the OH-6A's flares with the collective down (record 22).
 - `trim6.py --kt 60.1` never finishes: give whole knots. `stability.py --wings-level-from 200` needs `--kt`.
 
@@ -1903,7 +1909,7 @@ thing the real aircraft's numbers are.
 | `tailfit.py` | the tail rows for the yaw rate, the pedal margin and the real cruise pedal | tail `liftCoefTable`, `dragCoefTable`; `controlMap` goes |
 | `stability.py` | pitch and yaw stability at every speed, static and flown | nothing - awareness |
 | `sixdof.py` | Core's rigid body on the rig: fly a trim after a disturbance | nothing |
-| `loopbench.py` | a window of a logged flight re-flown with a control law in the pilot's place, or with `--stick` on the pilot's own logged cyclic, to see whether a change cures an upset | nothing - see "Tuning auto pedal from a flight" |
+| `loopbench.py` | a window of a logged flight re-flown with a control law in the pilot's place, or with `--stick` on the pilot's own logged cyclic, to see whether a change cures an upset; with `--hover`, auto pedal whole, the hover and the pedal keys in it | nothing - see "Tuning auto pedal from a flight" |
 
 **The order.**
 
@@ -2350,7 +2356,8 @@ controls: the foot it moves IS the pedal, at a pilot's pace. Each regime's row i
 Each is `{kp, ki, kd, limit}`.
 
 **The limit is the most pedal the loop can hold.** It bounds what the integral can push, and the
-loop takes over from wherever the foot is, clamped to it. A limit smaller than the pedal the
+loop takes over from wherever the foot is - the hover's hold, taken after a turn, from the yaw
+trim - clamped to it. A limit smaller than the pedal the
 regime needs does two things: the loop cannot reach trim, so it sits with a standing error (the
 AH-64D's hover held 9 deg off its heading on a 0.15 limit, needing 0.50 of pedal), and at the
 hand-off from the regime before it the foot is thrown back inside the limit - the wrong way.
@@ -2432,9 +2439,74 @@ What the AH-64D's row came from, `{2.4, 8.0, 0.03, 0.50}`:
 The yaw damping costs a second or so in a turn entry, where the foot briefly holds the nose
 against the turn. Past `ki` 8 the collective case gains little and the turn loses more.
 
-The bench flies forward flight only. The hover row holds a heading, in the hover and on the
-wheels, which the pedal answers directly: size its limit as above and tune it in the hover. On
-the wheels Core works the same row `AUTOPEDAL_TAXI_FOOT_GAIN` times harder.
+**The hover, and the pedal keys.** In the hover auto pedal holds a heading. A tap moves that heading by
+1 deg, and a held key asks for a rate of turn. What happens, by event (`fn_inputAutoPedal`,
+`fn_inputRateCommand`, `fn_inputWrite`):
+
+| Event | What the foot does |
+|---|---|
+| On skids | Rests at neutral. No heading is held |
+| Light on skids: the rotors carry `AUTOPEDAL_LIGHT`, 75%, of the weight | Feeds in the pack's `autoPedalLiftoff`, all of it by 100% |
+| Lift-off | That pedal is the trim, and the heading is held from it |
+| Key down, up to `AUTOPEDAL_TAP_TIME`, 0.25 s | The heading held moves `AUTOPEDAL_TAP_DEG`, 1 deg. The hold keeps the foot |
+| Key held past it | A turn. The rate asked builds at `RATECMD_EASE_YAW`, 30 deg/s2, from the press, to the pack's `rateCommandYaw[]`. The foot is the trim plus what `pidRateCommandYaw[]` puts in for the rate still missing |
+| Key up after a turn | It eases to the trim, less `AUTOPEDAL_FEEL` per deg/s of yaw left |
+| The turn stopped: yaw under 2 deg/s, or the foot on the pedal it was easing to | The heading there is held on `pidAutoPedalHdg[]`, starting on the trim |
+| A tap while a turn is still stopping | Kept, and added to that heading |
+| Yaw under 1 deg/s for 0.5 s, no key | The foot is the new trim |
+| The HOTAS has the pedals | The foot and the trim follow the pedal and no heading is held, so the keys take over from where it is |
+| Touchdown on skids | Back to neutral as the weight comes on |
+
+A tap moves the heading, not the rate, because no rate works for both: the pilot's taps are 0.10 to 0.24 s
+long, and a rate that builds at 30 deg/s2 has asked for 3 to 7 deg/s by then, which moved the OH-6A's nose
+next to nothing. The turn counts its build from the press, so waiting out the tap costs it nothing.
+
+On skids nothing can hold a heading: the skids keep the foot from turning the nose, so a heading hold
+there winds over. The OH-6A's went to full right pedal in three minutes and the nose swung 58 deg at
+lift-off (record 24). A pilot starts from neutral and feeds in pedal as the aircraft gets light.
+
+**Choosing `autoPedalLiftoff`:** lift off on real pedals with the flight log on, at the weight the aircraft
+flies at, and read the pedal as it leaves the ground. The OH-6A's, 1,088 kg: 0.12 to 0.18 left from about 80%
+of the weight, so -0.15. It is less than the rig's hover pedal, -0.20 at 998 kg. Too much or too little
+swings the nose at lift-off until the heading hold has it. The bench has no ground, so only a flight checks it.
+
+The trim is the pedal that holds the heading. In the air it is only ever a foot that has settled: taken as a key
+went down, it was the foot in the middle of stopping the turn before, and the OH-6A reached 98 deg/s
+for 45 asked on the second of two quick turns. The turn and its release are the DLL branch's, flown on the
+AH-6J in DCS; the taps and the skids are not in it.
+The hold can take the heading with the nose still turning, so the nose runs on and comes back: 4 to 9 deg
+on the OH-6A's bench. **Do not make the hover wait for both the yaw and the foot, as the wheels do.** It was
+tried, and with a wrong trim stored the foot never arrives, so nothing holds the heading while the nose
+spins (record 24).
+
+`--hover` flies all of it, nose-to-tail and the ball too, with the key from the log or from `--keys`:
+
+```
+python python/dev/loopbench.py <rpt> --t0 175.6 --secs 12 --hover pack pack/0.02,0.005,0.02,1
+python python/dev/loopbench.py <rpt> --t0 355.2 --secs 5 --step 0.5 --stick --hover pack pack/0.02,0.005,0.02,1
+python python/dev/loopbench.py --trim 0 --hold-ft 20 --secs 22 --keys 0:1 R:1.5 0:6 L:1.5 0:6 --targets python/dev/fits/<pack>_targets.txt --hover pack
+```
+
+`pack` is the pack's rows. `YAW/HDG` is a row for `pidRateCommandYaw[]` and one for
+`pidAutoPedalHdg[]`, either of them `pack`. For each press it prints the most yaw rate reached, the
+seconds to stop, how far the nose came back and went on, and how far it has moved by the next press: for a
+tap that last one is the figure, 1 deg wanted.
+
+1. Start a window where the heading is held and the aircraft steady. The log does not carry the loops'
+   state, and the bench starts with the nose still, so for an upset already turning use `--stick`, which
+   starts from the logged rates. Check the logged foot against the flight first, as above.
+2. **Size the heading row on the worst swing in the logs, not on the keys.** On the keys every row looks
+   the same. The OH-6A slowed into the hover turning at 43 deg/s: at `kp` 0.05, 20 deg of heading is all
+   the pedal there is, and it went stop to stop (126 deg/s). At 0.02, with 0.02 of damping, the nose
+   swung back once, at 22 deg/s. A softer row lets a collective pull move the nose further first.
+3. Then the keys: one at a time each way, a quick reversal, a long hold, a tap, three quick taps. With the
+   rate eased in, the OH-6A's key row needed no change.
+4. `pidRateCommandYaw[]` works the keys past the hover as well. Fly `--trim 60` and a cruise speed before
+   changing it, with `--wings-level-from 200` where the aircraft does not trim wings level. Fly them left
+   first and right first, and write down the whole `--keys` line: past the hover the order changes the numbers.
+
+On the wheels Core works the same heading row `AUTOPEDAL_TAXI_FOOT_GAIN` times harder; the bench has no
+wheels.
 
 **From nose-to-tail to the ball.** `--laws` flies the forward-flight pedal where nose-to-tail
 hands over to the ball, on the pack's own `pidAutoPedalNtt[]` and `pidAutoPedalAero[]`:
@@ -3254,7 +3326,7 @@ machines, and what it means. Inputs are the config field references
 | `bmkhs_fitGrossMass` | number, kg | local | From config `fitGrossMass` (aircraft level, beside `nrLimits[]`; 0 when not declared): the gross mass the main rotor tables were fitted at - the mid gross weight of the fit. Core adjusts a lifting rotor's lift for gross weight from it, so torque moves with weight in forward flight: the collective lost to air coming down through the disc is multiplied by the square root of gross mass over this; above it lift falls by `ROTOR_WEIGHT_LIFT_LOSS` for each unit of excess and below it rises by `ROTOR_WEIGHT_LIFT_GAIN` for each unit short, brought in from the hover over `VEL_ETL`. The hover and the fitted weight are untouched. Not declared, lift takes no weight adjustment (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
 | `bmkhs_cyclicFade` | array of 3 numbers | local | From config `cyclicFade[]` (aircraft level, beside `nrLimits[]`; empty when not declared): {scale at the floor, collective at the floor, collective at full}. Core scales what each main rotor's `rollLiftCoefTable` and `pitchLiftCoefTable` give by it from `bmkhs_collectiveOutput`, linear between the two collectives and clamped. Required with `class Wheels` - a config error without it. Not declared, they do not fade (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
 | `bmkhs_reqEngTorque` | array of numbers, per rotor, Nm at the engine shaft | 10 Hz | Rotor torque demand referred to the engine shaft, filtered. Sum it for total load. Seeded as 2 slots (set in `simpleRotor/fn_simpleRotorTorque.sqf`, or `rotor/fn_rotor.sqf` with the BET model). |
-| `bmkhs_rtrThrust` | array of numbers, per rotor, N | net on change | Rotor thrust. Only written by the BET rotor model (`bmkhs_rotorModel` = 1). With the Simple model (default) it stays 0 (set in `rotor/fn_rotor.sqf`). |
+| `bmkhs_rtrThrust` | array of numbers, per rotor, N | net on change with the BET rotor model (`bmkhs_rotorModel` = 1); local with the Simple model (default) | Rotor thrust (set in `simpleRotor/fn_simpleRotor.sqf`, or `rotor/fn_rotor.sqf` with the BET model). Auto pedal reads it for how light the aircraft is on its skids. |
 
 ### Controls - named by your config
 
@@ -3604,7 +3676,7 @@ Behaviour a designer will otherwise trip over. Each is a Core item, not a pack o
 
 - `bmkhs_engOilPsi` is a gauge fraction (Ng × 0.90 × oil health), not psi - the same units as
   `oilPsiLimits[]`.
-- `bmkhs_rtrThrust` is written only by the BET rotor model; with the default Simple model it stays 0.
+- `bmkhs_rtrThrust` is networked only by the BET rotor model; with the default Simple model it is on the machine that flies the aircraft.
 - Fuel tank masses (`bmkhs_<tank>Mass`, `bmkhs_totFuelMass`) are not networked.
 - With `useSystems = 0` a spring-back position is never returned to rest.
 - `apuStateChanged` fires once on the first frame after init even if nothing changed.
@@ -3725,8 +3797,10 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_pid_rateCommandPitch`, `bmkhs_pid_rateCommandRoll`, `bmkhs_pid_rateCommandYaw`: rate command PIDs, from the pack's `pidRateCommandPitch[]` / `pidRateCommandRoll[]` / `pidRateCommandYaw[]` {kp, ki, kd, limit}, control per deg/s of rate error - the pack's because they are sized to the aircraft's control authority. A missing row is a config error and the rate command does nothing on that axis.
 - `bmkhs_rateCommandPitchRateTap`, `bmkhs_rateCommandPitchRateHold`, and Roll's and Yaw's: the rates a key's tap and its hold ask for, deg/s, from the pack's `rateCommandPitch[]` / `rateCommandRoll[]` / `rateCommandYaw[]` {tap, held}. The held rate is also full mouse travel's and the most the attitude hold asks. A missing row is a config error and both are 0: the keys and mouse do nothing on that axis.
 - `bmkhs_autoPedalTaxiRate`: the rate a held pedal asks for on the wheels, deg/s, from the pack's `autoPedalTaxiRate`. Wheels declared without it is a config error and the pedal does not turn the aircraft there.
+- `bmkhs_autoPedalLiftoff`: the pedal auto pedal feeds in on skids as the rotor takes the weight, -1..1 + right, from the pack's `autoPedalLiftoff`. Skids without it is a config error and the foot stays at neutral until the skids are off the ground.
+- `bmkhs_autoPedalKeyTime`, `bmkhs_autoPedalTapDeg`: seconds the pedal has been held, 0 released; degrees tapped in the hover and not yet in the heading held, + right. A key down no longer than `AUTOPEDAL_TAP_TIME` in the hover moves the heading by `AUTOPEDAL_TAP_DEG` and leaves the foot to the hold. The mouse has no tap.
 - `bmkhs_rateCommandPitchRate`, `bmkhs_rateCommandRollRate`: the rate being asked for, deg/s in the cyclic's sense (+ nose down, + roll left). A held key asks the tap rate for the first `RATECMD_TAP_TIME` seconds and the held rate after; the mouse has no tap and asks its travel times the held rate; travel under `RATECMD_DEADBAND` is released. Released, it is `RATECMD_HOLD_GAIN` times the error from the held attitude. The cyclic is driven from the difference between this and the measured body rate.
-- `bmkhs_rateCommandYawRate`, `bmkhs_rateCommandYawOn`, `bmkhs_rateCommandYawHeld`: the pedal's rate command, inside auto pedal. A held pedal asks a rate of yaw, deg/s + right - the tap rate then the held one on a key, travel times the held rate on the mouse. The rate command takes a share and a rest: the key asks that share of its own rate and the rest of the rate the caller gives. On the wheels the pedal's share is 0 and its rest the key or travel times `bmkhs_autoPedalTaxiRate`, so a tap counts for nothing; in `bmkhs_autoPedalClimb` the share is the rolling takeoff's, as the forward key's - and the foot strokes to the pedal that gives it, from the difference between it and the measured yaw rate. On while a pedal is held. On the wheels its loop runs, as the wheels turn the aircraft, without its integral (`bmkhs_fnc_pidRun`'s `_integrate` false): nothing damps the yaw there, so what it gathered getting up to the rate would carry the turn past it, and the turn settles a little under the rate asked; the cyclic's, and the yaw's on skids, are held reset on the ground. `bmkhs_rateCommandYawSettled`: seconds settled with the pedal released, toward the yaw trim capture.
+- `bmkhs_rateCommandYawRate`, `bmkhs_rateCommandYawOn`, `bmkhs_rateCommandYawHeld`: the pedal's rate command, inside auto pedal. A held pedal asks a rate of yaw, deg/s + right - the tap rate then the held one on a key, travel times the held rate on the mouse. The rate command takes a share and a rest: the key asks that share of its own rate and the rest of the rate the caller gives. On the wheels the pedal's share is 0 and its rest the key or travel times `bmkhs_autoPedalTaxiRate`, so a tap counts for nothing; in `bmkhs_autoPedalClimb` the share is the rolling takeoff's, as the forward key's - and the foot strokes to the pedal that gives it, from the difference between it and the measured yaw rate. On while a pedal is held. In the hover the rate asked builds at `RATECMD_EASE_YAW` as the pedal is taken (`bmkhs_fnc_inputRateCommand`'s `_ease`), from nothing, or for a key held past a tap from what it would have built to since the press (`_start`), and the foot follows it; released, the foot comes off at its pace. On the wheels its loop runs, as the wheels turn the aircraft, without its integral (`bmkhs_fnc_pidRun`'s `_integrate` false): nothing damps the yaw there, so what it gathered getting up to the rate would carry the turn past it, and the turn settles a little under the rate asked; the cyclic's, and the yaw's on skids, are held reset on the ground. `bmkhs_rateCommandYawSettled`: seconds settled with the pedal released, toward the yaw trim capture.
 - `bmkhs_rateCommandPitchRef`, `bmkhs_rateCommandRollRef`: the pitch and bank held, deg - set on release to the attitude plus `RATECMD_COAST` seconds of the rate at that moment.
 - `bmkhs_rateCommandPitchSettled`, `bmkhs_rateCommandRollSettled`: seconds settled with the control released, toward the trim capture.
 - `bmkhs_rateCommandPitchHeld`, `bmkhs_rateCommandRollHeld`: seconds the key has been down. `bmkhs_rateCommandPitchOn`, `bmkhs_rateCommandRollOn`: the rate command has the axis - the mouse has it, or the keyboard has it with its sticky setting off. On the wheels pitch is not the rate command's but auto taxi's, keyboard or mouse. It takes pitch afresh at lift-off - from the forward key's `takeoff` hold, with that hold's loop as it stands, so the cyclic carries on.
@@ -3741,7 +3815,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_autoPedalHdg`: auto-pedal heading setpoint (networked).
 - `bmkhs_autoPedalRegime`: auto-pedal regime, taxi / hdg / ntt / aero. `taxi` is in and out on the squat switch (`bmkhs_fnc_stateOnGround`, aircraft with wheels only) and runs the air's loops: under `AUTOPEDAL_NTT_SPD` forward the feet hold the heading as `hdg` does, on `bmkhs_pid_autoPedalHdg` - released, the foot eases to the pedal that stops the yaw and the heading is captured where the turn stops: the foot on that pedal and the yaw under `AUTOPEDAL_HDG_SETTLE_DPS`, or `AUTOPEDAL_TAXI_STOP_TIME` after the release if it has not stopped (the hover takes either of the first two) - with no deadband, against the torque as the collective comes up; above it, on a takeoff or landing roll, the nose is held on the direction of travel on `bmkhs_pid_autoPedalNtt`. The heading is held at every speed on the wheels, stopped included. A held pedal asks one steady rate of yaw, `bmkhs_autoPedalTaxiRate`, with no tap, whatever the collective. Held through lift-off it is a rolling takeoff, as the forward key's in `bmkhs_autoTaxiRegime`: the same share, (height / `AUTOTAXI_BLEND_FT`) squared, of the air's rate, and the rest the taxi rate. At touchdown a held pedal is the taxi rate at the squat switch, the foot's pace smoothing it as the hand does the pitch. By the squat strut's compression, from the value at static load to the air's as the wheel lifts, the foot - the loops' error, the release's ease and its pace - works `AUTOPEDAL_TAXI_FOOT_GAIN` times harder. On its wheels the UH-60's pedal turns it 37 deg/s2 per unit, 107 in the hover, and a castoring tail wheel leaves it no yaw damping (2026-12-11 flight logs): the foot supplies what the airframe does in the air, so the same rows stop a released turn as briskly as in the hover.
 - `bmkhs_autoPedalPos`: the auto-pedal foot, where it has the pedal; it goes out as the primary pedal, over the yaw trim. Auto pedal is ignored while the pedal scheme is `"hotas"` (`bmkhs_pedalScheme`) - input, pedal trim, the FMC's heading hold and the log's `apOn` all read it as off - and while it is not flying, the foot follows the pedal, so it takes over from where the pedal is. The foot moves at a pilot's pace - `AUTOPEDAL_FOOT_RATE_PER` times the pedal still to go, between `AUTOPEDAL_FOOT_RATE_MIN` and `AUTOPEDAL_FOOT_RATE_MAX` per second, times `AUTOPEDAL_TAXI_FOOT_GAIN` on the wheels - toward the pedal the yaw rate command asks for while a pedal is held and the loop's pedal once released. The foot is the pedal.
-- `bmkhs_autoPedalTrim`, `bmkhs_autoPedalHdgSet`, `bmkhs_autoPedalEaseTime`: pedal before the pilot's turn; heading captured; seconds since the pedal was released, until it is.
+- `bmkhs_autoPedalTrim`, `bmkhs_autoPedalHdgSet`, `bmkhs_autoPedalEaseTime`: the pedal that holds the heading; heading captured; seconds since the pedal was released, until it is. The trim is the foot's: in the air settled with the pedal released, as the yaw force trim; off the pedals above the hover gate; on the wheels as a press starts. On skids it is the pedal fed in for lift-off, and while the feet are not flying it follows the pedal, with no heading captured. A press in the air leaves it. Turns are made from it, the release eases toward it, and in the hover the heading hold starts on it - its integral on the trim, its derivative on the yaw rate at the capture.
 - `bmkhs_autoPedalRawPrev`, `bmkhs_autoPedalSprung`: pilot's raw pedal last frame; analog spring-back seen as a release.
 - `bmkhs_autoPedalClimb`: a pedal held through lift-off, the pedal's rolling takeoff. Set leaving the wheels with a pedal held; like the forward key's `climb` it lasts through releases and new presses until `AUTOTAXI_BLEND_FT` of radar altitude or the wheels. A lift-off with no pedal held has none.
 - `bmkhs_cyclicPitchValue`, `bmkhs_cyclicRollValue`, `bmkhs_pedalYawValue`: sticky-keyboard accumulators.

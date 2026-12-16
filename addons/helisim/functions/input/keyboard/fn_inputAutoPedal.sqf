@@ -18,14 +18,22 @@ Description:
     The foot moves at a pilot's pace - brisk for a nudge, faster the further it has to go, a
     full stroke in about a second - and stops on the pedal without overshooting. It is the
     pedal: a held pedal asks for a rate of yaw (bmkhs_fnc_inputRateCommand) and the foot
-    strokes toward the pedal that gives it. On release it strokes toward the loop's - in the
+    strokes toward the pedal that gives it - in the hover a rate that builds from nothing at
+    RATECMD_EASE_YAW, as a pilot eases a pedal in. On release it strokes toward the loop's - in the
     hover and on the wheels, the pedal that stops the yaw, then the heading hold on the heading
     the turn stopped on: in the hover once the yaw is under AUTOPEDAL_HDG_SETTLE_DPS or the foot
     is on that pedal; on the wheels once both, or AUTOPEDAL_TAXI_STOP_TIME after the release. An
     analog pedal springing back faster than a foot moves is a release, the same as a key.
 
     The foot works the primary pedal. Settled with the pedal released, its position becomes the
-    yaw trim, so another crew member takes the controls without a jump.
+    yaw trim, so another crew member takes the controls without a jump, and the pedal that holds
+    the heading: turns are made from it, and in the hover the hold starts on it.
+
+    In the hover a key's tap moves the heading held by AUTOPEDAL_TAP_DEG; held past
+    AUTOPEDAL_TAP_TIME it is a turn.
+
+    On skids nothing holds a heading. The feet rest at neutral and, from AUTOPEDAL_LIGHT of the
+    weight on the rotor, feed in the pack's autoPedalLiftoff ahead of lift-off.
 
     On the wheels a held pedal asks one steady rate, the pack's autoPedalTaxiRate, with no tap - a
     pilot taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
@@ -51,6 +59,7 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
+#include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 
 params ["_heli", "_deltaTime", "_pedalLeftRight", "_climbShare"];
 
@@ -116,6 +125,19 @@ if (_regime == "aero" && {_radAltRaw < AUTOPEDAL_AERO_OUT_FT || _gsKts < AUTOPED
 };
 _heli setVariable ["bmkhs_autoPedalRegime", _regime];
 
+//On skids: neutral, and the lift-off pedal fed in as the rotor takes the weight
+private _onSkids      = _onGround && {!_wheels} && {_regime == "hdg"};
+private _liftoffPedal = 0.0;
+if (_onSkids) then {
+    private _thrust = _heli getVariable "bmkhs_rtrThrust";
+    private _lift   = 0.0;
+    {
+        if ((_x get "type") != TAIL) then { _lift = _lift + (_thrust param [_forEachIndex, 0.0]) };
+    } forEach (_heli getVariable "bmkhs_simpleRotors");
+    private _light  = _lift / (((_heli getVariable "bmkhs_gwt") max 1.0) * GRAVITY);
+    _liftoffPedal   = linearConversion [AUTOPEDAL_LIGHT, 1.0, _light, 0.0, _heli getVariable "bmkhs_autoPedalLiftoff", true];
+};
+
 private _yawRate = deg ((_heli getVariable "bmkhs_angVelModelSpace") select 2);
 private _ftYaw   = _heli getVariable "bmkhs_forceTrimPosYaw";
 private _pos     = _heli getVariable "bmkhs_autoPedalPos";
@@ -155,16 +177,30 @@ _heli setVariable ["bmkhs_autoPedalSprung", _sprung];
 private _engaged    = _onPedals && !_sprung;
 private _wasEngaged = _rawPrev > 0.01 && !_sprungPrev;
 
-//The setpoint tracks the aircraft while the pilot is on the pedals, and at any speed above the hover
-//gate - there the slip channels own the axis. Otherwise the heading holds.
-if (_engaged || _velFwd > AUTOPEDAL_NTT_SPD) then {
+//A key's tap in the hover: the hold keeps the foot, and the heading it holds moves
+private _keyTimePrev = _heli getVariable "bmkhs_autoPedalKeyTime";
+private _keyTime     = [0.0, _keyTimePrev + _deltaTime] select _engaged;
+_heli setVariable ["bmkhs_autoPedalKeyTime", _keyTime];
+if (_engaged && {_keyTime <= AUTOPEDAL_TAP_TIME} && {bmkhs_pedalScheme == "kbGamepad"} && {_regime == "hdg"} && {!_onGround} && {_pedalLeftRight != 0.0}) then {
+    _engaged = false;
+    if (_keyTimePrev == 0.0) then {
+        private _tapDeg = AUTOPEDAL_TAP_DEG * ([1, -1] select (_pedalLeftRight < 0.0));
+        _heli setVariable ["bmkhs_autoPedalTapDeg", (_heli getVariable "bmkhs_autoPedalTapDeg") + _tapDeg];
+    };
+};
+
+//The setpoint tracks the aircraft while the pilot is on the pedals, on skids, and at any speed above the
+//hover gate - there the slip channels own the axis. Otherwise the heading holds.
+if (_engaged || {_onSkids} || {_velFwd > AUTOPEDAL_NTT_SPD}) then {
     _desiredHdg = getDir _heli;
     _heli setVariable ["bmkhs_autoPedalHdg", _desiredHdg];
-    _heli setVariable ["bmkhs_autoPedalHdgSet", !_engaged];   //slowing into the hover holds at once
+    _heli setVariable ["bmkhs_autoPedalHdgSet", !_engaged && !_onSkids];   //slowing into the hover holds at once
     _heli setVariable ["bmkhs_autoPedalEaseTime", 0.0];
-    //The pedal before the turn: the foot, until the press is underway - the foot moves during it
-    if (!_sprung && {!_onPedals || !_wasEngaged}) then {
-        _trim = _pos;
+    _heli setVariable ["bmkhs_autoPedalTapDeg", 0.0];
+    //The pedal that holds the heading: off the pedals the foot's; on the wheels the foot's as a press starts; on
+    //skids the one that lifts off. In the air a press leaves it - the settled foot sets it below
+    if (_onSkids || {!_sprung && {!_onPedals || {!_wasEngaged && _onGround}}}) then {
+        _trim = [_pos, _liftoffPedal] select _onSkids;
         _heli setVariable ["bmkhs_autoPedalTrim", _trim];
     };
 } else {
@@ -186,7 +222,22 @@ if (_engaged || _velFwd > AUTOPEDAL_NTT_SPD) then {
             _desiredHdg = getDir _heli;
             _heli setVariable ["bmkhs_autoPedalHdg", _desiredHdg];
             _heli setVariable ["bmkhs_autoPedalHdgSet", true];
+            //In the hover the hold starts on the trim, its derivative on the turn still going
+            if (!_onWheels) then {
+                private _ki = _pidAutoPedalHdg get "ki";
+                private _i  = if (_ki == 0) then { 0.0 } else { _trim / _ki };
+                _pidAutoPedalHdg set ["integral", [_i, -(_pidAutoPedalHdg get "ki_clamp"), _pidAutoPedalHdg get "ki_clamp"] call BIS_fnc_clamp];
+                _pidAutoPedalHdg set ["prevError", 0.0];
+                _pidAutoPedalHdg set ["derivFilt", -_yawRate];
+            };
         };
+    };
+    //The taps, once there is a heading to move
+    private _tapDeg = _heli getVariable "bmkhs_autoPedalTapDeg";
+    if (_tapDeg != 0.0 && {_heli getVariable "bmkhs_autoPedalHdgSet"}) then {
+        _desiredHdg = (_desiredHdg + _tapDeg + 360.0) mod 360.0;
+        _heli setVariable ["bmkhs_autoPedalHdg", _desiredHdg];
+        _heli setVariable ["bmkhs_autoPedalTapDeg", 0.0];
     };
 };
 
@@ -299,7 +350,11 @@ if (_asksRate) then {
     private _key   = ((abs _pedalLeftRight) max RATECMD_DEADBAND) * ([1, -1] select (_pedalLeftRight < 0.0));
     //On the wheels the pedal is all the taxi rate; climbing out of a rolling takeoff it blends into the air's
     private _share = [[1.0, _climbShare] select _climb, 0.0] select _onWheels;
-    private _out   = [_heli, _deltaTime, "Yaw", _key, bmkhs_pedalScheme == "kbGamepad", _yawRate, -_curHdg, _onGround, _share, _key * (_heli getVariable "bmkhs_autoPedalTaxiRate")] call bmkhs_fnc_inputRateCommand;
+    //In the hover the turn eases in, as a pilot's foot does
+    private _ease  = [0.0, RATECMD_EASE_YAW] select (_regime == "hdg");
+    //A key held past a tap is as far along as if it had eased in from the press
+    private _start = _key * _ease * _keyTimePrev;
+    private _out   = [_heli, _deltaTime, "Yaw", _key, bmkhs_pedalScheme == "kbGamepad", _yawRate, -_curHdg, _onGround, _share, _key * (_heli getVariable "bmkhs_autoPedalTaxiRate"), _ease, _start] call bmkhs_fnc_inputRateCommand;
     _target = [_trim + _out, -1.0, 1.0] call BIS_fnc_clamp;
 } else {
     _heli setVariable ["bmkhs_rateCommandYawOn",   false];
@@ -318,6 +373,8 @@ _heli setVariable ["bmkhs_autoPedalPos", _pos];
 //Trim - where a centred pedal rests, so another crew member takes the controls without a jump
 private _settled = _heli getVariable "bmkhs_rateCommandYawSettled";
 _settled = [0.0, _settled + _deltaTime] select (!_engaged && {!_onGround} && {abs _yawRate < RATECMD_TRIM_RATE});
+//Settled, the foot holds the heading
+if (_settled > RATECMD_TRIM_TIME) then { _heli setVariable ["bmkhs_autoPedalTrim", _pos] };
 if (_heli getVariable "bmkhs_fmcTrimOn") then {
     //Neutral on the ground
     if (_onGround) then { _ftYaw = [_ftYaw, 0.0, _deltaTime, RATECMD_TRIM_TIME] call bmkhs_fnc_utilSmooth };

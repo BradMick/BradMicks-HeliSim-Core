@@ -336,6 +336,12 @@
 #define AUTOPEDAL_FEEL               0.01    //pedal per deg/s of yaw left - foot settles where the yaw stops
 #define AUTOPEDAL_FOOT_ARRIVED        0.01    //foot this close to the pedal it eases to is on it
 #define AUTOPEDAL_HDG_SETTLE_DPS      2.0     //deg/s - under it the yaw has stopped
+//A pedal key's tap in the hover moves the heading held; down longer than TAP_TIME it is a turn
+#define AUTOPEDAL_TAP_DEG             1.0     //deg
+#define AUTOPEDAL_TAP_TIME            0.25    //s
+//On skids the feet rest at neutral until the rotor carries this share of the weight, then feed in the
+//pack's autoPedalLiftoff, all of it by the whole weight
+#define AUTOPEDAL_LIGHT               0.75
 //Auto-pedal on the wheels (TAXI, by the squat switch), on the air's loops: the heading held under NTT_SPD,
 //the nose on the direction of travel above it. A held pedal asks one steady rate, the pack's autoPedalTaxiRate,
 //no tap; held through lift-off it blends into the air's by AUTOTAXI_BLEND_FT. FOOT_GAIN goes by weight on wheels, the value at static load to
@@ -363,6 +369,7 @@
 //releasing it holds the attitude. It is driven from the error between the commanded rate and the measured body rate.
 //The rates are the pack's rateCommandPitch[] / Roll[] / Yaw[].
 #define RATECMD_TAP_TIME              0.15    //s - a key down no longer than this is a tap
+#define RATECMD_EASE_YAW              30.0    //deg/s2 - in the hover a held pedal's rate builds from nothing at this, a pilot easing in
 #define RATECMD_DEADBAND              0.02    //control travel below this is released
 #define RATECMD_HOLD_GAIN             2.0     //deg/s commanded per deg off the held attitude
 #define RATECMD_COAST                 0.2     //s of the rate at release added to the held attitude
