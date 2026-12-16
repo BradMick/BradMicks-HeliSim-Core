@@ -1,6 +1,6 @@
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
-//Lift and drag on each element - a wing strip or a whole fuselage group - at its point.
+//Lift and drag on each element at its point. Every surface is one element (bmkhs_fnc_aeroSurfaceGroup).
 //_downwash is air added to what each element meets, _dynPressureRatio scales its dynamic pressure.
 params ["_heli", "_label", "_elements", "_coefTable", ["_downwash", [0.0, 0.0, 0.0]], ["_dynPressureRatio", 1.0]];
 

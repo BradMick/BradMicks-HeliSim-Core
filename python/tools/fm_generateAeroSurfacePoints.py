@@ -13,18 +13,24 @@ the shift to the recorded ones and keeps the turn - tools/fm_nudge.sqf prints th
 
 Model every aerosurface as quads in the fm.p3d's first LOD (0.000), one named selection per
 quad: the surface's name, optionally numbered - fuselageTop01, fuselageTop02, verticalFin.
-A triangle is taken as a quad with one corner repeated.
+A quad an export cut into triangles is put back together. A triangle by itself is taken as a quad
+with one corner repeated.
 Each quad's face points the way its force acts; flip the face to flip the force.
-A selection with no face - a point such as referenceDatum or a rotor pivot - is not an
-aerosurface and is passed over.
+A selection of points, or of a line drawn as a face with no width - referenceDatum, a rotor pivot
+or mast - is a reference, not an aerosurface, and is passed over.
 
     Fuselage:  fuselageFront  fuselageTop  fuselageSide
     Wings:     leftWing  rightWing  horizontalStabilizer  stabilator
                verticalFin  leftVerticalFin  rightVerticalFin
 
-A stabilator moves on Core's schedule; a horizontalStabilizer is fixed. The tool writes
-helisim_fuselage.hpp and helisim_wings.hpp in full, every value other than the geometry and
-facing at its default. The .p3d is only read.
+A stabilator moves on Core's schedule; a horizontalStabilizer is fixed. A vertical fin can be split
+into surfaces of its own, each with its own airfoil and scale: put a word after the name,
+verticalFinUpper and verticalFinLower.
+
+The tool writes helisim_fuselage.hpp and helisim_wings.hpp. A file that is not there yet is written
+in full, every value other than the geometry and facing at its default. In one that is, only the
+panels, the facings and the placement are replaced, and a surface new to it is added at the
+defaults. The .p3d is only read.
 """
 import argparse
 import math
@@ -36,6 +42,7 @@ import sys
 FUSELAGE = ['fuselageFront', 'fuselageTop', 'fuselageSide']
 WINGS    = ['leftWing', 'rightWing', 'horizontalStabilizer', 'stabilator',
             'verticalFin', 'leftVerticalFin', 'rightVerticalFin']
+SPLIT    = 'verticalFin'  #takes a word after it: verticalFinUpper
 
 FUSELAGE_NUM_ELEMENTS   = 1
 FUSELAGE_CHORD_LINE_POS = 0.50
@@ -137,6 +144,36 @@ def dot(a, b):   return sum(p * q for p, q in zip(a, b))
 def cross(a, b): return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
 
+def surface_of(name):
+    """The aerosurface a selection belongs to, its number off, or None - a reference or a wrong name."""
+    s = name.rstrip('0123456789')
+    return s if s in FUSELAGE + WINGS or re.fullmatch(SPLIT + '[A-Za-z]+', s) else None
+
+
+def has_area(face):
+    """False for a line drawn as a face."""
+    for p, q in zip(face[1:], face[2:]):
+        n = cross(sub(p, face[0]), sub(q, face[0]))
+        if dot(n, n) > 1e-12:
+            return True
+    return False
+
+
+def outline(faces):
+    """The corners around faces that join edge to edge, in the faces' order. [] when they make no one outline."""
+    edges = [(a, b) for f in faces for a, b in zip(f, f[1:] + f[:1])]
+    #An edge two faces share runs both ways: it is inside.
+    rim   = [(a, b) for a, b in edges if (b, a) not in edges]
+    if not rim:
+        return []
+    after = dict(rim)
+    loop  = [rim[0][0]]
+    for _ in rim[1:]:
+        loop.append(after.get(loop[-1]))
+    #One loop: every corner once, and back to the first.
+    return loop if len(after) == len(rim) and set(loop) == set(after) and after[loop[-1]] == loop[0] else []
+
+
 def facing_of(quad):
     n = cross(sub(quad[1], quad[0]), sub(quad[2], quad[0]))
     k = max(range(3), key=lambda i: abs(n[i]))
@@ -156,7 +193,8 @@ def ordered(quad, facing):
     quad = sorted(quad, key=lambda p: -math.atan2(dot(sub(p, c), v), dot(sub(p, c), u)))
     def along_y(i):
         d = sub(quad[(i + 1) % 4], quad[i])
-        return abs(d[1]) / (math.sqrt(dot(d, d)) or 1.0)
+        length = math.sqrt(dot(d, d))
+        return abs(d[1]) / length if length else 1.0  #a triangle's repeated corner is no edge
     #Spanwise pair: the two opposite edges running most across the airflow.
     pair = (0, 2) if along_y(0) + along_y(2) <= along_y(1) + along_y(3) else (1, 3)
     mid = lambda i: (round(quad[i][1] + quad[(i + 1) % 4][1], 6), round(quad[i][2] + quad[(i + 1) % 4][2], 6))
@@ -174,23 +212,23 @@ def build(path, turn=False, forward=0.0, down=0.0, right=0.0, pitch=0.0, roll=0.
     npts = len(pts)
     surfaces = {}
     for name, data in sels:
-        #Points only (a datum, a pivot, a tank) - a reference, not an aerosurface.
-        if not any(data[npts:]):
+        surface = surface_of(name)
+        drawn   = [[pts[i] for i in faces[f]] for f, w in enumerate(data[npts:]) if w]
+        solid   = [f for f in drawn if has_area(f)]
+        #Points, or a line drawn as a face (a datum, a pivot, a mast) - a reference, not an aerosurface.
+        if not drawn or not (solid or surface):
             continue
-        m = re.fullmatch(r'([A-Za-z]+?)(\d*)', name)
-        surface = m.group(1) if m else None
-        if surface not in FUSELAGE + WINGS:
-            raise BuildError("you didn't name %s correctly - it must be one of: %s, optionally numbered"
-                             % (name, ', '.join(FUSELAGE + WINGS)))
-        sel_pts = {i for i, w in enumerate(data[:npts]) if w}
-        sel_faces = [i for i, w in enumerate(data[npts:]) if w]
-        if len(sel_faces) != 1 or len(faces[sel_faces[0]]) not in (3, 4) or sel_pts != set(faces[sel_faces[0]]):
-            raise BuildError('%s must be exactly one 4-sided face, or a triangle' % name)
-        quad = [list(pts[i]) for i in faces[sel_faces[0]]]
+        if not surface:
+            raise BuildError("you didn't name %s correctly - it must be one of: %s, optionally numbered, or %s with a word after it"
+                             % (name, ', '.join(FUSELAGE + WINGS), SPLIT))
+        corners = outline(solid)
+        if len(corners) not in (3, 4) or set(corners) != {pts[i] for i, w in enumerate(data[:npts]) if w}:
+            raise BuildError('%s must be one 4-sided panel, or a triangle - whole, or cut into triangles that face the same way' % name)
+        quad = [list(p) for p in corners]
         #A triangle is a quad with one corner repeated.
         if len(quad) == 3:
             quad.append(list(quad[2]))
-        surfaces.setdefault(surface, []).append((m.group(2), name, quad))
+        surfaces.setdefault(surface, []).append((name[len(surface):], name, quad))
 
     missing = [s for s in FUSELAGE if s not in surfaces]
     if missing:
@@ -219,6 +257,11 @@ def build(path, turn=False, forward=0.0, down=0.0, right=0.0, pitch=0.0, roll=0.
     return built, report
 
 
+def wing_names(built):
+    """The model's wings in WINGS' order, a split fin's surfaces together."""
+    return [s for w in WINGS for s in built if s == w or (w == SPLIT and s.startswith(SPLIT))]
+
+
 def fmt_quad(quad):
     return '{' + ','.join('{%6.3f,%6.3f,%6.3f}' % tuple(0.0 + round(c, 3) for c in p) for p in quad) + '}'
 
@@ -227,48 +270,73 @@ def fmt_rows(rows, indent):
     return '\n'.join(indent + (' ' if i == 0 else ',') + r for i, r in enumerate(rows))
 
 
-BANNER = '/' * 93
+BANNER  = '/' * 93
+WRITTEN = '//Written by fm_generateAeroSurfacePoints.py from fm.p3d - re-running replaces the panels, facings and placement only.'
 
 
 def header(title, placement, fields):
-    return [BANNER, ('// %s ' % title).ljust(93, '/'), BANNER,
-            '//Written by fm_generateAeroSurfacePoints.py from fm.p3d - re-running resets every value.',
-            placement, '//'] + fields + ['']
+    return [BANNER, ('// %s ' % title).ljust(93, '/'), BANNER, WRITTEN, placement, '//'] + fields + ['']
+
+
+def fm_placement(values):
+    return '    fmPlacement[]   = {%d, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f};' % values
+
+
+def fuselage_class(i, s, facing, quads):
+    out = ['        class FuselagePanel%02d {' % i,
+           '            name   = "%s";' % s,
+           '            facing = "%s";' % facing]
+    if s == 'fuselageFront':
+        out += ['            dragCoefTable[] = {',
+                fmt_rows(['{%4d, %.3f}' % r for r in FRONT_DRAG_TABLE], '                '),
+                '            };']
+    else:
+        out += ['            coefTable[] = {',
+                fmt_rows(['{%4d, %6.3f, %5.3f}' % r for r in FUSELAGE_COEF_TABLE], '                '),
+                '            };']
+    return out + ['            panels[] = {',
+                  fmt_rows([fmt_quad(q) for q in quads], '                '),
+                  '            };',
+                  '        };']
+
+
+def wing_class(i, s, facing, quads):
+    return ['        class Wing%02d {' % i,
+            '            name           = "%s";' % s,
+            '            facing         = "%s";' % facing,
+            '            numElements    = %d;' % NUM_ELEMENTS,
+            '            airfoil        = "%s";' % (STAB_AIRFOIL if s in ('stabilator', 'horizontalStabilizer') else WING_AIRFOIL),
+            '            chordLinePos   = %.2f;' % CHORD_LINE_POS,
+            '            panels[] = {',
+            fmt_rows([fmt_quad(q) for q in quads], '                '),
+            '            };',
+            '        };']
+
+
+def stab_table():
+    return ['    heliSimStabTable[] = {',
+            fmt_rows(['{' + ','.join('%6.2f' % v for v in r) + '}' for r in STAB_TABLE], '        '),
+            '    };',
+            '']
 
 
 def fuselage_hpp(built, values, placement):
     out = header('Fuselage', placement, [
         '//  fmPlacement[]   - the placement above, {turn, pitch, roll, yaw, forward, down, right}.',
-        '//  numElements     - elements along the span.',
+        '//  numElements     - strips each quad is cut into along its span.',
         '//  chordLinePos    - chord fraction from the leading edge the force acts at.',
         '//  name            - "fuselageTop", "fuselageSide" or "fuselageFront".',
         '//  facing          - the way the force acts.',
         '//  coefTable[]     - fuselageTop, fuselageSide: {angle deg, CL, CD}, Padfield Table 4B.4.',
         '//  dragCoefTable[] - fuselageFront only, {pressure altitude ft, CD}.',
         '//  panels[]        - quads, corners {right, forward, up} m.'])
-    out += ['    fmPlacement[]   = {%d, %.3f, %.3f, %.3f, %.3f, %.3f, %.3f};' % values,
+    out += [fm_placement(values),
             '    numElements     = %d;' % FUSELAGE_NUM_ELEMENTS,
             '    chordLinePos    = %.2f;' % FUSELAGE_CHORD_LINE_POS,
             '']
-    names = [s for s in FUSELAGE if s in built]
     out += ['    class FuselagePanels {']
-    for i, s in enumerate(names, 1):
-        facing, quads = built[s]
-        out += ['        class FuselagePanel%02d {' % i,
-                '            name   = "%s";' % s,
-                '            facing = "%s";' % facing]
-        if s == 'fuselageFront':
-            out += ['            dragCoefTable[] = {',
-                    fmt_rows(['{%4d, %.3f}' % r for r in FRONT_DRAG_TABLE], '                '),
-                    '            };']
-        else:
-            out += ['            coefTable[] = {',
-                    fmt_rows(['{%4d, %6.3f, %5.3f}' % r for r in FUSELAGE_COEF_TABLE], '                '),
-                    '            };']
-        out += ['            panels[] = {',
-                fmt_rows([fmt_quad(q) for q in quads], '                '),
-                '            };',
-                '        };']
+    for i, s in enumerate((s for s in FUSELAGE if s in built), 1):
+        out += fuselage_class(i, s, *built[s])
     out += ['    };', '']
     return '\n'.join(out)
 
@@ -276,34 +344,107 @@ def fuselage_hpp(built, values, placement):
 def wings_hpp(built, placement):
     out = header('Wings', placement, [
         '//  name             - "leftWing", "rightWing", "horizontalStabilizer", "stabilator",',
-        '//                     "verticalFin", "leftVerticalFin" or "rightVerticalFin".',
+        '//                     "verticalFin", "leftVerticalFin" or "rightVerticalFin"; a split fin has a',
+        '//                     word after the name, "verticalFinUpper".',
         '//  facing           - the way the lift acts.',
-        '//  numElements      - elements along the span.',
+        '//  numElements      - strips each quad is cut into along its span.',
         '//  airfoil          - section name.',
         '//  chordLinePos     - chord fraction from the leading edge the force acts at.',
         '//  panels[]         - quads, corners {right, forward, up} m.',
         '//  heliSimStabTable - stabilator incidence deg; rows collective 0..1, columns 30-180 kt.'])
-    names = [s for s in WINGS if s in built]
     out += ['    class Wings {']
-    for i, s in enumerate(names, 1):
-        facing, quads = built[s]
-        out += ['        class Wing%02d {' % i,
-                '            name           = "%s";' % s,
-                '            facing         = "%s";' % facing,
-                '            numElements    = %d;' % NUM_ELEMENTS,
-                '            airfoil        = "%s";' % (STAB_AIRFOIL if s in ('stabilator', 'horizontalStabilizer') else WING_AIRFOIL),
-                '            chordLinePos   = %.2f;' % CHORD_LINE_POS,
-                '            panels[] = {',
-                fmt_rows([fmt_quad(q) for q in quads], '                '),
-                '            };',
-                '        };']
+    for i, s in enumerate(wing_names(built), 1):
+        out += wing_class(i, s, *built[s])
     out += ['    };', '']
     if 'stabilator' in built:
-        out += ['    heliSimStabTable[] = {',
-                fmt_rows(['{' + ','.join('%6.2f' % v for v in r) + '}' for r in STAB_TABLE], '        '),
-                '    };',
-                '']
+        out += stab_table()
     return '\n'.join(out)
+
+
+# ---------------------------------------------------------------------------------------------
+# A file that is already there: only the geometry is replaced
+# ---------------------------------------------------------------------------------------------
+
+def close_of(text, i):
+    """Where the } closing the { before i is, comments passed over."""
+    depth = 1
+    while i < len(text):
+        if text.startswith('//', i):
+            i = text.find('\n', i)
+            if i < 0:
+                break
+        elif text[i] == '{':
+            depth += 1
+        elif text[i] == '}':
+            depth -= 1
+            if not depth:
+                return i
+        i += 1
+    raise BuildError('a { is never closed')
+
+
+def with_quads(text, surface, facing, quads):
+    """text with the panels and facing of the class named surface replaced."""
+    name   = re.search(r'^[ \t]*name\s*=\s*"%s"\s*;' % re.escape(surface), text, re.M)
+    starts = [m.start() for m in re.finditer(r'^[ \t]*class\s+\w+', text, re.M)]
+    start  = max(i for i in starts if i < name.start())
+    end    = min([i for i in starts if i > name.start()], default=len(text))
+    block, faced = re.subn(r'^([ \t]*facing\s*=\s*")[^"]*', lambda m: m.group(1) + facing, text[start:end], count=1, flags=re.M)
+    panels = re.search(r'^([ \t]*)panels\[\]\s*=\s*\{', block, re.M)
+    if not faced or not panels:
+        raise BuildError('the class named %s has no facing or no panels[]' % surface)
+    pad  = panels.group(1)
+    rows = fmt_rows([fmt_quad(q) for q in quads], pad + '    ')
+    return text[:start] + block[:panels.end()] + '\n' + rows + '\n' + pad + block[close_of(block, panels.end()):] + text[end:]
+
+
+def updated(text, built, names, group, make_class, placement):
+    """text, a file already there, with the model's panels, facings and placement. Every other value stays."""
+    have = re.findall(r'^[ \t]*name\s*=\s*"([^"]*)"\s*;', text, re.M)
+    gone = [s for s in have if s not in built]
+    if gone:
+        raise BuildError('the config has a surface fm.p3d does not: %s - model it, or take its class out of the file' % ', '.join(gone))
+    text = re.sub(r'^//Written by fm_generateAeroSurfacePoints\.py.*$', WRITTEN, text, flags=re.M)
+    text, placed = re.subn(r'^//Placement:.*$', placement, text, flags=re.M)
+    if not placed:
+        text = placement + '\n' + text
+    for s in (s for s in names if s in built):
+        if s in have:
+            text = with_quads(text, s, *built[s])
+            continue
+        opened = re.search(r'^[ \t]*class\s+%s\s*\{' % group, text, re.M)
+        if not opened:
+            raise BuildError('the config has no class %s' % group)
+        end   = close_of(text, opened.end())
+        last  = max([int(n) for n in re.findall(r'^[ \t]*class\s+(?:Wing|FuselagePanel)(\d+)', text, re.M)], default=0)
+        at    = text.rfind('\n', 0, end) + 1
+        text  = text[:at] + '\n'.join(make_class(last + 1, s, *built[s])) + '\n' + text[at:]
+    return text
+
+
+def updated_fuselage(text, built, values, placement):
+    text = updated(text, built, FUSELAGE, 'FuselagePanels', fuselage_class, placement)
+    text, n = re.subn(r'^[ \t]*fmPlacement\[\]\s*=\s*\{[^}]*\};', fm_placement(values), text, flags=re.M)
+    if not n:
+        at   = re.search(r'^[ \t]*class\s+FuselagePanels', text, re.M).start()
+        text = text[:at] + fm_placement(values) + '\n' + text[at:]
+    return text
+
+
+def updated_wings(text, built, placement):
+    text = updated(text, built, wing_names(built), 'Wings', wing_class, placement)
+    if 'stabilator' in built and not re.search(r'^[ \t]*heliSimStabTable\[\]', text, re.M):
+        text = text.rstrip('\n') + '\n\n' + '\n'.join(stab_table())
+    return text
+
+
+def read_config(path):
+    """(text, its line ending), or (None, LF) when it is not there. Bytes that are not UTF-8 are kept."""
+    if not os.path.isfile(path):
+        return None, '\n'
+    with open(path, encoding='utf-8', errors='surrogateescape', newline='') as f:
+        text = f.read()
+    return text.replace('\r\n', '\n'), '\r\n' if '\r\n' in text else '\n'
 
 
 if __name__ == '__main__':
@@ -334,25 +475,33 @@ if __name__ == '__main__':
         args.down    += float(m.group(6))
         args.right   += float(m.group(7))
 
+    values    = (args.turn, args.pitch, args.roll, args.yaw, args.forward, args.down, args.right)
+    placement = PLACEMENT % values
+    files     = []
     try:
         built, report = build(args.p3d, args.turn, args.forward, args.down, args.right,
                               args.pitch, args.roll, args.yaw)
+        for name, new, update in (
+                ('helisim_fuselage.hpp', lambda: fuselage_hpp(built, values, placement), lambda t: updated_fuselage(t, built, values, placement)),
+                ('helisim_wings.hpp',    lambda: wings_hpp(built, placement),            lambda t: updated_wings(t, built, placement))):
+            path     = os.path.join(args.config, name)
+            old, eol = read_config(path)
+            files.append((path, old is None, eol, new() if old is None else update(old)))
     except BuildError as e:
         print('Nothing written: %s' % e)
         sys.exit(1)
     for line in report:
         print(line)
-    for s in FUSELAGE + WINGS:
-        if s in built:
-            print('  %-22s %-8s %d quad%s' % (s, built[s][0], len(built[s][1]), '' if len(built[s][1]) == 1 else 's'))
-    values    = (args.turn, args.pitch, args.roll, args.yaw, args.forward, args.down, args.right)
-    placement = PLACEMENT % values
-    print('  ' + placement[2:])
-    if input('\nAll data will be reset to default. Continue? (y/n) ').strip().strip('﻿').lower() != 'y':
+    for s in FUSELAGE + wing_names(built):
+        print('  %-22s %-8s %d quad%s' % (s, built[s][0], len(built[s][1]), '' if len(built[s][1]) == 1 else 's'))
+    print('  ' + placement[2:] + '\n')
+    for path, isNew, _, _ in files:
+        print('  %-22s %s' % (os.path.basename(path), 'new: every value at its default' if isNew else
+                              'panels, facings and placement replaced, everything else kept'))
+    if input('\nContinue? (y/n) ').strip().strip('﻿').lower() != 'y':
         print('Nothing written.')
         sys.exit(0)
-    for name, text in (('helisim_fuselage.hpp', fuselage_hpp(built, values, placement)),
-                       ('helisim_wings.hpp', wings_hpp(built, placement))):
-        with open(os.path.join(args.config, name), 'w', newline='\n') as f:
+    for path, _, eol, text in files:
+        with open(path, 'w', encoding='utf-8', errors='surrogateescape', newline=eol) as f:
             f.write(text)
-        print('wrote %s' % os.path.join(args.config, name))
+        print('wrote %s' % path)

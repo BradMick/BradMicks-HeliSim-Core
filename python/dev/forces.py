@@ -82,7 +82,7 @@ def simple_rotor_control(r, pitch, roll, yaw, coll, kts=0.0, paFt=0.0):
     """Control outputs for one rotor, from the summed inputs (pilot + trims + FMC + mixing). The
     LCT is taken at its schedule - the rig has no clock for the actuator's travel."""
     rotorType = E.rotor_type(r['type'])
-    #Pitch, roll and yaw as fn_inputWrite limits them - the trim ± 1
+    #Pitch, roll and yaw as fn_inputWrite limits them - the stops
     scheme = control_scheme()
     if scheme == CONVENTIONAL:
         if rotorType == MAIN:
@@ -98,16 +98,25 @@ def simple_rotor_control(r, pitch, roll, yaw, coll, kts=0.0, paFt=0.0):
     return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 
 
-def simple_rotor_get_lift_coef_delta(r, psi, ctl, liftCoef):
+def cyclic_lift(r, ctl, velXY):
+    """fn_simpleRotor's _rollLift and _pitchLift: the cyclic's lift coefficient change, the stick times its coefficient
+    by stick and airspeed. A main rotor with no table gives none."""
+    if E.rotor_type(r['type']) != MAIN:
+        return 0.0, 0.0
+    return tuple(stick * E.math_linear_interp_2d(E.math_build_interp_grid(r[k]), stick, velXY) if r.get(k) else 0.0
+                 for k, stick in (('rollLiftCoefTable', ctl[1]), ('pitchLiftCoefTable', ctl[0])))
+
+
+def simple_rotor_get_lift_coef_delta(r, psi, ctl, rollLift, pitchLift):
     """fn_simpleRotorGetLiftCoefDelta - one blade's lift coefficient change, mixed for the control
     scheme into a roll and a pitch part."""
     pitchOutput, rollOutput, collOutput, tandemPitch, tandemYaw, lct = ctl
     scheme = control_scheme()
     if scheme == CONVENTIONAL:
-        return rollOutput * _cos(psi) * r['rollLiftCoef'], pitchOutput * _sin(psi) * r['pitchLiftCoef']
+        return rollLift * _cos(psi), pitchLift * _sin(psi)
     if scheme == TANDEM:
-        roll = rollOutput * _cos(psi) * r['rollLiftCoef']
-        pitch = (pitchOutput * _sin(psi) * r['pitchLiftCoef']) + (tandemPitch * r.get('tandemPitchLiftCoef', 0.0))
+        roll = rollLift * _cos(psi)
+        pitch = (pitchLift * _sin(psi)) + (tandemPitch * r.get('tandemPitchLiftCoef', 0.0))
         yaw = tandemYaw * _cos(psi) * r.get('tandemYawLiftCoef', 0.0)
         return roll + yaw, pitch
     return 0.0, 0.0
@@ -142,6 +151,7 @@ def simple_rotor_forces(r, ctl, rho, xmsnRpm, com):
     liftGrid = E.math_build_interp_grid(r['liftCoefTable'])
     dragGrid = E.math_build_interp_grid(r['dragCoefTable'])
     tableKey = E.simple_rotor_table_key(r, collOutput)
+    rollLift, pitchLift = cyclic_lift(r, ctl, 0.0)
 
     rot = math_vector_rotate_around_axis
     discUVec = rot(uVec, rVec, flapLon)
@@ -160,7 +170,7 @@ def simple_rotor_forces(r, ctl, rho, xmsnRpm, com):
 
         liftCoef = E.math_linear_interp_2d(liftGrid, tableKey, 0.0)
         bladeLift = liftCoef * q * bladeScalar
-        liftCoefDelta = sum(simple_rotor_get_lift_coef_delta(r, psi, ctl, liftCoef))
+        liftCoefDelta = sum(simple_rotor_get_lift_coef_delta(r, psi, ctl, rollLift, pitchLift))
         bladeLiftDelta = liftCoefDelta * q * bladeScalar
         dragCoef = E.math_linear_interp_2d(dragGrid, tableKey, 0.0)
         bladeDrag = dragCoef * q * bladeScalar

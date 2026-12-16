@@ -1,4 +1,4 @@
-//Quads cut into elements {point, area, chord, normal, debug lines} for bmkhs_fnc_aeroSurfaceAddForce.
+//Quads cut into elements {point, area, chord, normal, debug lines} for bmkhs_fnc_aeroSurfaceGroup.
 params ["_surface", "_facing", "_numElements", "_chordLinePos"];
 
 //Always at least one element

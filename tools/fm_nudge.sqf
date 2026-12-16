@@ -39,7 +39,7 @@ bmkhs_nudgeAeroApply = {
     } forEach (_heli getVariable ["bmkhs_fuselagePanels", createHashMap]);
     {
         _x set ["panels", ((bmkhs_nudgeAeroRaw select 1) select _forEachIndex) call _place];
-        _x set ["elements", [_x get "panels", _x get "facing", _x get "numElements", _x get "chordLinePos"] call bmkhs_fnc_aeroSurface];
+        _x set ["elements", [[[_x get "panels", _x get "facing", _x get "numElements", _x get "chordLinePos"] call bmkhs_fnc_aeroSurface] call bmkhs_fnc_aeroSurfaceGroup]];
     } forEach (_heli getVariable ["bmkhs_wings", []]);
 };
 

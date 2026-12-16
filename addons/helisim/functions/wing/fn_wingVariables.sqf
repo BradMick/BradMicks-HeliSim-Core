@@ -51,7 +51,8 @@ private _modelOffset = boundingCenter _heli;
     //Dynamic pressure ratio - optional, 1.0 when not declared
     _wing set ["dynPressureRatio", [1.0, getNumber (_w >> "dynPressureRatio")] select (isNumber (_w >> "dynPressureRatio"))];
     _wing set ["panels", (_wing get "panels") apply { _x apply { _x vectorDiff _modelOffset } }];
-    _wing set ["elements", [_wing get "panels", _wing get "facing", _wing get "numElements", _wing get "chordLinePos"] call bmkhs_fnc_aeroSurface];
+    //The surface acts as one: its summed area at its area-weighted center
+    _wing set ["elements", [[[_wing get "panels", _wing get "facing", _wing get "numElements", _wing get "chordLinePos"] call bmkhs_fnc_aeroSurface] call bmkhs_fnc_aeroSurfaceGroup]];
 
     //The surface NAMES itself, so a table or a readout says "vertical fin" rather than
     //wing 3.

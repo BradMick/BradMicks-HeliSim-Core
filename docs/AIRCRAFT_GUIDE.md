@@ -448,18 +448,22 @@ wing fields - `span`, `chord`, `sweep`, `twist`, `tipWidthScalar`, `pos`,
 
 **What the surfaces do.** Each quad is a surface's outline. Every surface, fuselage
 and wing alike, runs the same code: each quad is cut into `numElements` strips
-along its span (`fn_aeroSurface`), and every strip makes lift and drag at its own
-angle of attack, from the air at its own point - the aircraft's motion and its
-rotation. Lift acts across the relative wind, drag along it, at `chordLinePos` on
-the strip (`fn_aeroSurfaceAddForce`).
+along its span (`fn_aeroSurface`), and the strips are put together into one element:
+their summed area at their area-weighted point, chord and normal
+(`fn_aeroSurfaceGroup`). That element makes lift and drag at its one angle of
+attack, from the air at its one point - the aircraft's motion and its rotation.
+Lift acts across the relative wind, drag along it, at `chordLinePos` on the strips
+(`fn_aeroSurfaceAddForce`).
 
 - **Wings** - wings, fins and stabilizers, each with its own `numElements`,
   `chordLinePos` and airfoil.
-- **Fuselage** - three sets. Each set acts as one: its quads' summed area at their
-  area-weighted center, chord and normal (`fn_aeroSurfaceGroup`), so the set's one
-  angle is the one its quads' slope gives. The top and side read their lift and
-  drag from their own `coefTable[]`; the front makes drag only, from its
-  `dragCoefTable[]` by pressure altitude.
+- **Fuselage** - three sets. The top and side read their lift and drag from their
+  own `coefTable[]`; the front makes drag only, from its `dragCoefTable[]` by
+  pressure altitude.
+
+One surface has one angle and one point, so it does not resist turning about its own
+middle. Give the two sides of the aircraft a surface each (`leftWing`, `rightWing`),
+and split a fin whose halves need an airfoil or a scale of their own.
 
 #### 1. Make fm.p3d
 
@@ -472,9 +476,10 @@ It is never loaded or referenced in game - it is only read by the tool.
   a binarized p3d. Your build packs it into the PBO like any other file in the
   folder; that is harmless, nothing uses the packed copy.
 - **One LOD.** Everything goes in the first resolution LOD, `0.000`. The tool
-  reads only that LOD. No Memory LOD. Named selections that hold points but no
-  face - the datum, the CG limits, the rotor pivots and masts (section 8) - are
-  references: the tool passes over them, and you read them yourself.
+  reads only that LOD. No Memory LOD. Named selections that hold points, or a line
+  drawn as a face with no width - the datum, the CG limits, the rotor pivots and
+  masts (section 8) - are references: the tool passes over them, and you read them
+  yourself.
 - **Same space as your aircraft.** Build the faces over your aircraft's model -
   in your modeller of choice, from the model or from blueprints - and import them
   into fm.p3d, so they sit on the airframe in Object Builder where they act. The
@@ -486,8 +491,13 @@ It is never loaded or referenced in game - it is only read by the tool.
 
 #### 2. Model each surface as quads
 
-Every face must be a **quad** - exactly four vertices. A triangle is taken as a
-quad with one corner repeated. Faces with more corners are rejected.
+Every panel must be a **quad** - exactly four corners. A triangle is taken as a
+quad with one corner repeated. Panels with more corners are rejected.
+
+**An export that cuts quads into triangles is fine.** The tool joins the faces of a
+selection along the edges they share and keeps the corners around the outside, so two
+triangles are the quad again. Both triangles have to face the same way. The stored file
+is not changed.
 
 **A quad is the surface's outline, not its shape.** Do not model an airfoil
 section, camber or thickness - the section comes from the `airfoil` the surface
@@ -497,17 +507,16 @@ quad's planform, place it where the surface is, and set its angle:
 - **Incidence and dihedral** - tilt the quad.
 - **Taper and sweep** - shape the outline.
 - **Twist (washout)** - twist the quad: move the tip's corners so it is no
-  longer flat. Each strip of the quad (`numElements`) takes its incidence from
-  its own part of the leading and trailing edges, so the twist carries along
-  the span.
+  longer flat. The surface flies at its strips' area-weighted average, so a twist
+  sets its average incidence and not how it changes along the span.
 
 A surface can have more than one quad where its outline changes along the span
 - the Tiger's wings are two each, inboard and outboard. Each quad is cut into
-`numElements` strips of its own.
+`numElements` strips of its own, and all of them make the one surface.
 
 Give **every quad its own named selection**: select the face (its four vertices
-come with it) and name the selection. The selection must hold that one face and
-its four vertices and nothing else.
+come with it) and name the selection. The selection must hold that one panel - the
+face, or the triangles it was cut into - and its four vertices and nothing else.
 
 The selection's name is the surface it belongs to, from this list, exactly as
 written (it is case-sensitive):
@@ -527,6 +536,12 @@ written (it is case-sensitive):
 `fuselageSide14`. The number only keeps the selections apart; all of a
 surface's quads become one surface. A surface with one quad needs no number
 (`verticalFin`).
+
+**A vertical fin can be split** into surfaces of its own, each with its own airfoil and
+`dynPressureRatio`: put a word after the name, `verticalFinUpper` and
+`verticalFinLower`. Core takes any wing whose name starts with `verticalFin` as part of
+the fin, and drops them all when the fin or the tail boom is lost (`fn_wingUpdate`). The
+OH-6A's fin is split this way.
 
 **All three fuselage surfaces are required.** Wings are optional - declare only
 the ones your aircraft has, or none.
@@ -594,7 +609,10 @@ first, then lists what it found:
       ...
       Placement: turn 0 pitch 0.000 roll 0.000 yaw 0.000 forward 0.000 down 0.000 right 0.000
 
-    All data will be reset to default. Continue? (y/n)
+      helisim_fuselage.hpp   panels, facings and placement replaced, everything else kept
+      helisim_wings.hpp      new: every value at its default
+
+    Continue? (y/n)
 
 **Placing a model that was not built over the aircraft.** If your fm.p3d was built
 in another frame - from blueprints, or facing the other way - the tool places it as
@@ -615,17 +633,28 @@ command. A file with no recorded placement refuses `--add`: regenerate it once w
 the full placement first. A file placed before the angles existed still adds; run
 `--add` with nothing else once to write `fmPlacement[]` before rotating it in game.
 
-Answer `y` to write both files. Anything else writes nothing. **Both files are
-rewritten in full every time** - geometry, facing, and every other value back
-at its default. Any value you tuned by hand is lost: note your changes before
-you regenerate, and put them back after.
+Answer `y` to write both files. Anything else writes nothing.
+
+- **A file that is not there yet** is written in full, every value but the geometry and
+  facing at its default.
+- **A file that is there** keeps everything you tuned. Only each surface's `panels[]` and
+  `facing`, the placement line and `fmPlacement[]` are replaced, so fm.p3d can be changed and
+  the tool run again at any time. Comments inside a `panels[]` are lost; the rest stay.
+- **A surface new to the model** is added to the file at the defaults. One the file has and the
+  model does not stops the tool: model it, or take its class out.
+- **To start a file over** at the defaults, delete it and run the tool.
+
+A panel typed into the file by hand is replaced like any other: put the change in fm.p3d too.
 
 If the model has a problem, the tool writes nothing and says what:
 
 | Message | Fix |
 |---|---|
-| `you didn't name X correctly - it must be one of: ...` | Rename the selection to a name from the table, with or without a number |
-| `X must be exactly one 4-sided face, or a triangle` | The selection holds more than one face, a face with more than four corners, or stray vertices - reselect just the quad |
+| `you didn't name X correctly - it must be one of: ...` | Rename the selection to a name from the table, with or without a number, or to `verticalFin` with a word after it |
+| `the config has a surface fm.p3d does not: X - ...` | Model the surface, or take its class out of the file |
+| `the class named X has no facing or no panels[]` | Put the missing field back in that class, or delete the class and run the tool again |
+| `the config has no class X` | The file has lost its `class Wings` or `class FuselagePanels` - delete the file and run the tool again |
+| `X must be one 4-sided panel, or a triangle - whole, or cut into triangles that face the same way` | The selection holds more than one panel, a panel with more than four corners, stray vertices, a face with no area, or triangles facing opposite ways - reselect just the quad, or reverse the wrong triangle |
 | `quad facing mismatch, please ensure all quads are facing the same direction on surface X` | The surface's quads split evenly between two directions, or one faces along a different axis - reverse the wrong ones |
 | `X faces Y - it must face ...` | A fuselage surface faces the wrong axis - reverse or remodel it |
 | `the fuselage needs all three surfaces - X missing` | Model the missing fuselage surface |
@@ -656,7 +685,7 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | `class Wings` | one class per surface | Core reads every class inside |
 | ... `name` | the surface | `stabilator` is the one that moves |
 | ... `facing` | from the model | See section 3 |
-| ... `numElements` | `4` | Strips each quad is cut into along its span. More strips follow the airflow across a rolling or yawing surface more closely |
+| ... `numElements` | `4` | Strips each quad is cut into along its span before they are put together as one surface. More strips place the surface's point closer on a tapered or swept quad |
 | ... `airfoil` | `"NACA 4418"`; `"NACA 0012"` for `stabilator` and `horizontalStabilizer`; or a section of your own (below) | Section, by name from `helisim_airfoils.hpp` |
 | ... `chordLinePos` | `0.25` | Where along the chord the force acts, as a fraction back from the leading edge |
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
@@ -665,8 +694,8 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | `heliSimStabTable[]` | only with a `stabilator` | The stabilator's incidence, deg: rows are collective 0 to 1, columns 30 to 180 kts |
 
 Tune `airfoil`, `numElements`, `chordLinePos`, the fuselage tables and the
-stabilator schedule in the written files once the geometry is right. Remember
-the next regeneration resets them.
+stabilator schedule in the written files once the geometry is right. Running the
+generator again keeps them.
 
 **A section of your own.** When no section in `helisim_airfoils.hpp` is what a surface is, make one
 in the pack's file:
@@ -678,7 +707,6 @@ in the pack's file:
   anchor's zero at 90 deg.
 - Say where every number comes from in the section's comment, and give the method in the fit
   record.
-- Regenerating the wings puts the generator's sections back.
 
 The AH-64D's `"AH-64D Vertical Fin"` is the NACA 4418 moved 3 deg, so the fin shares the main
 rotor's torque with the tail rotor at speed (AH-64D pack commit f15e1ace1).
@@ -760,8 +788,9 @@ and look at the aircraft. Every quad is drawn where Core has it:
 - The outline of each wing quad, its **leading edge in red** and the other
   three edges white. A red edge anywhere but the front is a quad the tool could
   not read the way you meant - check that surface in the model.
-- Each wing strip's chord line in blue and its facing in white; the airflow in
-  red; lift in green and drag in red, scaled.
+- Each surface's chord line in blue and its facing in white, once, at the point its
+  force acts; the airflow in red; lift in green and drag in red, scaled. The strips it
+  is cut into are white.
 - The fuselage quads outlined red and white.
 
 The quads should lie on the airframe. If they sit off it, the faces in fm.p3d
@@ -801,7 +830,7 @@ first one past the start of the code ("Invalid number in expression").
 #### 8. Reference points - datum, CG limits and rotors
 
 Put the aircraft's other reference positions in fm.p3d too, as named selections of
-points with no face, in the same LOD as the quads. The generator does not write
+points, or of a line drawn as a face with no width, in the same LOD as the quads. The generator does not write
 them, but they sit in the same frame as the surfaces and take the same placement, so
 there is one source for every position and nothing is measured twice.
 
@@ -823,7 +852,7 @@ values, and it uses the same axis order as the tool. From the pack's root:
     pts, faces, sels = g.read_lod0('addons/helisim/fm.p3d')
     n = len(pts)
     for name, data in sels:
-        if any(data[n:]): continue
+        if g.surface_of(name): continue
         print(name, ['{%.3f, %.3f, %.3f}' % (x, z, y) for i, (x, y, z) in enumerate(pts) if data[i]])
     "
 
@@ -919,30 +948,78 @@ change back into fm.p3d so the two agree.
 
 A simple rotor reads its `liftCoefTable` and `dragCoefTable` by its control - collective for a
 main rotor, pedal for a tail rotor. `controlMap[]` (optional) reshapes that control into the
-table's key, so the table carries the MAGNITUDES and the map carries the SHAPE between them:
+table's key:
 
 ```cpp
 controlMap[] = {             //{control, table key}
     {-1.0, -1.0},
     { 1.0,  1.0}
 };
+```
+
+A tail rotor fitted with `tailfit.py` takes none. Its rows carry the whole shape. Against the main
+rotor's torque the thrust is a straight line from the hover's pedal to the stop, so those two rows are
+all that side needs. With the torque it curves, and two rows between the hover's pedal and the stop
+follow it:
+
+```cpp
 liftCoefTable[] = {
      {"A/S", 0,      20,     ...}   //airspeed, kt
-    ,{-1.00, 0.6293, 0.6917, ...}   //full left pedal
-    ,{ 0.00, 0.0000, 0.0000, ...}   //centred
-    ,{ 1.00,-0.0629,-0.0692, ...}   //full right pedal
+    ,{-1.00, ...                }   //full left pedal
+    ,{-0.20, ...                }   //the hover's pedal, from pedalMargin
+    ,{ 0.20, ...                }   //a third of the way from it to full right
+    ,{ 0.40, ...                }   //half way
+    ,{ 1.00, ...                }   //full right pedal
 };
 ```
 
-A tail rotor set this way is three rows - left, mid, right - and a map, rather than a dense
-table that has to encode the curve in its rows. Sparse rows WITHOUT a map interpolate in straight
-segments, and a corner between two rows is felt in the pedals.
+An aircraft with control mixing can get a row or two more, where the mixing moves the pedal's stops.
 
-`python/dev/tailfit.py` fits the three rows to the real pedal ("Fitting the whole aircraft",
-below). The rows are straight lines in the table KEY, so where the map is steep the pedal is
-strong. The fit divides the map's slope out at each speed's trim pedal, which is why an inch of
-pedal about the trim makes the same yaw moment at every speed whatever the map's shape. Away from
-the trim the map shows: one that flattens toward the stops makes the last of the travel weaker.
+A map made for one aircraft does not fit another. The UH-60's, copied into other packs, is centered
+on neutral pedal and flat near the stops, where the pedals of a hovering aircraft are neither
+centered nor short of work: on the OH-6A it made full right pedal turn the aircraft 5.5 times as fast
+as full left (`tailfit.py`, 2026-12-14: 102 deg/s against 18).
+
+### The cyclic's lift tables
+
+`pitchLiftCoefTable[]` and `rollLiftCoefTable[]` are the main rotor's pitch and roll control power: the
+cyclic's coefficient by stick (rows) and airspeed (columns), read as the tail rotor's table is read by
+pedal. Forward stick and left stick are +. They replace the single numbers `pitchLiftCoef` and
+`rollLiftCoef`, in the same formula:
+
+```
+blades' lift coefficient change = stick x coefficient(stick, airspeed) x the collective fade (cyclicFade[], 1.0 without one)
+```
+
+The change is taken off the blade on one side of the disc and put on the other, so the moment comes out of
+real forces at real positions. It is added to the lift the collective has the blades making, never a share of
+it, so the aircraft keeps its pitch and roll control with the collective full down. A coefficient near 0 or
+under it gives that away: the stick then only tilts the disc.
+
+```cpp
+pitchLiftCoefTable[] = {
+     {"A/S", 0,      20,     ...}   //airspeed, kt
+    ,{-1.00, ...                }   //full aft
+    ,{ 0.00, ...                }   //centered: the smaller of the two
+    ,{ 1.00, ...                }   //full forward
+};
+```
+
+Start with one number known to fly in every cell. The fit gives each stop its own number at every airspeed, as the
+tail rotor's has, and the center takes the smaller of the two: the lift is the stick times a coefficient on the line
+between them, so more stick always makes more lift.
+
+One number cannot give the same rate both ways. The disc tilts further one way than the other
+(`pitchFlap*`, `rollFlap*`), the trim stick sits off center, and the input is the share of the travel
+left on its side, so the two sides have to be worked out apart.
+Where the stick trims is the table's doing, not an input to it.
+Do not hold it at the real aircraft's: the lift that takes grows with speed, the nose drops as the
+aircraft speeds up, and it does not come back. On the OH-6A, held at NASA's sticks, the pitch at 100 kt left by
+25 deg in 28 s in the rig where the pack before it was 2.5 deg off (`stability.py`, 2026-12-15).
+
+`ratefit.py` writes both tables ("Fitting the whole aircraft", step 2). Every main rotor declares both -
+without one Core logs it by name and that axis has only the disc's tilt. A rotor with no cyclic lift on
+an axis (a tandem's pitch) declares two rows of zeros. A tail rotor declares neither.
 
 ### Rotor side force correction
 
@@ -994,14 +1071,20 @@ sideways with coning toward the advancing side (a counter-clockwise rotor right,
 left - Padfield 4.2), taking blade pitch
 as collective times 10 deg for every rotor. Each blade's own inflow, read along its lift in the
 tilted, coned disc, changes its lift - the forward blade lifts more than the aft - and the pilot
-holds forward cyclic against it. A tandem's `lctSchedule[]` is longitudinal cyclic on that disc,
+holds forward cyclic against it. An aircraft that pitches or rolls moves its blades through the air
+too, and that resists the turn. This damping is a share of the lift the collective asks for, before the air
+coming down through the disc is taken off, so a rotor pushed over until it has no lift still damps. On a main
+rotor it is multiplied by the same factor a descent puts on the lift, never under 1: the push a tilted disc
+gives grows with that lift, and without it a flare with the collective down runs away. A tandem's `lctSchedule[]` is longitudinal cyclic on that disc,
 deg, - forward, + aft; the masts stay where `rotation[]` puts them.
 
 **Cyclic authority fades with collective.** `cyclicFade[]` (aircraft level, beside `nrLimits[]`)
 is {scale at the floor, collective at or below which the floor applies, collective at or above
-which authority is full}. Core scales `rollLiftCoef` and `pitchLiftCoef` by it, linear between
-the two collectives, so full authority at taxi power does not lift a wheel. The floor is the
-authority left in an autorotation. Required on an aircraft that declares `class Wheels` - without
+which authority is full}. Core scales what the cyclic's lift tables give by it, linear between
+the two collectives, so full authority at taxi power does not lift a wheel. It is for ground taxi
+only: never set it for the stick's authority in flight. Core reads only the collective, though, so in
+an autorotation the floor is all the authority there is, and the rig leaves the fade out - settle that
+before fitting an aircraft that declares it ("Refitting an aircraft, start to finish", A). Required on an aircraft that declares `class Wheels` - without
 it Core reports a config error and does not fade. Optional otherwise.
 
 ### Fitting the main rotor tables
@@ -1427,7 +1510,320 @@ These tables are one part of the aircraft. They are fitted in the pitch plane - 
 torque - and say nothing about the pedals, the sideslip, the rates or whether the aircraft is
 stable. On Core's rigid body, go on to the next section.
 
+### Refitting an aircraft, start to finish
+
+The whole job on one aircraft, from a pack on an older Core to one that has been flown. The OH-6A went through it in
+December 2026 and is the worked example throughout. Its record is `python/dev/fits/oh6a.txt`; "record 18" below is item 18
+of that file's AFTER THE FLIGHT. This section is the order and the reasons. "Fitting the main rotor tables" (above) and
+"Fitting the whole aircraft" (below) hold each tool's detail: read both before starting.
+
+The OH-6A went through all of D, steps 1 to 12, on 2026-12-15 (record 20), flown 2026-12-16 (record 22). Its record's OPEN list is
+where it stands.
+
+**What the aircraft has to do when it is done:**
+
+- Full stick and full pedal give the same rate each way, at every airspeed ("Rates by type of aircraft", below).
+- The cyclic works with the collective on the floor. In an autorotation at any speed, aft stick brings the nose up.
+- A decel or a flare does not run away. Air coming up through the rotor raises its lift, which slows the descent and lets the
+  pilot cushion the landing, and it speeds the rotor up. It never throws the nose.
+- It trims at every speed up to VNE, on the chart's torque.
+
+**Rules for the job**, learned on the OH-6A:
+
+- **One aircraft at a time**, finished before the next is opened.
+- **Finish the airframe before the first table.** Every table is solved through the panels, hubs, center of mass, inertia and
+  cone. Change one of those and every table is refitted from the top. The OH-6A's were, three times.
+- **Fit on the pack's own files.** Paste a table into the pack and run the tools on it. No copies of the config, no what-if
+  options (`--pitch`, `--roll`, `--stick`), no throwaway scripts: their numbers describe an aircraft nobody flies.
+- **Start from numbers that have flown**, never from a guess or another aircraft's.
+- **The rates, the pedal margin and which source wins are the pack author's to choose.** Ask. Do not pick.
+- **Once the author says go, build it and fly it.** A number the rig misses goes in the report as one line. It does not hold
+  the build. The flight is the verdict.
+- **The fit is all of D or it is not done.** A new cyclic on the old rotor and tail is half a fit, however well it flies, and the
+  report says so in its first line. The OH-6A was built and flown after step 3, with 87% torque at 130 kt for the chart's 71
+  (record 18). Running the rest took two rounds (record 20).
+- **Before taking a change out of Core, list everything else its commit did.** The OH-6A's damping was taken out along with a
+  formula that was being put back, and it took two flights to find out (records 15 to 17).
+
+#### A. Bring the pack to Core 1.6.2
+
+| Where | Change | Why |
+|---|---|---|
+| Main rotor | `pitchLiftCoef` and `rollLiftCoef` out, `pitchLiftCoefTable[]` and `rollLiftCoefTable[]` in. Start with the pack's old number in every cell: the formula is the same. Rows -1, 0, 1; columns 0, 20, 40, 70, 90, 100, 120, 130, 140 kt or the aircraft's own range | Core no longer reads the two numbers. Without the tables the stick only tilts the disc, and Core logs it |
+| Tail rotor | `controlMap[]` out, when `tailfit.py`'s rows go in | The rows carry the whole shape |
+| Both rotors | `reacTqScalar` 1.00 | The airframe gets the rotor's full torque. At half of it the tail is fitted to half the job |
+| `helisim_mass.hpp` | `inertia[]`, `inertiaProducts[]`; `useCoreRigidBody = 1` in `class BMKHS_HeliSim` | The fits are flown on Core's rigid body |
+| Beside `nrLimits[]` | `fitGrossMass` | The weight the tables are fitted at |
+| `helisim_flightControls.hpp` | `rateCommandPitch[]`, `Roll[]`, `Yaw[]`, {tap, held} in deg/s; with wheels, `autoPedalTaxiRate` | The rates the keys and the mouse ask for, Core's until 1.6.2: 15 and 60 in pitch, 15 and 120 in roll, 15 and 45 on the pedals, 20 on the wheels. Without a row that axis does nothing, and Core logs it. How to choose them: "The loop gains follow the control power", below |
+| `helisim_flightControls.hpp`, skids only | `autoPedalLiftoff`, the pedal at lift-off, + right | Auto pedal rests at neutral on skids and feeds this in as the rotor takes the weight. Without it the foot stays at neutral until the skids are off the ground, and Core logs it. How to choose it: "Tuning auto pedal from a flight", below |
+| `helisim_flightControls.hpp` | `pidRateCommandPitch[]`, `Roll[]`, `Yaw[]`; `pidAutoPedalAero[]`'s third value resized | Keyboard and mouse fly from them. On the rigid body the third value is pedal per deg/s of yaw rate: an old 0.1 puts the pedal on its stop in a turn (record 11) |
+| Wings | One surface each side of the aircraft, not one across both | A surface acts at one point, so one across both sides does not resist roll |
+| Wings, fins, fuselage sides | Check every scale and area again | Core 1.6.2 measures swept panels right; before, the OH-6A's upper fin read 12% too big |
+| Anything that draws the stick or pedals | Call `bmkhs_fnc_inputGetInterp` | Full input now reaches the stop from any trim. The old sum draws the wrong position |
+| Targets file | `ratePitch`, `rateRoll`, `rateStick`, `yawRate`, `pedalMargin` | `ratefit.py` and `tailfit.py` stop without them |
+
+**An aircraft with wheels has one more thing to settle first.** `cyclicFade[]` is for ground taxi: it keeps the stick from lifting
+a wheel. But Core reads only the collective, so it works at any height, and the stick loses its lift in an autorotation too. The
+rig leaves it out, so every collective-down number the tools print for such an aircraft is too good. Settle that in Core before
+fitting one (the OH-6A has skids and declares none).
+
+#### B. The airframe, part by part
+
+Do these in order, with a source for each number. Say in the pack's comment where it came from.
+
+**1. Positions.** `fm.p3d` is the file of record for every surface, hub, mast, datum and CG limit. The flight model follows it and the
+manuals' stations, not the game's 3D model: the OH-6A's 3D model has a longer tail than the aircraft. Check `fm.p3d` against the
+manual's stations part by part and write the differences down (record 7). Moving the placement moves the hubs, datum, limits and
+every mass arm with it (section 8 of the surfaces, above).
+
+**2. The mast and the angles.** Draw the fuselage level and lean the mast in `rotation[]` by what the manual gives (the OH-6A: 3 deg
+forward). A report's pitch angles are about its own reference line. If `fm.p3d` is drawn with that line level, use them as printed;
+do not take the mast's lean off them as well.
+
+**3. Mass, center of mass and inertia.** Load the aircraft to the target weight and read `getCenterOfMass` ("Fitting the main rotor
+tables", step 2). Take the inertia from flight test or a report where there is one (the OH-6A: NASA CR-3144, 1,186 / 415 / 934 kg m2
+pitch, roll and yaw, product 127), from the geometry LOD where there is not.
+
+**4. The cone.** `coneAngle` is degrees at full collective; Core flies it times the collective. Never carry one over. Work it out in
+the hover:
+
+    cone, deg  = deg((blade lift x 0.75 R - blade weight moment) / (flapping inertia x rotor speed^2))
+    coneAngle  = cone / hover collective
+
+The OH-6A: 2,447 N a blade at 0.75 x 4.015 m, less 148 Nm of blade weight, over 63.49 kg m2 x 50.68^2 is 2.54 deg; over 0.686 of
+collective, 3.7. It had the Bo 105's 12, and the air through those coned blades held the nose up with 3,120 Nm at 100 kt (record 6).
+**A nose too high in cruise is the cone or a surface, not the front drag.** Do not turn `coneAngle` to place the nose either.
+
+**5. Stabilizer and fins.** The airfoil table is an endless wing's, 0.110 of lift coefficient per degree. A short wing gives less. Put
+both the area and the short span into `dynPressureRatio`:
+
+    dynPressureRatio = (real area / fm.p3d area) x AR / (AR + 2)         AR = span^2 / area
+
+| OH-6A | Real / panel area, m2 | AR | Scale |
+|---|---|---|---|
+| Stabilizer | 0.678 / 0.792 | 3.84 | 0.560 |
+| Upper fin | 0.328 / 0.391 | 4.35 | 0.575 |
+| Lower fin | 0.139 / 0.158 | 2.67 | 0.505 |
+
+It is an estimate: no source is recorded for AR / (AR + 2), and the scale cuts the drag and the stall lift as much as the slope. Left at
+full size the surfaces make the nose too stiff, so the same rate takes more stick and pedal: the OH-6A's stabilizer first gave 730 Nm per
+degree at 100 kt where NASA's whole aircraft has about 16. It is still far stiffer than NASA's, about 254 after the refit. If the
+tail sits in the rotor's or fuselage's wake and there is data for it, multiply that in too.
+
+- **Airfoil:** what the real surface is. The generator writes a cambered 4418 for fins; the OH-6A's is symmetric, `NACA 0012`.
+- **Cant and incidence** are drawn in `fm.p3d`. A canted stabilizer also makes yaw: 25 deg of cant on the OH-6A is where its yaw swings
+  with pitch came from (record, the 07:15 flight).
+- **A fin whose halves differ** is split, `verticalFinUpper` and `verticalFinLower`, so each has its own scale.
+- **Every surface goes through `bmkhs_fnc_aeroSurfaceGroup`.** No surface gets code of its own.
+
+**6. The fuselage.** Three sets, each tuned to the aircraft:
+
+- **Front** (`dragCoefTable[]`): drag only. The 0 ft row comes from the cruise attitude at a known speed (`--cruise-pitch`), the rows
+  above it from the max range chart (`drag_trim.py`). When the panels change, keep coefficient times area: the OH-6A's went 0.265 on
+  2.086 m2 to 0.238 on 2.326. It does not fix a nose that sits wrong for another reason.
+- **Top** (`coefTable[]`): Padfield's table is a general fuselage. Inside 10 deg a slim cabin and boom lifts almost nothing (NASA
+  TN D-1363, model B), so the OH-6A has {10, 0.006, 0.009} there.
+- **Side** (`coefTable[]`): two points from the aircraft. At 90 deg, the extra bank it holds in sideward flight: 6.25 deg at 35 kt and
+  2,170 lb is 1,051 N, over 198.6 Pa x 6.828 m2 about 0.77. Near 0, the report's side force per degree of sideslip, less the fins'
+  and the canted stabilizer's share. Scale Padfield's shape between them.
+
+**7. What is left alone.** The disc's tilt limits (`pitchFlap*`, `rollFlap*`) stay as they are; they are not fitting variables.
+`autoTorque` is set by flying autorotations, not by a tool. Read the rotor's speed with the collective down beside `nrLimits[]`. The OH-6A's:
+
+| `autoTorque`, per fpm | Flown, collective down | Rotor, % | Then |
+|---|---|---|---|
+| 0.0279 | 2026-12-16 04:48, from 68 kt, to 3,700 fpm | 99.3 to 103.4 | 10% more |
+| 0.0307 | 2026-12-16 06:24, 61 to 28 kt, to 3,970 fpm | 99.4 to 104.1 | 30% more |
+| 0.0399 | Not flown | | |
+
+#### C. The targets
+
+Fill in `python/dev/fits/<pack>_targets.txt` ("The targets file", below), one weight and one day. Put the source, with its page, beside
+every number. Then, with the pack's author:
+
+| Key | What to settle |
+|---|---|
+| `ratePitch`, `rateRoll` | The rate full stick gives, each way, at every airspeed. Start from "Rates by type of aircraft" |
+| `rateStick` | 1.0: full stick is where the rate is reached |
+| `yawRate` | Full pedal's rate: in the hover hot and heavy, and the most at every speed past it |
+| `pedalMargin` | The share of the pedal travel left in the hover |
+
+A report's rate is often for one inch of control. Check before using it as full control. Run every tool with the same
+`--wings-level-from`: 200 when the source trims at no sideslip (NASA's OH-6A), the default when it flies wings level.
+
+#### D. The fit, in order
+
+Set `BMKHS_CONFIG` to the pack's `config\bmkhs_config`, run from Core's folder, and give every tool `--targets`. Paste, then run the next.
+
+| | Run | Paste | It is right when |
+|---|---|---|---|
+| 1 | `windtunnel.py`, `trim6.py` | nothing | You have the starting numbers on record |
+| 2 | `ratefit.py --check` | nothing | You have the rates the flown numbers give, under power and with the collective dropped |
+| 3 | `ratefit.py` | both cyclic tables | Full stick is at the rates each way at every speed, and the autorotation check (E) is better than step 2's |
+| 4 | `rotortables.py` | main `liftCoefTable`, `dragCoefTable` | `Fit OK`, and `trim6.py` shows the chart's torque at every speed |
+| 5 | 3 and 4 again | the same | Nothing moves past the third decimal. Finish each round on the rotor. The OH-6A settled in two rounds, the third printing the same cells (record 20). One cell that keeps wandering inside the tool's 1 deg/s is not chased (its aft stop at 130 kt) |
+| 6 | `sidefit.py` | `sideForceCorrection[]` | The rows are a few hundredths and keep one sign. If they swing sign, leave it out and write that down (the OH-6A) |
+| 7 | `tailfit.py` | tail `liftCoefTable`, `dragCoefTable` | Full pedal is at `yawRate` each way at every speed, and a second run prints the same rows |
+| 8 | `ratefit.py` | both cyclic tables, if they moved | The tail has moved the trims; the rates still hold |
+| 9 | `trim6.py`, `windtunnel.py` | nothing | Every speed to VNE trims; every column read against the targets |
+| 10 | `stability.py` | nothing | One line for the report. It is there to make you aware, not to pass or fail the fit |
+| 11 | the gains ("The order", step 9, below) | `fmc.hpp`'s and `helisim_flightControls.hpp`'s rows | Each row is scaled by old power over new |
+| 12 | `hemtt check`, `hemtt build`, Core and pack | | Both built from the same day's files |
+
+**Why this order.** The cyclic sets the trim stick, the stick sets the attitude, and the attitude sets the drag and so the torque: so the
+cyclic comes before the rotor. The torque sets the tail's thrust: so the rotor comes before the tail. A table fitted out of order is
+fitted to an aircraft that no longer exists. Change the cyclic and the rotor is stale: after its last cyclic the OH-6A's old rotor
+tables took 87% torque at 130 kt where the chart has 71.
+
+**What each table does, and how to tell it is wrong:**
+
+- **Main rotor lift** (collective by airspeed): which collective holds the weight at each speed. Too little and the collective and the
+  torque both run high; `windtunnel.py`'s main lift factor says by how much, 1.00 being right.
+- **Main rotor drag:** the torque that collective costs. The row at 0 collective lets the rotor overrun the engine in an autorotation.
+- **The cyclic's lift** (stick by airspeed): the stick times the cell is lift added on one side of the disc and taken off the other, on
+  top of whatever the collective gives. It is the only pitch and roll power that does not fade as the collective goes down. The disc's
+  tilt needs the rotor to be lifting. Each stop has its own number at each speed, because the disc's tilt, the trim and the tail's
+  stiffness help one way and fight the other. A cell near 0 means the disc's tilt is doing the work, and there is nothing left with the
+  collective down.
+- **The damping** is not a table. Turning moves each blade through the air, and Core turns that into lift that resists the turn, as a share
+  of the rotor's own lift, the extra lift a descent gives included. So the nose is as steady in a descent as in level flight. **Fit the
+  cyclic on it:** without it the OH-6A's aft cell at 100 kt came out at 0.002, because the nose ran away in the pull by itself; with it,
+  0.0887. That cell is the authority in the autorotation (records 16 and 18).
+- **The tail rotor** (pedal by airspeed): the thrust at each pedal. Each speed's trim thrust sits at the real pedal, and each stop is
+  solved by itself. The hover holds the torque already, so the two sides are never symmetrical numbers. The nose stiffens with
+  speed, so the push has to grow: the OH-6A needs 9.6 kNm left and 7.6 right at 100 kt for its 60 deg/s. With the hover's push in every
+  column it had 2.7 and 1.75, and could not center the ball past 50 kt (record 13).
+- **Side force:** the small sideways push a real rotor makes in its plane. It moves the sideslip and the hover's bank, nothing else.
+- **The gains** are sized for the control power. Twice the power on the same gain is twice the correction: scale by old over new.
+
+**The trim stick is a result.** No cyclic table puts it at the real aircraft's. The disc's tilt does the trimming, so the stick moves only
+when the airframe does (the OH-6A trims at 0.11 forward at 100 kt, NASA's at 0.39). Record the miss.
+
+#### E. The autorotation check
+
+Do it on every cyclic fit, and again before the build. `ratefit.py` prints it: the block "Pitch, the collective dropped to the floor with
+the stick", the 1.00 column, the second number of each pair (aft). Put it beside the same block from step 2. The OH-6A's full aft stick,
+deg/s, beside what the pilot found:
+
+| Cyclic | 70 kt | 100 kt | 130 kt | In flight |
+|---|---|---|---|---|
+| One number, 0.0429 in every cell | 48 | 20 | 16 | 20:55: steady, but "still no authority". Full aft only balanced the stabilizer |
+| Fitted at every speed, on the new damping | 83 | 63 | 37 | 21:11: two autorotations from 87 and 101 kt, the nose up to +24 on the stick and +27 on the keys, no snap |
+| The same, with the rotor and tail fitted to it (record 20) | 83 | 66 | 43 | 2026-12-16: an autorotation from 68 kt, the nose up to +20 at 27 deg/s at most, no snap. Full aft not used |
+
+The rates under power do not show this: an aircraft can be even and quick there and have nothing with the collective down (flown 17:05).
+It is read, not solved. From 90 kt up no cell gives the full rate with the collective down: the nose comes up slowly or runs away
+(record 16).
+
+#### F. The flight, and reading it
+
+Fly Core and pack built together, with the CBA setting Enable Flight Log on. Write down which builds flew: the version number alone does
+not say.
+
+| Fly | For |
+|---|---|
+| Steady level flight, 5 s or more, at four or five speeds | Torque, attitude and stick against the rig |
+| Full stick each way at 60 and 100 kt, held about a second | The rates. Under half a second does not reach them: the OH-6A's 0.1 to 0.4 s gave 79 to 86 for 100 |
+| Full pedal each way, hover and 60 to 100 kt | The yaw rates |
+| A decel from 70 to 90 kt with the collective on the floor | That the nose does not run away |
+| An autorotation from 100 kt to the ground | Nose up on demand, the flare, the rotor's speed |
+| Steep turns, and a hover, on the keyboard with auto pedal on | The gains and auto pedal's rows |
+
+Then read the log, every time, whatever the pilot says:
+
+```
+python python/dev/flightlog.py <rpt> --csv flight.csv
+python python/dev/airframe.py replay <rpt> --gwt <the log's massKg> --bc <bc> --cg <com>
+python python/dev/loopbench.py <rpt> --t0 162 --secs 10 --step 0.5 --stick
+```
+
+The log's signs, which are not all the way one expects:
+
+| Column | + is |
+|---|---|
+| `pitch`, `bank` | nose up, right |
+| `pRateDps`, `rRateDps`, `yRateDps` | nose **down**, roll **left**, nose right |
+| `cyc`, `ftPitch` / `cycLR`, `ftRoll` / `pedal`, `ftYaw` | forward / left / right |
+| `forces`, each part's `Fx\|Fy\|Fz\|Mx\|My\|Mz` | Mx nose up. `wing 0` is the first class in `class Wings` |
+
+`cyc` and `pedal` are the pilot's input, not the control. The control is `trim + (1 - trim) x input` toward the + stop and
+`trim + (1 + trim) x input` toward the - one, with `ftPitch`, `ftRoll` or `ftYaw` as the trim, and then whatever the SAS, the holds and
+the mixing add (`sasP`, `attP`, `mixP` and the same for roll and yaw). The input alone is not where the stick was.
+
+**When something is wrong in flight:**
+
+1. Find the seconds in the CSV and write down what the pilot held and what the aircraft did.
+2. Add up `forces` there, part by part. The part pushing the wrong way is usually plain: on the OH-6A, rotor 3,144 Nm nose up against a
+   stabilizer 3,431 and a fuselage 398 down.
+3. Fly the same seconds in the rig on the pilot's own stick, `loopbench.py --stick`. **The rig has to show the fault before it can
+   show the cure.** Within 2 or 3 deg of the flight's pitch over 5 to 10 s is a rig that can be trusted there.
+4. Make the change in the pack or Core and fly the same seconds again.
+5. Build, fly, and look at the same maneuver in the new log.
+
+The OH-6A's decel snap, through that loop: flown 81 deg/s nose up, the rig 91; with the damping that follows the lift 31; with the final
+cyclic, which is stronger, 49. In the next flight it was gone.
+
+#### G. What does not work
+
+Tried on the OH-6A, or proposed and ruled out. Do not go back to one without a new reason.
+
+| Idea | Why not |
+|---|---|
+| Table cells as the finished lift, the disc's tilt taken off | Even rates under power, nothing with the collective down. Flown 17:05 (record 14) |
+| The stick pinned to the real aircraft's at each speed | The lift that takes grows with speed, the nose drops as it speeds up, and it does not come back |
+| Solving the rate with the aircraft held at its trim | 79 forward and 240 aft at 130 kt when it was let go |
+| Solving the cyclic in the hover only | 120 in the hover, 35 at 100 kt |
+| Solving the full rate with the collective dropped | No solution aft at 130 kt, and it was never what the good numbers did |
+| No stop under half the center row | 16 of 32 cells sat on the limit and all of them missed |
+| Fitting on damping that does not follow the lift | Full aft at the least a cell may be from 100 kt up: no authority in an autorotation |
+| The descent's lift factor on the stick's own lift | Ruled out, not run. The stick's lift is the stick times its cell, on its own. It would not have helped the cells of the day either: 6 times nearly nothing |
+| `cyclicFade[]` over 1, for more stick with the collective down | Ruled out, not run. That setting is for ground taxi. Do not give a setting a second job |
+| The hover's tail push at every speed | Out of pedal past 50 kt |
+| One tail number for both sides, or the mean of left and right as the target | 18 deg/s left and 102 right passes for 60 |
+| Another aircraft's `controlMap[]`, `coneAngle`, auto pedal row | Full right pedal 5.5 times as fast as left; the nose held up in cruise; the pedal on its stop in a turn |
+| Front drag to bring a high nose down | The drag was right. The cone was holding the nose up (record 6) |
+| A strong ball loop in auto pedal | The pedal barely moves the ball: the foot walks to its limit and makes sideslip |
+| Holding a build until `stability.py` passes | It flies with the controls frozen for 40 s. The fit it called UNSTABLE was flown the same hour and was a pleasure to fly |
+
+#### H. Known gaps
+
+- **`cyclicFade[]` in flight**, and the rig leaving it out (A, above).
+- With the collective down, forward stick and roll are quicker than under power: on the OH-6A 120 to 144 deg/s forward for 80, and 199
+  to 240 of roll for 100. One cell serves both.
+- Only full control is solved. Half stick on the OH-6A gives 33 to 47 deg/s forward and 22 to 44 aft for 40.
+- In the rig, full aft held for 3 s at speed with the collective down takes the nose past the vertical.
+- The aft cell at 20 kt and the forward one in the hover came out at next to nothing on the OH-6A (0.0022 and 0.0020). Not looked into.
+- Auto pedal slowing into the hover. Core takes the heading the moment the aircraft is under 10 kt forward, turning or not. The OH-6A
+  came in at 42 deg/s, and on the Bo 105's hover row the pedal then went stop to stop and the nose to 139 deg/s with no key pressed
+  (records 19 and 23). A row fitted on that stretch holds it on the bench; not flown yet. No one has tuned a nose-to-tail row on the
+  bench: the OH-6A's is still the Bo 105's, and let that turn build.
+- Auto pedal's keys past the hover. The rate is not eased in there, and a key pressed as the foot comes back from the last turn still
+  starts from where the foot is, so what a key does depends on the one before it. On the OH-6A's bench a key held 1.5 s for 45 deg/s,
+  left first then right, gives 26 and 28 at 60 kt and 16 and 23 at 120, and the nose comes back as much as 13 deg. Right first from the
+  60 kt trim gives 42, and the nose comes back 45 (records 23 and 25). A tap there asks a rate and moves the nose 0.3 deg.
+- `loopbench.py` has no ground and no HOTAS, so nothing but a flight shows auto pedal's lift-off from skids (the OH-6A's is flown,
+  record 25) or the keys taking over from the HOTAS in the hover (not flown).
+- The rotor's speed rises little in a decel: 102 to 103% in the OH-6A's flares with the collective down (record 22).
+- `trim6.py --kt 60.1` never finishes: give whole knots. `stability.py --wings-level-from 200` needs `--kt`.
+
+#### I. What to write down
+
+In the same commit as the tables, so the fit can be run again and nothing is worked out twice:
+
+- **`python/dev/fits/<pack>.txt`:** each command as run, what it printed, the tables it replaced, every source with its page, every miss,
+  what was tried and dropped, and each flight: the log's name, which builds, what the pilot said, the numbers.
+- **`python/dev/fits/<pack>_targets.txt`:** the source of every number, beside it.
+- **The pack's config comments:** where the number came from, and flown or NOT FLOWN with the date. Short.
+- **The pack's `CHANGELOG.md` and `STATUS.md`:** what changed, what is open, what is next.
+- **This guide:** anything learned that the next aircraft needs.
+
+Commit a stage once it has been flown, on the release branch, never on master. Core and pack go together: a pack fitted on Core 1.6.2
+does not fly right on an earlier one.
+
 ### Fitting the whole aircraft
+
+Each tool and step in detail. For a whole refit, work from "Refitting an aircraft, start to finish" (above) and
+come here for the step you are on.
 
 The main rotor tables (above) make the aircraft carry its weight at the right torque. They do not
 make it fly like the aircraft: where the stick and the pedals sit, how it hangs in the hover, the
@@ -1435,17 +1831,17 @@ sideslip it carries with the ball centered, how fast it rolls, and whether it st
 put. Those come out of every part acting together on Core's rigid body (`useCoreRigidBody`,
 below), and they are fitted together, in the rig, before the pack is built.
 
-**The rule: every target at once.** Everything on a helicopter is coupled. The cyclic coefficients
+**The rule: every target at once.** Everything on a helicopter is coupled. The cyclic's lift tables
 set the stick position; the stick sets the attitude; the attitude sets the drag and the torque; the
 torque sets the tail's thrust and the pedal; the tail's thrust and the fin set the sideslip; the
 sideslip moves the drag again. Change one number to land one target and three others move. So:
 
 - **Never fit one number against one target.** After every change run the whole check
   (`trim6.py`) and read every column, not the one you were working on.
-- **Stability is a target.** A fit can land every trim number on an aircraft that will not stay
+- **Know what a change does to stability.** A fit can land every trim number on an aircraft that will not stay
   there. The AH-64D's stabilator cut to 13% of its lift put every attitude target on the number -
   and flew with a growing pitch oscillation, because the surface that made the aircraft stable
-  was the one removed. Run `stability.py` before writing any fit.
+  was the one removed. `stability.py` shows it. It is for awareness: the flight decides.
 - **Every part stays believable.** If a target only falls with a wing at twice its lift, or a
   fuselage panel at six times its drag, the model cannot reach that target. Record the miss in
   the fit record and leave the parts at their own values. A scale factor is not a fit.
@@ -1459,15 +1855,30 @@ sideslip moves the drag again. Change one number to land one target and three ot
 | `useCoreRigidBody = 1` and the inertia tensor in `helisim_mass.hpp` | "Core's rigid body", below |
 | The aircraft at the target weight: `getMass`, `getCenterOfMass`, `boundingCenter` | the game, loaded as in step 2 above |
 | Torque by airspeed at that weight | the performance chart - the curve the main rotor tables were fitted to |
-| Pedal position by airspeed, hover included | the aircraft: inches from center, turned into -1..+1 (see below) |
+| Pedal position by airspeed, forward flight | the aircraft: inches from center, turned into -1..+1 (see below) |
+| The pedal margin: the share of the whole pedal travel left on the side against the torque in the hover | a choice, against the aircraft's own hover pedal. 10% is the floor at the worst weight and wind the aircraft has to take (the Army's AH-1G test, AD0776360 para 13) |
+| The yaw rate full pedal gives: in the hover after 1 s, hot and heavy, and the most it reaches at every airspeed past it | a choice. ADS-33E-PRF's hover turn for an aggressive attack or scout helicopter is 60 deg/s (Table VI) |
 | Sideslip with the ball centered, by airspeed; the bank it hovers at | the flight path marker's offset from the nose; the hover attitude |
 | Pitch attitude at a cruise speed or two; stick position by airspeed | the aircraft |
-| The pedal's yaw power per inch | flight test data: yaw acceleration per inch of pedal times the yaw inertia |
-| The steady rate at full stick in the hover, pitch and roll | the aircraft, or its handling specification |
+| The pedal's yaw power per inch, if there is flight data | yaw acceleration per inch of pedal times the yaw inertia: a check on the tail fit, printed beside it |
+| The most rate the aircraft should reach at every airspeed, pitch and roll, and the share of the stick that should reach it | a choice, against the aircraft's own rate for an inch of stick or its handling specification |
 
 All of it at ONE weight and condition (the AH-64D: 18,000 lb, sea level, 15 C, out of ground
 effect). A number taken at another weight or power is a different trim: the pedal alone moves a
 fifth of its travel between 54% and 73% torque at 100 kt.
+
+**Rates by type of aircraft.** Where a fit starts, as set on 2026-12-15. deg/s at full control, the same each way
+and at every airspeed:
+
+| Type | Pitch and roll | Pedals | |
+|---|---|---|---|
+| Modern: UH-60, AH-64D, EC665 | 120 | 60 | reserved for these |
+| OH-6A, articulated | pitch 80, roll 100 | 60, and about 30 at half pedal | from its flight test; its fit record, AFTER THE FLIGHT 14 |
+| Semi-rigid, teetering, underslung: OH-58A | about 30 | about 30 | from a web search summary, not checked against a report |
+
+The Bo 105 and AH-1G have no numbers yet. Before taking a rate from a report or a summary, check whether it is at full
+control or for an inch of it. The OH-6A's flight test gives 31 deg/s of roll in the hover (AD0855043 para 50): that is
+for one inch, about a sixth of the stick's throw from center.
 
 **Pedal position is inches from center.** Full left travel is -1, full right is +1, centered is 0,
 and each side is scaled by its own travel (the AH-64D: 3.032 in left, 2.84 in right). Check the
@@ -1487,28 +1898,31 @@ as `name = value` lines, then one table, a row per airspeed. A `-` is a number t
 give; nothing is solved against it. Every tool below reads it with `--targets`.
 
 ```
-gwt = 8165                  # kg
+gwt = 998                   # kg
 pa  = 0                     # pressure altitude, ft
 fat = 15                    # C
-bc  = -0.002 -0.725 1.395   # boundingCenter vehicle player
-cg  = 0.002 1.952 -0.895    # getCenterOfMass vehicle player, at this weight
-pedalInchesLeft  = 3.032
-pedalInchesRight = 2.84
-yawPowerPerInch  = 25.64    # kNm
-ratePitch = 117             # deg/s at full stick in the hover, SAS acting
-rateRoll  = 117
+bc  = 0.003 -0.074 2.365    # boundingCenter vehicle player
+cg  = 0.054 0.837 -0.555    # getCenterOfMass vehicle player, at this weight
+yawRate     = 60            # deg/s 1 s after full pedal, hot and heavy; the most it reaches at every airspeed
+pedalMargin = 40            # % of the pedal travel left against the torque in the hover
+ratePitch = 80              # deg/s, full stick either way from level flight, at every airspeed
+rateRoll  = 100
+rateStick = 1.0             # the pilot's stick that reaches them, 0 to 1
 
-kt    sideslip  bank   pedal    torque  pitch  cycFwd  cycLeft
-0     0         -3     -0.33    94      -      -0.07   0.06
-40    6         0      0.10     62      -      0.02    0.23
-90    2.5       0      0.275    52      -5     0.26    0.11
-120   4         0      0.18     72      -8     0.50    0.12
-140   5         0      0.05     101     -      0.68    0.15
+kt    sideslip  bank    pedal    torque  pitch   cycFwd   cycLeft
+0     0         -3.01   -        62      1.77    -0.126   0.038
+40    -         -       0.367    35      -       -        -
+100   0.10      -2.06   0.367    44      -2.86   0.387    0.168
+130   0.31      -2.98   0.182    71      -6.01   0.722    0.344
 ```
+
+Those are some of the OH-6A's rows (`oh6a_targets.txt`). The hover's pedal is always `-`: the margin
+sets it, at 1 - 2 x margin off center on the side against the torque - left with a counter-clockwise
+main rotor, right with a clockwise one. Every tool that reads the file takes it from there.
 
 Sideslip is + with the air from the right (flight path marker right of the nose). Bank is +
 right. Torque is % per engine. Pitch is - nose low. `cycFwd` is + forward and `cycLeft` + left,
-1 = full throw. Put the rows on the airspeeds the rotor tables have columns for.
+1 = full throw: nothing is fitted to them, every tool prints the rig's stick beside them. Put the rows on the airspeeds the rotor tables have columns for.
 
 **The tools.** All in `python/dev`, all run with `BMKHS_CONFIG` set to the pack's
 `config\bmkhs_config`, all reading the pack as it is written and printing rows to paste. None
@@ -1520,13 +1934,13 @@ thing the real aircraft's numbers are.
 |---|---|---|
 | `trim6.py` | six-axis trim at every speed, the rig beside the real numbers | nothing - the check |
 | `windtunnel.py` | imposes the real state at every speed and solves what the aircraft needs to hold it; what-if on the global numbers | nothing - where it stands |
-| `ratefit.py` | the cyclic coefficients for the full-stick rate | `pitchLiftCoef`, `rollLiftCoef` |
+| `ratefit.py` | the cyclic's lift tables for the same rate either way at a given stick | main `pitchLiftCoefTable`, `rollLiftCoefTable` |
 | `rotortables.py` | the main rotor tables to the power curve (the section above) | main `liftCoefTable`, `dragCoefTable`, front drag |
 | `sidefit.py` | the side force rows for the real sideslip and hover bank | `sideForceCorrection[]` |
-| `tailfit.py` | the tail rows for the real pedal and its yaw power | tail `liftCoefTable`, `dragCoefTable` |
-| `stability.py` | pitch and yaw stability at every speed, static and flown | nothing - the gate |
+| `tailfit.py` | the tail rows for the yaw rate, the pedal margin and the real cruise pedal | tail `liftCoefTable`, `dragCoefTable`; `controlMap` goes |
+| `stability.py` | pitch and yaw stability at every speed, static and flown | nothing - awareness |
 | `sixdof.py` | Core's rigid body on the rig: fly a trim after a disturbance | nothing |
-| `loopbench.py` | a window of a logged flight re-flown with a control law in the pilot's place | nothing - see "Tuning auto pedal from a flight" |
+| `loopbench.py` | a window of a logged flight re-flown with a control law in the pilot's place, or with `--stick` on the pilot's own logged cyclic, to see whether a change cures an upset; with `--hover`, auto pedal whole, the hover and the pedal keys in it | nothing - see "Tuning auto pedal from a flight" |
 
 **The order.**
 
@@ -1543,43 +1957,110 @@ thing the real aircraft's numbers are.
    the tail's thrust coefficient - beside what the pack has, and the attitude and stick that
    result beside the real ones. The three table values are free: their fits (steps 3 to 5) will
    move them. The attitude and the stick are what is left when everything else is satisfied. If
-   THEY miss, no table fit will fix it: the lever is a global one, and `windtunnel.py` tries it
-   before anything is refitted (`--pitchLiftCoef`, `--rollLiftCoef`, `--front`).
+   THEY miss, no table fit will fix it: the lever is on the airframe ("Refitting an aircraft,
+   start to finish", B). Change it in the pack and run both again. Last it prints the hover's rates as flown: the most pitch and roll each way at
+   `rateStick` and at full stick, and yaw 1 s after full pedal each way. Each pair should be the same.
 
-2. **The full-stick rates** - `ratefit.py`. Sets `pitchLiftCoef` and `rollLiftCoef` for the steady
-   rate at full throw in the hover. The SAS is in the loop: Core's controls have no lag, so the
-   pilot never feels the bare airframe. At full stick the SAS sits against its authority pushing
-   the other way, so full throw is the whole stick less that authority. Fit and quote rates that
-   way. Do this first: these two numbers move the stick at every speed, and everything after is
-   solved with them in place.
+2. **The cyclic** - `ratefit.py`, from `ratePitch`, `rateRoll` and `rateStick` in the targets file: the
+   most rate the aircraft reaches at every airspeed, and the pilot's stick that reaches it. The same stick has
+   to give the same rate either way, so each way is solved by itself, as the tail's are:
+
+   - **Start from a number known to fly**, in every cell of both tables in the pack, never a guess. `--check`
+     prints the rates it gives, under power and with the collective down. Keep that printout: it is what the fit is
+     compared with.
+   - **Each way at every airspeed**, `rateStick`'s share of the travel goes in at the level trim and the aircraft
+     flies on Core's rigid body, free to move. The stop's cell is scaled until the most rate it reaches in 1.5 s is
+     the one asked for. The trims are worked out again each time, so the stick each speed trims at is the result.
+     Core stops every aircraft at 240 deg/s.
+   - **Each side has its own number at each speed**, as the tail rotor's does. Where the aircraft helps the stick an even
+     rate takes a smaller number; where it fights it, a bigger one. On the OH-6A both sides take a bigger one at speed,
+     forward the most. The center row takes the smaller side. A stop is never under 0.002: one printed there is next to nothing, so check it
+     with the collective down before it goes in the pack. The OH-6A's aft stick fitted to nothing at 100 kt did not stop
+     the nose dropping in a descent (flown 2026-12-15).
+   - **The collective dropped** to the floor as the same stick goes in is flown and printed, not solved. Read it beside
+     the rates of the number the fit started from. Solved for it, the OH-6A's fit stopped at 130 kt aft: 240 deg/s for 80.
+   - **Never solve it with the aircraft held at its trim.** The balance of moments there gives the same rate both
+     ways and the aircraft does not fly it: once the nose moves, the air helps one way and fights the other.
+     The OH-6A solved that way for 120 reached 79 forward and 240 aft at 130 kt (2026-12-15).
+   - Columns past the fastest speed with a torque target hold the last one fitted.
+   - The disc's tilt is left alone, its limits are not fitted, and nothing is taken off the cells for it.
+
+   The SAS flies with it: it pushes the other way until it reaches its authority. An aircraft with no SAS -
+   no `Sas` class, the OH-6A - has none pushing back.
+
+   Paste both tables into the main rotor. Read the last blocks, the most rate reached each way at every speed by
+   pilot input, under power and then with the collective dropped. Under power, full stick should be at the rate asked
+   for, or past it where the cell is at its least. Only `rateStick` is solved: half of it should give
+   about half the rate, and where it gives much less the response comes in late. Do this first: these tables move the
+   stick at every speed, and everything after is solved with them in place.
+
+   `windtunnel.py` and `stability.py` take the same `--pitch`, `--roll` and `--stick` and fly tables
+   that are not in the pack. Not for a fit: paste the tables and run the tools on the pack. `stability.py --parts` shows which part of
+   the aircraft damps and stiffens it in pitch, to compare with flight or derivative data before the tables
+   are made to pay for it. `windtunnel.py --fuselage-tilt` turns the fuselage's panels alone.
 
 3. **The main rotor tables** - `rotortables.py`, the section above. Run it again whenever the
-   cyclic coefficients or the front drag change: they move the trim attitude, and the attitude
+   cyclic tables or the front drag change: they move the trim attitude, and the attitude
    moves the torque.
 
 4. **The side force** - `sidefit.py`. One `sideForceCorrection[]` row per airspeed that has both
    a sideslip and a bank, solved so the aircraft holds them with all six forces and moments
    balanced. Paste the rows into the main rotor.
 
-5. **The tail** - `tailfit.py`. Keeps the thrust each trim needs, puts it at the real pedal, and
-   sets the rows either side for the real yaw power per inch at that pedal. Paste the six rows
-   into the tail rotor. Read its last block - the hover's yaw moment by pilot input, left and
-   right. The pilot's input moves the pedal one for one from the trim
-   (`bmkhs_fnc_inputGetInterp`), so a difference between left and right is the tail rotor's own,
-   about the hover pedal.
+5. **The tail** - `tailfit.py`, from two numbers in the targets file: `yawRate` and `pedalMargin`.
+   Full pedal has to turn the aircraft the same either way, and the tail rotor is not working from
+   nothing: in the hover it already holds the main rotor's torque. Full pedal against the torque takes
+   far more thrust than the hover does. Full pedal with it takes far less, because the torque turns the
+   aircraft that way by itself. So the thrust at each pedal is solved, each try flown on Core's rigid
+   body with the torque and the SAS in it:
+
+   - **The hover pedal** comes from `pedalMargin`, and the thrust there is what balances the torque.
+   - **Full pedal against the torque** is the thrust that still gives `yawRate` 1 s after the pedal goes
+     in, hot and heavy: 4,000 ft, 35 C, at the heaviest weight the aircraft hovers there out of ground
+     effect. The rig finds that weight from the engine inside the pack's `tqLimits[]` and `tgtLimits[]`
+     (the first row of each that allows less than a minute past it) and the main rotor's lift, up to
+     `maxGrossMass`. Every aircraft is held to the same day.
+   - **The other side** is solved row by row, in the hover at the targets' own weight and air, so the yaw
+     rate after 1 s is the first side's at the same share of the travel. The pilot's input is that share
+     (`bmkhs_fnc_inputGetInterp`), so the same input turns the aircraft the same either way.
+   - **Forward flight** puts the thrust each trim needs at the real pedal for that speed. Full pedal each way
+     from it is solved as step 2 solves the cyclic: the pedal goes in, the aircraft flies free, and the push
+     is scaled until the most yaw rate it reaches in 1.5 s is `yawRate`, left and right, at every airspeed
+     column. The two tools share the loop (`tailfit.solve_rates`). Columns past the fastest speed with a
+     torque target take the last one's push.
+
+   Never give a speed the hover's push. The nose fights the pedal harder the faster the aircraft goes, so the
+   push that turns it 99 deg/s in the hover runs out at speed: the OH-6A had 2.7 kNm of left pedal at 100 kt
+   where the real one has about 6.3 to 7.6 (worked by hand from AD0855043's hover yaw power and CR-3144's estimated
+   derivatives), and could not center the ball past 50 kt (2026-12-15). A pedal stamped in
+   is the fit's input; a foot that takes half a second reaches less, as the nose swings back within that time.
+
+   Never set the two sides from one number for both, and never take the mean of left and right as the
+   target: 18 one way and 102 the other passes for 60.
+
+   Paste both tables into the tail rotor and take its `controlMap[]` out. Read the last blocks: the
+   hover each way by pilot input, where "right over left" is 1.000 when the sides match, and full pedal
+   hot and heavy, with the travel left and what MIL-H-8501A 3.3.5 asks beside it, and the most yaw rate
+   each way at every airspeed by pilot input, where full pedal should read `yawRate` both ways. With
+   `yawPowerPerInch`, `pedalInchesLeft` and `pedalInchesRight` in the targets file it also prints the yaw
+   moment of an inch of pedal each way beside the real aircraft's. Nothing is fitted to that: a real tail
+   rotor's inch does the same either side of the trim, so its full throws are not equal.
 
 6. **Once more round.** Steps 4 and 5 move each other a little (the tail's thrust is a side
    force; the side force decides the sideslip the fin works at). Paste, then run `sidefit.py` and
-   `tailfit.py` again: the second pass changes rows in the third decimal place. Stop there.
+   `tailfit.py` again: the second pass changes rows in the third decimal place. Stop there. An
+   aircraft with no side force fit runs `tailfit.py` again alone: its drag is read off the rows it
+   replaced, so the second pass should print the first's back.
 
 7. **Check everything** - `trim6.py`. Every column, every speed, against the targets file. A
    speed that prints `NO` does not trim.
 
-8. **Stability** - `stability.py`. See below. Not optional, and not only after big changes.
+8. **Stability** - `stability.py`. See below. Run it once, put one line in the report, and go on. It does not hold
+   a build.
 
 9. **The loop gains follow the control power.** The SAS, the holds, the rate commands and auto
-   pedal are sized against what the controls do. If a fit changed the pedal's yaw power or a
-   cyclic coefficient by a factor, the gains on that axis were sized for the old one: scale them by
+   pedal are sized against what the controls do. If a fit changed the pedal's yaw power or the
+   cyclic's pitch or roll power by a factor, the gains on that axis were sized for the old one: scale them by
    old over new (the AH-64D's yaw rows went up four times when its pedal came down to the real
    power). The SAS authority is the aircraft's; leave it.
 
@@ -1595,6 +2076,17 @@ thing the real aircraft's numbers are.
    collective are not scaled: `AttitudeHold` `spdPitch[]`, `FlightDirector` `ias[]`, `hvrPitch[]`,
    `hvrRoll[]` and `vs[]`, and `AltitudeHold`. Scale the rows as the pack has them, and write each
    gain to 4 significant figures.
+
+   **The rates the keys ask for go with them.** `rateCommandPitch[]`, `rateCommandRoll[]` and `rateCommandYaw[]` are
+   {tap, held} in deg/s: a key's first 0.15 s asks the tap's, after that the held one, and full mouse travel the held
+   one. They are not gains and are not scaled: they are the author's to choose, as the full stick's rates are. Keep the
+   held rate under what full control gives on that axis, or a held key leaves the control on its stop. The OH-6A's are
+   three quarters of it: 60 / 75 / 45 for 80 / 100 / 60; a held roll key flew 71.5 for its 75 (record 22). The control still touches its stop as a
+   key is first held if the rate still to go times the row's `kp` is over 1: on the OH-6A's roll row, 0.01725, over 58 deg/s.
+
+   The SAS and the holds add to the control after the pilot's input, in plain travel. Off a trim that is
+   not centered a unit of travel does more on the short side than on the long one - with the tables fitted
+   for equal pilot input, in the ratio of the travel left each way - so check them both ways.
 
 10. **Build, fly, read the log.** Fly with the flight log on (CBA setting Enable Flight Log).
     Then compare like with like - the rig at the flight's own weight, and at the pedal and power
@@ -1630,7 +2122,9 @@ python python/dev/stability.py --targets python/dev/fits/<pack>_targets.txt
 A slow pitch wander of a few degrees that comes back is a helicopter's phugoid, and real. A
 static number that is positive while the flown trace still returns is printed as a note: the
 damping is carrying that speed, and it is where the aircraft will first go wrong if a later change
-eats the margin. `UNSTABLE` means the flown trace left. Do not write that fit. The surfaces that
+eats the margin. `UNSTABLE` means the flown trace left, with the controls frozen for 40 s and nobody on the stick. The pass mark has no
+outside source: the OH-6A fit it called UNSTABLE at six speeds was flown and was pleasant to fly (2026-12-15). Report it
+and fly the aircraft. The surfaces that
 buy pitch stability are the stabilator and the wings behind the center of mass; the fin and the
 tail rotor buy yaw.
 
@@ -1655,21 +2149,16 @@ curve the tables were solved to. `windtunnel.py`'s main lift factor says how muc
 is short of at the chart's torque (the AH-64D: 1.02 to 1.06).
 
 **The AH-64D, worked.** Its targets file is `python/dev/fits/ah64d_targets.txt` and its fit record
-`python/dev/fits/ah64d.txt`.
+`python/dev/fits/ah64d.txt`. Its tail rows are from before `yawRate` and `pedalMargin`: three rows and a
+`controlMap[]`, fitted to the yaw power of an inch of pedal. `tailfit.py` asks for the two numbers before
+it fits them again. Its cyclic is from before the tables too - one number an axis, 116 / 116 deg/s in pitch
+and 106 / 126 in roll at full stick - and `ratefit.py` asks for `rateStick`.
 
 ```
 set BMKHS_CONFIG=E:\AH-64D\addons\fza_ah64_helisim\config\bmkhs_config
-python python/dev/ratefit.py    --targets python/dev/fits/ah64d_targets.txt
-  as written: pitchLiftCoef 0.1360 -> full throw pitch -116 / +116 deg/s
-  as written: rollLiftCoef 0.1370 -> full throw roll -106 / +126 deg/s
-
 python python/dev/sidefit.py    --targets python/dev/fits/ah64d_targets.txt
    90 |   +2.5    +0.0 |  +0.0621  (+0.0621)  |   +0.276 (+0.275)   +0.030 (+0.11)    -5.22  0.360   53.2%
 
-python python/dev/tailfit.py    --targets python/dev/fits/ah64d_targets.txt
-   90 |  +0.274 -> +0.275 | +0.1146    |  172.2         | +0.6222 / +0.2582 / -0.0828 | 0.0584 / 0.0323 / 0.0194
-  Hover, trim pedal -0.330: pedal travel left of it 0.67, right of it 1.33. Yaw moment from trim:
-  per inch about the trim: left 25.6 kNm, right 26.1 (target 25.6)
 
 python python/dev/trim6.py      --targets python/dev/fits/ah64d_targets.txt
    kt | pitch (real)   | bank  (real) | sideslip (real) | pedal   (real)  | cyc fwd (real)  | cyc left (real) | coll  | torque (real)
@@ -1785,10 +2274,10 @@ control conventions, not the aircraft manual's.
 
 The mixes read the previous frame's controls: `fn_fmc` runs before the input is written. The
 rig (`python/dev/airframe.py`) applies them the same way otherwise - each mix on the collective
-the rotor gets or the pilot's pedal, each axis held to its trim ± 1 - on the same frame's
-controls, and with every gate open (the rig has no systems). Every fit flies the mixing: leave it
-out and the fit is wrong. `tailfit.py` sets the tail rows per inch of the pilot's pedal, the
-mixing's share of the tail rotor's travel divided out; `rotortables.py` flies it in its trims
+the rotor gets or the pilot's pedal, the cyclic and pedals held to their stops -
+on the same frame's controls, and with every gate open (the rig has no systems). Every fit flies the
+mixing: leave it out and the fit is wrong. `tailfit.py` keys the tail rows on the pilot's pedal with
+the mixing added, so each stop is the pilot's; `rotortables.py` flies it in its trims
 and its peak-lift step. Every tool reads the pack's `ControlMixing`; a pack with none gets none.
 `forces.py` works the collective and pedal mixes out on the rotors unmixed - it is for an
 aircraft with no published mixing (step 8 of the main rotor fit).
@@ -1828,17 +2317,18 @@ inertia[]         = {66225, 9933, 68326};   //helisim_mass.hpp - the tensor's di
 inertiaProducts[] = {-83, 143, -1921};      //its off-diagonal terms {xy, xz, yz}, kg m2
 ```
 
-The tensor is about the center of mass in model space (x right, y forward, z up). Take it from the
-model's geometry LOD: that is what Arma turns the aircraft on. Nothing damps the rates but the
+The tensor is about the center of mass in model space (x right, y forward, z up). Take it from flight
+test or a report where there is one, as the OH-6A's is (NASA CR-3144); otherwise from the model's
+geometry LOD, which is what Arma turns the aircraft on. Nothing damps the rates but the
 aircraft's own parts - every rotor and surface meets the air at its own point, the airframe's
 turning included - and Arma's own rate damping, several times a real helicopter's, no longer acts.
-Pitch, roll and yaw response therefore change with the switch: fit the cyclic coefficients and the
+Pitch, roll and yaw response therefore change with the switch: fit the cyclic's lift tables and the
 tail rotor rows with it on. With the switch off Arma's physics moves the aircraft as before. The
 blade element rotor (`fn_rotorBlade`) applies its forces directly and does not work with it.
 
 **Turning it on is a refit, not a switch.** An aircraft fitted under Arma's physics was fitted
 against Arma's damping and its pull on the nose. With the rigid body on, do "Fitting the whole
-aircraft" (above) from the top: the cyclic coefficients for the real full-stick rate, the main
+aircraft" (above) from the top: the cyclic's lift tables for the rate the stick should give, the main
 rotor tables, the side force rows, the tail rows, then `stability.py`, then the loop gains - the
 SAS, the holds, the rate commands and auto pedal were all sized for the control power the aircraft
 had before. Resize `pidAutoPedalAero[]`'s third value: on the rigid body it is pedal per deg/s of
@@ -1897,7 +2387,7 @@ controls: the foot it moves IS the pedal, at a pilot's pace. Each regime's row i
 Each is `{kp, ki, kd, limit}`.
 
 **The limit is the most pedal the loop can hold.** It bounds what the integral can push, and the
-loop takes over from wherever the foot is - the hover's hold, captured after a turn, from the yaw
+loop takes over from wherever the foot is - the hover's hold, taken after a turn, from the yaw
 trim - clamped to it. A limit smaller than the pedal the
 regime needs does two things: the loop cannot reach trim, so it sits with a standing error (the
 AH-64D's hover held 9 deg off its heading on a 0.15 limit, needing 0.50 of pedal), and at the
@@ -1954,6 +2444,19 @@ rig's rigid body with the row you give it working the pedal.
    short of its stop in the climb, the ball back in the turn. A row that wins one window and loses
    another is not the answer. Then build and fly it.
 
+**Re-fly an upset on the pilot's own stick.** With `--stick` the bench flies the logged cyclic over the
+logged force trim, from the logged rates, in place of its hands, and prints pitch and the three rates
+beside the flight's:
+
+```
+python python/dev/loopbench.py <rpt> --t0 97.2 --secs 3 --step 0.2 --stick
+python python/dev/loopbench.py <rpt> --t0 169  --secs 6 --step 0.2 --stick
+```
+
+Fly a window the change does not touch first: if the rig does not follow the flight there, do not trust
+the next one. Nothing holds the attitude, so keep a window to a few seconds - and once the rig leaves the
+flight, the pilot's later stick answers an upset the rig is not in.
+
 What the AH-64D's row came from, `{2.4, 8.0, 0.03, 0.50}`:
 
 | | `ki` 4.0, no yaw damping | `ki` 8.0, `kd` 0.03 on the yaw rate |
@@ -1967,9 +2470,74 @@ What the AH-64D's row came from, `{2.4, 8.0, 0.03, 0.50}`:
 The yaw damping costs a second or so in a turn entry, where the foot briefly holds the nose
 against the turn. Past `ki` 8 the collective case gains little and the turn loses more.
 
-The bench flies forward flight only. The hover row holds a heading, in the hover and on the
-wheels, which the pedal answers directly: size its limit as above and tune it in the hover. On
-the wheels Core works the same row `AUTOPEDAL_TAXI_FOOT_GAIN` times harder.
+**The hover, and the pedal keys.** In the hover auto pedal holds a heading. A tap moves that heading by
+1 deg, and a held key asks for a rate of turn. What happens, by event (`fn_inputAutoPedal`,
+`fn_inputRateCommand`, `fn_inputWrite`):
+
+| Event | What the foot does |
+|---|---|
+| On skids | Rests at neutral. No heading is held |
+| Light on skids: the rotors carry `AUTOPEDAL_LIGHT`, 75%, of the weight | Feeds in the pack's `autoPedalLiftoff`, all of it by 100% |
+| Lift-off | That pedal is the trim, and the heading is held from it |
+| Key down, up to `AUTOPEDAL_TAP_TIME`, 0.25 s | The heading held moves `AUTOPEDAL_TAP_DEG`, 1 deg. The hold keeps the foot |
+| Key held past it | A turn. The rate asked builds at `RATECMD_EASE_YAW`, 30 deg/s2, from the press, to the pack's `rateCommandYaw[]`. The foot is the trim plus what `pidRateCommandYaw[]` puts in for the rate still missing |
+| Key up after a turn | It eases to the trim, less `AUTOPEDAL_FEEL` per deg/s of yaw left |
+| The turn stopped: yaw under 2 deg/s, or the foot on the pedal it was easing to | The heading there is held on `pidAutoPedalHdg[]`, starting on the trim |
+| A tap while a turn is still stopping | Kept, and added to that heading |
+| Yaw under 1 deg/s for 0.5 s, no key | The foot is the new trim |
+| The HOTAS has the pedals | The foot and the trim follow the pedal and no heading is held, so the keys take over from where it is |
+| Touchdown on skids | Back to neutral as the weight comes on |
+
+A tap moves the heading, not the rate, because no rate works for both: the pilot's taps are 0.10 to 0.24 s
+long, and a rate that builds at 30 deg/s2 has asked for 3 to 7 deg/s by then, which moved the OH-6A's nose
+next to nothing. The turn counts its build from the press, so waiting out the tap costs it nothing.
+
+On skids nothing can hold a heading: the skids keep the foot from turning the nose, so a heading hold
+there winds over. The OH-6A's went to full right pedal in three minutes and the nose swung 58 deg at
+lift-off (record 24). A pilot starts from neutral and feeds in pedal as the aircraft gets light.
+
+**Choosing `autoPedalLiftoff`:** lift off on real pedals with the flight log on, at the weight the aircraft
+flies at, and read the pedal as it leaves the ground. The OH-6A's, 1,088 kg: 0.12 to 0.18 left from about 80%
+of the weight, so -0.15. It is less than the rig's hover pedal, -0.20 at 998 kg. Too much or too little
+swings the nose at lift-off until the heading hold has it. The bench has no ground, so only a flight checks it.
+
+The trim is the pedal that holds the heading. In the air it is only ever a foot that has settled: taken as a key
+went down, it was the foot in the middle of stopping the turn before, and the OH-6A reached 98 deg/s
+for 45 asked on the second of two quick turns. The turn and its release are the DLL branch's, flown on the
+AH-6J in DCS; the taps and the skids are not in it.
+The hold can take the heading with the nose still turning, so the nose runs on and comes back: 4 to 9 deg
+on the OH-6A's bench. **Do not make the hover wait for both the yaw and the foot, as the wheels do.** It was
+tried, and with a wrong trim stored the foot never arrives, so nothing holds the heading while the nose
+spins (record 24).
+
+`--hover` flies all of it, nose-to-tail and the ball too, with the key from the log or from `--keys`:
+
+```
+python python/dev/loopbench.py <rpt> --t0 175.6 --secs 12 --hover pack pack/0.02,0.005,0.02,1
+python python/dev/loopbench.py <rpt> --t0 355.2 --secs 5 --step 0.5 --stick --hover pack pack/0.02,0.005,0.02,1
+python python/dev/loopbench.py --trim 0 --hold-ft 20 --secs 22 --keys 0:1 R:1.5 0:6 L:1.5 0:6 --targets python/dev/fits/<pack>_targets.txt --hover pack
+```
+
+`pack` is the pack's rows. `YAW/HDG` is a row for `pidRateCommandYaw[]` and one for
+`pidAutoPedalHdg[]`, either of them `pack`. For each press it prints the most yaw rate reached, the
+seconds to stop, how far the nose came back and went on, and how far it has moved by the next press: for a
+tap that last one is the figure, 1 deg wanted.
+
+1. Start a window where the heading is held and the aircraft steady. The log does not carry the loops'
+   state, and the bench starts with the nose still, so for an upset already turning use `--stick`, which
+   starts from the logged rates. Check the logged foot against the flight first, as above.
+2. **Size the heading row on the worst swing in the logs, not on the keys.** On the keys every row looks
+   the same. The OH-6A slowed into the hover turning at 43 deg/s: at `kp` 0.05, 20 deg of heading is all
+   the pedal there is, and it went stop to stop (126 deg/s). At 0.02, with 0.02 of damping, the nose
+   swung back once, at 22 deg/s. A softer row lets a collective pull move the nose further first.
+3. Then the keys: one at a time each way, a quick reversal, a long hold, a tap, three quick taps. With the
+   rate eased in, the OH-6A's key row needed no change.
+4. `pidRateCommandYaw[]` works the keys past the hover as well. Fly `--trim 60` and a cruise speed before
+   changing it, with `--wings-level-from 200` where the aircraft does not trim wings level. Fly them left
+   first and right first, and write down the whole `--keys` line: past the hover the order changes the numbers.
+
+On the wheels Core works the same heading row `AUTOPEDAL_TAXI_FOOT_GAIN` times harder; the bench has no
+wheels.
 
 **From nose-to-tail to the ball.** `--laws` flies the forward-flight pedal where nose-to-tail
 hands over to the ball, on the pack's own `pidAutoPedalNtt[]` and `pidAutoPedalAero[]`:
@@ -2356,8 +2924,8 @@ class DamageParts {
 
 Core zeroes surfaces by wing name: a lost stabilator takes `stabilator` or
 `horizontalStabilizer` and the end plates `leftVerticalFin` / `rightVerticalFin`; a lost fin
-takes `verticalFin`; the boom takes all of them, and a tail rotor stops with the fin or the
-boom. A pack that declares no `DamageParts` loses the part but
+takes every wing whose name starts with `verticalFin`, so a split fin goes whole; the boom takes
+all of them, and a tail rotor stops with the fin or the boom. A pack that declares no `DamageParts` loses the part but
 does not show it.
 
 ---
@@ -2675,12 +3243,13 @@ right +1, centered 0. Check the sign and where zero is before a single row is fi
 AH-64D's tail was fitted to a set sitting 0.275 too far left: the hover trimmed at 0.60 left pedal
 instead of 0.33.
 
-**Pilot input moves the control from the trim one for one** (`bmkhs_fnc_inputGetInterp`): the
-control is the trim plus the input, held to the trim ± 1 (`fn_inputWrite`). The same push does the
-same both ways at any trim, and full input from a trim off center goes past the stop on that side:
-the disc tilt stops at its range, the lift tables at their end rows, and the cyclic's differential
-lift keeps growing. The trim itself stays within the stops. A pack drawing the stick repeats the
-sum, held at the stops (the AH-64D's `fza_anim_fnc_getEffInput`).
+**Pilot input is the share of the travel left on its side** (`bmkhs_fnc_inputGetInterp`), the same for
+pitch, roll and pedals: from the trim toward the stop on the input's side, full input at the stop
+whichever way and from whatever trim. So the same push moves an off-center control further one way than
+the other, and the aircraft must not turn further for it: the cyclic's lift tables and the tail rotor's
+rows are fitted to this law ("Fitting the whole aircraft", steps 2 and 5), which is why the same input
+gives the same rate either way. An aircraft whose cyclic or tail was fitted any other way is uneven off a
+trim that is not centered: refit it. Core 1.6.0 and 1.6.1 moved the control from its trim one for one. A pack drawing the stick or pedals calls the function.
 
 **On Core's rigid body the ball barely answers the pedal.** The tail rotor's own side force and
 the sideslip it causes nearly cancel: an AH-64D at 98 kt held 0.38 of pedal away from trim with
@@ -2700,7 +3269,7 @@ aircraft's numbers, at the same weight AND power - `trim6.py --gwt <the flight's
 **A number measured in the wrong regime is not a target.** A pedal position taken while holding
 the nose on the ground track is not the aircraft's trim in the air. Leave it out of the targets.
 
-**A fit that lands its target can still be wrong.** Stability first (`stability.py`), and every
+**A fit that lands its target can still be wrong.** Fly it, with the collective down too, and keep every
 part at a value the real part could have. Recorded misses are part of a fit; a wing at twice its
 lift is not.
 
@@ -2786,9 +3355,9 @@ machines, and what it means. Inputs are the config field references
 | `bmkhs_nrLimits` | array of 4 numbers, fraction | local | From config `nrLimits[]`: {normal low, normal high, high rotor, maximum} (e.g. {0.96, 1.05, 1.06, 1.10}). Core only stores it (set in `simpleRotor/fn_simpleRotorVariables.sqf`). |
 | `bmkhs_drivetrainDrag` | number, fraction | local | From config `drivetrainDrag` (aircraft level, beside `nrLimits[]`; 0 when not declared): constant drivetrain drag torque - gearboxes, shafting, accessories - as a fraction of each engine's 100% torque. Added to the rotor load in `transmission/fn_transmissionUpdate.sqf`; it only resists, so a stopped drivetrain stays stopped. |
 | `bmkhs_fitGrossMass` | number, kg | local | From config `fitGrossMass` (aircraft level, beside `nrLimits[]`; 0 when not declared): the gross mass the main rotor tables were fitted at - the mid gross weight of the fit. Core adjusts a lifting rotor's lift for gross weight from it, so torque moves with weight in forward flight: the collective lost to air coming down through the disc is multiplied by the square root of gross mass over this; above it lift falls by `ROTOR_WEIGHT_LIFT_LOSS` for each unit of excess and below it rises by `ROTOR_WEIGHT_LIFT_GAIN` for each unit short, brought in from the hover over `VEL_ETL`. The hover and the fitted weight are untouched. Not declared, lift takes no weight adjustment (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
-| `bmkhs_cyclicFade` | array of 3 numbers | local | From config `cyclicFade[]` (aircraft level, beside `nrLimits[]`; empty when not declared): {scale at the floor, collective at the floor, collective at full}. Core scales each rotor's `rollLiftCoef` and `pitchLiftCoef` by it from `bmkhs_collectiveOutput`, linear between the two collectives and clamped. Required with `class Wheels` - a config error without it. Not declared, the coefficients do not fade (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
+| `bmkhs_cyclicFade` | array of 3 numbers | local | From config `cyclicFade[]` (aircraft level, beside `nrLimits[]`; empty when not declared): {scale at the floor, collective at the floor, collective at full}. Core scales what each main rotor's `rollLiftCoefTable` and `pitchLiftCoefTable` give by it from `bmkhs_collectiveOutput`, linear between the two collectives and clamped. Required with `class Wheels` - a config error without it. Not declared, they do not fade (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
 | `bmkhs_reqEngTorque` | array of numbers, per rotor, Nm at the engine shaft | 10 Hz | Rotor torque demand referred to the engine shaft, filtered. Sum it for total load. Seeded as 2 slots (set in `simpleRotor/fn_simpleRotorTorque.sqf`, or `rotor/fn_rotor.sqf` with the BET model). |
-| `bmkhs_rtrThrust` | array of numbers, per rotor, N | net on change | Rotor thrust. Only written by the BET rotor model (`bmkhs_rotorModel` = 1). With the Simple model (default) it stays 0 (set in `rotor/fn_rotor.sqf`). |
+| `bmkhs_rtrThrust` | array of numbers, per rotor, N | net on change with the BET rotor model (`bmkhs_rotorModel` = 1); local with the Simple model (default) | Rotor thrust (set in `simpleRotor/fn_simpleRotor.sqf`, or `rotor/fn_rotor.sqf` with the BET model). Auto pedal reads it for how light the aircraft is on its skids. |
 
 ### Controls - named by your config
 
@@ -3062,7 +3631,7 @@ Fuselage and airfoil folders publish no designer-facing values.
 |---|---|---|---|
 | `bmkhs_cyclicFwdAft` | Number -1..1, + = forward | local (pilot's machine) | Cyclic pitch position: the player's input (`bmkhs_inputPitch`) after the rate command, when the keyboard or the mouse has the axis, and the actuator lag. It is the stick displacement only: no trim, SAS or hold. It holds its last value while the controls are frozen - flight-control hydraulics lost (`bmkhs_fltCtrlsSupplied` false) on an aircraft without `class HydraulicBoost`. (set in `input/fn_inputWrite.sqf`) |
 | `bmkhs_cyclicLeftRight` | Number -1..1, + = LEFT | local (pilot's machine) | Cyclic roll position, worked out the same way as pitch. Calculated as left minus right. (set in `input/fn_inputWrite.sqf`) |
-| `bmkhs_pedalLeftRight` | Number -1..1, + = right pedal | local (pilot's machine) | Pedal position: the player's input (`bmkhs_inputPedal`) after the assists and the actuator lag. With auto pedal on it is the foot's pedal (`bmkhs_autoPedalPos`) over the yaw trim. It holds its last value while the controls are frozen, and when the tail rotor is unpowered or undriven (`bmkhs_tailRtrSupplied` / `bmkhs_tailRtrDriven` false). (set in `input/fn_inputWrite.sqf`) |
+| `bmkhs_pedalLeftRight` | Number -1..1, + = right pedal | local (pilot's machine) | Pedal position: the player's input (`bmkhs_inputPedal`) after the assists and the actuator lag. It is the share of the travel from the yaw trim to the stop on its side (`bmkhs_fnc_inputGetInterp`), not a pedal position. With auto pedal on it is the foot's pedal (`bmkhs_autoPedalPos`) as that share. It holds its last value while the controls are frozen, and when the tail rotor is unpowered or undriven (`bmkhs_tailRtrSupplied` / `bmkhs_tailRtrDriven` false). (set in `input/fn_inputWrite.sqf`) |
 | `bmkhs_collectiveOutput` | Number 0..1, 0 = full down | local (pilot's machine) | Collective lever position: the player's input (`bmkhs_inputCollective`) after actuator lag. It holds its last value while the controls are frozen, and while the game is not focused or a dialog is open. Placed running in the air, it starts at the trim's collective and holds there until the lever meets it. (set in `input/fn_inputWrite.sqf`, `trim/fn_trimSeedRunning.sqf`) |
 | `bmkhs_forceTrimPosPitch` | Number -1..1, + = forward | 10 Hz | Cyclic pitch trim position: where the stick rests. Set on force-trim release, moved by beep trim while held. Zeroed by force-trim reset and held at 0 while force trim is off. Held at 0 in springless mode and on a sticky keyboard axis. On an axis the rate command has, the rate command owns it: once the aircraft has settled with the control released (`RATECMD_TRIM_RATE`, `RATECMD_TRIM_TIME`) the stick's position is moved into the trim and the stick centres, so a crew member taking the controls with a centred stick carries on from the same control position. It eases to 0 on the ground. (set in `trim/fn_trimForceSet.sqf`, `trim/fn_trimForceReset.sqf`, `input/keyboard/fn_inputRateCommand.sqf`) |
 | `bmkhs_forceTrimPosRoll` | Number -1..1, + = left | 10 Hz | Cyclic roll trim position. Same rules as pitch. (set in `trim/fn_trimForceSet.sqf`, `trim/fn_trimForceReset.sqf`) |
@@ -3070,12 +3639,12 @@ Fuselage and airfoil folders publish no designer-facing values.
 | `bmkhs_flightControlLockOut` | Bool | local (pilot's machine) | Only used with the center-trim mode settings. It is true after a force-trim release while the controls are off centre, and pilot cyclic/pedal input is ignored until they come back within ±0.05. A pack could show a "centre controls" cue from it. (set in `input/fn_inputCenterTrimMode.sqf`, `input/fn_inputWrite.sqf`) |
 
 The control position the rotor actually usesis not stored anywhere. `rotor/fn_rotorControl.sqf` (and `simpleRotor/fn_simpleRotorControl.sqf`) work it out each frame:
-  - pitch = `inputGetInterp(cyclicFwdAft, forceTrimPosPitch) + fmcSasPitchOut + fmcAttHoldCycPitchOut + mixPitchOut`, held to `forceTrimPosPitch` ± 1
-  - roll = `inputGetInterp(cyclicLeftRight, forceTrimPosRoll) + fmcSasRollOut + fmcAttHoldCycRollOut + mixRollOut`, held to `forceTrimPosRoll` ± 1
-  - yaw = `inputGetInterp(pedalLeftRight, forceTrimPosYaw) + fmcSasYawOut + fmcHdgHoldPedalYawOut + mixYawOut`, held to `forceTrimPosYaw` ± 1
+  - pitch = `inputGetInterp(cyclicFwdAft, forceTrimPosPitch) + fmcSasPitchOut + fmcAttHoldCycPitchOut + mixPitchOut`, held to ± 1
+  - roll = `inputGetInterp(cyclicLeftRight, forceTrimPosRoll) + fmcSasRollOut + fmcAttHoldCycRollOut + mixRollOut`, held to ± 1
+  - yaw = `inputGetInterp(pedalLeftRight, forceTrimPosYaw) + fmcSasYawOut + fmcHdgHoldPedalYawOut + mixYawOut`, held to ± 1
   - collective = `collectiveOutput + fmcAltHoldCollOut + mixCollOut`
   
-  `inputGetInterp(stick, trim)` = `trim + stick`. With the stick centred, the result is the trim position; past ±1 a display holds it at the stop. To drive a control position indicator, a pack has to repeat this sum, and it can only do so on the owner/pilot machine. `ctrlVis/fn_ctrlVisUpdate.sqf` is a working example of reading these values.
+  `inputGetInterp(input, trim)` = `trim + (±1 - trim) * |input|`, the sign the input's, so full input is the stop. With the stick or pedal centred, the result is the trim position. To drive a control position indicator, a pack has to repeat this sum, and it can only do so on the owner/pilot machine. `ctrlVis/fn_ctrlVisUpdate.sqf` is a working example of reading these values.
 
 ### Core
 
@@ -3138,7 +3707,7 @@ Behaviour a designer will otherwise trip over. Each is a Core item, not a pack o
 
 - `bmkhs_engOilPsi` is a gauge fraction (Ng × 0.90 × oil health), not psi - the same units as
   `oilPsiLimits[]`.
-- `bmkhs_rtrThrust` is written only by the BET rotor model; with the default Simple model it stays 0.
+- `bmkhs_rtrThrust` is networked only by the BET rotor model; with the default Simple model it is on the machine that flies the aircraft.
 - Fuel tank masses (`bmkhs_<tank>Mass`, `bmkhs_totFuelMass`) are not networked.
 - With `useSystems = 0` a spring-back position is never returned to rest.
 - `apuStateChanged` fires once on the first frame after init even if nothing changed.
@@ -3260,8 +3829,12 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_fuselagePanels` - cached fuselage panel geometry.
 - `bmkhs_fmc`: the declared FMC features, their settings and PID state - the position hold's integrator among it, in `AttitudeHold`'s `posPitch` / `posRoll` PIDs.
 - `bmkhs_pid_rateCommandPitch`, `bmkhs_pid_rateCommandRoll`, `bmkhs_pid_rateCommandYaw`: rate command PIDs, from the pack's `pidRateCommandPitch[]` / `pidRateCommandRoll[]` / `pidRateCommandYaw[]` {kp, ki, kd, limit}, control per deg/s of rate error - the pack's because they are sized to the aircraft's control authority. A missing row is a config error and the rate command does nothing on that axis.
-- `bmkhs_rateCommandPitchRate`, `bmkhs_rateCommandRollRate`: the rate being asked for, deg/s in the cyclic's sense (+ nose down, + roll left). A held key asks `RATECMD_RATE_TAP` for the first `RATECMD_TAP_TIME` seconds and its axis's hold rate after (`RATECMD_RATE_HOLD_PITCH`, `RATECMD_RATE_HOLD_ROLL` - what full cyclic gives on a stick); the mouse has no tap and asks its travel times the hold rate; travel under `RATECMD_DEADBAND` is released. Released, it is `RATECMD_HOLD_GAIN` times the error from the held attitude. The cyclic is driven from the difference between this and the measured body rate.
-- `bmkhs_rateCommandYawRate`, `bmkhs_rateCommandYawOn`, `bmkhs_rateCommandYawHeld`: the pedal's rate command, inside auto pedal. A held pedal asks a rate of yaw, deg/s + right - `RATECMD_RATE_TAP` then `RATECMD_RATE_HOLD_YAW` on a key, travel times the hold rate on the mouse. The rate command takes a share and a rest: the key asks that share of its own rate and the rest of the rate the caller gives. On the wheels the pedal's share is 0 and its rest the key or travel times `AUTOPEDAL_TAXI_RATE`, so a tap counts for nothing; in `bmkhs_autoPedalClimb` the share is the rolling takeoff's, as the forward key's - and the foot strokes to the pedal that gives it, from the difference between it and the measured yaw rate. On while a pedal is held. In the hover the rate asked builds from nothing at `RATECMD_EASE_YAW` as the pedal is taken (`bmkhs_fnc_inputRateCommand`'s `_ease`), as a pilot eases a pedal in, and the foot follows it; released, the foot comes off at its pace. On the wheels its loop runs, as the wheels turn the aircraft, without its integral (`bmkhs_fnc_pidRun`'s `_integrate` false): nothing damps the yaw there, so what it gathered getting up to the rate would carry the turn past it, and the turn settles a little under the rate asked; the cyclic's, and the yaw's on skids, are held reset on the ground. `bmkhs_rateCommandYawSettled`: seconds settled with the pedal released, toward the yaw trim capture.
+- `bmkhs_rateCommandPitchRateTap`, `bmkhs_rateCommandPitchRateHold`, and Roll's and Yaw's: the rates a key's tap and its hold ask for, deg/s, from the pack's `rateCommandPitch[]` / `rateCommandRoll[]` / `rateCommandYaw[]` {tap, held}. The held rate is also full mouse travel's and the most the attitude hold asks. A missing row is a config error and both are 0: the keys and mouse do nothing on that axis.
+- `bmkhs_autoPedalTaxiRate`: the rate a held pedal asks for on the wheels, deg/s, from the pack's `autoPedalTaxiRate`. Wheels declared without it is a config error and the pedal does not turn the aircraft there.
+- `bmkhs_autoPedalLiftoff`: the pedal auto pedal feeds in on skids as the rotor takes the weight, -1..1 + right, from the pack's `autoPedalLiftoff`. Skids without it is a config error and the foot stays at neutral until the skids are off the ground.
+- `bmkhs_autoPedalKeyTime`, `bmkhs_autoPedalTapDeg`: seconds the pedal has been held, 0 released; degrees tapped in the hover and not yet in the heading held, + right. A key down no longer than `AUTOPEDAL_TAP_TIME` in the hover moves the heading by `AUTOPEDAL_TAP_DEG` and leaves the foot to the hold. The mouse has no tap.
+- `bmkhs_rateCommandPitchRate`, `bmkhs_rateCommandRollRate`: the rate being asked for, deg/s in the cyclic's sense (+ nose down, + roll left). A held key asks the tap rate for the first `RATECMD_TAP_TIME` seconds and the held rate after; the mouse has no tap and asks its travel times the held rate; travel under `RATECMD_DEADBAND` is released. Released, it is `RATECMD_HOLD_GAIN` times the error from the held attitude. The cyclic is driven from the difference between this and the measured body rate.
+- `bmkhs_rateCommandYawRate`, `bmkhs_rateCommandYawOn`, `bmkhs_rateCommandYawHeld`: the pedal's rate command, inside auto pedal. A held pedal asks a rate of yaw, deg/s + right - the tap rate then the held one on a key, travel times the held rate on the mouse. The rate command takes a share and a rest: the key asks that share of its own rate and the rest of the rate the caller gives. On the wheels the pedal's share is 0 and its rest the key or travel times `bmkhs_autoPedalTaxiRate`, so a tap counts for nothing; in `bmkhs_autoPedalClimb` the share is the rolling takeoff's, as the forward key's - and the foot strokes to the pedal that gives it, from the difference between it and the measured yaw rate. On while a pedal is held. In the hover the rate asked builds at `RATECMD_EASE_YAW` as the pedal is taken (`bmkhs_fnc_inputRateCommand`'s `_ease`), from nothing, or for a key held past a tap from what it would have built to since the press (`_start`), and the foot follows it; released, the foot comes off at its pace. On the wheels its loop runs, as the wheels turn the aircraft, without its integral (`bmkhs_fnc_pidRun`'s `_integrate` false): nothing damps the yaw there, so what it gathered getting up to the rate would carry the turn past it, and the turn settles a little under the rate asked; the cyclic's, and the yaw's on skids, are held reset on the ground. `bmkhs_rateCommandYawSettled`: seconds settled with the pedal released, toward the yaw trim capture.
 - `bmkhs_rateCommandPitchRef`, `bmkhs_rateCommandRollRef`: the pitch and bank held, deg - set on release to the attitude plus `RATECMD_COAST` seconds of the rate at that moment.
 - `bmkhs_rateCommandPitchSettled`, `bmkhs_rateCommandRollSettled`: seconds settled with the control released, toward the trim capture.
 - `bmkhs_rateCommandPitchHeld`, `bmkhs_rateCommandRollHeld`: seconds the key has been down. `bmkhs_rateCommandPitchOn`, `bmkhs_rateCommandRollOn`: the rate command has the axis - the mouse has it, or the keyboard has it with its sticky setting off. On the wheels pitch is not the rate command's but auto taxi's, keyboard or mouse. It takes pitch afresh at lift-off - from the forward key's `takeoff` hold, with that hold's loop as it stands, so the cyclic carries on.
@@ -3274,9 +3847,9 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_pid_autoPedalHdg`, `bmkhs_pid_autoPedalNtt`, `bmkhs_pid_autoPedalAero`: auto-pedal PID state. The forward-flight row `pidAutoPedalAero[]` {kp, ki, kd, limit} is pedal per g of the ball for kp and ki; its kd is pedal per g/s of the ball's rate under Arma's physics and, with `useCoreRigidBody`, pedal per deg/s of yaw rate, damping the nose as the heading rows' kd does - resize it when turning the rigid body on.
 - `bmkhs_mixes`: parsed `ControlMixing` table.
 - `bmkhs_autoPedalHdg`: auto-pedal heading setpoint (networked).
-- `bmkhs_autoPedalRegime`: auto-pedal regime, taxi / hdg / ntt / aero. `taxi` is in and out on the squat switch (`bmkhs_fnc_stateOnGround`, aircraft with wheels only) and runs the air's loops: under `AUTOPEDAL_NTT_SPD` forward the feet hold the heading as `hdg` does, on `bmkhs_pid_autoPedalHdg` - released, the foot eases to the pedal that stops the yaw and the heading is captured where the turn stops: the foot on that pedal and the yaw under `AUTOPEDAL_HDG_SETTLE_DPS`, or `AUTOPEDAL_TAXI_STOP_TIME` after the release if it has not stopped (the hover takes either of the first two) - with no deadband, against the torque as the collective comes up; above it, on a takeoff or landing roll, the nose is held on the direction of travel on `bmkhs_pid_autoPedalNtt`. The heading is held at every speed on the wheels, stopped included. A held pedal asks one steady rate of yaw, `AUTOPEDAL_TAXI_RATE`, with no tap, whatever the collective. Held through lift-off it is a rolling takeoff, as the forward key's in `bmkhs_autoTaxiRegime`: the same share, (height / `AUTOTAXI_BLEND_FT`) squared, of the air's rate, and the rest the taxi rate. At touchdown a held pedal is the taxi rate at the squat switch, the foot's pace smoothing it as the hand does the pitch. By the squat strut's compression, from the value at static load to the air's as the wheel lifts, the foot - the loops' error, the release's ease and its pace - works `AUTOPEDAL_TAXI_FOOT_GAIN` times harder. On its wheels the UH-60's pedal turns it 37 deg/s2 per unit, 107 in the hover, and a castoring tail wheel leaves it no yaw damping (2026-12-11 flight logs): the foot supplies what the airframe does in the air, so the same rows stop a released turn as briskly as in the hover.
+- `bmkhs_autoPedalRegime`: auto-pedal regime, taxi / hdg / ntt / aero. `taxi` is in and out on the squat switch (`bmkhs_fnc_stateOnGround`, aircraft with wheels only) and runs the air's loops: under `AUTOPEDAL_NTT_SPD` forward the feet hold the heading as `hdg` does, on `bmkhs_pid_autoPedalHdg` - released, the foot eases to the pedal that stops the yaw and the heading is captured where the turn stops: the foot on that pedal and the yaw under `AUTOPEDAL_HDG_SETTLE_DPS`, or `AUTOPEDAL_TAXI_STOP_TIME` after the release if it has not stopped (the hover takes either of the first two) - with no deadband, against the torque as the collective comes up; above it, on a takeoff or landing roll, the nose is held on the direction of travel on `bmkhs_pid_autoPedalNtt`. The heading is held at every speed on the wheels, stopped included. A held pedal asks one steady rate of yaw, `bmkhs_autoPedalTaxiRate`, with no tap, whatever the collective. Held through lift-off it is a rolling takeoff, as the forward key's in `bmkhs_autoTaxiRegime`: the same share, (height / `AUTOTAXI_BLEND_FT`) squared, of the air's rate, and the rest the taxi rate. At touchdown a held pedal is the taxi rate at the squat switch, the foot's pace smoothing it as the hand does the pitch. By the squat strut's compression, from the value at static load to the air's as the wheel lifts, the foot - the loops' error, the release's ease and its pace - works `AUTOPEDAL_TAXI_FOOT_GAIN` times harder. On its wheels the UH-60's pedal turns it 37 deg/s2 per unit, 107 in the hover, and a castoring tail wheel leaves it no yaw damping (2026-12-11 flight logs): the foot supplies what the airframe does in the air, so the same rows stop a released turn as briskly as in the hover.
 - `bmkhs_autoPedalPos`: the auto-pedal foot, where it has the pedal; it goes out as the primary pedal, over the yaw trim. Auto pedal is ignored while the pedal scheme is `"hotas"` (`bmkhs_pedalScheme`) - input, pedal trim, the FMC's heading hold and the log's `apOn` all read it as off - and while it is not flying, the foot follows the pedal, so it takes over from where the pedal is. The foot moves at a pilot's pace - `AUTOPEDAL_FOOT_RATE_PER` times the pedal still to go, between `AUTOPEDAL_FOOT_RATE_MIN` and `AUTOPEDAL_FOOT_RATE_MAX` per second, times `AUTOPEDAL_TAXI_FOOT_GAIN` on the wheels - toward the pedal the yaw rate command asks for while a pedal is held and the loop's pedal once released. The foot is the pedal.
-- `bmkhs_autoPedalTrim`, `bmkhs_autoPedalHdgSet`, `bmkhs_autoPedalEaseTime`: the pedal that holds the heading; heading captured; seconds since the pedal was released, until it is. The trim is the foot's: in the air settled with the pedal released, as the yaw force trim; off the pedals above the hover gate; on the ground as a press starts. A press in the air leaves it. Turns are made from it, the release eases toward it, and in the hover the heading hold starts on it - its integral on the trim, its derivative on the yaw rate at the capture.
+- `bmkhs_autoPedalTrim`, `bmkhs_autoPedalHdgSet`, `bmkhs_autoPedalEaseTime`: the pedal that holds the heading; heading captured; seconds since the pedal was released, until it is. The trim is the foot's: in the air settled with the pedal released, as the yaw force trim; off the pedals above the hover gate; on the wheels as a press starts. On skids it is the pedal fed in for lift-off, and while the feet are not flying it follows the pedal, with no heading captured. A press in the air leaves it. Turns are made from it, the release eases toward it, and in the hover the heading hold starts on it - its integral on the trim, its derivative on the yaw rate at the capture.
 - `bmkhs_autoPedalRawPrev`, `bmkhs_autoPedalSprung`: pilot's raw pedal last frame; analog spring-back seen as a release.
 - `bmkhs_autoPedalClimb`: a pedal held through lift-off, the pedal's rolling takeoff. Set leaving the wheels with a pedal held; like the forward key's `climb` it lasts through releases and new presses until `AUTOTAXI_BLEND_FT` of radar altitude or the wheels. A lift-off with no pedal held has none.
 - `bmkhs_cyclicPitchValue`, `bmkhs_cyclicRollValue`, `bmkhs_pedalYawValue`: sticky-keyboard accumulators.

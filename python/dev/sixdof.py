@@ -66,8 +66,12 @@ def inertia():
 
 
 def sas_rows():
-    """(gain per deg/s, authority) for pitch, roll, yaw from the pack's FMC Sas rows - its proportional term."""
-    s = A._load('helisim_flightControls.hpp').get('FMC', {}).get('Sas', {})
+    """(gain per deg/s, authority) for pitch, roll, yaw from the pack's FMC Sas rows - its proportional term.
+    No Sas class: no SAS, no gain and no authority (fn_fmcVariables)."""
+    fmc = A._load('helisim_flightControls.hpp').get('FMC', {})
+    if 'Sas' not in fmc:
+        return (0.0, 0.0, 0.0), (0.0, 0.0, 0.0)
+    s = fmc['Sas']
     gain = tuple(s[k][0] if k in s else 0.0 for k in ('pitch', 'roll', 'yaw'))
     return gain, tuple(s.get('authority', SAS_AUTHORITY))
 

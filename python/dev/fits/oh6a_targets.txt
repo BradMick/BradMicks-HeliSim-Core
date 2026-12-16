@@ -1,0 +1,72 @@
+# OH-6A - the numbers the pack is fitted to.
+# Read by trim6.py, windtunnel.py, ratefit.py, sidefit.py, tailfit.py and stability.py (--targets).
+# A "-" is a number the data does not give; nothing is solved against it.
+# Flight test: the Army's Phase D report (USAASTA 65-37, April 1969, AD0855043) gives the cruise pedals and
+# the pedal's yaw power. The rest of the trim state is NASA CR-3144's (the user, 2026-12-14): Table II-3
+# cases 19 / 20 / 21 (PDF p46) - hover / 100 / 130 kt, 998 kg, sea level, mid cg (FS 100), level flight -
+# Hughes' SIM8DF estimates (the report's Ref. 3), not flight test. The report trims with near-zero sideslip
+# (beta -0.09 / 0.10 / 0.31 deg): run every tool with --wings-level-from 200 so the rig's trims hold none.
+# Frames: CR-3144's angles are about its fuselage reference line (FRL) (Table II-3 header, PDF p46). The
+# new fm.p3d (2026-12-15) is drawn with that line level and the pack's mast leans 3 deg forward of it, as
+# Table II-1 has it (PDF p34; the user, 2026-12-15), so the rig's pitch is CR-3144's theta. Runs before that
+# had an upright mast and theta - 3: their pitch targets read -1.23 / -5.86 / -9.01.
+
+gwt = 998                   # kg, 2,200 lb
+pa  = 0                     # pressure altitude, ft
+fat = 15                    # C
+bc  = 0.003 -0.074 2.365    # read in game
+cg  = 0.054 0.837 -0.555    # worked out, not read in game: y 0.763 (FS 99.1) and z 1.810 (WL 49.6) less bc
+
+# The tail rotor's two inputs (the user, 2026-12-15): what full pedal against the torque still gives 1 s
+# after it goes in, hot and heavy, and the most full pedal reaches either way at every airspeed past the hover
+# ("at every airspeed 60 deg/s"); and the share of the pedal travel left on that side in the hover.
+# The user also wants 30 at half pedal (2026-12-15). Not solved: read it off tailfit.py's last block.
+yawRate     = 60            # deg/s
+pedalMargin = 40            # %, the hover's pedal 0.20 left
+
+# A check tailfit.py prints, not fitted to. Travel from the report's neutral: AD0855043, the notes on its
+# pedal figures. Yaw power: para 53, 62 deg/s2 per inch right and 60 left in a hover "at light weight",
+# the mean 61 x the yaw inertia, 934 kg m2 at 998 kg - a rough number, the test weight not given.
+pedalInchesLeft  = 3.65
+pedalInchesRight = 3.95
+yawPowerPerInch  = 0.99     # kNm
+
+# Most rate reached either way at rateStick from level flight, deg/s, at every airspeed, flown (ratefit.py).
+# 80 and 100: the user,
+# 2026-12-15, in place of 120, which is kept for modern aircraft. No SAS on the OH-6A.
+ratePitch = 80
+rateRoll  = 100
+rateStick = 1.0             # the pilot's input, the share of the travel from the trim to the stop
+
+# By airspeed: CR-3144's cases at 0 / 100 / 130 kt; torque at every speed the chart gives.
+#   sideslip  deg, + = the air from the right: CR-3144's beta, read as the file's sign. Hover: none.
+#   bank      deg, + = right: CR-3144's phi.
+#   pedal     -1 = full left, +1 = full right. Hover: pedalMargin sets it. 20 to 130 kt: AD0855043 fig 68
+#             (PDF p113), level flight, sea level, 2,390 lb (190 lb over this file's weight), inches right of
+#             neutral over 3.95: 0.77 / 1.45 / 1.50 / 1.50 / 1.45 / 1.08 / 0.72 in at 20 / 40 / 70 / 90 / 100 /
+#             120 / 130 kt, read off the drawn line to about 0.1 in (0.025).
+#   torque    % - the -10 cruise chart at 2,200 lb, 0-130 kt. The chart gives nothing at 140-160 kt.
+#   pitch     deg, - = nose low: CR-3144's theta (see Frames).
+#   cycFwd    + = forward, 1 = full throw: CR-3144's B1s (-1.13 / 3.48 / 6.50 deg) through Fig. II-2's
+#             0.24 x 0.75 deg per % of 12.5 in, zero blade angle at the stick's center (the report does
+#             not say); + read as forward: B1s rises with speed.
+#   cycLeft   + = left: CR-3144's A1s (-0.19 / -0.85 / -1.74 deg) through Fig. II-2's 0.135 x 0.75 deg
+#             per % of 11.5 in, zero at center, read as left stick (the report states no side).
+kt    sideslip  bank    pedal    torque  pitch   cycFwd   cycLeft
+0     0         -3.01   -        62      1.77    -0.126   0.038
+10    -         -       -        56      -       -        -
+20    -         -       0.195    48      -       -        -
+30    -         -       -        40      -       -        -
+40    -         -       0.367    35      -       -        -
+50    -         -       -        32      -       -        -
+60    -         -       -        31      -       -        -
+70    -         -       0.380    31      -       -        -
+80    -         -       -        34      -       -        -
+90    -         -       0.380    38      -       -        -
+100   0.10      -2.06   0.367    44      -2.86   0.387    0.168
+110   -         -       -        50      -       -        -
+120   -         -       0.273    60      -       -        -
+130   0.31      -2.98   0.182    71      -6.01   0.722    0.344
+140   -         -       -        -       -       -        -
+150   -         -       -        -       -       -        -
+160   -         -       -        -       -       -        -
