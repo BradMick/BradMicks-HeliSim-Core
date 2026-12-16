@@ -16,8 +16,9 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `HeliSim/bmkhs_ah6j_config.hpp` | The AH-6J's declarations, read by Core at each start |
 | `HeliSim/bmkhs_config/*.hpp` | The declarations, one file per domain |
 | `entry.lua` | V1.4's, with the OH-6A's moments of inertia: DCS turns the aircraft with them |
-| `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added |
-| `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, and the N1 display and rotor sound read N1 as `EFM_N1_RPM` |
+| `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added and the old EFM's binds taken out |
+| `Input/joystick/default.lua` | The same for a joystick's buttons and axes: Force Trim, Force Trim Reset, Sticky Control Interrupt, Engines Start and Stop, and Flight Log added |
+| `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, the N1 display and rotor sound read N1 as `EFM_N1_RPM`, and the trim ball reads `EFM_SLIP` |
 | `EFM/` | The EFM's source and Visual Studio project |
 | `EFM/include/` | ED's headers from DCS's `API\include\`, unchanged |
 | `EFM/MH6HubAnimation.h` | V1.4's rotor hub pose, unchanged |
@@ -33,7 +34,7 @@ The installed AH-6J is the folder under `Saved Games\DCS...\Mods\aircraft\` that
 2. Copy this folder's `bin\AH6J_LittleBird.dll` and `bin\bmkhs_helisim_core.dll` into the
    installed mod's `bin\`, replacing `AH6J_LittleBird.dll`.
 3. Copy this folder's `HeliSim\` into the installed mod's folder, beside its `bin\`.
-4. Copy this folder's `Input\keyboard\default.lua` over the installed mod's.
+4. Copy this folder's `Input\` over the installed mod's: two files, each replacing its own.
 5. Copy this folder's `Cockpit\` over the installed mod's: five files, each replacing its own.
 6. Copy this folder's `entry.lua` over the installed mod's.
 
@@ -47,13 +48,14 @@ The result:
     HeliSim\bmkhs_ah6j_config.hpp
     HeliSim\bmkhs_config\*.hpp
     Input\keyboard\default.lua    (this folder's)
+    Input\joystick\default.lua    (this folder's)
     Cockpit\Scripts\Systems\MH6_Hub.lua, EFM_Helper.lua, Avionics.lua, J_Rotor_Sound.lua
     Cockpit\Scripts\RPM_Display\base_page.lua    (this folder's)
 ```
 
-To go back: copy `bin\AH6J_LittleBird.dll`, `entry.lua`, `Input\keyboard\default.lua` and the five
-`Cockpit\` files back from the V1.4 download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\`
-are not read without the new EFM.
+To go back: copy `bin\AH6J_LittleBird.dll`, `entry.lua`, the two `Input\` files and the five `Cockpit\`
+files back from the V1.4 download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\` are not read
+without the new EFM.
 
 The new EFM has the old one's file name, `AH6J_LittleBird`, the name V1.4's `entry.lua` loads. Leave
 the mod's `bin\AH6J_AudioState.dll` where it is: the rotor sound's Lua loads it, not the EFM. The
@@ -78,13 +80,15 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
   | Force Trim, Force Trim Reset, Sticky Control Interrupt | unbound, as in Arma |
 
   The cyclic keys ask for a rate; released, the attitude is held. Auto pedal is on, as Core's
-  default. The old EFM's own keys are still in the list and do nothing.
+  default. The old EFM's own binds are gone from the list.
 - **The flight log.** "Flight Log", under "HeliSim Debug" in DCS's controls, is unbound: bind a key.
   Each press switches it on or off, and it is off at each start. While on, Core writes the flight
   to `HeliSim\bmkhs_core.log` 10 times a second - Arma's flight log columns, blank where Core does
   not keep the value yet (plan 3.17). `python/dev/flightlog.py <path to bmkhs_core.log>` reads it.
-- **HOTAS** still works: DCS's own pitch, roll, rudder and collective axes. Moving an axis gives it
-  that control; pressing a key gives it back to the keys.
+- **HOTAS** works: DCS's own pitch, roll, rudder and collective axes. Moving an axis gives it
+  that control; pressing a key gives it back to the keys. Force Trim, Force Trim Reset, Engines Start,
+  Engines Stop and Flight Log can each go on a button. Force Trim: held, the trim is interrupted;
+  released, it is set where the stick and the pedals are.
 - **The flight model** is the OH-6A pack's whole, 0.1.2. Only the positions are moved, onto the DCS
   model. Full stick asks 80 deg/s in pitch and 100 in roll, full pedal 60; a held key three quarters of
   that. Full stick and full pedal reach the stop from any trim.
@@ -93,8 +97,8 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
 - **The rotor** turns, and its swashplate, blades and links move with the controls, as V1.4's did:
   the EFM gives V1.4's hub its pose from Core's rotor and controls.
 - **The cockpit** reads Core: the control indicator shows the controls as the rotor gets them; the
-  instruments have power while Core's buses are on; N1, N2, NR, TOT and torque are Core's engine and
-  rotor. Torque reads Core's % torque as psi: 80% reads 80.
+  instruments have power while Core's buses are on; the trim ball hangs to the low side by Core's side
+  force, full travel at 0.15 g; N1, N2, NR, TOT and torque are Core's engine and rotor. Torque reads Core's % torque as psi: 80% reads 80.
 
 ## What does not work yet
 
@@ -107,8 +111,9 @@ yet (3.16 lists each), so expect, unverified until flown:
   play, its load and blade slap do not.
 - The stick, collective and pedals do not move in the cockpit.
 - Engine sound and heat blur: DCS's engine parameters read 0.
-- The keys are Core's own command numbers, 10000 and up. That DCS hands them to the EFM is not yet
-  seen: if no key does anything, that is the first thing to report.
+- The keys are Core's own command numbers, 20000 and up since 2026-12-16 (10000 and up before). If no
+  key does anything, that is the first thing to report.
+- A bind DCS saved for one of Core's commands before then, such as Flight Log's, is to be set again.
 - Sticky Control Interrupt does nothing: Core's keyboard sticky settings are off, and cannot be set
   in DCS yet.
 - No fuel: DCS gives the dry mass and the old EFM added the fuel's mass. The aircraft flies
@@ -117,9 +122,10 @@ yet (3.16 lists each), so expect, unverified until flown:
 
 ## What to report
 
-- `<AH-6J mod>\HeliSim\bmkhs_core.log`. It is started new at each start; its first line names the
-  start and the declarations Core read. No log at all means DCS did not load the new EFM. With the
-  flight log on, it also holds the flight, row by row.
+- `<AH-6J mod>\HeliSim\bmkhs_core.log`. It is emptied at each start, and holds only Core's errors and,
+  with the flight log on, the flight, row by row: no folder paths and nothing personal. Empty, with the
+  time of your start, is a flight with no errors. No log, or one older than your start, means DCS did
+  not load the new EFM.
 - `Saved Games\DCS...\Logs\dcs.log`, the lines about the AH-6J or its EFM.
 - For each start you fly: whether it stays together, sits on its skids, lifts and hovers, where
   the collective sits in the hover, how it holds in forward flight, and anything that looks wrong.

@@ -66,6 +66,8 @@ const Published PUBLISHED[] = {
     {"bmkhs_engPctNp", [](const Heli& h, int i, double& v) { return perEngine(h, i, &EngineRuntime::engPctNp, v); }},
     {"bmkhs_engPctTq", [](const Heli& h, int i, double& v) { return perEngine(h, i, &EngineRuntime::engPctTq, v); }},
     {"bmkhs_engTgt",   [](const Heli& h, int i, double& v) { return perEngine(h, i, &EngineRuntime::engTgt, v); }},
+    //The trim ball: lateral g, + = acceleration right, so the ball hangs left
+    {"bmkhs_aero_beta_g", [](const Heli& h, int i, double& v) { return single(i, h.state.aero_beta_g, v); }},
     //The buses, 1 while on
     {"bmkhs_dcBusOn", [](const Heli& h, int i, double& v) { return single(i, h.systems.dcBusOn ? 1.0 : 0.0, v); }},
     {"bmkhs_acBusOn", [](const Heli& h, int i, double& v) { return single(i, h.systems.acBusOn ? 1.0 : 0.0, v); }},

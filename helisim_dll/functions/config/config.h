@@ -33,7 +33,7 @@ struct Config {
     std::vector<std::unique_ptr<Config>> classes;
 };
 
-//The file and line a line of preprocessed text was written on
+//The file's name and the line a line of preprocessed text was written on
 struct ConfigOrigin {
     std::string file;
     int line = 0;

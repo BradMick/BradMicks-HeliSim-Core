@@ -14,7 +14,8 @@ Parameters:
     path    - The file to read [String]
     text    - Receives the preprocessed text [String]
     origins - Receives, for each line of text, the file and line it came from [Array]
-    error   - Receives the file, line and reason where it cannot be read [String]
+    error   - Receives the file's name, line and reason where it cannot be read -
+              never its folder: the caller logs it [String]
 
 Returns:
     True when the file was read
@@ -250,10 +251,11 @@ bool define(Preprocessor& p, std::string_view rest, const ConfigOrigin& at) {
 }
 
 bool processFile(Preprocessor& p, const std::filesystem::path& path, int depth, const ConfigOrigin* includedAt) {
+    const std::string name = path.filename().string();
     std::ifstream file(path, std::ios::binary);
     if (!file) {
-        if (includedAt) return fail(p, *includedAt, "cannot open " + path.string());
-        p.error = "cannot open " + path.string();
+        if (includedAt) return fail(p, *includedAt, "cannot open " + name);
+        p.error = "cannot open " + name;
         return false;
     }
     std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -272,7 +274,7 @@ bool processFile(Preprocessor& p, const std::filesystem::path& path, int depth, 
 
     std::vector<Condition> conditions;
     for (size_t n = 0; n < lines.size(); ++n) {
-        const ConfigOrigin at{path.string(), static_cast<int>(n) + 1};
+        const ConfigOrigin at{name, static_cast<int>(n) + 1};
         const bool active = conditions.empty() || conditions.back().active();
         std::string line = lines[n];
 
@@ -338,7 +340,7 @@ bool processFile(Preprocessor& p, const std::filesystem::path& path, int depth, 
     }
 
     if (!conditions.empty()) {
-        return fail(p, {path.string(), static_cast<int>(lines.size())}, "an #ifdef or #ifndef has no #endif");
+        return fail(p, {name, static_cast<int>(lines.size())}, "an #ifdef or #ifndef has no #endif");
     }
     return true;
 }

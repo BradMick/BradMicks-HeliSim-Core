@@ -27,21 +27,21 @@ enum class DcsCommand : int {
     axisRudder      = 2003,     //+ right pedal
     axisCollective  = 2004,     //-1 full up
     //Core's
-    cyclicForward   = 10000,
-    cyclicBackward  = 10001,
-    cyclicLeft      = 10002,
-    cyclicRight     = 10003,
-    pedalLeft       = 10004,
-    pedalRight      = 10005,
-    collectiveUp    = 10006,
-    collectiveDown  = 10007,
-    forceTrim       = 10008,
-    forceTrimPanic  = 10009,
-    stickyInterrupt = 10010,
-    enginesStart    = 10011,
-    enginesStop     = 10012,
+    cyclicForward   = 20000,
+    cyclicBackward  = 20001,
+    cyclicLeft      = 20002,
+    cyclicRight     = 20003,
+    pedalLeft       = 20004,
+    pedalRight      = 20005,
+    collectiveUp    = 20006,
+    collectiveDown  = 20007,
+    forceTrim       = 20008,
+    forceTrimPanic  = 20009,
+    stickyInterrupt = 20010,
+    enginesStart    = 20011,
+    enginesStop     = 20012,
     //Core's debug
-    flightLog       = 10013     //Enable Flight Log, on and off
+    flightLog       = 20013     //Enable Flight Log, on and off
 };
 
 //What ed_fm_get_param asks that the entry answers - ed_fm_param_enum's numbers

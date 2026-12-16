@@ -187,8 +187,8 @@ function update()
     end
     set('J_ADI_OFF',(gyro_powered and not adi_caged) and 0 or 1)
     -- A slip ball follows apparent lateral/vertical acceleration, not sideslip angle.
-    local lateral,vertical=sensor.getLateralAcceleration(),sensor.getVerticalAcceleration()
-    set('J_SLIP',clamp(lateral/math.max(.1,math.abs(vertical))*2,-1,1))
+    -- HeliSim Core's, from the EFM: -1..1, + = ball left.
+    set('J_SLIP',H('EFM_SLIP'):get())
     -- DCS magnetic heading already increases clockwise from magnetic north.
     magnetic_last=math.deg(sensor.getMagneticHeading())%360
     -- The authored card is offset; positive rotation advances its reversed headings.

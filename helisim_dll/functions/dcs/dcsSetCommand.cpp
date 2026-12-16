@@ -108,7 +108,6 @@ void dcsSetCommand(Heli& heli, int command, double value) {
             if (pressed) {
                 Settings& settings = coreSettings();
                 settings.flightLog = !settings.flightLog;
-                diagLog(heli, settings.flightLog ? "[BMKHS] Flight log on" : "[BMKHS] Flight log off");
             }
             break;
         default:

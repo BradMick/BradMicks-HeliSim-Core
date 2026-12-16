@@ -20,6 +20,8 @@ Returns:
 #include "functions/core/core.h"
 #include "functions/util/util.h"
 
+#include <filesystem>
+
 namespace bmkhs {
 
 void coreConfig(Heli& heli, const Config& config) {
@@ -67,7 +69,8 @@ void coreConfig(int heli, const char* config) {
 
     const bmkhs::Config* declared = bmkhs::configClass(file, "BMKHS_HeliSim");
     if (!declared) {
-        bmkhs::utilConfigError(bmkhs::coreHeli(heli), "[BMKHS] CONFIG ERROR: " + path + " declares no class BMKHS_HeliSim.");
+        bmkhs::utilConfigError(bmkhs::coreHeli(heli), "[BMKHS] CONFIG ERROR: "
+            + std::filesystem::path(path).filename().string() + " declares no class BMKHS_HeliSim.");
         return;
     }
 

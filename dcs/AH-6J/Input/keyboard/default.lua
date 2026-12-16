@@ -10,20 +10,20 @@ end
 
 -- HeliSim Core's commands, as helisim_dll/functions/dcs/dcs.h numbers them (DcsCommand)
 local HeliSim = {
-    cyclicForward   = 10000,
-    cyclicBackward  = 10001,
-    cyclicLeft      = 10002,
-    cyclicRight     = 10003,
-    pedalLeft       = 10004,
-    pedalRight      = 10005,
-    collectiveUp    = 10006,
-    collectiveDown  = 10007,
-    forceTrim       = 10008,
-    forceTrimPanic  = 10009,
-    stickyInterrupt = 10010,
-    enginesStart    = 10011,
-    enginesStop     = 10012,
-    flightLog       = 10013,
+    cyclicForward   = 20000,
+    cyclicBackward  = 20001,
+    cyclicLeft      = 20002,
+    cyclicRight     = 20003,
+    pedalLeft       = 20004,
+    pedalRight      = 20005,
+    collectiveUp    = 20006,
+    collectiveDown  = 20007,
+    forceTrim       = 20008,
+    forceTrimPanic  = 20009,
+    stickyInterrupt = 20010,
+    enginesStart    = 20011,
+    enginesStop     = 20012,
+    flightLog       = 20013,
 }
 
 return {
@@ -46,21 +46,6 @@ keyCommands = {
 
 -- HeliSim Debug: Core's testing settings (Arma's CBA "Testing" group). Unbound; each press switches it.
 	{down = HeliSim.flightLog, value_down = 1.0, name = _('Flight Log'), category = _('HeliSim Debug')},
-
--- Systems
-	{combos = {{key = 'Home'}}, down = EFM_commands.starterButton, up = EFM_commands.starterButton, value_down = 1.0, value_up = 0.0, name = _('Starter Button'), category = _('Systems')},
-    {combos = {{key = 'End'}}, down = Keys.ThrottleCutoff, name = _('Throttle Idle Cutoff'), category = _('Systems')},
-	{combos = {{key = 'PageUp'}}, pressed = Keys.ThrottleIncrease, up = Keys.ThrottleStop,  name = _('Throttle Up'), category = _('Systems')},
-    {combos = {{key = 'PageDown'}}, pressed = Keys.ThrottleDecrease, up = Keys.ThrottleStop,  name = _('Throttle Down'), category = _('Systems')},
-    {combos = {{key = 'B'}}, down = Keys.BattSwitch, name = _('Battery Switch'), category = _('Systems')}, 
-	{combos = {{key = 'B', reformers = {'LCtrl'}}}, down = Keys.ExtPwrSwitch, name = _('External Power Switch'), category = _('Systems')}, 
-	
-	{combos = {{key = ';', reformers = {'RCtrl'}}}, pressed = EFM_commands.trimUp, name = _('Cyclic Trim Up'), category = _('Systems')},
-	{combos = {{key = '.', reformers = {'RCtrl'}}}, pressed = EFM_commands.trimDown, name = _('Cyclic Trim Down'), category = _('Systems')},
-	{combos = {{key = ',', reformers = {'RCtrl'}}}, pressed = EFM_commands.trimLeft, name = _('Cyclic Trim Left'), category = _('Systems')},
-	{combos = {{key = '/', reformers = {'RCtrl'}}}, pressed = EFM_commands.trimRight, name = _('Cyclic Trim Right'), category = _('Systems')},
-    {combos = {{key = 'T'}}, down = EFM_commands.forceTrimRelease, up = EFM_commands.forceTrimRelease, value_down = 1.0, value_up = 0.0, name = _('Force Trim Release'), category = _('Systems')},
-    {combos = {{key = 'T', reformers = {'LCtrl'}}}, down = EFM_commands.cyclicTrimReset, name = _('Cyclic Trim Reset'), category = _('Systems')},
 
 -- Weapons                                                                        
     {combos = {{key = 'Space'}}, pressed = Keys.TriggerFireOn, up = Keys.TriggerFireOff, name = _('Gun Fire'), category = _('Weapons')},

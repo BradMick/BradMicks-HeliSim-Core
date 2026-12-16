@@ -9,7 +9,8 @@ AH-6J Little Bird - DCS flight model
       path - not from where Windows searches.
     - The declarations are the mod's HeliSim\bmkhs_ah6j_config.hpp, found from
       this DLL's folder and given at each start.
-    - Core's log (coreLog) goes to HeliSim\bmkhs_core.log, new at each start.
+    - Core's log (coreLog) goes to HeliSim\bmkhs_core.log, emptied at each start:
+      the flight log and Core's errors, nothing else - no path, nothing personal.
     - Each frame the cockpit gets its values, and the model's rotor hub its pose
       (MH6HubAnimation.h, V1.4's), from what Core publishes (coreGetNumber),
       through ED's cockpit parameters.
@@ -45,6 +46,9 @@ namespace {
 //DCS flies Core's aircraft 0 (bmkhs_helisim_core.h)
 constexpr int CORE_HELI = 0;
 
+//The trim ball's full travel, lateral g - the AH-64D's and the UH-60's
+constexpr double SLIP_FULL_G = 0.15;
+
 //This DLL's folder: the mod's bin folder
 std::filesystem::path binFolder() {
     HMODULE self = nullptr;
@@ -72,10 +76,9 @@ const std::string& declarations() {
     return path;
 }
 
-//Core's log: new at each start, each frame's lines added
-void logStart(const char* start) {
+//Core's log: emptied at each start, each frame's lines added. Only what Core logs goes in.
+void logStart() {
     std::ofstream log(heliSimFolder() / L"bmkhs_core.log", std::ios::trunc);
-    log << "[BMKHS] " << start << ", declarations " << declarations() << '\n';
 }
 void logFrame() {
     const char* lines = coreLog(CORE_HELI);
@@ -85,7 +88,7 @@ void logFrame() {
     }
 }
 
-//The cockpit's values, by name: the control indicator, the electrics, and the engine and rotor displays
+//The cockpit's values, by name: the control indicator, the trim ball, the electrics, and the engine and rotor displays
 //(Avionics.lua, J_Rotor_Sound.lua, MH6_Hub.lua, EFM_Helper.lua). Nothing without the cockpit (CockpitBase.dll).
 void publishCockpit() {
     static const cockpit_param_api api = ed_get_cockpit_param_api();
@@ -96,6 +99,7 @@ void publishCockpit() {
     static void* const rollHandle       = handle("ROLL_INPUT");
     static void* const pedalHandle      = handle("PEDAL_INPUT");
     static void* const collectiveHandle = handle("COLLECTIVE_INPUT");
+    static void* const slipHandle       = handle("EFM_SLIP");
     static void* const dcPowerHandle    = handle("DC_POWER_AVAIL");
     static void* const dcVoltsHandle    = handle("DC_Bus_Voltage");
     static void* const acVoltsHandle    = handle("AC_115_Bus_Voltage");
@@ -111,6 +115,9 @@ void publishCockpit() {
     set(rollHandle, std::clamp(-core("bmkhs_fltCtrlRollOut"), -1.0, 1.0));
     set(pedalHandle, std::clamp(-core("bmkhs_fltCtrlYawOut"), -1.0, 1.0));
     set(collectiveHandle, std::clamp(core("bmkhs_fltCtrlCollOut"), 0.0, 1.0));
+
+    //The trim ball, -1..1. The model's ball goes left on + (its arg 905), where Core's + hangs it
+    set(slipHandle, std::clamp(core("bmkhs_aero_beta_g") / SLIP_FULL_G, -1.0, 1.0));
 
     //The buses at their nominal volts: the instruments need 20 V DC, their gyros 100 V AC
     const bool dc = core("bmkhs_dcBusOn") > 0.5;
@@ -175,17 +182,17 @@ FARPROC WINAPI loadCore(unsigned notify, PDelayLoadInfo info) {
 ExternC const PfnDliHook __pfnDliNotifyHook2 = loadCore;
 
 void ed_fm_cold_start() {
-    logStart("Cold start");
+    logStart();
     dcsColdStart(declarations().c_str());
 }
 
 void ed_fm_hot_start() {
-    logStart("Hot start");
+    logStart();
     dcsHotStart(declarations().c_str());
 }
 
 void ed_fm_hot_start_in_air() {
-    logStart("Hot start in the air");
+    logStart();
     dcsHotStartInAir(declarations().c_str());
 }
 

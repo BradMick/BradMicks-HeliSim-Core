@@ -36,6 +36,23 @@ Status: IN PROGRESS.
     collective came up. The second ended in a touchdown at 23 kt and 570 fpm, yawing 23 deg/s, and a
     rollover (5).
   - Lifting off, the nose went 30 deg left on the skids, 15 deg/s at most, before it left the ground.
+- `bmkhs_core.log` holds the flight log and Core's errors only (user): the start's line, which gave the
+  declarations' full path and so the Windows user's name, and `Flight log on` / `off` are gone, and a
+  config error names its file, not the folder (3.4, 3.16).
+- Force trim could not be bound on a joystick (user): the joystick file had none of Core's commands. It
+  now has the six a button can use (3.16).
+- Found with it: Core's commands, 10000-10013, had the numbers of the mod's own cockpit commands,
+  `Keys` in `command_defs.lua`, which count from 10001. By the code, Force Trim was also Gun Fire, and
+  Master Arm also Engines Stop. Core's are now 20000-20013 (3.15).
+- The old EFM's binds, read by nothing now or replaced by Core's, are out of both input files (user;
+  the list is in 3.16).
+- The trim ball did not move with the slip (user). V1.4's `Avionics.lua` took it from DCS's lateral
+  acceleration, full travel at 0.5 g; whether DCS gives that for an EFM is not known. It is Core's now,
+  `bmkhs_aero_beta_g`, full travel at 0.15 g (3.16). On the 07:22 flight's numbers: 37% left in the
+  hover, 3.3 deg left side low; 26% in the cruise; 93% at most above 45 kt.
+- Flown 2026-12-16 (user) with all of these: the log, the binds with Force Trim on a joystick, and the
+  trim ball. The user's verdict: it flew very well. Its log is on the computer it was flown on, not read
+  here.
 
 ## 2026-12-14 session - first flown in DCS; keyboard flight, the start's place, the rotor hub
 
@@ -539,7 +556,7 @@ declared gives 0, "" and an empty array, as the SQF relies on.
 - It reads what the seven packs use: `#include` of a file beside the one that names it, `#define`
   with or without arguments, `#undef`, `#ifdef`, `#ifndef`, `#else`, `#endif`; classes, a class
   inheriting another, numbers, text, arrays inside arrays.
-- It stops with the file, line and reason on anything else - `#if`, the `#` and `##` operators,
+- It stops with the file's name, line and reason on anything else - `#if`, the `#` and `##` operators,
   `delete`, `[] +=`, an `#include` of an Arma path. No pack's declarations use them.
 - Declarations are read once, in `coreConfig`. Nothing is looked up per frame.
 
@@ -889,17 +906,18 @@ A start, then one frame:
 | DCS's roll axis | 2002 | + right; Core's roll is minus it. Moved, the HOTAS has the roll |
 | DCS's rudder axis | 2003 | + right pedal, as Core's. Moved, `hotas` has the pedals |
 | DCS's collective axis | 2004 | -1 full up; the lever is (1 - value) / 2. Moved, the lever has the collective |
-| Cyclic forward, backward, left, right | 10000-10003 | A key: 1 pressed, 0 released. The keys have that axis |
-| Pedal left, right | 10004, 10005 | The same, for `kbGamepad` |
-| Collective up, down | 10006, 10007 | Held; the keys have the collective |
-| Force trim, its panic, the sticky interrupt | 10008-10010 | `inputControlHandle`: `bmkhs_forceTrim`, `bmkhs_forceTrimPanic`, `bmkhs_stickyInterrupt` |
-| Engines Start, Engines Stop | 10011, 10012 | Pressed: `isEngineOn` on, or off |
-| Flight Log | 10013 | Pressed: Core's Enable Flight Log on, or off (3.17) |
+| Cyclic forward, backward, left, right | 20000-20003 | A key: 1 pressed, 0 released. The keys have that axis |
+| Pedal left, right | 20004, 20005 | The same, for `kbGamepad` |
+| Collective up, down | 20006, 20007 | Held; the keys have the collective |
+| Force trim, its panic, the sticky interrupt | 20008-20010 | `inputControlHandle`: `bmkhs_forceTrim`, `bmkhs_forceTrimPanic`, `bmkhs_stickyInterrupt` |
+| Engines Start, Engines Stop | 20011, 20012 | Pressed: `isEngineOn` on, or off |
+| Flight Log | 20013 | Pressed: Core's Enable Flight Log on, or off (3.17) |
 
   An axis takes its control when it is moved, meaning its value differs from the last; an axis that
   sends the value it had does not. A value that is not finite, or a command not listed, is ignored.
   The senses are the old AH-6J EFM's (`FlightControls.h`). 2001-2004 are DCS's own axis commands;
-  10000 and up are Core's, for the pack's input Lua to bind - the AH-6J's keyboard file does (3.16).
+  20000 and up are Core's, for the pack's input Lua to bind - the AH-6J's keyboard and joystick files do
+  (3.16). Until 2026-12-16 they were 10000 and up, the numbers the AH-6J's cockpit Lua gives its own.
 - What goes out to DCS:
   - `ed_fm_add_local_force` is `coreForces`' force, plain (3.11), turned into DCS's body axes by
     `frameFromCore`, at the center of mass DCS gave. `ed_fm_add_local_moment` is its moment,
@@ -939,7 +957,7 @@ What the old EFM did (`AH6.cpp`), who reads it, and where each stands:
 |---|---|---|
 | A blade element main and tail rotor, fuselage and tails (`Aero`), with a level speed governor, G-load resistance, retreating blade stall, command assist and vortex ring | DCS, as forces | Core's flight model, the simple rotor |
 | A force for each part through `ed_fm_add_local_force_component` and `_moment_component`; `ed_fm_add_local_force` empty | DCS | One force at the centre of mass and one moment, `ed_fm_add_local_force` and `_moment` (3.15) |
-| The flight controls: axes 2001-2004, its own keys (3010-3033), trim nudge, force trim release, trim reset, force feedback on and off | The mod's binds | The axes, through Core's entry. Core's keys, force trim and engine commands, 10000-10012, bound in the keyboard file (below). The old keys stay in it, read by nothing |
+| The flight controls: axes 2001-2004, its own keys (3010-3033), trim nudge, force trim release, trim reset, force feedback on and off | The mod's binds | The axes, through Core's entry. Core's keys, force trim and engine commands, 20000-20012, bound in the input files (below). The old binds are out of them |
 | The engine: N1, N2, TOT, oil, torque, starter, throttle, idle cutoff | `ed_fm_get_param`'s engine values - "engine sounds, heatblur", per its comment - and the cockpit | Core's engine runs. The cockpit gets N1, N2, TOT and torque (below). Oil and draw args 4 and 5 are not set, and the engine params read 0 |
 | Fuel, a main tank and the Goliath aux, their mass through `ed_fm_change_mass` (DCS gives the dry mass: `FuelSystem.h` 66-71); `ed_fm_set_internal_fuel`, `_get_internal_fuel` and the rest | DCS's mass and fuel | Not in. The aircraft flies without its fuel's mass |
 | The electrics - battery, generator, inverter - `DC_POWER_AVAIL`, `DC_Bus_Voltage` and `AC_115_Bus_Voltage` | `DC_POWER_AVAIL`: the clock, radar altimeter, RPM display, torque display, RWR, external lights and weapons scripts. The volts: the J instruments, on at 20 V DC, their gyros at 100 V AC (`Avionics.lua` 143) | The EFM, from Core's buses (below). The electrics are not in |
@@ -976,8 +994,10 @@ The thin EFM, `EFM/AH6J_LittleBird.cpp`:
   an EFM's imports depends on how DCS loads the EFM, which is not sourced; a full path does not.
 - The declarations are `HeliSim\bmkhs_ah6j_config.hpp` in the mod's folder, the parent of the
   EFM's, handed to Core at each start.
-- Core's log: after each frame, `coreLog(0)`'s lines go to `HeliSim\bmkhs_core.log`. It is started
-  new at each start, with a line naming the start and the declarations.
+- Core's log: after each frame, `coreLog(0)`'s lines go to `HeliSim\bmkhs_core.log`, emptied at each
+  start. It holds the flight log (3.17) and Core's errors, nothing else: no folder path, nothing
+  personal, as players send it in (user, 2026-12-16). A config error names its file and line, not the
+  folder (3.4). Empty, with the time of the start, is a flight with the flight log off and no errors.
 - The project, `EFM/AH6J_LittleBird.vcxproj`: x64, v143, C++20, `/MD`, Unicode, `NOMINMAX` (as
   V1.4's, for `MH6HubAnimation.h`'s `std::max`). It references Core's project. Release builds into
   `dcs/AH-6J/bin/` and copies Core's DLL beside it. Its build folders are ignored (`.gitignore`).
@@ -1017,6 +1037,7 @@ through `coreGetNumber` (3.2), by name, in each display's units:
 |---|---|
 | `PITCH_INPUT`, `ROLL_INPUT`, `PEDAL_INPUT` | `bmkhs_fltCtrlPitchOut`, -`RollOut`, -`YawOut`, each held to -1..1. The indicator's senses are + forward, + right, + left pedal (`FlightControls.h` 87-91) |
 | `COLLECTIVE_INPUT` | `bmkhs_fltCtrlCollOut`, 0..1 |
+| `EFM_SLIP` | The trim ball: `bmkhs_aero_beta_g` over 0.15 g, the AH-64D's and the UH-60's full scale, held to -1..1. The model's ball, arg 905, moves 11 mm each way and goes left on + (`mh6j_cockpit_trimmed.edm`: local +y, which its node's matrix turns to DCS's -z). Core's + is acceleration right, which hangs the ball left, so the sign is Core's |
 | `DC_POWER_AVAIL` | 1 while `bmkhs_dcBusOn` |
 | `DC_Bus_Voltage`, `AC_115_Bus_Voltage` | 28 V while `bmkhs_dcBusOn` (V1.4's nominal, `ElectricSystem.h` 50), 115 V while `bmkhs_acBusOn`; 0 off |
 | `EFM_N1_RPM`, `EFM_N2_RPM`, `EFM_NR_RPM` | `bmkhs_engPctNg`, `bmkhs_engPctNp` and `bmkhs_rtrRpm`, x 100 |
@@ -1035,32 +1056,49 @@ The mod's Lua, changed and kept in `Cockpit/Scripts/` as the keyboard file is:
   `EFM_NR_RPM`. V1.4's `N2_RPM` carried Nr; nothing sets it now.
 - `RPM_Display/base_page.lua`: its N2 column reads `EFM_N2_RPM` and its Nr column `EFM_NR_RPM`. Not
   drawn: `device_init.lua` does not list it.
+- `Systems/Avionics.lua`: the trim ball, `J_SLIP`, from `EFM_SLIP`.
 - `Systems/Avionics.lua` and `Systems/J_Rotor_Sound.lua`: N1 from `EFM_N1_RPM`. With N1 and Nr the
   rotor's sound has its turbine whine, its start and its ETL transition (`J_Rotor_Sound_Logic.lua`
   12-54).
 
 DCS's Lua (`bin\luae.exe`, 5.1.5) compiles each.
 
-The keyboard file, `Input/keyboard/default.lua`: V1.4's, every entry kept - the old EFM's keys, read
-by nothing now, stay for later (user) - with Core's 13 flight control commands added, in "HeliSim
+The keyboard file, `Input/keyboard/default.lua`: V1.4's, with the old EFM's binds taken out (below) and
+Core's 13 flight control commands added, in "HeliSim
 Flight Controls", by Arma's names (`CfgUserActions.hpp`) and keys (`CfgDefaultKeysPresets.hpp`). A
 key sends 1 pressed, 0 released. Core's Flight Log is in "HeliSim Debug", unbound (user); it sends 1
 pressed only, each press switching the log (3.17).
 
 | Name | Key | Command |
 |---|---|---|
-| Keyboard Pitch Forward, Backward | W, S | 10000, 10001 |
-| Keyboard Roll Left, Right | A, D | 10002, 10003 |
-| Keyboard/Gamepad Pedal Left, Right | Q, E | 10004, 10005 |
-| Keyboard Collective Up, Down | R, F | 10006, 10007 |
-| Force Trim, Force Trim Reset, Sticky Control Interrupt | unbound, as Arma | 10008-10010 |
-| Engines Start, Engines Stop | RShift+Home, RShift+End (DCS's own) | 10011, 10012 |
-| Flight Log | unbound (user) | 10013 |
+| Keyboard Pitch Forward, Backward | W, S | 20000, 20001 |
+| Keyboard Roll Left, Right | A, D | 20002, 20003 |
+| Keyboard/Gamepad Pedal Left, Right | Q, E | 20004, 20005 |
+| Keyboard Collective Up, Down | R, F | 20006, 20007 |
+| Force Trim, Force Trim Reset, Sticky Control Interrupt | unbound, as Arma | 20008-20010 |
+| Engines Start, Engines Stop | RShift+Home, RShift+End (DCS's own) | 20011, 20012 |
+| Flight Log | unbound (user) | 20013 |
 
 Arma's collective keys, LShift and LCtrl, are modifiers in DCS (`Config\Input\Aircrafts\modifiers.lua`),
 so the collective is R and F (user). Each key was checked against the file's own entries: alone, none
-of the eight is taken. DCS's Lua (`bin\luae.exe`, 5.1.5) loads the file: 197 entries, V1.4's 183 and
-Core's 14 (2026-12-14, with Flight Log).
+of the eight is taken. DCS's Lua (`bin\luae.exe`, 5.1.5) compiles the file.
+
+The joystick file, `Input/joystick/default.lua` (2026-12-16): V1.4's, with the same binds taken out and
+Core's Force Trim, Force Trim Reset, Sticky Control Interrupt, Engines Start, Engines Stop and Flight
+Log added, by the keyboard file's names and no button. DCS binds a command to a device only where that
+device's file has it. The keyboard's own flight keys are not in it: a stick has the axes.
+
+Taken out of both, "Systems" whole (user, 2026-12-16):
+
+| V1.4's bind | Why |
+|---|---|
+| Starter Button, Throttle Idle Cutoff | Engines Start, Engines Stop |
+| Force Trim Release, Cyclic Trim Reset | Force Trim, Force Trim Reset |
+| Cyclic Trim Up, Down, Left, Right | Read by nothing: the old EFM's trim nudge |
+| Throttle Up, Throttle Down, and the joystick's Throttle axis | Read by nothing: Core's governor holds the speed |
+| Battery Switch, External Power Switch | They move the cockpit's switch only. Power is Core's buses. Their place is with the electrics, not in yet |
+
+`command_defs.lua` and `EFM_Helper.lua` keep their side of them: the cockpit's clickable switches use it.
 
 The declarations, `HeliSim/`, are the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
 0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). The AH-6J keeps
@@ -1172,8 +1210,8 @@ so each sim puts them in its own log - DCS's EFM in the mod's `HeliSim\bmkhs_cor
 `python/dev/flightlog.py <file>` reads them as it reads an RPT.
 
 - The switch is Core's `Settings::flightLog`, Arma's Enable Flight Log, off by default. In DCS the
-  pack's Flight Log bind, `DcsCommand::flightLog` (10013), switches it at each press, and Core logs
-  `[BMKHS] Flight log on` or `off`. Each start, `dcsStart`, puts it off. A header is written each
+  pack's Flight Log bind, `DcsCommand::flightLog` (20013), switches it at each press.
+  Each start, `dcsStart`, puts it off. A header is written each
   time it comes on, as in the SQF.
 - The columns are the SQF's, in its order. A column whose state Core does not keep is blank: `id`
   and `type`, Arma's; `altAv`, `hdgAv`, `fdAv` and the hold sub-modes, the FMC not ported; auto
@@ -1468,10 +1506,10 @@ The DCS entry (2026-12-12) - to verify in DCS, or still open:
   entry gives `placedInAir` as the SQF decides it, `stateOnGround`.
 - An EFM flies the player's own aircraft, so the entry gives a player aboard and at the controls.
   An AI's aircraft, or another player's in multiplayer, is not settled.
-- Core's command numbers start at 10000. That is clear of the numbers the old AH-6J uses (2001-2004
-  for the axes, 3010-3033 for its own), but not checked against every DCS command. Whether DCS
-  hands a keyboard file's 10000 and up to `ed_fm_set_command` is not sourced: the old EFM's
-  3010-3033 reached it. To see in DCS: the keys fly it or they do not.
+- Core's command numbers start at 20000: clear of the axes (2001-2004), the old EFM's (3010-3033), and the
+  cockpit Lua's device commands (3200, 3400 and up) and `Keys` (10001-10013). Not checked against every
+  DCS command. DCS hands a keyboard file's 10000s to `ed_fm_set_command` (flown 2026-12-14); that it
+  hands on the 20000s is to see: the keys fly it or they do not.
 - `ed_fm_get_param`'s propeller pitch and tilt are not answered and read 0. What DCS does with them
   is not sourced.
 - A hot start, and a hot start in the air, start running without systems (3.9); with systems is
