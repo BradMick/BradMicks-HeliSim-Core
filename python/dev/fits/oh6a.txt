@@ -1694,7 +1694,7 @@ OPEN
      (20), FLOWN 2026-12-16 (22), full stick and full pedal not tried. The method is the guide's, "Refitting an aircraft, start to finish".
      The stabilizer is fm.p3d's, 0.8 deg leading edge up. CR-3144's table does not say which way its 0.8 goes; up is assumed.
      Its scale has no share for the rotor's wake: the UH-60 and EC665 carry 0.4 for it. No OH-6A source.
-     Commit what has been flown. The local 1.6.2 build calls itself 1.6.1.0, as the Workshop one does: note which flew.
+     Commit what has been flown. Every local 1.6.2 build flown up to 2026-12-16 called itself 1.6.1.0, as the Workshop one does; the ones after it say 1.6.2.0.
   2. Loop gains (guide step 9): auto pedal's forward row picked and the three rate command rows scaled (AFTER THE FLIGHT 14), flown
      on the keys 21:11. Auto pedal's hover row and Core's foot are changed for the swing (19) and the pedal keys (22): flown and wrong (23),
      Core's foot made the DLL branch's, flown, taps dead (24). Taps, and the feet on the skids, changed and FLOWN, good (25). Its nose-to-tail
