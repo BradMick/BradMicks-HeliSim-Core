@@ -1680,11 +1680,11 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
          from 214 s. Power back on near 200 ft: a descent recovered in the air, not an autorotation to the ground.
        Not flown: the HOTAS to the keys in the air (d). The one change was the other way, at 5 ft.
        The builds flown are stamped 06:23, the same source as 06:19's. Committed and pushed: Core 26aebf5, the pack 23b14de.
-  26. autoTorque 0.0307 -> 0.0399, the main rotor, 2026-12-16. NOT FLOWN. The user: "bump the auto torque up by....30%". 0.0307 x 1.30 = 0.03991.
+  26. autoTorque 0.0307 -> 0.0399, the main rotor, 2026-12-16. FLOWN, GOOD. The user: "bump the auto torque up by....30%". 0.0307 x 1.30 = 0.03991.
      The user's value, not from a tool. Nothing else changes, so no table is fitted again and Core is not rebuilt.
      BEFORE IT: the flight above, 104.1% at most with the collective down. nrLimits[] is {0.98, 1.02, 1.05, 1.10}, so 30% more drive may pass 105%.
        How far is not known until it is flown. Core uses those limits for the engine display only.
-     TO READ IN THE NEXT LOG: the rotor's speed and the descent rate with the collective down, at 60 kt and over if flown.
+     FLOWN: the user, 2026-12-16, the autorotations are fine, checked. The rotor's speed and descent rate were not read from a log.
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor
