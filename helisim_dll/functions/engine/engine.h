@@ -181,9 +181,18 @@ struct PowerTurbine {
     double t5 = 0.0;                    //K
 };
 
+//Where an engine settles at a torque
+struct SteadyState {
+    double ng = 0.0;
+    double tgt = 0.0;                   //deg C
+    double fuel = 0.0;                  //normalised
+    double torque = 0.0;                //what it makes, as a fraction of its 100% torque
+};
+
 void engineVariables(Heli& heli, const Config& config);
 void engineUpdate(Heli& heli);
 void engineSeedRunning(Heli& heli);
+void engineSeedLoad(Heli& heli, double torque, const std::vector<double>& rotorTq);
 Governor engineGovernor(Heli& heli, int index, const Engine& engine, double ng, double nc, double np, double tgt,
     EngPowerLeverState lever, double fat, double deltaTime);
 
@@ -194,6 +203,7 @@ CompressorTurbine gasTurbineCompressorTurbine(const Engine& engine, double ng, d
     double mDot, double compPower, double ctExpansion, double starterTq, double residualHeat, double fat,
     double velY, bool running, bool spooling, double deltaTime);
 void turboShaftEngine(Heli& heli, int index, const Engine& engine);
+SteadyState turboShaftEngineSteadyState(const Heli& heli, const Engine& engine, double torque);
 PowerTurbine turboShaftPowerTurbine(const Engine& engine, double t45, double p45, double p2, double mDot,
     bool running, double np, double nrFrac, double deltaTime);
 

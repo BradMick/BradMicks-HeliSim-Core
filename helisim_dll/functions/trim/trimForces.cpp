@@ -13,7 +13,8 @@ Parameters:
     controls - {collective, cyclic pitch trim, cyclic roll trim, pedal trim} [TrimControls]
 
 Returns:
-    The force and its moment about the center of mass, model space, and the torque [TrimForces]
+    The force and its moment about the center of mass, model space, the torque, each rotor's
+    demand, and where the stabilator's schedule has it [TrimForces]
 ---------------------------------------------------------------------------- */
 #include "functions/trim/trim.h"
 
@@ -39,10 +40,15 @@ TrimForces trimForces(const Heli& heli, const TrimControls& controls) {
     trial.moment                    = Vec3{};
     trial.rigidBody.rigidBodyForce  = Vec3{};
     trial.rigidBody.rigidBodyMoment = Vec3{};
+    trial.trim.trimSolving          = true;
     coreUpdateFlightModel(trial);
 
+    std::vector<double> rotorTq;
     double demand = 0.0;
-    for (const SimpleRotorRuntime& runtime : trial.simpleRotorRuntime) demand += runtime.reqEngTorqueInstant;
+    for (const SimpleRotorRuntime& runtime : trial.simpleRotorRuntime) {
+        rotorTq.push_back(runtime.reqEngTorqueInstant);
+        demand += runtime.reqEngTorqueInstant;
+    }
     double refTq = 0.0;
     for (std::size_t e = 0; e < trial.engines.size(); ++e) {
         demand += trial.engines[e].refTq * trial.drivetrainDrag;
@@ -50,7 +56,7 @@ TrimForces trimForces(const Heli& heli, const TrimControls& controls) {
     }
 
     return {trial.force + trial.rigidBody.rigidBodyForce, trial.moment + trial.rigidBody.rigidBodyMoment,
-        (refTq > 0.0) ? demand / refTq : 0.0};
+        (refTq > 0.0) ? demand / refTq : 0.0, rotorTq, trial.stabilatorPosition};
 }
 
 }

@@ -52,7 +52,7 @@ void engineUpdate(Heli& heli) {
     }
 
     if (heli.useSystems) {
-        //placedRunning: the running start with systems goes here - not built yet.
+        //placedRunning: the SQF's running start with systems goes here, with the systems' solve - not ported yet.
         //The cockpit switches are LEVELS the engine reads, not commands pushed at it. A
         //start switch held at Start (+1) begins the sequence; ignition override (-1) aborts
         //it. The power lever's own value is what the throttle follows.
@@ -104,7 +104,6 @@ void engineUpdate(Heli& heli) {
         if (awake) {
             if (placedRunning) {
                 engineSeedRunning(heli);
-                trimSeedRunning(heli);
             } else {
                 for (std::size_t e = 0; e < numEngines; ++e) {
                     EngineRuntime& runtime = heli.engineRuntime[e];

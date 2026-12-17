@@ -48,7 +48,8 @@ void wing(Heli& heli, int wingIndex, const Wing& wing) {
 
         if (stabDamage < SYS_STAB_DMG_THRESH && dcBusOn) {
             const double desiredTheta = mathLinearInterp2D(wing.heliSimStabTable, heli.input.collectiveOutput, heli.state.vel2D);
-            theta = theta + ((desiredTheta - theta) * ((1.0 / 1.5) * deltaTime));
+            //A trim solve's run flies it where the schedule has it, not on its way there
+            theta = heli.trim.trimSolving ? desiredTheta : theta + ((desiredTheta - theta) * ((1.0 / 1.5) * deltaTime));
             heli.stabilatorPosition = theta;
         }
 

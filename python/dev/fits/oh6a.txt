@@ -1733,6 +1733,12 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
        lift-off       pedals centered: the nose swung 26 deg right, 23 deg/s at the most, and 0.25 of left pedal stopped it
        level, 100 kt  0.125 right with 5.5 deg of sideslip, not trimmed out; the rig's 0.37 is with the ball centered
        Full pedal was not used: 0.27 left at the most.
+     AGAINST THE REAL AIRCRAFT AT ITS OWN WEIGHT. The Army's pedals are at 2,390 lb, the fit is at 2,200. trim6.py --gwt 1084, inches from neutral, + right:
+       kt         0      20     40     70     90     100    120    130
+       Army     -0.6   +0.77  +1.45  +1.50  +1.50  +1.45  +1.08  +0.72    figs 150 and 68, read to about 0.1
+       rig      -1.11  +0.02  +1.15  +1.42  +1.43  +1.38  +0.98  +0.59
+       So from 70 kt up it is within 0.13, and at 40 kt and below 0.3 to 0.75 too far left. The targets put the Army's figures at 2,200 lb,
+       and the hover's 0.20 is the user's, over the Army's 0.16. Not changed.
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor

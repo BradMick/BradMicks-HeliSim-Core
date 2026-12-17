@@ -311,6 +311,18 @@ Status: IN PROGRESS.
   start and DCS checks pass, the flying path's checks are byte for byte the same, and the input,
   stage 5 and stage 6 checks as before. HEMTT 1.18.3 compiles the SQF, no new warning. Not yet run
   in Arma.
+- 2026-12-17, a running start settled at its load, in the SQF and the DLL alike (3.9, 3.14). It
+  replaces the seed at idle Ng above, whose sag and overshoot were flown on the OH-6A in Arma:
+  rotor 91%, torque 99.8%. `engineSeedRunning` now runs the whole start: it calls
+  `trimSeedRunning`, which returns the torque and each rotor's demand, and hands them to
+  `engineSeedLoad`. The SQF also starts an aircraft with systems; the DLL has no systems solve, no
+  controls and no wheel placing yet, so that stays to build there. The DLL compiles, Release x64, v143
+  (Build Tools 17.14.47), no errors or warnings. **None of its checks are run on it yet**, and the
+  figures above are the old seed's. The SQF flew in Arma 2026-12-17, on the AH-64D in the air. The DLL
+  flew in DCS 2026-12-17, 10:49, from a hot start on the ramp. A start in the air is not flown in DCS.
+- Installing is this whole folder, `dcs/AH-6J/`, and the newest core DLL. On 2026-12-17 the core DLL went in alone, the trim
+  options' fix above was left out, and the keyboard locked again. With both DLLs and the Lua in, it is gone, flown with the
+  cyclic on Central Position (user).
 - The AH-6J's minimum to fly in DCS, item 4's stages 2 and 3 (3.16). The contract (user, 2):
   Core replaces the AH-6J's flight model entirely, the minimum that flies it first.
   - The AH-6J that flies in DCS today is built from the mod folder `AH-6J Little Bird V1.2`. Its
@@ -477,6 +489,8 @@ Decisions (user, 2026-12-12):
 - It keeps the speed and height the sim places it at. Where it cannot trim there, Core says so -
   unable to trim at that speed and altitude - and trims to a flyable state that does not overtorque
   the engine. The continuous torque is the limit. Not taken: placing it at its max endurance speed.
+  Changed for Arma 2026-12-17 (user), flown the same day: it starts level, and one too heavy to hold level there
+  starts with the least forward speed that does. The DLL has neither: DCS moves the aircraft there.
   Next, the engine started at the trim's power, its TGT checked.
 - The contract: Core replaces the AH-6J's existing flight model entirely. The AH-6J is the mod
   folder `AH-6J Little Bird V1.4`, the most current (2026-12-13); V1.2 before it.
@@ -683,12 +697,18 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
 - Placed running. `engineUpdate` reads the engine switch once, on the aircraft's first frame
   (`engFirstFrame`, the SQF's networked `bmkhs_engFirstFrame`). On then, the aircraft was placed
   running - a mission's flying start, a sim's hot start - and `engineSeedRunning` starts it
-  running: each engine ON at FLY, Ng at `idleNg`, Np 1, the freewheel gripping, the lever's fuel
-  schedule at `fuelFly`, and the drivetrain at governed speed. The governor takes over from that
-  fuel on the frame, as at FLY. An engine turned on after the first frame starts from OFF as
-  before. An empty aircraft held by the idle gate reads the switch on its first full frame.
-  Without systems only; with systems the first frame is read and the running start is to build.
-  In the air its controls start in trim (3.14).
+  running: each engine ON at FLY, the freewheel gripping, the lever's fuel schedule at `fuelFly`,
+  and the drivetrain at governed speed. In the air its controls start in trim (3.14). Then
+  `engineSeedLoad` settles each engine at the torque the controls take:
+  `turboShaftEngineSteadyState` halves between `idleNg` and the Ng limiter for the Ng that makes
+  it, at the T4 where the compressor turbine matches the compressor, and gives TGT and fuel. The
+  governor is worked backwards from that fuel - the collective's `ffwdGain` share, the integral to
+  its limit, then the Np error the rest takes - and the turbines and drivetrain start at that Np.
+  `reqEngTorque` starts at the rotors' unfiltered demand. An engine turned on after the first frame
+  starts from OFF as before. An empty aircraft held by the idle gate reads the switch on its first
+  full frame. With systems the SQF does the same after moving the controls that declare `running`,
+  releasing the parking brake in the air, and solving the systems once; the DLL reads the first
+  frame and the rest comes with the systems.
 - Arma's own engine and rotor stay with the Arma entry: `engineOn`, the get-out handler that
   keeps an engine running, and the rotor lock (`shiftLocked`). The Arma entry gives `isEngineOn`
   after them.
@@ -876,8 +896,11 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
     meets it (`collectivePickup`): within 0.03, or a keyboard collective's first key. The force
     trim is set to the cyclic and pedal trim, and auto pedal's foot on the pedal trim. What the
     rotors get is written again, for this frame's flight.
-  - On the ground the controls start at rest. The DLL's trial runs have no control mixing until the
-    FMC; the SQF's take it at the trial's collective.
+  - A trial run has the stabilator where its schedule puts it (`Trim.trimSolving`, the SQF's
+    `bmkhs_trimSolving`), and the aircraft starts with it at the trim's.
+  - On the ground the controls start at rest, and one run at the collective as it stands gives the
+    torque. `trimSeedRunning` returns the torque and each rotor's demand either way. The DLL's
+    trial runs have no control mixing until the FMC; the SQF's take it at the trial's collective.
 - Not ported, each marked where it goes: auto taxi and its roll, and the weight on the wheels in
   auto pedal's foot - with the suspension; `fn_fmc`, `trimUpdate` and beep trim, the flight
   director, the attitude hold's `alwaysOn`, the holds' references `trimForceRelease` captures and
@@ -1153,7 +1176,8 @@ Core's settings are:
 - "Remove Aiming Mark" is V1.4's. "Enable Cyclic Force Feedback" is too, marked [INOP]: nothing reads it.
 
 The declarations, `HeliSim/`, are the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
-0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). The AH-6J keeps
+0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). Its three tail rows and
+`autoPedalLiftoff` -0.17 are `88f653b`'s, copied and installed 2026-12-17, flown in DCS the same day. The AH-6J keeps
 no tuning of its own. Changed only:
 
 - The panels and the rotors' pivots, moved onto the DCS model (below), with a line saying so.

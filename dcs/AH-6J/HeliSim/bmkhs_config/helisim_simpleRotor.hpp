@@ -153,23 +153,20 @@
             autoTorque       = 0.0;
 
             //Rows are the pedal, -1 full left to 1 full right; left carries the main rotor's torque.
-            //tailfit.py --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200, 2026-12-15: 60 deg/s hot and
-            //  heavy in the hover and at every airspeed, 40% pedal margin in the hover. Second pass, on the main rotor
-            //  above. Flown 2026-12-16. Half pedal right is weak at 20 to 40 kt. Paste all or none.
+            //tailfit.py --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200, 2026-12-17. The stops are the rows flown
+            //  2026-12-16: 60 deg/s in the rig hot and heavy in the hover and from 20 to 130 kt, 53 right at 30. Zero puts level
+            //  flight at the expected pedal, 0.20 left in the hover (the author's) and 0.37 right at 100 kt. Flown 2026-12-17.
+            //  Half pedal right is weak at 20 to 40 kt. Paste all or none.
             liftCoefTable[] = {
                          {"A/S",      0,     20,     40,     70,     90,    100,    120,    130,    140}
-                        ,{-1.00,-0.4255,-0.3145,-0.3940,-0.5995,-0.7923,-0.8809,-1.0900,-1.2034,-1.2198}
-                        ,{-0.20,-0.2098,-0.2095,-0.2286,-0.3051,-0.3938,-0.4343,-0.4977,-0.5030,-0.5193}
-                        ,{ 0.20,-0.1485,-0.1570,-0.1458,-0.1579,-0.1946,-0.2110,-0.2219,-0.1527,-0.1691}
-                        ,{ 0.40,-0.1242,-0.1359,-0.1044,-0.0843,-0.0950,-0.0994,-0.0182, 0.0441, 0.0278}
+                        ,{-1.00,-0.4255,-0.3145,-0.3940,-0.5995,-0.7923,-0.8809,-1.0900,-1.2034,-1.2197}
+                        ,{ 0.00,-0.1558,-0.1784,-0.1876,-0.3213,-0.4385,-0.4746,-0.4256,-0.3460,-0.3623}
                         ,{ 1.00,-0.0688,-0.0723, 0.0204, 0.2832, 0.4391, 0.4977, 0.5930, 0.6292, 0.6129}
                         };
             dragCoefTable[] = {
                          {"A/S",      0,     20,     40,     70,     90,    100,    120,    130,    140}
                         ,{-1.00, 0.0402, 0.0358, 0.0373, 0.0415, 0.0440, 0.0467, 0.0499, 0.0507, 0.0523}
-                        ,{-0.20, 0.0337, 0.0330, 0.0331, 0.0344, 0.0356, 0.0368, 0.0376, 0.0373, 0.0378}
-                        ,{ 0.20, 0.0318, 0.0316, 0.0310, 0.0309, 0.0315, 0.0318, 0.0321, 0.0310, 0.0314}
-                        ,{ 0.40, 0.0310, 0.0310, 0.0300, 0.0292, 0.0296, 0.0297, 0.0296, 0.0301, 0.0307}
+                        ,{ 0.00, 0.0320, 0.0322, 0.0321, 0.0348, 0.0365, 0.0377, 0.0362, 0.0345, 0.0349}
                         ,{ 1.00, 0.0294, 0.0297, 0.0278, 0.0271, 0.0276, 0.0282, 0.0294, 0.0301, 0.0307}
                         };
         };

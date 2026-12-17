@@ -321,6 +321,9 @@
     <ClCompile Include="functions\engine\engineGovernor.cpp">
       <Filter>functions\engine</Filter>
     </ClCompile>
+    <ClCompile Include="functions\engine\engineSeedLoad.cpp">
+      <Filter>functions\engine</Filter>
+    </ClCompile>
     <ClCompile Include="functions\engine\engineSeedRunning.cpp">
       <Filter>functions\engine</Filter>
     </ClCompile>
@@ -343,6 +346,9 @@
       <Filter>functions\engine\gasTurbine</Filter>
     </ClCompile>
     <ClCompile Include="functions\engine\turboShaftEngine\turboShaftEngine.cpp">
+      <Filter>functions\engine\turboShaftEngine</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\engine\turboShaftEngine\turboShaftEngineSteadyState.cpp">
       <Filter>functions\engine\turboShaftEngine</Filter>
     </ClCompile>
     <ClCompile Include="functions\engine\turboShaftEngine\turboShaftPowerTurbine.cpp">

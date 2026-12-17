@@ -18,7 +18,8 @@ Parameters:
     heli - The helicopter [Heli]
 
 Returns:
-    Nothing
+    The torque and each rotor's demand its controls take - what engineSeedLoad settles the
+    engines at [TrimLoad]
 ---------------------------------------------------------------------------- */
 #include "functions/trim/trim.h"
 
@@ -33,8 +34,12 @@ Returns:
 
 namespace bmkhs {
 
-void trimSeedRunning(Heli& heli) {
-    if (!heli.sim.placedInAir) return;
+TrimLoad trimSeedRunning(Heli& heli) {
+    if (!heli.sim.placedInAir) {
+        const TrimForces forces = trimForces(heli, {heli.input.collectiveOutput, 0.0, 0.0, 0.0});
+        heli.stabilatorPosition = forces.stabilatorPosition;
+        return {forces.torque, forces.rotorTq};
+    }
 
     //The continuous torque limit: the engines' lowest first tier
     double limit = std::numeric_limits<double>::infinity();
@@ -79,9 +84,12 @@ void trimSeedRunning(Heli& heli) {
     //Auto pedal's foot on the trim
     input.autoPedalPos  = trim[3];
     input.autoPedalTrim = trim[3];
+    heli.stabilatorPosition = solution.stabilatorPosition;
 
     //This frame's flight. The mixing at the trim's collective comes with the FMC - not ported yet.
     inputToRotors(heli, false);
+
+    return {solution.torque, solution.rotorTq};
 }
 
 }

@@ -162,6 +162,7 @@
     <ClCompile Include="functions\dcs\dcsSuspensionFeedback.cpp" />
     <ClCompile Include="functions\debug\debugFlightLog.cpp" />
     <ClCompile Include="functions\engine\engineGovernor.cpp" />
+    <ClCompile Include="functions\engine\engineSeedLoad.cpp" />
     <ClCompile Include="functions\engine\engineSeedRunning.cpp" />
     <ClCompile Include="functions\engine\engineUpdate.cpp" />
     <ClCompile Include="functions\engine\engineVariables.cpp" />
@@ -170,6 +171,7 @@
     <ClCompile Include="functions\engine\gasTurbine\gasTurbineCompressorTurbine.cpp" />
     <ClCompile Include="functions\engine\gasTurbine\gasTurbineStarter.cpp" />
     <ClCompile Include="functions\engine\turboShaftEngine\turboShaftEngine.cpp" />
+    <ClCompile Include="functions\engine\turboShaftEngine\turboShaftEngineSteadyState.cpp" />
     <ClCompile Include="functions\engine\turboShaftEngine\turboShaftPowerTurbine.cpp" />
     <ClCompile Include="functions\environment\environment.cpp" />
     <ClCompile Include="functions\environment\environmentDewPoint.cpp" />

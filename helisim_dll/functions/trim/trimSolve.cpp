@@ -16,7 +16,8 @@ Parameters:
     collective - Held at this, 0 to 1; none, solved [Number, optional]
 
 Returns:
-    The controls, the torque they take, and whether they trimmed it [TrimSolution]
+    The controls, the torque and each rotor's demand they take, the stabilator there, and
+    whether they trimmed it [TrimSolution]
 ---------------------------------------------------------------------------- */
 #include "functions/trim/trim.h"
 
@@ -35,9 +36,13 @@ TrimSolution trimSolve(const Heli& heli, std::optional<double> collective) {
     const Vec3 up{right.z, heli.sim.vectorDir.z, heli.sim.vectorUp.z};
 
     //What is left over: the lift short of the weight, and the three moments
-    const auto residual = [&](const TrimControls& controls, double* torque = nullptr) {
+    const auto residual = [&](const TrimControls& controls, TrimSolution* found = nullptr) {
         const TrimForces forces = trimForces(heli, controls);
-        if (torque) *torque = forces.torque;
+        if (found) {
+            found->torque             = forces.torque;
+            found->rotorTq            = forces.rotorTq;
+            found->stabilatorPosition = forces.stabilatorPosition;
+        }
         return std::array<double, 4>{
             vectorDotProduct(forces.force, up) - weight, forces.moment.x, forces.moment.y, forces.moment.z};
     };
@@ -82,7 +87,7 @@ TrimSolution trimSolve(const Heli& heli, std::optional<double> collective) {
 
     TrimSolution solution;
     solution.controls = controls;
-    const std::array<double, 4> left = residual(controls, &solution.torque);
+    const std::array<double, 4> left = residual(controls, &solution);
     bool atStop = false;
     for (std::size_t j = first; j < 4; ++j) atStop = atStop || controls[j] == low[j] || controls[j] == high[j];
     solution.trimmed = converged && !atStop && (collective || std::abs(left[0]) <= TRIM_SOLVE_LIFT_TOL * weight);
