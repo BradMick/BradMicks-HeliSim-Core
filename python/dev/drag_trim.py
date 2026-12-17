@@ -36,6 +36,7 @@ KT_TO_MPS = 0.514444
 TQ_TOL = 0.005              #a row whose mean torque error is further than this from zero has failed
 BRACKET_MAX = 40            #steps the drag bracket may widen before the torque is out of reach
 PROBLEMS = []
+NO_TRIM = {}                #pressure altitude: the last cell there that did not trim, and why
 
 
 def problem(msg):
@@ -113,6 +114,7 @@ def row_error(pa):
         kt, tq = chart[fat][i]
         t = level(kt, pa, fat)
         if not t['ok']:
+            NO_TRIM[pa] = '%d C at %.0f kt: %s' % (fat, kt, t['why'])
             return float('inf')
         err += t['tq'] - tq
     return err / len(fats)
@@ -162,7 +164,7 @@ def fly():
             t = level(kt, pa, fat)
             if not t['ok']:
                 print('  %4d  %5d   %3.0f:%2.0f      NO' % (fat, pa, kt, tq * 100), flush=True)
-                problem('%d C %d ft does not trim at %.0f kt' % (fat, pa, kt))
+                problem('%d C %d ft does not trim at %.0f kt: %s' % (fat, pa, kt, t['why']))
                 continue
             v = speed_at(tq, kt, pa, fat)
             means[pa].append(t['tq'] - tq)
@@ -187,7 +189,7 @@ if args.mode == 'solve':
         cd, got, why = solve_row(pa, table, table[i + 1][1])
         print('%5d ft: front drag %s' % (pa, 'missed' if why else '%.4f' % cd), flush=True)
         if why:
-            problem('%d ft: %s' % (pa, why))
+            problem('%d ft: %s%s' % (pa, why, '. The last that did not trim there: ' + NO_TRIM[pa] if pa in NO_TRIM else ''))
         table[i + 1][1] = round(cd, 3)
 
     print('\n            dragCoefTable[] =')

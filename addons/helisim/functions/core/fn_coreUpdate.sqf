@@ -32,8 +32,8 @@ if (!local _heli) exitWith {
     [_heli] call bmkhs_fnc_damageEffects;
 };
 
-//Core's cost this frame, for the flight log
-private _frameStart = diag_tickTime;
+//Core's cost this frame, for the flight log: the time now, then the time each part is done
+private _marks = [diag_tickTime];
 
 //Repair - before the idle gate: a shut-down aircraft is repaired with nobody aboard
 [_heli] call bmkhs_fnc_repair;
@@ -69,13 +69,13 @@ if (isAutoHoverOn _heli) then {
 
 //G-stress fatigue
 [_heli] call bmkhs_fnc_damageGStress;
+_marks pushBack diag_tickTime;
 
 //Input
-private _controlTime = diag_tickTime;
 [_heli] call bmkhs_fnc_trimUpdate;
 [_heli] call bmkhs_fnc_fmc;
 [_heli] call bmkhs_fnc_inputUpdate;
-_controlTime = diag_tickTime - _controlTime;
+_marks pushBack diag_tickTime;
 
 //Preston AI Pilot
 [_heli] call bmkhs_fnc_stateAeroValues;
@@ -86,6 +86,7 @@ _controlTime = diag_tickTime - _controlTime;
 
 //Mass and Balance
 [_heli] call bmkhs_fnc_massUpdate;
+_marks pushBack diag_tickTime;
 
 //Engines
 [_heli] call bmkhs_fnc_engineUpdate;
@@ -95,24 +96,25 @@ _controlTime = diag_tickTime - _controlTime;
 
 //Nr, from the RPM the transmission just published
 [_heli] call bmkhs_fnc_stateRtrRpm;
+_marks pushBack diag_tickTime;
 
 //Damage - stub, see fn_damageApply
 //[_heli] call bmkhs_fnc_damageApply;
 
 //Systems
 [_heli] call bmkhs_fnc_systemsUpdate;
+_marks pushBack diag_tickTime;
 
-//Flight Model
-private _physicsTime = diag_tickTime;
-[_heli] call bmkhs_fnc_coreUpdateFlightModel;
-//The rotor's shake and sounds - out of the flight model, so a trim solve's runs make none
-[_heli] call bmkhs_fnc_rotorEffects;
+//Flight Model - the rotors, then the fuselage and wings
+_marks pushBack ([_heli] call bmkhs_fnc_coreUpdateFlightModel);
+_marks pushBack diag_tickTime;
 
 //Wheels - after the flight model's forces, before the state goes out
 [_heli] call bmkhs_fnc_suspensionUpdate;
+_marks pushBack diag_tickTime;
 //Core's rigid body - after every force of the frame
 [_heli] call bmkhs_fnc_rigidBodyUpdate;
-_physicsTime = diag_tickTime - _physicsTime;
+_marks pushBack diag_tickTime;
 [_heli] call bmkhs_fnc_damageEffects;
 
 //The running state, packed, for everyone else - after the flight model, so it is all one frame
@@ -120,15 +122,18 @@ if (isMultiplayer && {(_heli getVariable "bmkhs_lastTimePropagated") + 0.1 < CBA
     [_heli] call bmkhs_fnc_coreNetSend;
     _heli setVariable ["bmkhs_lastTimePropagated", CBA_missionTime];
 };
+_marks pushBack diag_tickTime;
 
 //Control visualizer
 [_heli] call bmkhs_fnc_ctrlVisUpdate;
 
 //Engine display
 [_heli] call bmkhs_fnc_engDisplayUpdate;
+_marks pushBack diag_tickTime;
 
 //Flight log - to the RPT, for analysis. Before the readout, which clears the force rows.
 [_heli] call bmkhs_fnc_debugFlightLog;
+_marks pushBack diag_tickTime;
 
 //Forces and moments readout. Runs after every contributor has published its row.
 [_heli] call bmkhs_fnc_fmDebugUpdate;
@@ -239,9 +244,11 @@ if (bmkhs_fmDebug && {!bmkhs_sysDebug} && {vehicle player == _heli}) then {
 //Added to the flight log's tally, which it starts and reads at each row
 private _cost = _heli getVariable ["bmkhs_frameCost", []];
 if (_cost isNotEqualTo []) then {
-    _cost params ["_frames", "_coreSum", "_controlSum", "_physicsSum", "_sinceTick", "_sinceTime"];
-    _heli setVariable ["bmkhs_frameCost", [
-        _frames + 1, _coreSum + diag_tickTime - _frameStart, _controlSum + _controlTime, _physicsSum + _physicsTime,
-        _sinceTick, _sinceTime
-    ]];
+    _marks pushBack diag_tickTime;
+    _cost params ["_frames", "_partSums"];
+    //The difference first: the clock is too large a number to add a small sum to
+    {
+        _partSums set [_forEachIndex, _x + ((_marks select (_forEachIndex + 1)) - (_marks select _forEachIndex))];
+    } forEach _partSums;
+    _cost set [0, _frames + 1];
 };

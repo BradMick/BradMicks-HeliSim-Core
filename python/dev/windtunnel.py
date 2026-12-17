@@ -95,7 +95,9 @@ def solve(af, pack, row, gwt, rho, pa, guess):
     x0 = [guess['pitch'], guess['coll'], guess['cyc'], guess['cycLR'], sfNow, pack_cl(guess['pitch'], guess['coll']), 1.0]
     x, r0 = T.newton(res, x0, [1e-3, 1e-5, 1e-5, 1e-5, 1e-5, 1e-5, 1e-5], [4.0, 0.15, 0.15, 0.15, 0.05, 0.15, 0.2], iters=60)
     ok = max(abs(v) for v in r0) < 1e-5 and 0.0 <= x[1] <= 1.0 and all(abs(v) <= 1.0 for v in x[2:4])
-    return dict(kt=row['kt'], ok=ok, pitch=x[0], coll=x[1], cyc=x[2], cycLR=x[3], sf=x[4], tailCL=x[5], liftScale=x[6], sfNow=sfNow,
+    why = [] if ok else [w for w in (A.why_no_trim(T.controls(*x[1:4], row['pedal']), r0[:6], W, 1e-5),
+                                     'the torque is %+.1f points off the target' % (r0[6] * 100) if abs(r0[6]) >= 1e-5 else '') if w]
+    return dict(kt=row['kt'], ok=ok, why='; '.join(why), pitch=x[0], coll=x[1], cyc=x[2], cycLR=x[3], sf=x[4], tailCL=x[5], liftScale=x[6], sfNow=sfNow,
                 tailNow=pack_cl(x[0], x[1]))
 
 
@@ -146,7 +148,7 @@ if __name__ == '__main__':
         p, r = out[kt], targets['rows'][kt]
         print('  %3.0f | %+6.2f (%s) | %+.3f (%s)  | %+.3f (%s)  | %.3f |    %.3f    | %+.4f (%+.4f) | %+.4f (%+.4f) %s' % (
             kt, p['pitch'], T._real(r, 'pitch', '%+5.1f'), p['cyc'], T._real(r, 'cycFwd', '%+.2f'), p['cycLR'], T._real(r, 'cycLeft', '%+.2f'),
-            p['coll'], p['liftScale'], p['sf'], p['sfNow'], p['tailCL'], p['tailNow'], '' if p['ok'] else 'NO'))
+            p['coll'], p['liftScale'], p['sf'], p['sfNow'], p['tailCL'], p['tailNow'], '' if p['ok'] else 'NO: ' + p['why']))
     hover = T.sweep(af, [0.0], gwt, rho, pa, a.wings_level_from)[0.0]
     if hover['ok']:
         for u in sorted({stick, 1.0}):
@@ -155,3 +157,5 @@ if __name__ == '__main__':
                 u, p, q, l, r, ' (targets %.0f, %.0f)' % want if u == stick else ''))
         left, right = (TF.yaw_flown(af, hover, p, gwt, rho, pa)[0] for p in (-1.0, 1.0))
         print('Hover 1 s after full pedal, SAS in the loop: yaw %+.1f / %+.1f deg/s, right %.3f times left' % (left, right, abs(right / left)))
+    else:
+        print('No hover rates: the hover does not trim, ' + hover['why'])

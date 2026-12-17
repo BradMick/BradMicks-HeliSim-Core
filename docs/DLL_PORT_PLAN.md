@@ -34,7 +34,7 @@ Status: IN PROGRESS.
   - In both flares the nose swung right with no pedal key: 113 to 161 deg, 40 deg/s at most, and 265 to
     345, 58 at most. Auto pedal was in `ntt`, its foot at 0.48 and 0.69, the way of the swing, as the
     collective came up. The second ended in a touchdown at 23 kt and 570 fpm, yawing 23 deg/s, and a
-    rollover (5).
+    rollover. Expected (user): the collective coming back after an autorotation takes a lot of pedal.
   - Lifting off, the nose went 30 deg left on the skids, 15 deg/s at most, before it left the ground.
 - `bmkhs_core.log` holds the flight log and Core's errors only (user): the start's line, which gave the
   declarations' full path and so the Windows user's name, and `Flight log on` / `off` are gone, and a
@@ -64,6 +64,19 @@ Status: IN PROGRESS.
   are gone. Flown 2026-12-16 (user): the keys work with Central Position, the fault is gone.
 - "Enable Cyclic Force Feedback" stays in the special options, marked [INOP] (user): it was the old EFM's.
   The cockpit sends it no more: ticked, with DCS's own force feedback on, it was a 1 sent the same way.
+- Core's `release/1.6.2` merged again, `348fc00` to `3e2d0be`, five commits; Core is 1.6.2.0. Two files
+  conflicted. `fn_coreUpdate` is 1.6.2's whole; `oh6a.txt` keeps both sides' notes.
+  - `rotorEffects` is back where 1.6.2 calls it, at the end of each rotor update (user: this branch is
+    1.6.2). It was moved out on 2026-12-12 for the trim solve, whose runs it now skips by `bmkhs_trimSolving`.
+  - The DLL follows: the stabilator's schedule with its own speeds, on its `Wing` (3.12); the simple rotor's
+    drag table read once, not once a blade; the flight log's 13 new cost columns, blank (3.17). Its table
+    lookup read only the columns it needs already.
+  - Nothing the AH-6J flies by changed: it has no stabilator, and the lookups give the same answers. The
+    OH-6A pack since `f09827b` (`c1a5a31`) changed its notes only.
+  - `trim6.py` on the AH-6J, 998 kg, 0 to 120 kt, prints the same to the last digit with the tools from before
+    and after the merge: torque 62.1% hovering, 30.0 at 60 kt, 58.4 at 120. That checks the rig, not the DLL.
+  - Release build with no errors or warnings, `hemtt check` with no errors. Installed; not yet flown, and
+    `rotorEffects`' skip not yet run in Arma.
 
 ## 2026-12-14 session - first flown in DCS; keyboard flight, the start's place, the rotor hub
 
@@ -290,7 +303,8 @@ Status: IN PROGRESS.
     the trim.
   The DLL's runs are on a copy of the aircraft. The SQF's are on the aircraft: `fn_utilAddForce`
   tallies their forces (`bmkhs_trimSolving`) and `trimForces` puts back what a run writes. For that,
-  `rotorEffects` moved from the rotors' updates to `fn_coreUpdate`, after the flight model, and
+  `rotorEffects` moved from the rotors' updates to `fn_coreUpdate`, after the flight model (put back
+  2026-12-16, above), and
   what the rotors get moved out of `inputWrite` into `inputToRotors`; neither changed. The running
   start and DCS checks pass, the flying path's checks are byte for byte the same, and the input,
   stage 5 and stage 6 checks as before. HEMTT 1.18.3 compiles the SQF, no new warning. Not yet run
@@ -763,8 +777,8 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
 - A wing is every class in `Wings`, its section resolved and its panels cut and grouped once. A wing's
   `downwashTable` (kt, fpm in the pack; m/s in the DLL) puts the rotor's downwash, straight down,
   into its wind by airspeed; `dynPressureRatio` scales its density, 1 where it declares none.
-- A surface named `stabilator` follows `heliSimStabTable`; the DLL reads that table once, in
-  `wingVariables`, where the SQF reads it from the config each frame. Its trailing edges turn about
+- A surface named `stabilator` follows `heliSimStabTable`, by collective and airspeed, its speeds in its
+  first row. `wingVariables` checks it and keeps it on the surface, as the SQF does. Its trailing edges turn about
   its leading edge by its incidence, and it is cut and grouped again each frame.
 - A wing whose name starts with a lost part's goes with it: `verticalFinUpper` with the fin.
 - The stabilator's position is `Heli.stabilatorPosition`. Animating it is the sim's.
@@ -1339,8 +1353,6 @@ to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000
   `select -1`. Not sourced. Every pack's facing is one of the six.
 - `aeroSurfaceAddForce`'s label names the surface's rows in the flight log's `forces` (3.17). The
   elements' debug lines are not ported - the debug is Arma's drawing.
-- The AH-64D's `heliSimStabTable[]` rows hold fifteen airspeed values; `fn_wing` reads fourteen.
-  The last is never read, in the SQF or the DLL.
 - Names are matched without regard to case, as Arma is understood to. Not yet sourced.
 - The path given to `coreConfig` is read in the system's code page.
 - `fn_stateVelocities` turns the wind into model space by heading alone and drops its vertical part.
@@ -1471,7 +1483,7 @@ The 1.6 line check (2026-12-12) - what is the sim's, the entries', or waits on a
   default go as the DLL's, where 1.6's own arrays disagree in length.
 - Reached by no pack: a short or text table entry or a missing corner reads as 0 where 1.6 stops
   on a script error; a pack value of 0 divided by, a surface of no area, or an empty
-  `airflowTable`, `oilPsiLimits` or `heliSimStabTable` give C++'s inf, NaN or zeros. Arma's own
+  `airflowTable` or `oilPsiLimits` give C++'s inf, NaN or zeros. Arma's own
   answers there - `x / 0`, `[] select -1`, NaN through `min`, `max` and `BIS_fnc_clamp`, `round`
   at a half, `vectorNormalized [0,0,0]` - are not sourced, nor whether SQF numbers are single
   precision; the DLL is double throughout.
@@ -1561,9 +1573,6 @@ The DCS entry (2026-12-12) - to verify in DCS, or still open:
   aircraft (`inputAutoPedal.cpp` 246, 297). Under DCS's it takes the sim's sense. Flown 2026-12-14
   (19:21 log), 103 to 45 kt, no pedal key: the ball within 0.020 g and the foot between -0.203 and
   -0.171, no swing. On the OH-6A's 0.1.2 row (2026-12-16 07:22 log), 75 to 100 kt: the ball 0.04 g out, no swing.
-- Open: auto pedal in a flare. Slowing through 45 to 20 kt with the collective coming up from the bottom,
-  `ntt` feeds its foot the way the nose then swings, to 58 deg/s (2026-12-16 07:22 log, 96 to 99 s and
-  167 to 170 s). The cause is not traced.
 - Not used: `ed_fm_set_surface`'s surface type and normal, and `ed_fm_set_current_state`'s
   accelerations.
 

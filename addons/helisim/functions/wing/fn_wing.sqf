@@ -8,40 +8,16 @@ if (!local _heli) exitWith {};
 private _elements       = _wing get "elements";
 private _isStab         = (_wing get "name") == "stabilator";
 
-private _cfg           = configOf _heli;
-private _sfmPlusConfig = _cfg >> "BMKHS_HeliSim";
-
 private _deltaTime      = _heli getVariable "bmkhs_deltaTime";
 
 if (_isStab) then {
     private _stabDamage = [_heli, "stabilator"] call bmkhs_fnc_damageGet;
     private _dcBusOn    = _heli getVariable ["bmkhs_dcBusOn", true];
-
-    private _stabOutputTable = [[]];
-    private _desiredTheta    = 0.0;
-    private _theta           = _heli getVariable "bmkhs_stabilatorPosition";
-
-    private _intStabTable = [getArray (_sfmPlusConfig >> "heliSimStabTable"), (_heli getVariable "bmkhs_collectiveOutput")] call bmkhs_fnc_mathLinearInterp;
-    _stabOutputTable = [
-                        [15.43, _intStabTable select 1]   //30kts
-                       ,[20.58, _intStabTable select 2]   //40kts
-                       ,[25.72, _intStabTable select 3]   //50kts
-                       ,[29.58, _intStabTable select 4]   //57.5kts
-                       ,[41.16, _intStabTable select 5]   //80kts
-                       ,[42.44, _intStabTable select 6]   //82.5kts
-                       ,[51.44, _intStabTable select 7]   //100kts
-                       ,[59.16, _intStabTable select 8]   //115kts
-                       ,[61.73, _intStabTable select 9]   //120kts
-                       ,[72.02, _intStabTable select 10]  //140kts
-                       ,[77.17, _intStabTable select 11]  //150kts
-                       ,[82.31, _intStabTable select 12]  //160kts
-                       ,[84.88, _intStabTable select 13]  //165kts
-                       ,[92.60, _intStabTable select 14]  //180kts
-                       ];
+    private _theta      = _heli getVariable "bmkhs_stabilatorPosition";
 
     if (_stabDamage < SYS_STAB_DMG_THRESH && _dcBusOn) then {
-        _desiredTheta = [_stabOutputTable, _heli getVariable "bmkhs_vel2D"] call bmkhs_fnc_mathLinearInterp select 1;
-        _theta        = [_theta, _desiredTheta, (1.0 / 1.5) * _deltaTime] call BIS_fnc_lerp;
+        private _desiredTheta = [_wing get "heliSimStabTable", _heli getVariable "bmkhs_collectiveOutput", _heli getVariable "bmkhs_vel2D"] call bmkhs_fnc_mathLinearInterp2D;
+        _theta                = [_theta, _desiredTheta, (1.0 / 1.5) * _deltaTime] call BIS_fnc_lerp;
         _heli setVariable ["bmkhs_stabilatorPosition", _theta];
     };
 

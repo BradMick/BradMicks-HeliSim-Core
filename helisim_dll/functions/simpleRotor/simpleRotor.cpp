@@ -266,6 +266,9 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         pitchLift = controls.pitchOutput * mathLinearInterp2D(rotor.pitchLiftCoefTable, controls.pitchOutput, velXY) * cyclicScale;
     }
 
+    //Blade drag coefficient - the same at all four positions
+    const double dragCoef = mathLinearInterp2D(rotor.dragCoefTable, tableKey, velXY);
+
     double rotorThrust = 0.0;
     for (int i = 0; i < 4; ++i) {
         const double psi = i * 90.0;
@@ -283,7 +286,6 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         bladeLiftDelta              = bladeLiftDelta * bladeScalar;
 
         //Blade drag
-        const double dragCoef = mathLinearInterp2D(rotor.dragCoefTable, tableKey, velXY);
         double bladeDrag      = dragCoef * bladeDynPressure * dragMults[i];
         bladeDrag             = bladeDrag * bladeScalar;
 

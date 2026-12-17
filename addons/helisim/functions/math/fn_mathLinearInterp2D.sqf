@@ -10,11 +10,9 @@ Description:
     the column axis and the data rows, header stripped. Authoring, validation
     and error reporting all live there; this does nothing but interpolate.
 
-    Both passes are bmkhs_fnc_mathLinearInterp: the rows are interpolated on the
-    row key, which yields one value per column, and those are then interpolated
-    against the column keys. Clamping at the ends of both axes is therefore
-    whatever mathLinearInterp does, which is what every other table in the model
-    already does.
+    Only the two columns and the two rows either side of the keys are worked out,
+    not the whole table. Past either end of an axis the end value holds, as in
+    bmkhs_fnc_mathLinearInterp.
 
 Parameters:
     _grid   - [_colKeys, _rows] from bmkhs_fnc_mathBuildInterpGrid
@@ -36,15 +34,26 @@ if (_grid isEqualTo []) exitWith {0};
 
 _grid params ["_colKeys", "_rows"];
 
-//Interpolate on the row key - mathLinearInterp carries every column through, so
-//this is one value per column of the grid. Index 0 is the row key it echoes back.
-private _row = [_rows, _rowKey] call bmkhs_fnc_mathLinearInterp;
+//The columns either side of the key, the end one past either end
+private _hi = _colKeys findIf {_x > _colKey};
+private _lo = (_hi - 1) max 0;
+if (_hi < 0) then { _hi = (count _colKeys) - 1; _lo = _hi };
+private _colShare = if (_hi == _lo) then { 0.0 } else {
+    (_colKey - (_colKeys select _lo)) / ((_colKeys select _hi) - (_colKeys select _lo))
+};
 
-//Pair each interpolated column with its key, which is the shape mathLinearInterp
-//wants for the second pass.
-private _stack = [];
-{
-    _stack pushBack [_x, _row select (_forEachIndex + 1)];
-} forEach _colKeys;
+//A row's value at the column key
+private _valueAt = {
+    private _low = _this select (_lo + 1);
+    _low + (((_this select (_hi + 1)) - _low) * _colShare)
+};
 
-([_stack, _colKey] call bmkhs_fnc_mathLinearInterp) select 1
+//The rows either side of the key, the end one past either end
+private _upper = _rows findIf {(_x select 0) > _rowKey};
+if (_upper == 0) exitWith { (_rows select 0) call _valueAt };
+if (_upper < 0)  exitWith { (_rows select -1) call _valueAt };
+
+private _lowRow  = _rows select (_upper - 1);
+private _highRow = _rows select _upper;
+private _low     = _lowRow call _valueAt;
+_low + (((_highRow call _valueAt) - _low) * ((_rowKey - (_lowRow select 0)) / ((_highRow select 0) - (_lowRow select 0))))

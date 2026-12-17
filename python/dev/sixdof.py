@@ -181,7 +181,7 @@ if __name__ == '__main__':
     af, targets, gwt, pa, rho = T.setup(a)
     t = T.sweep(af, [a.kt], gwt, rho, pa, a.wings_level_from)[a.kt]
     if not t['ok']:
-        raise SystemExit('%.0f kt does not trim' % a.kt)
+        raise SystemExit('%.0f kt does not trim: %s' % (a.kt, t['why']))
     k, v = a.kick.split('=')
     b = from_trim(t, a.kt, sideslipOff=float(v) if k == 'sideslip' else 0.0)
     if k in ('pitch', 'roll', 'yaw'):

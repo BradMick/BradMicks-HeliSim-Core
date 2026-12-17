@@ -30,6 +30,8 @@ Author:
 params ["_heli"];
 
 if (!local _heli) exitWith {};
+//A trim solve's run shakes and sounds nothing (bmkhs_fnc_trimForces)
+if (_heli getVariable "bmkhs_trimSolving") exitWith {};
 if (cameraView != "INTERNAL") exitWith {};
 
 private _velNoWind    = _heli getVariable "bmkhs_velModelSpaceNoWind";

@@ -146,8 +146,6 @@ struct Heli {
 
     //Wings - wingVariables loads and seeds these
     std::vector<Wing> wings;                    //every lifting surface: wings, fins, the stabilator
-    //Stabilator incidence, deg: a row a collective, then a value for each of fourteen airspeeds, 30 to 180 kts
-    std::vector<std::array<double, 15>> heliSimStabTable;
     double stabilatorPosition = 0.0;            //deg
 
     //Damage - a role's hitpoints, as DamagePoints declares them, and the parts that have come off.

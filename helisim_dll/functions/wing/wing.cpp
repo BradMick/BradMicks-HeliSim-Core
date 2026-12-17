@@ -46,26 +46,8 @@ void wing(Heli& heli, int wingIndex, const Wing& wing) {
 
         double theta = heli.stabilatorPosition;
 
-        const std::array<double, 15> intStabTable = mathLinearInterp(heli.heliSimStabTable, heli.input.collectiveOutput);
-        const std::array<std::array<double, 2>, 14> stabOutputTable{{
-             {15.43, intStabTable[1]}   //30kts
-            ,{20.58, intStabTable[2]}   //40kts
-            ,{25.72, intStabTable[3]}   //50kts
-            ,{29.58, intStabTable[4]}   //57.5kts
-            ,{41.16, intStabTable[5]}   //80kts
-            ,{42.44, intStabTable[6]}   //82.5kts
-            ,{51.44, intStabTable[7]}   //100kts
-            ,{59.16, intStabTable[8]}   //115kts
-            ,{61.73, intStabTable[9]}   //120kts
-            ,{72.02, intStabTable[10]}  //140kts
-            ,{77.17, intStabTable[11]}  //150kts
-            ,{82.31, intStabTable[12]}  //160kts
-            ,{84.88, intStabTable[13]}  //165kts
-            ,{92.60, intStabTable[14]}  //180kts
-        }};
-
         if (stabDamage < SYS_STAB_DMG_THRESH && dcBusOn) {
-            const double desiredTheta = mathLinearInterp(stabOutputTable, heli.state.vel2D)[1];
+            const double desiredTheta = mathLinearInterp2D(wing.heliSimStabTable, heli.input.collectiveOutput, heli.state.vel2D);
             theta = theta + ((desiredTheta - theta) * ((1.0 / 1.5) * deltaTime));
             heli.stabilatorPosition = theta;
         }

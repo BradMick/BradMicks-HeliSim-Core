@@ -6,9 +6,6 @@ Description:
     declares as many lifting surfaces as it has - wings, fins, stabilators - or
     none at all.
 
-    The stabilator's schedule, heliSimStabTable, is read here too: the SQF
-    reads it from the config each frame, and the DLL reads declarations once.
-
 Parameters:
     heli   - The helicopter [Heli]
     config - The aircraft's class BMKHS_HeliSim [Config]
@@ -63,11 +60,20 @@ void wingVariables(Heli& heli, const Config& config) {
         //Section resolved once at init, not per element per frame.
         wing.airfoilTable = airfoilGet(heli, wing.airfoil, wing.name);
 
+        //The stabilator's incidence by collective and airspeed, header row in kt - held in m/s
+        if (configSameName(wing.name, "stabilator")) {
+            ConfigArray grid    = getArray(config, "heliSimStabTable");
+            ConfigArray* header = grid.empty() ? nullptr : std::get_if<ConfigArray>(&grid[0].value);
+            for (std::size_t cell = 0; header && cell < header->size(); ++cell) {
+                if (double* value = std::get_if<double>(&(*header)[cell].value)) *value = *value * KNOTS_TO_MPS;
+            }
+            wing.heliSimStabTable = mathBuildInterpGrid(heli, grid, "heliSimStabTable");
+        }
+
         wings.push_back(std::move(wing));
     }
 
     heli.wings = std::move(wings);
-    heli.heliSimStabTable   = configRows<15>(getArray(config, "heliSimStabTable"));
     heli.stabilatorPosition = 0.0;
 }
 

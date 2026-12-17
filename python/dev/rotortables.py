@@ -204,7 +204,7 @@ class Fit:
         for w, _ in self.hover[:-1]:
             t = self.hover_trim(w, (3.0, 0.6, 0.0))
             if not t['ok']:
-                raise SystemExit('%.0f kg does not trim in the hover under a %.3f peak' % (w, self.peak))
+                raise SystemExit('%.0f kg does not trim in the hover under a %.3f peak: %s' % (w, self.peak, t['why']))
             colls.append(round(t['coll'], 3))
         drows = [0.0] + colls + [self.peak] + self.fall
         cds = [0.035] * len(self.hover)
@@ -336,12 +336,18 @@ def main():
     #One column at a time, bracketed: more lift needs less collective, so less torque. A trim that
     #fails is past the stall - too little lift. Later columns ride along on the first pass; then
     #sweep again with every column in place until none moves.
+    noTrim = {}     #column: why its last trim that failed did
+
+    def gave_out(i):
+        return '. Its last trim that failed: ' + noTrim[i] if i in noTrim else ''
+
     def column_tq(sl, i):
         fit.set_tables(lrows, lift, drows, drag, cols, sl, sd)
         t = fit.level(curve[i][0], wmid, G[i])
         if t['ok']:
             G[i] = (t['pitch'], t['coll'], t['cyc'])
             return t['tq']
+        noTrim[i] = t['why']
         return float('inf')
 
     def solve_column(sl, i, ride):
@@ -350,6 +356,7 @@ def main():
         def with_(s):
             return sl[:i] + [s] * (n - i if ride else 1) + ([] if ride else sl[i + 1:])
         target = curve[i][1]
+        noTrim.pop(i, None)
         lo, hi = sl[i], sl[i]
         for _ in range(BRACKET_MAX):
             if column_tq(with_(lo), i) > target:
@@ -362,7 +369,7 @@ def main():
                 break
             hi *= 1.25
         else:
-            return with_(sl[i]), None, 'no lift scale trims at or under %.0f%%' % (target * 100)
+            return with_(sl[i]), None, 'no lift scale trims at or under %.0f%%%s' % (target * 100, gave_out(i))
         for _ in range(60):
             mid = 0.5 * (lo + hi)
             if column_tq(with_(mid), i) > target:
@@ -374,7 +381,7 @@ def main():
         tq = column_tq(with_(hi), i)
         if abs(tq - target) > TQ_TOL:
             return with_(hi), tq, ('closest is %.1f%% at the stall edge - the target is past what the '
-                                   'drag gives at the peak collective' % (tq * 100))
+                                   'drag gives at the peak collective%s' % (tq * 100, gave_out(i)))
         return with_(hi), tq, None
 
     #Columns proven out of reach - not solved again until their drag scale changes
@@ -502,7 +509,7 @@ def main():
             g = (t['pitch'], t['coll'], t['cyc'])
         print('  %5.1f  %5.1f%%  %5.1f%%  %.3f  %+5.1f %s' % (kt, tq * 100, t['tq'] * 100, t['coll'], t['pitch'], '' if t['ok'] else 'NO'))
         if not t['ok']:
-            problem('the written tables do not trim at %.0f kt' % kt)
+            problem('the written tables do not trim at %.0f kt: %s' % (kt, t['why']))
         elif abs(t['tq'] - tq) > TQ_TOL:
             problem('the written tables take %.1f%% at %.0f kt, target %.1f%%' % (t['tq'] * 100, kt, tq * 100))
     for kt in sorted(a.extra_cols):
@@ -511,7 +518,7 @@ def main():
             g = (t['pitch'], t['coll'], t['cyc'])
         print('  %5.1f  (extr)  %5.1f%%  %.3f  %+5.1f %s' % (kt, t['tq'] * 100, t['coll'], t['pitch'], '' if t['ok'] else 'NO'))
         if not t['ok'] and kt <= 160:
-            problem('the extrapolated %.0f kt column does not trim' % kt)
+            problem('the extrapolated %.0f kt column does not trim: %s' % (kt, t['why']))
     print('Hovers:')
     #Started where the solve started them: the heaviest also trims stalled, just past the peak
     for (w, tq), c in zip(hover, colls + [a.peak - 0.02]):
@@ -519,7 +526,7 @@ def main():
         print('  %7.0f kg (%6.0f lb)  target %5.1f%%  rig %5.1f%% at %.3f %s' % (
             w, w / LB_TO_KG, tq * 100, t['tq'] * 100, t['coll'], '' if t['ok'] else 'NO TRIM'))
         if not t['ok']:
-            problem('%.0f lb does not trim in the hover' % (w / LB_TO_KG))
+            problem('%.0f lb does not trim in the hover: %s' % (w / LB_TO_KG, t['why']))
         elif abs(t['tq'] - tq) > TQ_TOL * 2:
             problem('%.0f lb hovers at %.1f%%, target %.1f%%' % (w / LB_TO_KG, t['tq'] * 100, tq * 100))
 

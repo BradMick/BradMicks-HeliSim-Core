@@ -41,6 +41,13 @@
   (`verticalFinUpper`, `verticalFinLower`) is lost with the fin or the tail boom. Only a wing named exactly
   `verticalFin` was, so the OH-6A's two kept flying without their boom. `leftVerticalFin` and
   `rightVerticalFin` still go with the stabilator, as end plates.
+- **The stabilator's schedule carries its own speeds.** `heliSimStabTable[]` takes a first row of airspeeds,
+  `{"A/S", 30, 40, ...}` in kt, as the rotor tables do, and is checked as the aircraft loads
+  (`bmkhs_fnc_mathBuildInterpGrid`). `fn_wing` had 14 speeds written into it and the AH-64D's rows have 15
+  values, so above 57.5 kt each value was flown at the next speed up: at 80 kt, 7.5 deg trailing edge down for
+  5.1. How the stabilator moves, its damage and its DC bus are unchanged. The rig (`airframe.py`) and the
+  aerosurface generator follow. **Required in every pack with a `stabilator`**: without the row Core logs the
+  table and the stabilator sits at 0 deg. Flown on the AH-64D 2026-12-16.
 - **Every pack has to change before it flies on this release.** A main rotor without the two tables has no
   cyclic lift, only disc tilt, and Core logs each missing table by name. `ratefit.py` solves them and
   `tailfit.py` solves the tail rotor for the new pedal law. The aircraft guide's new section, "Refitting an
@@ -93,6 +100,21 @@
   under half a step, rounded away: the lever did not move. The rounding is gone, and the lever
   stops wherever it is released.
 
+### Performance
+- **A rotor or wing table is read at the four cells around the aircraft's speed and control, not worked out across its whole
+  width.** `bmkhs_fnc_mathLinearInterp2D` interpolated every column of the table on each read, and the simple rotor read its
+  drag table four times for one answer. The answers are the same. For two simple rotors that is 7 reads a frame where it was 13.
+  On the AH-64D `physicsMs` went from 4.75 to 3.75 (medians of two flights), and the whole frame did not change. Flown 2026-12-16.
+
+### Flight log
+- **A column for each part of Core's frame cost**, after `gameMs`, ms per frame like the ones before them: `stateMs` (repair,
+  environment, velocities, accelerations, altitude, g), `fuelMassMs`, `enginesMs` (engines, transmission, Nr), `systemsMs`,
+  `rotorsMs`, `surfacesMs` (fuselage and wings), `wheelsMs`, `rigidBodyMs`, `effectsMs` (damage effects, network), `displaysMs`
+  (control and engine displays), `logMs` (this log) and `readoutMs` (the flight model debug readouts). With `controlMs` they
+  add up to `coreMs`; `rotorsMs`, `surfacesMs`, `wheelsMs` and `rigidBodyMs` add up to `physicsMs`. Flown on the AH-64D 2026-12-16.
+- **`packMs`, the pack's own work each frame**, as `name:ms` separated by semicolons. A pack gives its figures with the new
+  `bmkhs_fnc_debugPackCostAdd`; the column is blank for a pack that gives none. Flown on the AH-64D 2026-12-16.
+
 ### Tools
 - **The aerosurface generator keeps what you tuned.** `fm_generateAeroSurfacePoints.py` wrote both files in
   full every time, every value back at its default. On files that are already there it now replaces only each
@@ -112,7 +134,21 @@
   fly goes in every cell first, and gives each stop its own number at every airspeed. The center row takes the
   smaller of the two, so more stick always makes more lift. It prints both tables ready to paste,
   and the trim stick and the flown rates each way at every airspeed by pilot input, under power and with the
-  collective dropped, before and after. `--check` stops at the pack as written.
+  collective dropped, before and after. `--check` stops at the pack as written. It prints every pass: each stop's
+  cell, the rate it reached and the trim. When a speed loses its trim on the way it says what moved and what gave
+  out - the control past its travel, or the force or moment left over - where it said only "stops trimming". It gives the
+  lowest rate each stop reaches at that speed while it still trims, and the rate of every stop already on the least cell, so
+  the least the aircraft can be fitted for is read off the stop. A rate counts as solved within 5% of its target, the
+  cyclic's and the pedals' alike, where it was 1 deg/s: the AH-64D's forward stick at 140 kt gave 71 to 73 for 70 while its cell was cut to a quarter, until the trim went. A speed only the search loses no longer stops the fit: it
+  is walked from the last pass's trim, and the fit goes on if it trims there. At a stop it
+  prints the last pass on which every speed trims, marked as not the fit. The first pass names every stop the target takes
+  away from, and the check ends on full aft with the collective dropped, as written beside the new rows.
+- **Every fitting tool says what is wrong.** A speed that does not trim printed "NO" or "does not trim". `trim6.py`,
+  `windtunnel.py`, `ratefit.py`, `sidefit.py`, `tailfit.py`, `rotortables.py`, `drag_trim.py`, `airframe.py`, `sixdof.py` and
+  `stability.py` now say which control is at its stop and which force or moment is left over. `ratefit.py` and `tailfit.py`
+  print each pass's worst miss, and where they run out of passes every stop still off, with its rate, target, cell and the
+  passes before it, then the best pass; `ratefit.py` prints that pass's rows and their check too. They printed one rate at one
+  speed. `stability.py` says how far an unstable speed leaves and by when. What the tools solve is the same.
   `windtunnel.py` takes `--pitch`, `--roll` and `--stick` to try other rates, in place of
   `--pitchLiftCoef` and `--rollLiftCoef`.
 - **The rig flies an aircraft with no SAS as Core does.** `sixdof.py`'s `sas_rows()` gave a pack
@@ -131,8 +167,10 @@
   same input. Past the hover `yawRate` is the most full pedal reaches, left and right, at every airspeed:
   each column is solved by itself, by the loop `ratefit.py` solves the cyclic with
   (`tailfit.solve_rates`). It first gave every column the hover's push, which left the OH-6A short of
-  pedal at speed. It writes five rows - the stops, the hover's pedal and two where the thrust curves - and
-  the tail rotor takes no `controlMap[]`. It prints the yaw rate each way at every airspeed.
+  pedal at speed. Past the hover every row is solved, not the stops alone, so half the pedal gives half the rate: on a
+  straight line from the trim a quarter of the AH-64D's pedal gave 26 of its 60 deg/s at 90 kt (flown 2026-12-16, too
+  sensitive). It writes six rows - the stops, the hover's pedal and three between it and the stop with the torque - and
+  the tail rotor takes no `controlMap[]`. It prints the yaw rate each way at every airspeed. Flown on the AH-64D 2026-12-16.
   `yawPowerPerInch` is no longer fitted to: with the pedal's inches it is printed beside the rig's. The
   AH-64D, EC665 and UH-60 targets files need `yawRate`, `pedalMargin` and `rateStick` before those
   aircraft are fitted again.
@@ -151,6 +189,9 @@
   press. It has no ground, so it cannot show a lift-off.
 - **`windtunnel.py --fuselage-tilt`** turns the fuselage's panels about the center of mass, as a what-if.
 - **`engine.py`'s `max_power()` takes a torque and a TGT to stay inside.**
+- **The guide enforcer comes with Core** (`.claude/agents/guide-enforcer.md`), for every pack. It is a Claude Code agent that checks
+  fit work against the aircraft guide and the author's own rules, and answers PASS or FAIL. It changes nothing. It names no one's
+  folders now: run from a pack's repository, it is given the paths to Core and the pack.
 
 ## 1.6.1.0
 

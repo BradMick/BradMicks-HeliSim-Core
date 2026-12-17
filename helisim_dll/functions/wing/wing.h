@@ -30,6 +30,7 @@ struct Wing {
     double dynPressureRatio = 1.0;              //optional, 1.0 when not declared
     std::vector<AeroElement> elements;          //the panels as one element, once at init - the stabilator's every frame
     AirfoilTable airfoilTable;                  //the section, resolved once at init
+    InterpGrid heliSimStabTable;                //the stabilator's incidence, deg, by collective and airspeed, m/s - declared in kt
 };
 
 void wingVariables(Heli& heli, const Config& config);

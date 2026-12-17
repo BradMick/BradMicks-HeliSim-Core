@@ -128,7 +128,9 @@ void debugFlightLog(Heli& heli) {
         "atMode", "atSpdKts", "atCyc", "atRoll",
         "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
         "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps",
-        "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs", "forces"
+        "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs",
+        "stateMs", "fuelMassMs", "enginesMs", "systemsMs", "rotorsMs", "surfacesMs", "wheelsMs", "rigidBodyMs",
+        "effectsMs", "displaysMs", "logMs", "readoutMs", "packMs", "forces"
     };
     if (!heli.flightLogHdr) {
         heli.flightLogHdr = true;
@@ -236,8 +238,10 @@ void debugFlightLog(Heli& heli) {
         fixed(heli.stabilatorPosition, 2),
         //Core's rigid body is turning the aircraft this frame
         flag(heli.rigidBody.rigidBodyActive),
-        //The frame rate and the frame cost tally - the sim's, and not ported
+        //The frame rate and the frame cost tally, Core's parts and the pack's - the sim's, and not ported
         blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank, blank, blank, blank,
+        blank, blank, blank, blank, blank,
         joined(forceItems, ";")
     };
 

@@ -1680,13 +1680,13 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
          from 214 s. Power back on near 200 ft: a descent recovered in the air, not an autorotation to the ground.
        Not flown: the HOTAS to the keys in the air (d). The one change was the other way, at 5 ft.
        The builds flown are stamped 06:23, the same source as 06:19's. Committed and pushed: Core 26aebf5, the pack 23b14de.
-  26. autoTorque 0.0307 -> 0.0399, the main rotor, 2026-12-16. NOT FLOWN. The user: "bump the auto torque up by....30%". 0.0307 x 1.30 = 0.03991.
+  26. autoTorque 0.0307 -> 0.0399, the main rotor, 2026-12-16. FLOWN, GOOD. The user: "bump the auto torque up by....30%". 0.0307 x 1.30 = 0.03991.
      The user's value, not from a tool. Nothing else changes, so no table is fitted again and Core is not rebuilt.
      BEFORE IT: the flight above, 104.1% at most with the collective down. nrLimits[] is {0.98, 1.02, 1.05, 1.10}, so 30% more drive may pass 105%.
        How far is not known until it is flown. Core uses those limits for the engine display only.
-     TO READ IN THE NEXT LOG: the rotor's speed and the descent rate with the collective down, at 60 kt and over if flown.
+     FLOWN: the user, 2026-12-16, the autorotations are fine, checked. The rotor's speed and descent rate were not read from a log.
      FLOWN ON THE AH-6J IN DCS, on this flight model whole, 2026-12-16 07:22 (Core's docs/DLL_PORT_PLAN.md, 2026-12-16): two descents with
-       the collective at 0 to 0.06, from 73 and 76 kt, to 3,302 and 3,188 fpm down: the rotor 99.3 to 102.8% and 99.3 to 104.6%. No log of it in Arma here.
+       the collective at 0 to 0.06, from 73 and 76 kt, to 3,302 and 3,188 fpm down: the rotor 99.3 to 102.8% and 99.3 to 104.6%.
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor
@@ -1696,7 +1696,7 @@ OPEN
      (20), FLOWN 2026-12-16 (22), full stick and full pedal not tried. The method is the guide's, "Refitting an aircraft, start to finish".
      The stabilizer is fm.p3d's, 0.8 deg leading edge up. CR-3144's table does not say which way its 0.8 goes; up is assumed.
      Its scale has no share for the rotor's wake: the UH-60 and EC665 carry 0.4 for it. No OH-6A source.
-     Commit what has been flown. The local 1.6.2 build calls itself 1.6.1.0, as the Workshop one does: note which flew.
+     Commit what has been flown. Every local 1.6.2 build flown up to 2026-12-16 called itself 1.6.1.0, as the Workshop one does; the ones after it say 1.6.2.0.
   2. Loop gains (guide step 9): auto pedal's forward row picked and the three rate command rows scaled (AFTER THE FLIGHT 14), flown
      on the keys 21:11. Auto pedal's hover row and Core's foot are changed for the swing (19) and the pedal keys (22): flown and wrong (23),
      Core's foot made the DLL branch's, flown, taps dead (24). Taps, and the feet on the skids, changed and FLOWN, good (25). Its nose-to-tail

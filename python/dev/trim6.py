@@ -24,8 +24,8 @@ is a number the aircraft's data does not give. See the AH-64D's for the columns;
 "Fitting the whole aircraft" explains each.
 
 Speeds are trimmed in order from the hover, each from the one before, so no starting guess is
-needed. A speed that will not trim prints NO: the aircraft cannot hold level flight there as its
-tables stand (commonly the forward cyclic at its stop past the fitted speed range).
+needed. A speed that will not trim prints NO and why: which control is at or past its stop, and
+which force or moment is left over. The aircraft cannot hold level flight there as its tables stand.
 
 Out of ground effect only, as the rig is. If this file and the SQF ever disagree, the SQF is right.
 """
@@ -149,7 +149,7 @@ def newton(res, x, h, step, tol=1e-8, iters=80):
 
 def solve(af, kt, gwt, rho, pa, hold, guess):
     """Trim at kt with the `hold` unknown fixed ({name: value}). Returns the trim as a dict, 'ok' False
-    when it did not close or a control is past its travel."""
+    when it did not close or a control is past its travel, and 'why' says which."""
     V = kt * A.KNOTS_TO_MPS
     free = [i for i in range(7) if NAMES[i] not in hold]
     x = list(guess)
@@ -170,7 +170,13 @@ def solve(af, kt, gwt, rho, pa, hold, guess):
     out = dict(zip(NAMES, x))
     out.update(ok=max(abs(v) for v in r0) < 1e-5 and 0.0 <= x[3] <= 1.0 and all(abs(x[i]) <= 1.0 for i in (4, 5, 6)),
                left=max(abs(v) for v in r0), kt=kt, tq=tq, ball=F[0] / W, vel=vel, parts=parts, x=list(x))
+    out['why'] = '' if out['ok'] else A.why_no_trim(controls(*x[3:]), r0, W, 1e-5)
     return out
+
+
+def controls(coll, cyc, cycLR, pedal):
+    """The four controls and their stops, as airframe.why_no_trim takes them."""
+    return [('collective', coll, 0.0, 1.0), ('forward stick', cyc, -1.0, 1.0), ('left stick', cycLR, -1.0, 1.0), ('pedal', pedal, -1.0, 1.0)]
 
 
 def sweep(af, kts, gwt, rho, pa, wingsLevelFrom=40.0, guess=None):
@@ -226,7 +232,7 @@ def report(trims, targets=None):
         print('  %3.0f | %+6.2f (%s) | %+5.2f (%s) |  %+6.2f (%s)  | %+.3f (%s) | %+.3f (%s)  | %+.3f (%s)  | %.3f | %5.1f%% (%s) %s' % (
             kt, t['pitch'], _real(r, 'pitch', '%+5.1f'), t['bank'], _real(r, 'bank', '%+4.1f'), t['beta'], _real(r, 'sideslip', '%+4.1f'),
             t['pedal'], _real(r, 'pedal', '%+.3f'), t['cyc'], _real(r, 'cycFwd', '%+.2f'), t['cycLR'], _real(r, 'cycLeft', '%+.2f'),
-            t['coll'], t['tq'] * 100, _real(r, 'torque', '%5.1f'), '' if t['ok'] else 'NO'))
+            t['coll'], t['tq'] * 100, _real(r, 'torque', '%5.1f'), '' if t['ok'] else 'NO: ' + t['why']))
 
 
 def args(ap):
