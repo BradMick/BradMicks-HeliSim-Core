@@ -163,6 +163,9 @@
   press. It has no ground, so it cannot show a lift-off.
 - **`windtunnel.py --fuselage-tilt`** turns the fuselage's panels about the center of mass, as a what-if.
 - **`engine.py`'s `max_power()` takes a torque and a TGT to stay inside.**
+- **The guide enforcer comes with Core** (`.claude/agents/guide-enforcer.md`), for every pack. It is a Claude Code agent that checks
+  fit work against the aircraft guide and the author's own rules, and answers PASS or FAIL. It changes nothing. It names no one's
+  folders now: run from a pack's repository, it is given the paths to Core and the pack.
 
 ## 1.6.1.0
 
