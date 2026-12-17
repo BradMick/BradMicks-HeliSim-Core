@@ -244,6 +244,7 @@ class CfgFunctions
             class debugDrawCross {R;};
             class debugDrawLine {R;};
             class debugFlightLog {R;};
+            class debugPackCostAdd {R;};
         };
         class mathQuaternion {
             file = "\bmkhs_helisim\functions\math\quaternion";

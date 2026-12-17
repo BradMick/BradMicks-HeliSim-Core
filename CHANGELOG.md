@@ -89,6 +89,21 @@
   the ones from before, and the first key press could swing the nose to an old heading. Not flown yet.
 - `bmkhs_rtrThrust` now holds the default rotor model's thrust too, on the machine that flies the aircraft. It stayed 0.
 
+### Performance
+- **A rotor or wing table is read at the four cells around the aircraft's speed and control, not worked out across its whole
+  width.** `bmkhs_fnc_mathLinearInterp2D` interpolated every column of the table on each read, and the simple rotor read its
+  drag table four times for one answer. The answers are the same. For two simple rotors that is 7 reads a frame where it was 13.
+  On the AH-64D `physicsMs` went from 4.75 to 3.75 (medians of two flights), and the whole frame did not change. Flown 2026-12-16.
+
+### Flight log
+- **A column for each part of Core's frame cost**, after `gameMs`, ms per frame like the ones before them: `stateMs` (repair,
+  environment, velocities, accelerations, altitude, g), `fuelMassMs`, `enginesMs` (engines, transmission, Nr), `systemsMs`,
+  `rotorsMs`, `surfacesMs` (fuselage and wings), `wheelsMs`, `rigidBodyMs`, `effectsMs` (damage effects, network), `displaysMs`
+  (control and engine displays), `logMs` (this log) and `readoutMs` (the flight model debug readouts). With `controlMs` they
+  add up to `coreMs`; `rotorsMs`, `surfacesMs`, `wheelsMs` and `rigidBodyMs` add up to `physicsMs`. Flown on the AH-64D 2026-12-16.
+- **`packMs`, the pack's own work each frame**, as `name:ms` separated by semicolons. A pack gives its figures with the new
+  `bmkhs_fnc_debugPackCostAdd`; the column is blank for a pack that gives none. Flown on the AH-64D 2026-12-16.
+
 ### Tools
 - **The aerosurface generator keeps what you tuned.** `fm_generateAeroSurfacePoints.py` wrote both files in
   full every time, every value back at its default. On files that are already there it now replaces only each

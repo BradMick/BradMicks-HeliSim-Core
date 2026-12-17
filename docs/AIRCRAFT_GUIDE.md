@@ -1526,6 +1526,10 @@ where it stands.
   (record 18). Running the rest took two rounds (record 20).
 - **Before taking a change out of Core, list everything else its commit did.** The OH-6A's damping was taken out along with a
   formula that was being put back, and it took two flights to find out (records 15 to 17).
+- **Have the work checked.** Core comes with a guide enforcer, `.claude/agents/guide-enforcer.md`, a Claude Code agent that holds
+  the work to this guide and to your own rules and answers PASS or FAIL. Call it before each step, before each write to a pack and
+  before reporting a result. In Core's folder Claude Code finds it by itself. From a pack's folder, have an agent read that file, and
+  give it the paths to Core and the pack.
 
 #### A. Bring the pack to Core 1.6.2
 
@@ -3804,7 +3808,8 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_checkStartZulu` / `bmkhs_checkElapsedSec` - seeded, never updated by Core.
 - `bmkhs_damagePoints` - role map; use damageGet/damageCount.
 - `bmkhs_previousTime` - frame timing state.
-- `bmkhs_frameCost` - the flight log's frame-cost tally since its last row: frames, Core / control / physics seconds, and the real and game time it started. Nil while the log is off (`core/fn_coreUpdate.sqf`, `debug/fn_debugFlightLog.sqf`).
+- `bmkhs_frameCost` - the flight log's frame-cost tally since its last row: frames, the seconds each part of Core took in the order it runs, and the real and game time it started. Nil while the log is off (`core/fn_coreUpdate.sqf`, `debug/fn_debugFlightLog.sqf`).
+- `bmkhs_packCost` - the pack's own work since the last row, seconds by name, added with `bmkhs_fnc_debugPackCostAdd`. Nil while the log is off.
 - `bmkhs_keyboardCollective` / `bmkhs_keyboardCollectivePrevious` / `bmkhs_lastFrameGetIn` (global) - input path flags.
 - `bmkhs_pitchScheme` / `bmkhs_rollScheme` / `bmkhs_pedalScheme` (global) - the control scheme last used on each axis. Pitch and roll: `"kb"`, `"hotasGamepad"` or `"mouse"`, set by whichever of the Keyboard / HOTAS/Gamepad / Mouse binds last fired on it, `"kb"` at get-in. The pedal's schemes are its own: `"kbGamepad"`, `"hotas"` or `"mouse"`, from the Keyboard/Gamepad / HOTAS / Mouse pedal binds, `"kbGamepad"` at get-in - a gamepad's pedal is a button, pressed or not, so it binds with the keys, where its stick is an axis and binds with the HOTAS. The axis reads that scheme's raw values only.
 - `bmkhs_aero_beta_g_prev` - low-pass filter state (broadcast anyway).

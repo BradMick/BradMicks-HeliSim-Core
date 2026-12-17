@@ -25,6 +25,7 @@ params ["_heli"];
 if (!bmkhs_flightLog) exitWith {
     _heli setVariable ["bmkhs_flightLogHdr", false];
     _heli setVariable ["bmkhs_frameCost", nil];
+    _heli setVariable ["bmkhs_packCost", nil];
 };
 if (time < (_heli getVariable ["bmkhs_flightLogLast", -1]) + 0.1) exitWith {};
 _heli setVariable ["bmkhs_flightLogLast", time];
@@ -71,7 +72,9 @@ private _cols = [
     "atMode", "atSpdKts", "atCyc", "atRoll",
     "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
     "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps",
-    "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs", "forces"
+    "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs",
+    "stateMs", "fuelMassMs", "enginesMs", "systemsMs", "rotorsMs", "surfacesMs", "wheelsMs", "rigidBodyMs",
+    "effectsMs", "displaysMs", "logMs", "readoutMs", "packMs", "forces"
 ] + (_fdTargets apply {"tgt_" + _x})
   + (_dmgCols apply {"dmg_" + (_x select 0) + ([str (_x select 2), ""] select ((_x select 2) isEqualTo ""))})
   + (_ownDmg apply {"dmg_" + ((_x select 0) select [6])})
@@ -142,16 +145,29 @@ private _schemeIn = [];
         ((_heli getVariable (_pedIn + "PedalRightOut")) - (_heli getVariable (_pedIn + "PedalLeftOut"))) call _f
     ];
 } forEach [["kb", "kbGamepad"], ["hotasGamepad", "hotas"], ["mouse", "mouse"]];
-//Per frame since the last row, ms: Core, its controls, its physics, the frame by the real clock
-//and by game time. fn_coreUpdate adds to the tally; empty on the first row after the log comes on.
+//Per frame since the last row, ms: Core, its controls, its physics, the frame by the real clock and by
+//game time, each part of Core, then the pack's own work as name:ms. fn_coreUpdate adds each part in the
+//order it runs, bmkhs_fnc_debugPackCostAdd the pack's; empty on the first row after the log comes on.
 private _cost      = _heli getVariable ["bmkhs_frameCost", []];
-private _costItems = ["", "", "", "", ""];
+private _costItems = ["", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""];
 if (_cost isNotEqualTo []) then {
-    _cost params ["_frames", "_coreSum", "_controlSum", "_physicsSum", "_sinceTick", "_sinceTime"];
-    _costItems = [_coreSum, _controlSum, _physicsSum, diag_tickTime - _sinceTick, time - _sinceTime]
-                    apply {(_x * 1000 / _frames) toFixed 2};
+    _cost params ["_frames", "_partSums", "_sinceTick", "_sinceTime"];
+    _partSums params ["_state", "_control", "_fuelMass", "_engines", "_systems", "_rotors", "_surfaces",
+        "_wheels", "_rigidBody", "_effects", "_displays", "_log", "_readout"];
+    private _coreSum = 0;
+    { _coreSum = _coreSum + _x } forEach _partSums;
+    private _perFrameMs = { (_this * 1000 / _frames) toFixed 2 };
+    _costItems = [
+        _coreSum, _control, _rotors + _surfaces + _wheels + _rigidBody, diag_tickTime - _sinceTick, time - _sinceTime,
+        _state, _fuelMass, _engines, _systems, _rotors, _surfaces, _wheels, _rigidBody, _effects, _displays, _log, _readout
+    ] apply {_x call _perFrameMs};
+    private _packCost  = _heli getVariable "bmkhs_packCost";
+    private _packNames = keys _packCost;
+    _packNames sort true;
+    _costItems pushBack ((_packNames apply {_x + ":" + ((_packCost get _x) call _perFrameMs)}) joinString ";");
 };
-_heli setVariable ["bmkhs_frameCost", [0, 0, 0, 0, diag_tickTime, time]];
+_heli setVariable ["bmkhs_frameCost", [0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], diag_tickTime, time]];
+_heli setVariable ["bmkhs_packCost", createHashMap];
 //Targets in ft and kt, like the rest of the log
 private _tgtUnits = createHashMapFromArray [["ralt", METERS_TO_FEET], ["alt", METERS_TO_FEET], ["altp", METERS_TO_FEET], ["ias", MPS_TO_KNOTS]];
 

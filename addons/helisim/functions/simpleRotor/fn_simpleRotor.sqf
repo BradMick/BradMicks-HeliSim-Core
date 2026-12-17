@@ -281,6 +281,9 @@ if (_type == MAIN) then {
     _pitchLift          = _pitchOutput * ([_rotor get "pitchLiftCoefTable", _pitchOutput, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _cyclicScale;
 };
 
+//Blade drag coefficient - the same at all four positions
+private _dragCoef    = [_dragCoefTable, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D;
+
 private _rotorThrust = 0.0;
 for "_i" from 0 to 3 do {
     private _psi       = _i * 90.0;
@@ -300,7 +303,6 @@ for "_i" from 0 to 3 do {
     _bladeLiftDelta         = _bladeLiftDelta * _bladeScalar;
 
     //Blade drag
-    private _dragCoef       = [_dragCoefTable, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D;
     private _bladeDrag      = _dragCoef * _bladeDynPressure * (_dragMults select _i);
     _bladeDrag              = _bladeDrag * _bladeScalar;
     
