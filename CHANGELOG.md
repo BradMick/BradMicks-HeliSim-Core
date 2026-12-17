@@ -67,7 +67,9 @@
   air, the controls start in trim for its speed and height: the collective holds there until the lever, or a
   collective key, takes it, and a centered stick and pedals hold the aircraft. A trim over the engines' continuous
   torque is not flown: the aircraft descends at that torque, and Core says so. An engine started by the pilot starts
-  as before. With systems it is not built yet. **Not flown in Arma yet.**
+  as before. Flown in Arma on the OH-6A 2026-12-16: it starts and flies. **Open: a torque spike as the engine catches
+  up**, from 2% at 0.3 s to 100% at 1.2 s, for the 64% the trim needs, with the rotor down to 91% in between.
+  **With systems (`useSystems = 1`) it is not built yet**: an AH-64D placed in the air starts with its engines off and falls.
 
 ### Flight controls
 - **The keys' and the mouse's rates are the aircraft's.** They were Core's, the same for every aircraft: 15 deg/s
