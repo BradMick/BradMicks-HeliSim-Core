@@ -139,6 +139,7 @@
     <ClCompile Include="functions\core\coreMission.cpp" />
     <ClCompile Include="functions\core\coreRigidBody.cpp" />
     <ClCompile Include="functions\core\coreRotorRpm.cpp" />
+    <ClCompile Include="functions\core\coreSetSetting.cpp" />
     <ClCompile Include="functions\core\coreSettings.cpp" />
     <ClCompile Include="functions\core\coreUpdate.cpp" />
     <ClCompile Include="functions\core\coreUpdateFlightModel.cpp" />

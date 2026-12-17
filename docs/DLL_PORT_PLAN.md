@@ -53,6 +53,17 @@ Status: IN PROGRESS.
 - Flown 2026-12-16 (user) with all of these: the log, the binds with Force Trim on a joystick, and the
   trim ball. The user's verdict: it flew very well. Its log is on the computer it was flown on, not read
   here.
+- The trim mode can be chosen in DCS (user): Instant, the default, or Central Position, for the cyclic and
+  for the pedals, in the mod's special options - Arma's two center trim mode settings (3.16). Core had both
+  modes; nothing in DCS set them.
+- Flown 2026-12-16 (user): with Central Position, no key reached DCS, Escape and Force Trim among them,
+  until Alt+F4. The options went to Core as commands, 20014 and 20015, by `dispatch_action` as the cockpit
+  loads: 1 for Central Position, as a key pressed, and no 0 after it. That 1 was all that differed from
+  Instant before a trim. Likely DCS held it as a key down; not proven, DCS's input is not readable.
+- They go by name now, as the gauges' values do, through `coreSetSetting` (3.2, 3.16), and 20014 and 20015
+  are gone. Flown 2026-12-16 (user): the keys work with Central Position, the fault is gone.
+- "Enable Cyclic Force Feedback" stays in the special options, marked [INOP] (user): it was the old EFM's.
+  The cockpit sends it no more: ticked, with DCS's own force feedback on, it was a 1 sent the same way.
 
 ## 2026-12-14 session - first flown in DCS; keyboard flight, the start's place, the rotor hub
 
@@ -509,6 +520,11 @@ the table in `coreGetNumber.cpp`: `bmkhs_rtrRpm`, `bmkhs_rtrAzimuth` (each simpl
 `bmkhs_fltCtrlPitchOut`, `RollOut`, `YawOut` and `CollOut`, `bmkhs_engPctNg`, `bmkhs_engPctNp`,
 `bmkhs_engPctTq` and `bmkhs_engTgt` (each engine's), and `bmkhs_dcBusOn` and `bmkhs_acBusOn` (1 while
 on) so far.
+
+`coreSetSetting(heli, name, value)` sets one of Core's settings, by the name Arma's has
+(`fn_eventPreInit`): 1 on, 0 off. Settings are the player's: they hold for every aircraft, and from one
+start to the next. A name not set here is logged once per start, on `heli`'s log. Each name is one line of
+the table in `coreSetSetting.cpp`: `bmkhs_cyclicCenterTrimMode` and `bmkhs_pedalCenterTrimMode` so far.
 
 The DCS entry's exports, `dcs*`, are DCS's EFM API calls one to one: `ed_fm_<name>` is
 `dcs<Name>` (3.15).
@@ -1056,6 +1072,8 @@ The mod's Lua, changed and kept in `Cockpit/Scripts/` as the keyboard file is:
   `EFM_NR_RPM`. V1.4's `N2_RPM` carried Nr; nothing sets it now.
 - `RPM_Display/base_page.lua`: its N2 column reads `EFM_N2_RPM` and its Nr column `EFM_NR_RPM`. Not
   drawn: `device_init.lua` does not list it.
+- `Systems/EFM_Helper.lua` also gives the EFM the two trim mode options, by name, as the cockpit loads
+  (below). V1.4's force feedback command is out of it.
 - `Systems/Avionics.lua`: the trim ball, `J_SLIP`, from `EFM_SLIP`.
 - `Systems/Avionics.lua` and `Systems/J_Rotor_Sound.lua`: N1 from `EFM_N1_RPM`. With N1 and Nr the
   rotor's sound has its turbine whine, its start and its ETL transition (`J_Rotor_Sound_Logic.lua`
@@ -1099,6 +1117,24 @@ Taken out of both, "Systems" whole (user, 2026-12-16):
 | Battery Switch, External Power Switch | They move the cockpit's switch only. Power is Core's buses. Their place is with the electrics, not in yet |
 
 `command_defs.lua` and `EFM_Helper.lua` keep their side of them: the cockpit's clickable switches use it.
+
+The special options, `Options/` (2026-12-16): V1.4's three files, with two drop-downs added, named as
+Core's settings are:
+
+| Option | Choices | Cockpit parameter | Core's setting |
+|---|---|---|---|
+| Cyclic Trim Mode | Instant (0, default), Central Position (1) | `EFM_CYCLIC_CENTER_TRIM_MODE` | `bmkhs_cyclicCenterTrimMode` |
+| Pedal Trim Mode | the same | `EFM_PEDAL_CENTER_TRIM_MODE` | `bmkhs_pedalCenterTrimMode` |
+
+- `EFM_Helper.lua` reads the options with `get_plugin_option_value` in `post_initialize` and sets the two
+  parameters. The EFM reads them before each frame (`readOptions`) and gives them to Core with
+  `coreSetSetting`. A change is taken the next time the cockpit loads.
+- A setting never goes by `dispatch_action`: DCS's commands are its keys' (flown 2026-12-16, above).
+- Central Position, as in Arma: a control past 5% at force trim's release is locked out until it is
+  centered (`inputCenterTrimMode.cpp`, `inputWrite.cpp`). There is one lockout for both: it lifts when the
+  cyclic and the pilot's own pedals are all within 5%, whichever of the two modes is on. The pedals are
+  left out of it while auto pedal has them.
+- "Remove Aiming Mark" is V1.4's. "Enable Cyclic Force Feedback" is too, marked [INOP]: nothing reads it.
 
 The declarations, `HeliSim/`, are the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
 0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). The AH-6J keeps
@@ -1371,9 +1407,9 @@ to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000
   either.
 - The suspension is not ported. `Suspension` holds only what the state group reads, started as an
   aircraft with no wheels.
-- The DCS entry sets `Sim` and `Mission.missionTime` (3.15). Nothing outside the DLL sets
-  `Settings` yet, so in DCS Core's settings, auto pedal among them, are at their defaults. How a
-  DCS player sets them is open.
+- The DCS entry sets `Sim` and `Mission.missionTime` (3.15). Of `Settings`, a DCS player sets the flight
+  log, by its bind, and the two center trim modes, by the special options (3.16). The rest, auto pedal
+  among them, are at their defaults. How a DCS player sets those is open.
 - `BMKHS_FM_DEBUG`, `BMKHS_FORCES_DEBUG` (`core.hpp`) and `NET_STATE_VARS` (`netState.hpp`) are SQF
   expressions, not constants. Left as they are; the C++ does not use them.
 - The header changes of 3.6 are checked with HEMTT and a C++ compile. Not yet run in Arma.

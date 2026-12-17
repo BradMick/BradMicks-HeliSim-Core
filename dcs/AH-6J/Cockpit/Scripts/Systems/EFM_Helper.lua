@@ -21,16 +21,19 @@ local dev = GetSelf()
 local SHOW_CONTROLS  = get_param_handle("SHOW_CONTROLS")
 local option_aimingMarkRemove = get_plugin_option_value("AH-6J Little Bird","aimingMarkRemove","local")
 
+-- The trim mode options (Options/optionsDb.lua), by name to the EFM: 0 Instant, 1 Central Position.
+-- Not by dispatch_action: sent that way, Central Position locked the keyboard (flown 2026-12-16).
+local trim_mode_params = {
+    cyclicCenterTrimMode = get_param_handle("EFM_CYCLIC_CENTER_TRIM_MODE"),
+    pedalCenterTrimMode  = get_param_handle("EFM_PEDAL_CENTER_TRIM_MODE"),
+}
+
 
 function post_initialize()
-    local ffb = get_plugin_option_value("AH-6J Little Bird", "forceFeedback", "local")
-    if ffb == true and type(get_option_value) == "function" then
-        local direct = get_option_value("miscellaneous.force_feedback_enabled", "local")
-        local custom = get_option_value("miscellaneous.force_feedback_enabled_custom_stick", "local")
-        -- Older builds may not expose these options to cockpit scripts.
-        if direct ~= nil or custom ~= nil then ffb = direct == true or custom == true end
+    for option, param in pairs(trim_mode_params) do
+        local mode = get_plugin_option_value("AH-6J Little Bird", option, "local")
+        param:set(mode == 1 and 1 or 0)
     end
-    dispatch_action(nil, EFM_commands.cyclicForceFeedback, ffb == true and 1 or 0)
 	SHOW_CONTROLS:set(1)
     local birth = LockOn_Options.init_conditions.birth_place
     if birth=="AIR_HOT" or birth=="GROUND_HOT" then

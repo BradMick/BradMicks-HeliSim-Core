@@ -179,7 +179,7 @@ struct Heli {
 
     std::vector<std::string> log;               //diagLog's lines since coreLog last handed them out
     std::string logText;                        //the same, one to a line - what coreLog hands out
-    std::vector<std::string> unknownNames;      //names coreGetNumber was asked for and Core does not publish, each logged once
+    std::vector<std::string> unknownNames;      //names coreGetNumber and coreSetSetting were given and Core does not have, each logged once
 };
 
 Heli& coreHeli(int heli);

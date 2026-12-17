@@ -36,6 +36,9 @@ BMKHS_API double coreRotorRpm(int heli, int rotor);
 //A value Core publishes, by its published name (bmkhs_..., AIRCRAFT_GUIDE), in its units and senses; an array's
 //element by index, 0 otherwise. 0 for a name Core does not publish here - logged once - or an index out of range.
 BMKHS_API double coreGetNumber(int heli, const char* name, int index);
+//One of Core's settings, by its name in Arma (bmkhs_..., fn_eventPreInit): 1 on, 0 off. A name Core does not set
+//here is logged once.
+BMKHS_API void coreSetSetting(int heli, const char* name, double value);
 
 //The DCS entry. A pack's EFM hands each EFM API call to the export of the same name, ed_fm_<name> to dcs<Name>,
 //and the pack's main declarations file at a start. DCS flies Core's aircraft 0.

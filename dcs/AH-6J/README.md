@@ -18,7 +18,8 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `entry.lua` | V1.4's, with the OH-6A's moments of inertia: DCS turns the aircraft with them |
 | `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added and the old EFM's binds taken out |
 | `Input/joystick/default.lua` | The same for a joystick's buttons and axes: Force Trim, Force Trim Reset, Sticky Control Interrupt, Engines Start and Stop, and Flight Log added |
-| `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, the N1 display and rotor sound read N1 as `EFM_N1_RPM`, and the trim ball reads `EFM_SLIP` |
+| `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, the N1 display and rotor sound read N1 as `EFM_N1_RPM`, and the trim ball reads `EFM_SLIP`. `EFM_Helper.lua` also gives the EFM the trim mode options |
+| `Options/` | The mod's page in DCS's special options: V1.4's, with Cyclic Trim Mode and Pedal Trim Mode added |
 | `EFM/` | The EFM's source and Visual Studio project |
 | `EFM/include/` | ED's headers from DCS's `API\include\`, unchanged |
 | `EFM/MH6HubAnimation.h` | V1.4's rotor hub pose, unchanged |
@@ -36,7 +37,8 @@ The installed AH-6J is the folder under `Saved Games\DCS...\Mods\aircraft\` that
 3. Copy this folder's `HeliSim\` into the installed mod's folder, beside its `bin\`.
 4. Copy this folder's `Input\` over the installed mod's: two files, each replacing its own.
 5. Copy this folder's `Cockpit\` over the installed mod's: five files, each replacing its own.
-6. Copy this folder's `entry.lua` over the installed mod's.
+6. Copy this folder's `Options\` over the installed mod's: three files, each replacing its own.
+7. Copy this folder's `entry.lua` over the installed mod's.
 
 The result:
 
@@ -51,10 +53,11 @@ The result:
     Input\joystick\default.lua    (this folder's)
     Cockpit\Scripts\Systems\MH6_Hub.lua, EFM_Helper.lua, Avionics.lua, J_Rotor_Sound.lua
     Cockpit\Scripts\RPM_Display\base_page.lua    (this folder's)
+    Options\options.dlg, optionsData.lua, optionsDb.lua    (this folder's)
 ```
 
-To go back: copy `bin\AH6J_LittleBird.dll`, `entry.lua`, the two `Input\` files and the five `Cockpit\`
-files back from the V1.4 download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\` are not read
+To go back: copy `bin\AH6J_LittleBird.dll`, `entry.lua`, the two `Input\` files, the five `Cockpit\`
+files and the three `Options\` files back from the V1.4 download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\` are not read
 without the new EFM.
 
 The new EFM has the old one's file name, `AH6J_LittleBird`, the name V1.4's `entry.lua` loads. Leave
@@ -81,6 +84,14 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
 
   The cyclic keys ask for a rate; released, the attitude is held. Auto pedal is on, as Core's
   default. The old EFM's own binds are gone from the list.
+- **Trim mode.** In DCS's options, Special, AH-6J Little Bird: "Cyclic Trim Mode" and "Pedal Trim Mode".
+  - Instant, the default: the trim is set when Force Trim is released, and the control moves from there at
+    once.
+  - Central Position: a control left off center when Force Trim is released does nothing until it is back
+    in the center. One lock serves both: the stick and your own pedals must all be centered to clear it.
+  - The pedals' choice does nothing while auto pedal has the pedals. A change is taken the next time you
+    get in.
+  - "Enable Cyclic Force Feedback [INOP]" does nothing: the flight model has no force feedback.
 - **The flight log.** "Flight Log", under "HeliSim Debug" in DCS's controls, is unbound: bind a key.
   Each press switches it on or off, and it is off at each start. While on, Core writes the flight
   to `HeliSim\bmkhs_core.log` 10 times a second - Arma's flight log columns, blank where Core does

@@ -14,6 +14,8 @@ AH-6J Little Bird - DCS flight model
     - Each frame the cockpit gets its values, and the model's rotor hub its pose
       (MH6HubAnimation.h, V1.4's), from what Core publishes (coreGetNumber),
       through ED's cockpit parameters.
+    - The mod's special options come the other way, from the cockpit's parameters
+      to Core's settings (coreSetSetting).
 
     The exports are declared by ED's own headers (include\, from DCS's API), so
     each signature is checked against ED's; DCS finds each export by its name.
@@ -86,6 +88,21 @@ void logFrame() {
         std::ofstream log(heliSimFolder() / L"bmkhs_core.log", std::ios::app);
         log << lines << '\n';
     }
+}
+
+//The special options' trim modes, by name from the cockpit (EFM_Helper.lua), to Core's settings
+void readOptions() {
+    static const cockpit_param_api api = ed_get_cockpit_param_api();
+    const auto handle = api.pfn_ed_cockpit_get_parameter_handle;
+    const auto read   = api.pfn_ed_cockpit_parameter_value_to_number;
+    if (!handle || !read) return;
+    static void* const cyclicHandle = handle("EFM_CYCLIC_CENTER_TRIM_MODE");
+    static void* const pedalHandle  = handle("EFM_PEDAL_CENTER_TRIM_MODE");
+
+    double cyclic = 0.0;
+    double pedal  = 0.0;
+    if (read(cyclicHandle, cyclic, false)) coreSetSetting(CORE_HELI, "bmkhs_cyclicCenterTrimMode", cyclic);
+    if (read(pedalHandle, pedal, false)) coreSetSetting(CORE_HELI, "bmkhs_pedalCenterTrimMode", pedal);
 }
 
 //The cockpit's values, by name: the control indicator, the trim ball, the electrics, and the engine and rotor displays
@@ -236,6 +253,7 @@ void ed_fm_suspension_feedback(int idx, const ed_fm_suspension_info* info) {
 }
 
 void ed_fm_simulate(double dt) {
+    readOptions();
     dcsSimulate(dt);
     publishCockpit();
     publishHub();
