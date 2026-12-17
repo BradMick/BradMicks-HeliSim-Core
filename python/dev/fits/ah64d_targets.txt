@@ -1,6 +1,10 @@
 # AH-64D - the real aircraft's numbers the pack is fitted to.
 # Read by trim6.py, windtunnel.py, ratefit.py, sidefit.py, tailfit.py and stability.py (--targets).
 # A "-" is a number the aircraft's data does not give; nothing is solved against it.
+# Sources: a number with none beside it has no report or page on file (looked for 2026-12-16). Fig 3 is NASA TM 108863's
+# (p. 52), AH-64A flight data read off the page. The report gives no weight for its points; its maneuver flights were at
+# 14,740 to 15,887 lb (tables 2 to 4, p. 42).
+# Frame: fm.p3d is drawn 5 deg nose up of the report's reference line, so a pitch here is the report's less 5.
 
 # Conditions every number below was taken at: 18,000 lb, sea level, 15 C, out of ground effect.
 gwt = 8165                  # kg
@@ -9,28 +13,40 @@ fat = 15                    # C
 bc  = -0.002 -0.725 1.395   # boundingCenter vehicle player
 cg  = 0.002 1.952 -0.895    # getCenterOfMass vehicle player, at this weight
 
-# Pedal: the travel either side of center, and the yaw moment an inch of it makes in the hover
-# (NASA TM 108863, flight-identified: 0.4943 rad/s2 per in x the yaw inertia of 51,873 kg m2).
+# The tail rotor's two inputs. yawRate: what full pedal against the torque still gives 1 s after it goes in, hot and heavy, and
+# the most it reaches either way at every airspeed past the hover, half the pedal half of it; the user, 2026-12-16, after flying 60.
+# ADS-33E-PRF Table VI (p. 68) has 60. pedalMargin: the share of the pedal travel left on that side in the hover; the user,
+# 2026-12-16, over fig 3(f)'s about 0.2 left, 40%.
+yawRate     = 40            # deg/s
+pedalMargin = 33.5          # %, the hover's pedal 0.33 left
+
+# A check tailfit.py prints, not fitted to: the travel either side of center, and the yaw moment an inch of it makes in the hover
+# (NASA TM 108863 table 5(b), p. 44, flight-identified: 0.4943 rad/s2 per in x the yaw inertia of 51,873 kg m2).
+# The two travels add up to 5.87 in and have no source; USAAEFA 84-10 (p. 55) gives 6.06 in stop to stop.
 pedalInchesLeft  = 3.032
 pedalInchesRight = 2.84
 yawPowerPerInch  = 25.64    # kNm
 
-# Steady rate at full stick throw in the hover, deg/s, with the SAS acting at its limit.
-ratePitch = 94
-rateRoll  = 117
+# Most rate reached either way at rateStick from level flight, deg/s, at every airspeed, flown with the SAS (ratefit.py).
+# The user, 2026-12-16, after flying 120 / 120 and 90 / 100, both too hot (ah64d.txt, 21 and 22).
+ratePitch = 70              # deg/s
+rateRoll  = 80
+rateStick = 1.0             # the pilot's input, the share of the travel from the trim to the stop
 
 # By airspeed.
 #   sideslip  deg, + = the air from the right (flight path marker right of the nose), ball centered
-#   bank      deg, + = right. The hover hangs 3 deg left side low; forward flight is flown wings level
-#   pedal     -1 = full left (3.032 in), +1 = full right (2.84 in), 0 = centered
+#   bank      deg, + = right. The hover hangs 3 deg left side low (fig 3(d): 2.4); forward flight is flown wings level
+#   pedal     -1 = full left (3.032 in), +1 = full right (2.84 in), 0 = centered. Hover: pedalMargin sets it. Fig 3(f), turned from
+#             % of travel: 0.30 / 0.28 / 0.18 / 0.13 at 80 / 100 / 120 / 129 kt
 #   torque    % per engine - the performance chart's power curve
-#   pitch     deg, - = nose low
-#   cycFwd    longitudinal cyclic, + = forward, 1 = full throw
-#   cycLeft   lateral cyclic, + = left. It never trims right of center
+#   pitch     deg, - = nose low. Fig 3(a) less 5: about -5 at 90 kt, -7.6 at 120, -9.1 at 129
+#   cycFwd    longitudinal cyclic, + = forward, 1 = full throw. Not fitted to. Fig 3(c) is 0.25 to 0.33 further aft, 0.10 at 40 kt
+#   cycLeft   lateral cyclic, + = left. Not fitted to. Fig 3(e): about 0.05 right of center in the hover, 0.10 left at 20 kt, 0.04
+#             left from 60 kt up
 # 20 and 40 kt pedal: the measured values were nose-to-tail trim, not aerodynamic trim; these two sit
 # on the curve through the rest, 20 kt where the torque's share of its fall to 70 kt puts it.
 kt    sideslip  bank   pedal    torque  pitch  cycFwd  cycLeft
-0     0         -3     -0.33    94      -      -0.07   0.06
+0     0         -3     -        94      -      -0.07   0.06
 20    -         -      -0.18    82      -      0.00    0.24
 40    6         0      0.10     62      -      0.02    0.23
 70    2         0      0.225    48      -      0.15    0.15

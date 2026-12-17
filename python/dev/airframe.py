@@ -109,6 +109,7 @@ def wings(bc):
                         airfoilTable=AIRFOILS[w['airfoil']], panels=panels,
                         downwashTable=[[kt * KNOTS_TO_MPS, fpm * E.FPM_TO_MPS] for kt, fpm in (w.get('downwashTable') or [])],
                         dynPressureRatio=float(w.get('dynPressureRatio', 1.0)),
+                        heliSimStabTable=stabilator_grid() if w.get('name') == 'stabilator' else [],
                         elements=[aero_surface_group(aero_surface(panels, facing, n, cp))]))
     return out
 
@@ -355,21 +356,22 @@ def fuselage_panels(s, vel, rho, com, angVel=(0.0, 0.0, 0.0)):
 # ---------------------------------------------------------------------------------------------
 
 
-#heliSimStabTable's columns, as fn_wing keys them: 30 to 180 kt
-_STAB_SPEEDS = (15.43, 20.58, 25.72, 29.58, 41.16, 42.44, 51.44, 59.16, 61.73, 72.02, 77.17, 82.31, 84.88, 92.60)
+def stabilator_grid():
+    """fn_wingVariables' heliSimStabTable - its header row's kt held in m/s."""
+    table = _WINGS['heliSimStabTable']
+    return E.math_build_interp_grid([[c * KNOTS_TO_MPS if isinstance(c, (int, float)) else c for c in table[0]]] + table[1:])
 
 
-def stabilator_theta(vel, coll):
+def stabilator_theta(w, vel, coll):
     """fn_wing's stabilator incidence (deg), settled."""
-    row = E.math_linear_interp(_WINGS['heliSimStabTable'], coll)
     vel2D = E.clamp(vel[1], 0.0, 180.0 * KNOTS_TO_MPS)  #fn_stateVelocities
-    return E.math_linear_interp([[k, row[i + 1]] for i, k in enumerate(_STAB_SPEEDS)], vel2D)[1]
+    return E.math_linear_interp_2d(w['heliSimStabTable'], coll, vel2D)
 
 
 def wing(w, vel, rho, com, coll, angVel=(0.0, 0.0, 0.0)):
     elements = w['elements']
     if w['name'] == 'stabilator':
-        stabTheta = stabilator_theta(vel, coll)
+        stabTheta = stabilator_theta(w, vel, coll)
         #Trailing edges rotate about the leading edge
         panels = [[A, B, _sub(B, FO.math_vector_rotate_around_axis(_sub(B, C), [1.0, 0.0, 0.0], stabTheta)),
                    _sub(A, FO.math_vector_rotate_around_axis(_sub(A, D), [1.0, 0.0, 0.0], stabTheta))]
@@ -458,10 +460,26 @@ def body_state(v, pitchDeg):
     return vel, down
 
 
+#The three forces and three moments of level flight: the unit, and which way + and - push
+LEFT_OVER = (('N', 'force to the right', 'force to the left'), ('N', 'forward force', 'aft force'), ('N', 'force up', 'force down'),
+             ('Nm', 'nose up moment', 'nose down moment'), ('Nm', 'roll right moment', 'roll left moment'), ('Nm', 'nose left moment', 'nose right moment'))
+
+
+def why_no_trim(controls, left, W, limit):
+    """What keeps a trim from being level flight, in words: every control at or past its stop, of [(name, value, least, most)],
+    and what is left over where `left`, LEFT_OVER's six over the weight W, do not balance inside limit."""
+    why = ['the %s is at %+.3f and stops at %+.0f' % (name, v, lo if v <= lo else hi) for name, v, lo, hi in controls if not lo < v < hi]
+    worst = max(abs(v) for v in left)
+    if not worst < limit:
+        why.append('it does not balance, with %s left over' % ', '.join('%.0f %s of %s' % (
+            abs(v) * W, unit, plus if v > 0.0 else minus) for v, (unit, plus, minus) in zip(left, LEFT_OVER) if not abs(v) < 0.1 * worst))
+    return '; '.join(why)
+
+
 def trim(af, v, gwt, rho, paFt, cyc=0.0, cycLR=0.0, pedal=0.0, solveCyc=False, guess=(-3.0, 0.6, 0.0)):
     """Pitch attitude and collective (and cyclic pitch, with solveCyc) at which the force along
     and normal to the body, in the longitudinal plane, nets to zero with the weight (and the
-    pitching moment, with solveCyc). Newton on a numerical Jacobian."""
+    pitching moment, with solveCyc). Newton on a numerical Jacobian. 'why' says what is wrong when 'ok' is False."""
     W = gwt * E.GRAVITY
     x = list(guess[:3] if solveCyc else guess[:2])
 
@@ -495,8 +513,11 @@ def trim(af, v, gwt, rho, paFt, cyc=0.0, cycLR=0.0, pedal=0.0, solveCyc=False, g
     cp = x[2] if solveCyc else cyc
     vel, down = body_state(v, th)
     F, M, g = af.forces(vel, cp, cycLR, pedal, c, rho, paFt, gwt=gwt)
-    ok = max(abs(a) for a in res(x)) < 1e-4
-    return dict(pitch=th, coll=c, cyc=cp, tq=g, F=F, M=M, ok=ok, bodyKt=vel[1] * MPS_TO_KNOTS)
+    r = res(x)
+    ok = max(abs(a) for a in r) < 1e-4
+    why = '' if ok else why_no_trim([('collective', c, 0.0, 1.0)] + ([('forward stick', cp, -1.0, 1.0)] if solveCyc else []),
+                                    [0.0, r[0], r[1], r[2] if solveCyc else 0.0, 0.0, 0.0], W, 1e-4)
+    return dict(pitch=th, coll=c, cyc=cp, tq=g, F=F, M=M, ok=ok, why=why, bodyKt=vel[1] * MPS_TO_KNOTS)
 
 
 def _solve(A, b):
@@ -530,7 +551,7 @@ def report_trim(af, a, kts):
         if t['ok']:
             g = (t['pitch'], t['coll'], t['cyc'])
         print('  %6.0f   %6.1f   %+5.2f  %.3f  %+.3f  %5.1f   %s' % (
-            kt, t['bodyKt'], t['pitch'], t['coll'], t['cyc'], t['tq'] * 100, 'yes' if t['ok'] else 'NO'))
+            kt, t['bodyKt'], t['pitch'], t['coll'], t['cyc'], t['tq'] * 100, 'yes' if t['ok'] else 'NO: ' + t['why']))
     return t
 
 

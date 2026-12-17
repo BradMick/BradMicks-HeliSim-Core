@@ -60,8 +60,9 @@ FUSELAGE_COEF_TABLE = [
     (  20,  0.117, 0.037), (  30,  0.349, 0.191), (  60,  0.624, 1.061), (  90,  0.000, 1.220),
     ( 120, -0.620, 1.063), ( 160, -0.114, 0.046), ( 180,  0.000, 0.020)]
 
-#Collective rows 0..1 against 30-180 kts, deg.
+#Stabilator incidence, deg. Header row airspeed kt, then collective rows 0..1.
 STAB_TABLE = [
+    ['A/S',    30,     40,     50,   57.5,     60,     80,   82.5,    100,    115,    120,    140,    150,    160,    165,    180],
     [0.00, -25.00, -15.50,  -6.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00],
     [0.25, -25.00, -17.50, -10.00,  -6.00,  -5.70,  -3.30,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00],
     [0.50, -25.00, -18.30, -11.60, -10.61, -10.28,  -7.63,  -7.30,  -4.98,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00,  -3.00],
@@ -315,7 +316,8 @@ def wing_class(i, s, facing, quads):
 
 def stab_table():
     return ['    heliSimStabTable[] = {',
-            fmt_rows(['{' + ','.join('%6.2f' % v for v in r) + '}' for r in STAB_TABLE], '        '),
+            fmt_rows(['{' + ','.join('%6s' % ('"%s"' % v) if isinstance(v, str) else '%6.2f' % v for v in r) + '}'
+                      for r in STAB_TABLE], '        '),
             '    };',
             '']
 
@@ -351,7 +353,7 @@ def wings_hpp(built, placement):
         '//  airfoil          - section name.',
         '//  chordLinePos     - chord fraction from the leading edge the force acts at.',
         '//  panels[]         - quads, corners {right, forward, up} m.',
-        '//  heliSimStabTable - stabilator incidence deg; rows collective 0..1, columns 30-180 kt.'])
+        '//  heliSimStabTable - stabilator incidence deg; rows collective 0..1, columns airspeed kt.'])
     out += ['    class Wings {']
     for i, s in enumerate(wing_names(built), 1):
         out += wing_class(i, s, *built[s])

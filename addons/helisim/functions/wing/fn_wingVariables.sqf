@@ -62,6 +62,15 @@ private _modelOffset = boundingCenter _heli;
     //Section resolved once at init, not per element per frame.
     _wing set ["airfoilTable", [_heli, _wing get "airfoil", _name] call bmkhs_fnc_airfoilGet];
 
+    //The stabilator's incidence by collective and airspeed, header row in kt - held in m/s
+    if (_name == "stabilator") then {
+        private _grid = getArray (_config >> "heliSimStabTable");
+        if (_grid isNotEqualTo [] && {(_grid select 0) isEqualType []}) then {
+            _grid set [0, (_grid select 0) apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }];
+        };
+        _wing set ["heliSimStabTable", [_grid, "heliSimStabTable"] call bmkhs_fnc_mathBuildInterpGrid];
+    };
+
     _wings pushBack _wing;
 } forEach ("true" configClasses (_config >> "Wings"));
 

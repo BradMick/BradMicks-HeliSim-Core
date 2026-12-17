@@ -94,6 +94,15 @@ def diverges(trace, start):
     return any(abs(v) > 25.0 or v != v for v in trace) or worstLate > max(start, max(abs(v) for v in trace[:len(trace) // 3]))
 
 
+def how_it_leaves(trace, every):
+    """A diverging trace in words: how far off trim and when, the first time past 25 deg or else the furthest."""
+    i = next((n for n, v in enumerate(trace) if abs(v) > 25.0 or v != v), None)
+    if i is None:
+        i = max(range(len(trace)), key=lambda n: abs(trace[n]))
+        return '%+.1f deg off at the most, at %.0f s, and %+.1f at the end' % (trace[i], i * every, trace[-1])
+    return '%+.1f deg off by %.0f s, from %+.1f at %.0f s' % (trace[i], i * every, trace[max(i - 1, 0)], max(i - 1, 0) * every)
+
+
 if __name__ == '__main__':
     ap = R.args(T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0])))
     ap.add_argument('--kt', type=float, nargs='*', default=None, help='airspeeds; default: the targets file\'s, forward flight')
@@ -108,7 +117,7 @@ if __name__ == '__main__':
         for kt in kts:
             t = trims[kt]
             if not t['ok']:
-                print('%.0f kt: does not trim' % kt)
+                print('%.0f kt: does not trim, %s' % (kt, t['why']))
                 continue
             rows = by_part(af, t, gwt, rho, pa)
             print('%.0f kt, pitch %+.2f. Pitching moment, Nm, + nose up: at the trim | per deg nose up | per deg/s nose up' % (kt, t['pitch']))
@@ -120,16 +129,17 @@ if __name__ == '__main__':
     for kt in kts:
         t = trims[kt]
         if not t['ok']:
-            print('  %3.0f kt: does not trim' % kt)
+            print('  %3.0f kt: does not trim, %s' % (kt, t['why']))
             continue
         s = static(af, t, gwt, rho, pa)
         p, y = flown(af, t, kt, gwt, rho, pa, a.secs)
         flags = [n for n, f in (('pitch', diverges(p, 1.0)), ('sideslip', diverges(y, 5.0))) if f]
         notes = [n for n, f in (('pitch', s['pitchPerDeg'] > 0.0), ('yaw', s['yawPerDeg'] > 0.0)) if f and n not in flags]
-        bad += [(kt, f) for f in flags]
+        leaves = {'pitch': how_it_leaves(p, a.secs / 10.0), 'sideslip': how_it_leaves(y, min(a.secs, 20.0) / 10.0)}
+        bad += [(kt, f, leaves[f]) for f in flags]
         print('  %3.0f kt | pitch per deg %+6.2f, yaw per deg %+6.2f | damping per deg/s: pitch %+.3f roll %+.3f yaw %+.3f%s%s' % (
             kt, s['pitchPerDeg'], s['yawPerDeg'], s['pitchDamp'], s['rollDamp'], s['yawDamp'],
             ('  UNSTABLE flown: ' + ', '.join(flags)) if flags else '', ('  note: static ' + ', '.join(notes) + ' positive') if notes else ''))
         print('         | pitch, every %.0f s: %s' % (a.secs / 10.0, ' '.join('%+.1f' % v for v in p)))
         print('         | sideslip, every %.0f s: %s' % (min(a.secs, 20.0) / 10.0, ' '.join('%+.1f' % v for v in y)))
-    print('Flown stable at every speed checked.' if not bad else 'UNSTABLE: ' + '; '.join('%.0f kt %s' % b for b in bad))
+    print('Flown stable at every speed checked.' if not bad else 'UNSTABLE: ' + '; '.join('%.0f kt %s, %s' % b for b in bad))

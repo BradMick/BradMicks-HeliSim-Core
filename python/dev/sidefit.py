@@ -45,7 +45,8 @@ def solve(af, main, kt, beta, bank, gwt, rho, pa, guess, sf0):
     res(y)
     ok = max(abs(v) for v in r0) < 1e-5 and 0.0 <= y[1] <= 1.0 and all(abs(v) <= 1.0 for v in y[2:5])
     _, _, tq = af.forces(T.level_state(V, y[0], bank, beta)[0], y[2], y[3], y[4], y[1], rho, pa, gwt=gwt)
-    return dict(pitch=y[0], coll=y[1], cyc=y[2], cycLR=y[3], pedal=y[4], sf=y[5], tq=tq), ok
+    why = '' if ok else A.why_no_trim(T.controls(*y[1:5]), r0, gwt * E.GRAVITY, 1e-5)
+    return dict(pitch=y[0], coll=y[1], cyc=y[2], cycLR=y[3], pedal=y[4], sf=y[5], tq=tq, why=why), ok
 
 
 def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
@@ -79,7 +80,7 @@ if __name__ == '__main__':
         r = targets['rows'][kt]
         print('  %3.0f |  %+5.1f   %+5.1f |  %+.4f  (%+.4f)  |                %+.3f (%s)   %+.3f (%s)   %+6.2f  %.3f  %5.1f%% %s' % (
             kt, r['sideslip'], r['bank'], sf, was, t['pedal'], T._real(r, 'pedal', '%+.3f'), t['cycLR'], T._real(r, 'cycLeft', '%+.2f'),
-            t['pitch'], t['coll'], t['tq'] * 100, '' if ok else 'NO'))
+            t['pitch'], t['coll'], t['tq'] * 100, '' if ok else 'NO: ' + t['why']))
     print('\n            sideForceCorrection[] = {')
     print(',\n'.join('                {%3s, %7.4f}' % (A.kt_key(V), sf) for _, V, sf, _, _, _ in out))
     print('            };')

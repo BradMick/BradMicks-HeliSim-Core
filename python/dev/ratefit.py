@@ -27,8 +27,8 @@ How:
    so more stick always makes more lift.
 2. Each way at every airspeed column: rateStick's share of the travel goes in at that speed's level trim and the
    aircraft flies on Core's rigid body (sixdof.py), free to move.
-3. The stop's cell is scaled until the most it reaches in FLOWN_SECS is the rate (tailfit.solve_rates, the pedals'
-   too). All cells are solved together with the whole table in place, trimmed again each time: the stick each speed
+3. The stop's cell is scaled until the most it reaches in FLOWN_SECS is within 5% of the rate either way
+   (tailfit.solve_rates, the pedals' too). Closer than that it chases a stop whose rate hardly follows its cell. All cells are solved together with the whole table in place, trimmed again each time: the stick each speed
    trims at is the result of the tables, not a target.
 4. A stop's cell is never under LEAST. One held there still goes past the rate: the disc's tilt gives that much alone.
 5. The same stick is flown again with the collective dropped to the floor as it goes in. That is printed and not
@@ -40,9 +40,19 @@ nothing, as the lifting disc did the work, and it had no nose up with the collec
 The SAS flies with it, pushing the other way inside its authority. An aircraft with no Sas class has nothing
 pushing back.
 
-Printed: the pack as written, the rows to paste into the main rotor, then the same check with them in place - the trim
+Printed: the pack as written; which speeds are solved and why any is left out; every pass, with each stop's cell, the rate
+it reached and the trim; the rows to paste into the main rotor; then the same check with them in place - the trim
 stick at every speed beside the real one, and the most the aircraft reaches each way at every speed by pilot input,
 under power and with the collective dropped.
+A speed the trim search misses is walked from the last pass's trim and cells to this one's. If it trims there the fit goes
+on from that, and says so. If not, the aircraft has lost its trim and the fit stops. It then gives the rates at every step
+of that walk, the lowest the speed trims at, which control is past its travel or which force or moment is left over, and
+what more collective would add there. Those rates are the least for the tables in the rig: a new rotor, side force or tail
+moves them. It prints the last pass on which every speed trims. That is not the fit.
+A fit that runs out of passes prints every stop still off, with its rate, target and cell, and the best pass's rows
+(the smallest worst miss, every stop counted) and their check. It is marked NOT SETTLED.
+The stops the target takes away from are named on the first pass. The check ends on full aft with the collective dropped,
+the pack as written beside the new rows, with every speed that lost some marked LESS.
 Full stick is solved and part stick is not: a half that is far from half the rate is a response that comes in late.
 
 These tables move everything else the cyclic touches. After changing them: rotortables.py, then sidefit.py and
@@ -64,6 +74,9 @@ import tailfit as TF  # noqa: E402
 AXES = (('pitch', 'pitchLiftCoefTable', 'cycFwd', 'forward', 'aft'), ('roll', 'rollLiftCoefTable', 'cycLeft', 'left', 'right'))
 KEYS = (-1.0, 0.0, 1.0)  # the rows: the stops and the centered stick
 LEAST = 0.002  # the least a stop's cell may be
+WAYS = ((0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0))  # axis and stick: forward, aft, left, right
+STEPS = 10  # the steps a lost trim is walked to
+TRIM_HEAD = ' coll  | fwd stick | left stick | pedal  |  nose  | torque'
 
 
 def main_rotor(af):
@@ -89,6 +102,73 @@ def stops(main):
     return kts, cells
 
 
+def trim_line(t):
+    return '%6.3f |  %+6.3f   |   %+6.3f   | %+6.3f | %+6.2f | %6.1f%%' % (t['coll'], t['cyc'], t['cycLR'], t['pedal'], t['pitch'], t['tq'] * 100)
+
+
+def report_pass(n, full, got, trims, rates):
+    print('\nPass %d. The rate reached on each stop\'s cell, for %.0f in pitch and %.0f in roll, and the trim it starts from:' % ((n,) + rates))
+    print('   kt | ' + ' | '.join('%-13s' % AXES[ax][3 if s > 0 else 4] for ax, s in WAYS) + ' | ' + TRIM_HEAD)
+    for kt, t in trims.items():
+        print('  %3.0f | ' % kt + ' | '.join('%3.0f on %.4f' % (got[kt, ax, s], full[kt, ax, s]) for ax, s in WAYS) + ' | ' + trim_line(t), flush=True)
+
+
+def walk(af, kt, before, now, put, gwt, rho, pa, wingsLevelFrom):
+    """[(cells, trim)] of kt from the last pass's cells and trim to now's cells, STEPS of the way at a time, each trim started
+    from the one before it. It ends on the first that does not trim."""
+    out, x = [], before[1][kt]['x']
+    for i in range(STEPS + 1):
+        cells = {k: v * (now[k] / v) ** (i / STEPS) for k, v in before[0].items()}
+        put(cells)
+        t = T.solve(af, kt, gwt, rho, pa, {'beta': 0.0} if kt < wingsLevelFrom else {'bank': 0.0}, x)
+        out.append((cells, t))
+        if not t['ok']:
+            break
+        x = t['x']
+    return out
+
+
+def four(rates):
+    """The four stops' rates by WAYS, in words."""
+    return ', '.join('%s %.0f' % (AXES[ax][3 if s > 0 else 4], v) for (ax, s), v in zip(WAYS, rates))
+
+
+def report_stop(af, kt, n, now, before, steps, start, trims, put, rates, stick, gwt, rho, pa):
+    """Says why kt lost its trim on pass n, and the rates it reached on the way there while it still trimmed. before is the
+    last pass's (cells, trims, rates), None on the first, and steps the walk from it. start is the trim the fit began with.
+    Returns the reason in short: the lowest rates it trims at, what moved from start to there, and what gave out."""
+    main = main_rotor(af)
+    why, last, lowest = trims[kt]['why'], trims[kt], ''
+    print('\n%.0f KT HAS NO TRIM ON PASS %d: %s.' % (kt, n, why))
+    if before:
+        print('   Its cells, pass %d to pass %d: %s' % (n - 1, n, ', '.join('%s %.4f to %.4f' % (
+            AXES[ax][3 if s > 0 else 4], before[0][kt, ax, s], now[kt, ax, s]) for ax, s in WAYS)))
+        print('   The trim on the way from the one to the other, and the rates from it, deg/s:\n   of the way | ' + TRIM_HEAD
+              + ' | ' + ' | '.join('%-7s' % AXES[ax][3 if s > 0 else 4] for ax, s in WAYS))
+        flew = []
+        for i, (cells, t) in enumerate(steps):
+            put(cells)
+            if t['ok']:
+                last = t
+                flew.append([-s * flown(af, t, ax, s * stick, gwt, rho, pa) for ax, s in WAYS])
+            else:
+                why = t['why']
+            print('      %3.0f%%     | %s%s' % (100.0 * i / STEPS, trim_line(t), ' | ' + ' | '.join('%7.0f' % v for v in flew[-1]) if t['ok'] else '  NO: ' + why), flush=True)
+        lowest = 'the lowest it trims at is %s deg/s, for %.0f in pitch and %.0f in roll. ' % ((four(flew[-1]),) + rates)
+        if len(flew) > 1:
+            lowest += 'It has no trim %.0f%% of the way further on, toward %s (estimated: it cannot be flown). ' % (
+                100.0 / STEPS, four([2.0 * b - a for a, b in zip(*flew[-2:])]))
+        put(steps[len(flew) - 1][0])
+    rows = TF.rows_at(main['liftCoefTable'], kt * A.KNOTS_TO_MPS)
+    lift = [sum(f[2] for k, (f, _) in af.forces(last['vel'], last['cyc'], last['cycLR'], last['pedal'], c, rho, pa, parts=True, gwt=gwt)[3].items()
+                if k.lower().startswith('main')) for c in (last['coll'], last['coll'] + 0.01)]
+    peak = max(rows, key=lambda r: r[1])[0]
+    print('   The main rotor at the last of those that trims: %.0f N of lift at %.3f collective, and 0.01 more collective adds %+.0f N.'
+          ' Its lift table peaks at %.3f.' % (lift[0], last['coll'], lift[1] - lift[0], peak))
+    return lowest + 'From the pack as written to there: forward stick %+.3f to %+.3f, nose %+.1f to %+.1f deg, collective %.3f to %.3f (the lift table peaks at %.3f), torque %.0f to %.0f%%, pedal %+.3f to %+.3f. Then: %s' % (
+        start['cyc'], last['cyc'], start['pitch'], last['pitch'], start['coll'], last['coll'], peak, start['tq'] * 100, last['tq'] * 100, start['pedal'], last['pedal'], why)
+
+
 def fit(af, targets, rates, stick, gwt, rho, pa, wingsLevelFrom):
     """Per axis, its coefficients by row and airspeed: [{kt, coef}]. rates is (pitch, roll) deg/s at `stick`."""
     main, air = main_rotor(af), (gwt, rho, pa)
@@ -97,10 +177,16 @@ def fit(af, targets, rates, stick, gwt, rho, pa, wingsLevelFrom):
     if kts[0] != 0.0:
         raise SystemExit('ratefit needs a 0 kt column')
     top = max(TF.powered(targets))
-    fly = [kt for kt, t in T.sweep(af, kts, *air, wingsLevelFrom).items() if t['ok'] and kt <= top]
+    start = T.sweep(af, kts, *air, wingsLevelFrom)
+    fly = [kt for kt, t in start.items() if t['ok'] and kt <= top]
     if 0.0 not in fly:
-        raise SystemExit('The hover does not trim')
-    trims = {}
+        raise SystemExit('The hover does not trim: ' + start[0.0]['why'])
+    print('\nThe fit. Solved at %s kt.' % ', '.join('%.0f' % kt for kt in fly))
+    for kt in kts:
+        if kt not in fly:
+            print('   %.0f kt is left out and takes the next slower column: %s.' % (
+                kt, 'the targets give no torque there' if kt > top else 'it has no trim, ' + start[kt]['why']))
+    trims, got, done = {}, {}, {'n': 0, 'full': None, 'before': None}
 
     def table(full):
         """Both axes' columns. One past the power curve, or with no trim, takes the last one flown."""
@@ -108,21 +194,59 @@ def fit(af, targets, rates, stick, gwt, rho, pa, wingsLevelFrom):
         return [[dict(kt=kt, coef=[lo, min(lo, hi), hi]) for kt, lo, hi in cols] for cols in ends]
 
     def put(full):
-        apply(af, table(full))
+        if done['n']:
+            done['before'] = (done['full'], dict(trims), dict(got))
+        done['n'], done['full'] = done['n'] + 1, dict(full)
+        got.clear()
+        rig = lambda cells: apply(af, table(cells))
+        rig(full)
         trims.update(T.sweep(af, fly, *air, wingsLevelFrom))
-        for kt in fly:
-            if not trims[kt]['ok']:
-                raise SystemExit('%.0f kt stops trimming on the way to the rates' % kt)
+        lost, steps = [kt for kt in fly if not trims[kt]['ok']], {}
+        if lost and done['before']:
+            #The search from the slower speed can miss a trim the aircraft has: it is lost only if the walk from the last pass's loses it
+            steps = {kt: walk(af, kt, done['before'], done['full'], rig, *air, wingsLevelFrom) for kt in lost}
+            for kt in [kt for kt in lost if steps[kt][-1][1]['ok']]:
+                print('\n%.0f kt, pass %d: the search from the slower speed missed the trim. Walked from pass %d\'s, it trims, and the fit goes on from that.' % (kt, done['n'], done['n'] - 1))
+                trims[kt] = steps[kt][-1][1]
+                lost.remove(kt)
+            rig(full)
+        if lost:
+            whys = [report_stop(af, kt, done['n'], done['full'], done['before'], steps.get(kt), start[kt], trims, rig, rates, stick, *air) for kt in lost]
+            if done['before']:
+                least = [k for k, v in done['before'][0].items() if v <= LEAST]
+                if least:
+                    print('\nOn the least a cell may be on pass %d, so this is the least the stop gives at that trim: %s.' % (
+                        done['n'] - 1, '; '.join('%s %.0f deg/s for %.0f' % (name(k), done['before'][2][k], rates[k[1]]) for k in least)))
+                print('\nNOT THE FIT: pass %d, the last on which every speed trims.' % (done['n'] - 1))
+                report_fit(table(done['before'][0]))
+            print('\nSTOPPED, the rates are not reached:')
+            for kt, why in zip(lost, whys):
+                print('   %.0f kt, lost on pass %d: %s.' % (kt, done['n'], why))
+            raise SystemExit(1)
 
     def reached(k):
         """The most rate the stick reaches at (kt, axis, way), that way."""
         kt, ax, s = k
-        return -s * flown(af, trims[kt], ax, s * stick, *air)
+        got[k] = -s * flown(af, trims[kt], ax, s * stick, *air)
+        if len(got) == len(fly) * len(WAYS):
+            report_pass(done['n'], done['full'], got, trims, rates)
+            over = [k for k, v in got.items() if done['n'] == 1 and v >= rates[k[1]] * (1.0 + TF.RATE_TOL)]
+            if over:
+                print('The target is under what these stops give now, so the fit takes it off them. Less aft is less with the collective down too:')
+                print('   ' + '; '.join('%s %.0f for %.0f' % (name(k), got[k], rates[k[1]]) for k in over))
+        return got[k]
+
+    def name(k):
+        return '%.0f kt, %s' % (k[0], AXES[k[1]][3 if k[2] > 0 else 4])
+
+    def rounded(full):
+        return [[dict(c, coef=[round(v, 4) for v in c['coef']]) for c in cols] for cols in table(full)]
 
     try:
-        full = TF.solve_rates({k: v for k, v in cells.items() if k[0] in fly}, lambda k: rates[k[1]], put, reached,
-                              lambda k: '%.0f kt, %s' % (k[0], AXES[k[1]][3 if k[2] > 0 else 4]), low=lambda k: LEAST)
-        return [[dict(c, coef=[round(v, 4) for v in c['coef']]) for c in cols] for cols in table(full)]
+        return rounded(TF.solve_rates({k: v for k, v in cells.items() if k[0] in fly}, lambda k: rates[k[1]], put, reached, name, low=lambda k: LEAST))
+    except TF.NotSolved as e:
+        e.fitted = rounded(e.best)
+        raise
     finally:
         main.update(was)
 
@@ -158,11 +282,12 @@ def report_fit(fitted):
 
 
 def report_check(af, targets, kts, stick, gwt, rho, pa, wingsLevelFrom):
-    trims = T.sweep(af, kts, gwt, rho, pa, wingsLevelFrom)
+    """Prints the trim stick and the rates by pilot input. Returns {kt: full aft with the collective dropped, deg/s}."""
+    trims, aft = T.sweep(af, kts, gwt, rho, pa, wingsLevelFrom), {}
     print('   kt | fwd stick (real) | left stick (real)')
     for kt in kts:
         t, r0 = trims[kt], targets['rows'].get(kt)
-        print('  %3.0f | does not trim' % kt if not t['ok'] else '  %3.0f | %+.3f    (%s) | %+.3f     (%s)' % (
+        print('  %3.0f | does not trim: %s' % (kt, t['why']) if not t['ok'] else '  %3.0f | %+.3f    (%s) | %+.3f     (%s)' % (
             kt, t['cyc'], T._real(r0, 'cycFwd', '%+.2f'), t['cycLR'], T._real(r0, 'cycLeft', '%+.2f')))
     inputs = sorted({0.25, 0.5, 0.75, stick, 1.0})
     for ax, name in enumerate(AXES):
@@ -171,7 +296,18 @@ def report_check(af, targets, kts, stick, gwt, rho, pa, wingsLevelFrom):
             print('   kt | ' + ' | '.join('%9.2f' % u for u in inputs))
             for kt, t in trims.items():
                 if t['ok']:
-                    print('  %3.0f | ' % kt + ' | '.join('%3.0f / %3.0f' % tuple(abs(flown(af, t, ax, s * u, gwt, rho, pa, dropped)) for s in (1.0, -1.0)) for u in inputs))
+                    row = [tuple(abs(flown(af, t, ax, s * u, gwt, rho, pa, dropped)) for s in (1.0, -1.0)) for u in inputs]
+                    print('  %3.0f | ' % kt + ' | '.join('%3.0f / %3.0f' % r for r in row))
+                    if ax == 0 and dropped:
+                        aft[kt] = row[-1][1]
+    return aft
+
+
+def report_aft(was, now):
+    """Full aft with the collective down, the pack as written against the new rows."""
+    print('\nFull aft with the collective dropped, deg/s, as written to now:')
+    for kt in was:
+        print('  %3.0f | ' % kt + ('%3.0f to %3.0f%s' % (was[kt], now[kt], '   LESS' if now[kt] < was[kt] * (1.0 - TF.RATE_TOL) else '') if kt in now else '%3.0f, and no trim now' % was[kt]))
 
 
 def args(ap):
@@ -217,11 +353,18 @@ if __name__ == '__main__':
         (gwt, pa) + want + (stick,) + S.sas_rows()[1][:2]))
     kts = stops(main_rotor(af))[0]
     print('\nAs written:')
-    report_check(af, targets, kts, stick, gwt, rho, pa, a.wings_level_from)
+    was = report_check(af, targets, kts, stick, gwt, rho, pa, a.wings_level_from)
     if a.check:
         raise SystemExit(0)
-    fitted = fit(af, targets, want, stick, gwt, rho, pa, a.wings_level_from)
+    stopped = None
+    try:
+        fitted = fit(af, targets, want, stick, gwt, rho, pa, a.wings_level_from)
+    except TF.NotSolved as e:
+        fitted, stopped = e.fitted, e
+        print('\n%s\n\nNOT SETTLED: the best pass\'s rows.' % stopped)
     report_fit(fitted)
     apply(af, fitted)
-    print('\nCheck, the new rows in place:')
-    report_check(af, targets, kts, stick, gwt, rho, pa, a.wings_level_from)
+    print('\nCheck, %s in place:' % ('the best pass\'s rows' if stopped else 'the new rows'))
+    report_aft(was, report_check(af, targets, kts, stick, gwt, rho, pa, a.wings_level_from))
+    if stopped:
+        raise SystemExit(1)

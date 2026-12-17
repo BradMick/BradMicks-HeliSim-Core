@@ -31,23 +31,23 @@ How:
 4. The other side, in the targets' own hover: each row is solved so the yaw rate 1 s after the pedal
    goes there is the torque side's at the same share of the travel. The pilot's input is that share
    (fn_inputGetInterp), so the same input gives the same turn either way.
-5. The other airspeeds, as ratefit.py solves the cyclic (solve_rates): full pedal goes in each way at that
-   speed's trim and the aircraft flies, free to move. The yaw moment is scaled until the most rate it reaches
-   in FLOWN_SECS is yawRate. It is a straight line from the trim to the stop. Columns past the fastest speed
+5. The other airspeeds, as ratefit.py solves the cyclic (solve_rates): the pedal goes to each row at that
+   speed's trim and the aircraft flies, free to move. The row's yaw moment is scaled until the most rate it
+   reaches in FLOWN_SECS is its share of the travel times yawRate, so half the pedal gives half the rate. The row nearest the trim holds the trim and is not solved. Columns past the fastest speed
    the targets give torque for take the last one's moment. The hover is gone over again with them in place,
    until neither moves.
 6. Drag follows lift along the column's existing lift-to-drag line, carried on past its ends and never
    under its lowest, so the power the tail takes at a given thrust is what it was.
 
-The rows are the two stops, the hover's own pedal, and a third and a half of the way from it to the stop
-with the torque, where the thrust curves. An aircraft whose mixing moves the pedal's stops gets a row at
-each. They are keyed on the pedal with the mixing added, and carry the whole shape: the tail rotor takes
+The rows are the two stops, the hover's own pedal, and CURVE of the way from it to the stop with the torque,
+where the thrust curves and the forward speeds trim. An aircraft whose mixing moves the pedal's stops gets a
+row at each. They are keyed on the pedal with the mixing added, and carry the whole shape: the tail rotor takes
 no controlMap[].
 
 Printed: the hot hover, the fit per column, the rows to paste into the tail rotor, then the check with
 those rows in place - every trim against the real pedal, the hover each way by pilot input, full pedal
-hot and heavy, and the most yaw rate each way at every airspeed by pilot input. Full pedal is solved and
-part pedal is not. A yawPowerPerInch with pedalInchesLeft and pedalInchesRight in the targets file is
+hot and heavy, and the most yaw rate each way at every airspeed by pilot input. Rates that are not reached
+print every speed and pedal still off and the best pass. A yawPowerPerInch with pedalInchesLeft and pedalInchesRight in the targets file is
 the real aircraft's, from flight data: nothing is fitted to it, the rig's is printed beside it.
 
 Run sidefit.py first: the sideslip decides how much the fin carries, and so the thrust the tail needs.
@@ -66,10 +66,11 @@ import sixdof as S  # noqa: E402
 
 HOT_PA, HOT_FAT = 4000.0, 35.0  # ft, C - 95 F, the Army's hot day
 HELD_SECS = 60  # an engine limit that allows less than this past it is the most the pilot holds
-CURVE = (1.0 / 3.0, 0.5)  # shares of the travel with the torque that get a row
+CURVE = (1.0 / 3.0, 0.5, 0.75)  # shares of the travel with the torque that get a row
 CL_SPAN = 2.0  # the tail's lift coefficient at the trim's full "pedal" while it is the unknown
 FLOWN_SECS = 1.5  # how long an input is held for the most rate it reaches
-RATE_TOL = 1.0  # deg/s off the rate that counts as solved
+RATE_TOL = 0.05  # how far off its rate counts as solved, a share of that rate: the cyclic's and the pedals'
+PASSES = 60  # the most solve_rates goes over the table
 LB_TO_KG = 0.45359237
 
 
@@ -140,16 +141,49 @@ def yaw_most(af, t, pedal, gwt, rho, pa):
     return max((v['yawRate'] for v in o), key=lambda v: v if pedal > t['pedal'] else -v)
 
 
-def solve_rates(full, want, put, reached, name, low=lambda k: 0.0):
+class NotSolved(SystemExit):
+    """The rates are not reached. best is the pass with the smallest worst miss, every key counted, the smaller total on a tie."""
+
+    def __init__(self, why, best):
+        super().__init__(why)
+        self.best = best
+
+
+def solve_rates(full, want, put, reached, name, low=lambda k: 0.0, unit='%.4f'):
     """full, {key: what full travel makes there}, scaled until the aircraft reaches want(key) deg/s at every key.
     put(full) sets the whole table in the rig, reached(key) flies it there, name(key) says where that is. low(key) is
-    the least full[key] may be: one held there may go past the rate."""
-    full, power, stepped, last = dict(full), {k: 1.0 for k in full}, {}, {}
-    for _ in range(60):
+    the least full[key] may be: one held there may go past the rate. Within RATE_TOL of want(key) is solved. unit prints one of full. Every pass prints its worst
+    miss; not solved in PASSES, it raises NotSolved with every key still off."""
+    full, power, stepped, last, passes = dict(full), {k: 1.0 for k in full}, {}, {}, []
+
+    def misses(n):
+        """(the worst miss, the total, {key: miss}) of pass n, every key counted."""
+        miss = {k: v - want(k) for k, v in passes[n][1].items()}
+        return max(abs(v) for v in miss.values()), sum(abs(v) for v in miss.values()), miss
+
+    def off_lines(n):
+        """The keys of pass n that are RATE_TOL of the rate or more off, the worst first."""
+        cells, got = passes[n]
+        out = []
+        for k, v in sorted(misses(n)[2].items(), key=lambda kv: -abs(kv[1])):
+            if abs(v) >= RATE_TOL * want(k):
+                before = [p[1][k] for p in passes[max(n - 4, 0):n]]
+                out.append('   %s: %.0f deg/s for %.0f, %+.0f, on %s%s%s' % (
+                    name(k), got[k], want(k), v, unit % cells[k], ', the least it may be' if cells[k] <= low(k) else '',
+                    '. The passes before it: %s' % ', '.join('%.0f' % b for b in before) if before else ''))
+        return out
+
+    for n in range(PASSES):
         put(full)
         got = {k: max(reached(k), 1.0) for k in full}
         off = {k: 0.0 if v > want(k) and full[k] <= low(k) else v - want(k) for k, v in got.items()}
-        if max(abs(v) for v in off.values()) < RATE_TOL:
+        passes.append((dict(full), got))
+        worst, total, miss = misses(n)
+        print('Pass %d: the worst miss is %+.0f deg/s at %s, %.0f in all.' % (
+            (n + 1,) + next((v, name(k)) for k, v in miss.items() if abs(v) == worst) + (total,)), flush=True)
+        if all(abs(v) < RATE_TOL * want(k) for k, v in off.items()):
+            if off_lines(n):
+                print('Solved on pass %d, but past the rate with nothing left to take off:\n%s' % (n + 1, '\n'.join(off_lines(n))))
             return full
         for k, v in got.items():
             if abs(stepped.get(k, 0.0)) > 0.01:
@@ -157,8 +191,9 @@ def solve_rates(full, want, put, reached, name, low=lambda k: 0.0):
             new = max(full[k] * math.exp(E.clamp(math.log(want(k) / v) / power[k], -0.4, 0.4)), low(k))
             stepped[k], full[k] = math.log(new / full[k]), new
         last = got
-    k = max(off, key=lambda k: abs(off[k]))
-    raise SystemExit('The rates are not solved: %.0f deg/s at %s' % (last[k], name(k)))
+    best = min(range(PASSES), key=lambda n: misses(n)[:2])
+    raise NotSolved('THE RATES ARE NOT SOLVED in %d passes. Still off on the last one:\n%s\nThe best is pass %d, its worst miss %.0f deg/s and %.0f in all. Off on it:\n%s' % (
+        PASSES, '\n'.join(off_lines(PASSES - 1)), best + 1, misses(best)[0], misses(best)[1], '\n'.join(off_lines(best)) or '   nothing'), passes[best][0])
 
 
 def powered(targets):
@@ -200,7 +235,8 @@ def heaviest_hover(free, tqMax, rho, pa):
             w = min(w + step, top)
             continue
         if good is None:
-            raise SystemExit('%.0f kg does not hover at %.0f ft, %.0f C' % (w, HOT_PA, HOT_FAT))
+            raise SystemExit('%.0f kg does not hover at %.0f ft, %.0f C: %s' % (
+                w, HOT_PA, HOT_FAT, t['why'] or 'it takes %.1f%% torque and the engine holds %.1f%%' % (t['tq'] * 100, tqMax * 100)))
         why, step = 'torque available' if t['ok'] else 'the main rotor\'s lift', 0.5 * step
         w = min(good[1] + step, top)
     return good[0], good[1], why
@@ -229,22 +265,24 @@ def share(key, trim, mix):
     return side, min(abs(over / (stop - trim)), 1.0)
 
 
-def through(keys, values, key, value, nearest=False):
-    """values with the two rows either side of `key` moved together, so the table gives `value` there. nearest moves
-    only the one closest to it: where the slope changes a lot at `key`, moving the far one turns it backwards."""
+def nearest_row(keys, key):
+    """(the row closest to `key`, the one on the other side of it)."""
     i = next((n for n, k in enumerate(keys) if k > key), len(keys) - 1)
+    return (i, i - 1) if keys[i] - key < key - keys[i - 1] else (i - 1, i)
+
+
+def through(keys, values, key, value):
+    """values with the row nearest `key` moved, so the table gives `value` there."""
+    near, far = nearest_row(keys, key)
     off = value - E.math_linear_interp([[k, v] for k, v in zip(keys, values)], key)[1]
-    if nearest:
-        near = i if keys[i] - key < key - keys[i - 1] else i - 1
-        return [v + (off * (keys[i] - keys[i - 1]) / abs(key - keys[2 * i - 1 - near]) if n == near else 0.0) for n, v in enumerate(values)]
-    return [v + (off if n in (i - 1, i) else 0.0) for n, v in enumerate(values)]
+    return [v + (off * abs(keys[near] - keys[far]) / abs(key - keys[far]) if n == near else 0.0) for n, v in enumerate(values)]
 
 
 def solve_one(f, x, what):
     """x for which f(x) is 0: trim6's Newton on one unknown."""
     y, r = T.newton(lambda v: [f(v[0])], [x], [1e-4], [0.3], tol=1e-4, iters=40)
     if abs(r[0]) >= 1e-4:
-        raise SystemExit('%s not solved: %.2f%% off' % (what, r[0] * 100))
+        raise SystemExit('%s is not solved: the rate is still %+.2f%% of yawRate off on a lift coefficient of %.4f, from %.4f' % (what, r[0] * 100, y[0], x))
     return y[0]
 
 
@@ -259,8 +297,10 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
     cols = lift0[0][1:]
     kts = [round(v * A.MPS_TO_KNOTS, 1) for v in cols]
     trims = T.sweep(free, kts, gwt, rho, pa, wingsLevelFrom)
-    if kts[0] != 0.0 or not trims[0.0]['ok']:
-        raise SystemExit('tailfit needs a 0 kt column in the tail rotor\'s tables, and a hover that trims')
+    if kts[0] != 0.0:
+        raise SystemExit('tailfit needs a 0 kt column in the tail rotor\'s tables. The first is %.0f kt' % kts[0])
+    if not trims[0.0]['ok']:
+        raise SystemExit('The hover does not trim: %s. The pedal here stands for the tail\'s lift coefficient over %g' % (trims[0.0]['why'], CL_SPAN))
     trims = {kt: free.read(t, gwt, rho, pa) if t['ok'] else t for kt, t in trims.items()}
     hover = trims[0.0]
 
@@ -275,11 +315,19 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
     old = [E.simple_rotor_table_key(was, k) for k in keys]
     now = [(rows_at(lift0, col), rows_at(drag0, col)) for col in cols]
     fly = [kt for kt in kts if trims[kt]['ok'] and 0.0 < kt <= max(powered(targets))]
+    #Every row past the hover that is solved, as (kt, way, share of the travel): all but the one that holds the trim
+    solved = list(dict.fromkeys((kt,) + share(k, t['pedal'], t['mix']) for kt, t in ((kt, trims[kt]) for kt in fly)
+                                for n, k in enumerate(keys) if n != nearest_row(keys, t['pedal'] + t['mix'])[0]))
+
+    def hover_moment(values):
+        """{way: [[share of the travel, the yaw moment it makes]]} of the hover's rows."""
+        return {s: sorted([[0.0, 0.0]] + [[u, (v - cl0) * hover['perCL']] for (q, u), v in zip(at, values) if q == s and u > 0.0]) for s in (-1.0, 1.0)}
 
     def table(values, full):
-        """Every column, from the hover's rows `values` and the moment full pedal makes by (kt, way), about each speed's
-        own pedal. With no full yet, the hover's moment at the same share of the travel: a first try."""
-        moment = {s: sorted([[0.0, 0.0]] + [[u, (v - cl0) * hover['perCL']] for (q, u), v in zip(at, values) if q == s and u > 0.0]) for s in (-1.0, 1.0)}
+        """Every column, from the hover's rows `values` and the moment each solved row makes by (kt, way, share), about each
+        speed's own pedal. With no full yet, the hover's moment at the same share of the travel: a first try."""
+        moment = hover_moment(values)
+        made = {(kt, s): sorted([[0.0, 0.0]] + [[u, -s * v] for (q, w, u), v in full.items() if (q, w) == (kt, s)]) for kt in fly for s in (-1.0, 1.0)}
         out = []
         for kt, (lift, drag) in zip(kts, now):
             t = trims[kt]
@@ -289,9 +337,9 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
                 if kt == 0.0:
                     cl = values
                 else:
-                    push = lambda s, u: -s * full[min(kt, fly[-1]), s] * u if full else E.math_linear_interp(moment[s], u)[1]
+                    push = lambda s, u: E.math_linear_interp(made[min(kt, fly[-1]), s] if full else moment[s], u)[1]
                     cl = [t['cl'] + push(*share(k, t['pedal'], t['mix'])) / t['perCL'] for k in keys]
-                    cl = through(keys, cl, t['pedal'] + t['mix'], t['cl'], nearest=True)
+                    cl = through(keys, cl, t['pedal'] + t['mix'], t['cl'])
                 cd = [polar(lift, drag)(v) for v in cl]
             out.append(dict(kt=kt, trim=t, lift=cl, drag=cd))
         return out
@@ -333,21 +381,26 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
         return values
 
     def reached(k):
-        """The most yaw rate full pedal reaches at (kt, way), that way."""
-        (kt, s), t = k, trims[k[0]]
-        return s * yaw_most(af, t, E.clamp(s, -1.0 - t['mix'], 1.0 - t['mix']), gwt, rho, pa)
+        """The most yaw rate the pedal reaches at (kt, way, share of the travel), that way."""
+        (kt, s, u), t = k, trims[k[0]]
+        stop = E.clamp(s, -1.0 - t['mix'], 1.0 - t['mix'])
+        return s * yaw_most(af, t, t['pedal'] + (stop - t['pedal']) * u, gwt, rho, pa)
 
     #The hover, then every other airspeed both ways, until the hover stays where it was
     full, values = {}, hover_rows({}, None)
-    for _ in range(10):
-        start = full or {(kt, s): abs(values[-1 if s > 0.0 else 0] - cl0) * abs(hover['perCL']) for kt in fly for s in (-1.0, 1.0)}
-        full = solve_rates(start, lambda k: want, lambda f: apply(af, keys, table(values, f)), reached,
-                           lambda k: '%.0f kt, %s pedal' % (k[0], 'right' if k[1] > 0.0 else 'left'))
+    for again in range(10):
+        moment = hover_moment(values)
+        start = full or {(kt, s, u): abs(E.math_linear_interp(moment[s], u)[1]) for kt, s, u in solved}
+        print('The other airspeeds, round %d:' % (again + 1))
+        full = solve_rates(start, lambda k: k[2] * want, lambda f: apply(af, keys, table(values, f)), reached,
+                           lambda k: '%.0f kt, %.0f%% %s pedal' % (k[0], k[2] * 100, 'right' if k[1] > 0.0 else 'left'), unit='%.0f Nm')
         last, values = values, hover_rows(full, values)
-        if max(abs(a - b) for a, b in zip(values, last)) < 1e-4:
+        moved = [abs(a - b) for a, b in zip(values, last)]
+        if max(moved) < 1e-4:
             break
     else:
-        raise SystemExit('The hover and the other airspeeds do not settle')
+        raise SystemExit('The hover and the other airspeeds do not settle in 10 rounds. The hover\'s rows still move by: ' + ', '.join(
+            '%+.2f %.5f' % (k, m) for k, m in zip(keys, moved)))
     columns = [dict(c, lift=[round(v, 4) for v in c['lift']], drag=[round(v, 4) for v in c['drag']]) for c in table(values, full)]
     tail['liftCoefTable'], tail['dragCoefTable'] = lift0, drag0
     return keys, columns, hot
@@ -374,7 +427,7 @@ def report_fit(af, keys, columns, hot, gwt, pa, hadMap):
     for c in columns:
         t = c['trim']
         if not t['ok']:
-            print('  %3.0f | does not trim: column left as it is' % c['kt'])
+            print('  %3.0f | does not trim, the column is left as it is: %s' % (c['kt'], t['why']))
             continue
         print('  %3.0f | %+.3f |  %+.4f   |     %6.1f     |  %+.4f    %+.4f   | %.2f / %.2f' % ((c['kt'], t['pedal'], t['cl'], t['perCL'] / 1e3, c['lift'][0], c['lift'][-1])
               + tuple(abs((c['lift'][n] - t['cl']) * t['perCL']) / 1e3 for n in (0, -1))))
@@ -420,7 +473,7 @@ def report_hot(af, hot, targets):
     side, w, rho = T.torque_side(af), hot['gwt'], hot['rho']
     t = T.solve(af, 0.0, w, rho, HOT_PA, {'beta': 0.0}, hot['trim']['x'][:6] + [hot['trim']['pedal']])
     if not t['ok']:
-        print('Hot and heavy: %.0f kg does not trim on these rows' % w)
+        print('Hot and heavy: %.0f kg does not trim on these rows: %s' % (w, t['why']))
         return
     print('Hot and heavy, %.0f kg (%.0f lb): trim pedal %+.3f, %.0f%% of the travel left against the torque. 1 s after full pedal:' % (
         w, w / LB_TO_KG, t['pedal'], 50.0 * (1.0 - side * t['pedal'])))
@@ -430,14 +483,15 @@ def report_hot(af, hot, targets):
     print('  MIL-H-8501A 3.3.5 asks at least %.1f deg turned' % (330.0 / (w / LB_TO_KG + 1000.0) ** (1.0 / 3.0)))
 
 
-def report_speeds(af, trims, gwt, rho, pa):
+def report_speeds(af, trims, targets, gwt, rho, pa):
     """The most yaw rate each way at every airspeed past the hover, by pilot input."""
     inputs = (0.25, 0.5, 0.75, 1.0)
     print('Yaw, the most reached in %.1f s from the trim, left / right deg/s, by pilot input:' % FLOWN_SECS)
-    print('   kt | ' + ' | '.join('%9.2f' % u for u in inputs))
+    print('   kt | ' + ' | '.join('%9.2f' % u for u in inputs) + ' | full pedal\'s target')
     for kt, t in trims.items():
         if t['ok'] and kt > 0.0:
-            print('  %3.0f | ' % kt + ' | '.join('%3.0f / %3.0f' % tuple(abs(yaw_most(af, t, A.input_interp(s * u, t['pedal']), gwt, rho, pa)) for s in (-1.0, 1.0)) for u in inputs))
+            print('  %3.0f | ' % kt + ' | '.join('%3.0f / %3.0f' % tuple(abs(yaw_most(af, t, A.input_interp(s * u, t['pedal']), gwt, rho, pa)) for s in (-1.0, 1.0)) for u in inputs)
+                  + ' | %.0f' % targets['cond']['yawRate'])
 
 
 if __name__ == '__main__':
@@ -461,9 +515,9 @@ if __name__ == '__main__':
         t = trims[kt]
         given = targets['rows'].get(kt, {}).get('pedal') is not None
         print('  %3.0f | %+.3f  %+.3f %s | %+5.1f    | %5.1f%% %s' % (kt, t['pedal'], T.target_at(targets, 'pedal', kt), ' ' if given else '~',
-                                                           t['beta'], t['tq'] * 100, '' if t['ok'] else 'NO'))
+                                                           t['beta'], t['tq'] * 100, '' if t['ok'] else 'NO: ' + t['why']))
     print('  (~ = no target at that speed: the pedal on the line between its neighbors)')
     if trims[0.0]['ok']:
         report_hover(af, trims[0.0], targets, gwt, rho, pa)
     report_hot(af, hot, targets)
-    report_speeds(af, {kt: trims[kt] for kt in kts}, gwt, rho, pa)
+    report_speeds(af, {kt: trims[kt] for kt in kts}, targets, gwt, rho, pa)
