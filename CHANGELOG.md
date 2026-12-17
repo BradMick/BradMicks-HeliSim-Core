@@ -62,6 +62,12 @@
   the center of mass's velocity, so a yawing tail rotor or a pitching or rolling main rotor did not
   resist the rate. They now always take the velocity at their own points: the center of mass's
   plus the airframe's turning. Steady flight is unchanged.
+- **An aircraft placed with its engine on starts running.** Without systems (`useSystems = 0`), an engine already on
+  at the aircraft's first frame starts at governed speed with the rotor, where it started from rest. Placed in the
+  air, the controls start in trim for its speed and height: the collective holds there until the lever, or a
+  collective key, takes it, and a centered stick and pedals hold the aircraft. A trim over the engines' continuous
+  torque is not flown: the aircraft descends at that torque, and Core says so. An engine started by the pilot starts
+  as before. With systems it is not built yet. **Not flown in Arma yet.**
 
 ### Flight controls
 - **The keys' and the mouse's rates are the aircraft's.** They were Core's, the same for every aircraft: 15 deg/s

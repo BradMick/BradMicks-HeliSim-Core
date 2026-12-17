@@ -77,6 +77,8 @@ Status: IN PROGRESS.
     and after the merge: torque 62.1% hovering, 30.0 at 60 kt, 58.4 at 120. That checks the rig, not the DLL.
   - Release build with no errors or warnings, `hemtt check` with no errors. Installed; not yet flown, and
     `rotorEffects`' skip not yet run in Arma.
+- This branch folded into `release/1.6.2` (user): Core, the DLL and the DCS AH-6J are worked on there, and
+  `feature/helisim-dll` stops here. The running start and the trim solve are to be flown in Arma before the release.
 
 ## 2026-12-14 session - first flown in DCS; keyboard flight, the start's place, the rotor hub
 
