@@ -397,6 +397,8 @@ SOURCES
   Least response: MIL-H-8501A 3.3.5, 330 / cube root of (weight in lb + 1,000) deg turned in the first second.
     Reprinted in AD0666827. https://archive.org/details/DTIC_AD0666827
   Cruise pedals: AD0855043 fig 68 (PDF p113), level flight, sea level, 2,390 lb, inches right of neutral over 3.95.
+    0.77 / 1.45 / 1.50 / 1.50 / 1.45 / 1.08 / 0.72 in at 20 / 40 / 70 / 90 / 100 / 120 / 130 kt, read off the drawn line to about 0.1 in (0.025).
+    tailfit.py fits zero pedal to them.
     They replace CR-3144's 0.02 and 0.10 left at 100 and 130 kt, which were Hughes' estimates.
   Pedal yaw power, a check only: AD0855043 para 53, about 61 deg/s2 an inch, x 927 kg m2 = 0.99 kNm.
   Attitude, stick, inertia: NASA CR-3144. https://www.robertheffley.com/docs/Data/NASA%20CR-3144.pdf
@@ -1688,6 +1690,50 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
      FLOWN ON THE AH-6J IN DCS, on this flight model whole, 2026-12-16 07:22 (Core's docs/DLL_PORT_PLAN.md, 2026-12-16): two descents with
        the collective at 0 to 0.06, from 73 and 76 kt, to 3,302 and 3,188 fpm down: the rotor 99.3 to 102.8% and 99.3 to 104.6%.
 
+  27. ZERO PEDAL ON THE EXPECTED PEDAL, THREE TAIL ROWS, 2026-12-17. BUILT 09:59:48, with Core's 07:39:33. FLOWN 10:03, ACCEPTED.
+     THE USER: the AH-64D's change is wanted here too. Then, on the first try's numbers: look at how real pedals are rigged, and make a rule of it,
+       inside -1 to 1, with the positions where they are expected. Centered pedals need not cancel the fly torque if the real ones do not.
+     FIRST TRY, NOT WRITTEN: zero on the main rotor's fly torque, -0.0354 at every speed. The hover trims at 0.447 left, 100 kt at 0.097 left, and
+       a quarter of right pedal in the hover gives 99 deg/s in place of 29, for centered pedals alone are past full right's rate. Full right held
+       0.005 past zero: 132 in the hover, 151 at 10 kt, 101 at 20, 70 at 30.
+     THE REAL RIGGING, read off the page:
+       AH-64A     tail blade pitch 27.9 deg at full left, 14.5 the other way at full right (USAAEFA 84-10, PDF p76); YAH-64 27.0 and 15.1 (p103).
+                  About 6.7 at neutral on an even linkage, by hand. Level flight about 0.20 left in the hover, 0.30 right at 60 to 100 kt (TM 108863, p52)
+       UH-60A     29.9 / 15.0 / 0.1 deg at full left, neutral, full right, mid collective (CR-166309, fig 6.3.1, PDF p360)
+       OH-6A      hover about 0.6 in left of neutral, 0.16 (AD0855043 fig 150, PDF p197); 100 kt about 1.4 in right (fig 68, PDF p113).
+                  An inch from the hover, 1 s: about 55 deg/s right, 41 left (fig 126, PDF p173). 62 and 60 deg/s2 (para 53)
+       No source found for where the pedals sit on the ground at flat pitch.
+     THE RULE: zero pedal, at each airspeed, is on the straight line from the stop on the expected pedal's side through the trim (tailfit.py).
+       The hover's 0.20 is the user's earlier 40% left, the rest fig 68's.
+     THE TABLE: the stops came out as flown but for full left at 140 kt, -1.2198 -> -1.2197. A second run prints the same rows. Taken out:
+                        ,{-0.20,-0.2098,-0.2095,-0.2286,-0.3051,-0.3938,-0.4343,-0.4977,-0.5030,-0.5193}
+                        ,{ 0.20,-0.1485,-0.1570,-0.1458,-0.1579,-0.1946,-0.2110,-0.2219,-0.1527,-0.1691}
+                        ,{ 0.40,-0.1242,-0.1359,-0.1044,-0.0843,-0.0950,-0.0994,-0.0182, 0.0441, 0.0278}
+       drag             ,{-0.20, 0.0337, 0.0330, 0.0331, 0.0344, 0.0356, 0.0368, 0.0376, 0.0373, 0.0378}
+                        ,{ 0.20, 0.0318, 0.0316, 0.0310, 0.0309, 0.0315, 0.0318, 0.0321, 0.0310, 0.0314}
+                        ,{ 0.40, 0.0310, 0.0310, 0.0300, 0.0292, 0.0296, 0.0297, 0.0296, 0.0301, 0.0307}
+     autoPedalLiftoff -0.15 -> -0.17: the same lift, -0.2021, on the new rows.
+     IN THE RIG, flown table -> this one, deg/s:
+       hover, 1 s     right quarter / half / full 29 / 56 / 99 -> 40 / 59 / 99; left 30 / 56 / 99 both. An inch right 0.51 -> 0.75 kNm, left 0.92, real 0.99
+       left, quarter  18 / 19 / 19 / 20 / 20 / 21 / 20 -> 23 / 27 / 29 / 32 / 32 / 29 / 25 at 50 / 60 / 70 / 90 / 100 / 110 / 120 kt
+       left, half     34 / 34 / 34 / 36 / 35 / 36 / 36 -> 38 / 40 / 41 / 44 / 43 / 41 / 38, for the user's 30
+       right          within 1 of the flown at 20 to 130 kt: 9 at quarter and 21 to 23 at half from 20 to 40 kt
+       full           60 each way, right 53 at 30 kt, 87 left and 103 right at 10, all as flown. Hot and heavy 60.0 left, 120.2 right
+       zero, ground   1.50 kNm nose left left over, 1.79 before
+       trim6.py       torque within 0.3 of the chart, 0 to 130 kt. Each pedal on its target
+       bench          a 1.5 s key in the hover 45.1 right, 43.4 left for 45, the nose back 0.7 and 7.2 deg (25: 43.2 and 43.5, 3.9 and 9.0)
+       stability.py   pitch at 0, 10, 20, 80, 90, 100 and 120 kt, awareness only
+       full stick     under power, forward / aft 79 to 80 / 79 to 81 at 20 to 130 kt, 94 / 80 in the hover, 74 / 82 at 140. Roll 99 to 100, 91 / 96 at 140
+       autorotation   full aft, the collective down: 83 / 66 / 43 at 70 / 100 / 130 kt, the guide's E for the flown cyclic
+       windtunnel.py  main lift x 1.002 / 1.005 / 1.013 at 0 / 100 / 130 kt; the nose +0.4 / -2.6 / -4.4 deg, real +1.8 / -2.9 / -6.0
+     LEFT ALONE: the cyclic, the main rotor, every gain.
+     TO READ IN THE LOG: small right pedal in the hover, the first of the left pedal from 50 to 120 kt, the nose at lift-off.
+     FLOWN 10:03, Arma3_x64_2026-12-17_10-03-35.rpt, no script errors, 1,089 kg, to 104 kt. The user: good to go.
+       The pilot's own pedals the whole time in the air, so auto pedal, the pedal keys and autoPedalLiftoff -0.17 are NOT FLOWN.
+       lift-off       pedals centered: the nose swung 26 deg right, 23 deg/s at the most, and 0.25 of left pedal stopped it
+       level, 100 kt  0.125 right with 5.5 deg of sideslip, not trimmed out; the rig's 0.37 is with the ball centered
+       Full pedal was not used: 0.27 left at the most.
+
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor
      three times each, the tail. FLOWN 2026-12-15 15:24, the user happy with it (11). Refitted at new rates (14), flown 17:05,
@@ -1715,7 +1761,7 @@ OPEN
   Core, not this aircraft:
   7. The AH-64D draws its pedals with the old sum: fn_rotorAnim.sqf's _effPedal should call
      bmkhs_fnc_inputPedalPosition once Core 1.6.2 is out. fn_getEffInput.sqf stays for the cyclic.
-  8. The AH-64D, EC665 and UH-60 targets files need yawRate and pedalMargin before tailfit.py fits them. The
+  8. The AH-64D, EC665 and UH-60 targets files need yawRate before tailfit.py fits them (the AH-64D's has it). The
      Bo 105's and AH-1G's pedals have not been checked.
   9. The DLL branch (feature/helisim-dll) has its own copy of the input code and needs the same pedal change and the pack's key rates (21).
      Its auto pedal is in 1.6.2 by hand (23, 24), so a merge meets it twice. Trial merge 2026-12-16: conflicts in six files. It needs 25's

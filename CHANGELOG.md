@@ -185,23 +185,18 @@
   would have fitted against a SAS the aircraft does not have. No `Sas` class now means no gain and no
   authority. `stability.py`, `sixdof.py` and `loopbench.py` are unchanged for such a pack - their SAS
   gain was already 0. A pack with a `Sas` class is unchanged.
-- **`tailfit.py` fits the tail rotor from a yaw rate and a pedal margin, equal left and right.** It set
-  one yaw moment for an inch of pedal either side of the trim, so a hovering aircraft - already holding
-  left pedal against the torque - turned far faster one way than the other. A targets file now gives
-  `yawRate`, what full pedal against the torque still does 1 s after it goes in, hot and heavy (4,000
-  ft, 35 C, at the heaviest weight that hovers there), and `pedalMargin`, the share of the pedal travel
-  left on that side in the hover, which sets the hover's pedal for every tool. The thrust at each pedal
-  is solved on Core's rigid body with the torque in it, and the two sides give the same yaw rate at the
-  same input. Past the hover `yawRate` is the most full pedal reaches, left and right, at every airspeed:
-  each column is solved by itself, by the loop `ratefit.py` solves the cyclic with
-  (`tailfit.solve_rates`). It first gave every column the hover's push, which left the OH-6A short of
-  pedal at speed. Past the hover every row is solved, not the stops alone, so half the pedal gives half the rate: on a
-  straight line from the trim a quarter of the AH-64D's pedal gave 26 of its 60 deg/s at 90 kt (flown 2026-12-16, too
-  sensitive). It writes six rows - the stops, the hover's pedal and three between it and the stop with the torque - and
-  the tail rotor takes no `controlMap[]`. It prints the yaw rate each way at every airspeed. Flown on the AH-64D 2026-12-16.
+- **`tailfit.py` fits the tail rotor in three rows: full left, zero pedal, full right.** It set one yaw moment for an inch
+  of pedal either side of the trim, so a hovering aircraft - already holding left pedal against the torque - turned far
+  faster one way than the other. Now zero pedal, at each airspeed, puts level flight at the expected pedal: the pedal column
+  of the targets file, or 0.20 against the torque in the hover and 0.30 with it from 60 to 100 kt. Full pedal is solved on Core's rigid body for
+  `yawRate` in the targets file: what it still does 1 s after it goes in, hot and heavy (4,000 ft, 35 C, at the heaviest
+  weight that hovers there), the same the other way, and the most it reaches at every airspeed past the hover
+  (`tailfit.solve_rates`, the loop `ratefit.py` solves the cyclic with). A pedal margin is no longer asked for. The tail rotor takes no `controlMap[]`. `--check` fits
+  nothing and prints the pack's own rows' trims and yaw rates. Zero pedal on the expected pedal is
+  in the OH-6A's and the AH-64D's packs, flown on both 2026-12-17.
   `yawPowerPerInch` is no longer fitted to: with the pedal's inches it is printed beside the rig's. The
-  AH-64D, EC665 and UH-60 targets files need `yawRate`, `pedalMargin` and `rateStick` before those
-  aircraft are fitted again.
+  EC665 and UH-60 targets files need `yawRate` and `rateStick` before those aircraft are fitted again.
+- **`windtunnel.py` runs a speed whose targets give no pedal**, on the pack's own trim pedal.
 - **`windtunnel.py` takes a tail rotor table with any number of rows**, and prints the most pitch and roll
   rate the hover reaches each way at `rateStick` and at full stick, and the yaw rate each way with its ratio.
 - **`stability.py` takes the same `--pitch`, `--roll` and `--stick`**, so new cyclic tables are checked before

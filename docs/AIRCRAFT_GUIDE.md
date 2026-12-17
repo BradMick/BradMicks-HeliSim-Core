@@ -987,23 +987,16 @@ controlMap[] = {             //{control, table key}
 };
 ```
 
-A tail rotor fitted with `tailfit.py` takes none. Its rows carry the whole shape. Against the main
-rotor's torque the thrust is a straight line from the hover's pedal to the stop, so those two rows are
-all that side needs. With the torque it curves, and two rows between the hover's pedal and the stop
-follow it:
+A tail rotor fitted with `tailfit.py` takes none. Its three rows carry the whole shape:
 
 ```cpp
 liftCoefTable[] = {
      {"A/S", 0,      20,     ...}   //airspeed, kt
     ,{-1.00, ...                }   //full left pedal
-    ,{-0.20, ...                }   //the hover's pedal, from pedalMargin
-    ,{ 0.20, ...                }   //a third of the way from it to full right
-    ,{ 0.40, ...                }   //half way
+    ,{ 0.00, ...                }   //zero pedal: puts level flight at the expected pedal
     ,{ 1.00, ...                }   //full right pedal
 };
 ```
-
-An aircraft with control mixing can get a row or two more, where the mixing moves the pedal's stops.
 
 A map made for one aircraft does not fit another. The UH-60's, copied into other packs, is centered
 on neutral pedal and flat near the stops, where the pedals of a hovering aircraft are neither
@@ -1573,7 +1566,7 @@ where it stands.
   there belongs to the aircraft or to Core; what goes wrong after a change belongs to the change. Bring the airframe's changes (B) in after
   that, checking each. Any table fitted before the airframe is finished is fitted again. The AH-64D's inertia, cone, scales and drag went
   in together first, and nothing said which of them moved its torque (its record, 15).
-- **The rates, the pedal margin and which source wins are the pack author's to choose.** Ask. Do not pick.
+- **The rates and which source wins are the pack author's to choose.** Ask. Do not pick.
 - **Once the author says go, build it and fly it.** A number the rig misses goes in the report as one line. It does not hold
   the build. The flight is the verdict.
 - **The fit is all of D or it is not done.** A new cyclic on the old rotor and tail is half a fit, however well it flies, and the
@@ -1602,7 +1595,7 @@ where it stands.
 | `heliSimStabTable[]`, with a `stabilator` | A first row of speeds, `{"A/S", 30, 40, ...}` in kt, one for each value in the rows under it | Core took the speeds from its own list of 14 until 1.6.2. Without the row the stabilator sits at 0 deg, and Core logs it |
 | Wings, fins, fuselage sides | Check every scale and area again | Core 1.6.2 measures swept panels right; before, the OH-6A's upper fin read 12% too big |
 | Anything that draws the stick or pedals | Call `bmkhs_fnc_inputGetInterp` | Full input now reaches the stop from any trim. The old sum draws the wrong position |
-| Targets file | `ratePitch`, `rateRoll`, `rateStick`, `yawRate`, `pedalMargin` | `ratefit.py` and `tailfit.py` stop without them |
+| Targets file | `ratePitch`, `rateRoll`, `rateStick`, `yawRate` | `ratefit.py` and `tailfit.py` stop without them |
 
 **An aircraft with wheels has one more thing to settle first.** `cyclicFade[]` is for ground taxi: it keeps the stick from lifting
 a wheel. But Core reads only the collective, so it works at any height, and the stick loses its lift in an autorotation too. The
@@ -1688,7 +1681,6 @@ every number. Then, with the pack's author:
 | `ratePitch`, `rateRoll` | The rate full stick gives, each way, at every airspeed. Start from "Rates by type of aircraft" |
 | `rateStick` | 1.0: full stick is where the rate is reached |
 | `yawRate` | Full pedal's rate: in the hover hot and heavy, and the most at every speed past it |
-| `pedalMargin` | The share of the pedal travel left in the hover |
 
 A report's rate is often for one inch of control. Check before using it as full control. Run every tool with the same
 `--wings-level-from`: 200 when the source trims at no sideslip (NASA's OH-6A), the default when it flies wings level.
@@ -1705,7 +1697,7 @@ Set `BMKHS_CONFIG` to the pack's `config\bmkhs_config`, run from Core's folder, 
 | 4 | `rotortables.py` | main `liftCoefTable`, `dragCoefTable` | `Fit OK`, and `trim6.py` shows the chart's torque at every speed |
 | 5 | 3 and 4 again | the same | Nothing moves past the third decimal. Finish each round on the rotor. The OH-6A settled in two rounds, the third printing the same cells (record 20). One cell that keeps wandering inside the tool's 5% is not chased (its aft stop at 130 kt) |
 | 6 | `sidefit.py` | `sideForceCorrection[]` | The rows are a few hundredths and keep one sign. If they swing sign, leave it out and write that down (the OH-6A) |
-| 7 | `tailfit.py` | tail `liftCoefTable`, `dragCoefTable` | Full pedal is at `yawRate` each way at every speed, half pedal gives about half of it, and a second run prints the same rows. |
+| 7 | `tailfit.py` | tail `liftCoefTable`, `dragCoefTable` | Level flight sits at the expected pedal, full pedal is at `yawRate` each way at every speed, and a second run prints the same rows. |
 | 8 | `ratefit.py` | both cyclic tables, if they moved | The tail has moved the trims; the rates still hold |
 | 9 | `trim6.py`, `windtunnel.py` | nothing | Every speed to VNE trims; every column read against the targets |
 | 10 | `stability.py` | nothing | One line for the report. It is there to make you aware, not to pass or fail the fit |
@@ -1731,7 +1723,7 @@ tables took 87% torque at 130 kt where the chart has 71.
   of the rotor's own lift, the extra lift a descent gives included. So the nose is as steady in a descent as in level flight. **Fit the
   cyclic on it:** without it the OH-6A's aft cell at 100 kt came out at 0.002, because the nose ran away in the pull by itself; with it,
   0.0887. That cell is the authority in the autorotation (records 16 and 18).
-- **The tail rotor** (pedal by airspeed): the thrust at each pedal. Each speed's trim thrust sits at the real pedal, and each stop is
+- **The tail rotor** (pedal by airspeed): the thrust at each pedal. Zero puts each speed's trim at the expected pedal, and each stop is
   solved by itself. The hover holds the torque already, so the two sides are never symmetrical numbers. The nose stiffens with
   speed, so the push has to grow: the OH-6A needs 9.6 kNm left and 7.6 right at 100 kt for its 60 deg/s. With the hover's push in every
   column it had 2.7 and 1.75, and could not center the ball past 50 kt (record 13).
@@ -1897,9 +1889,8 @@ sideslip moves the drag again. Change one number to land one target and three ot
 | `useCoreRigidBody = 1` and the inertia tensor in `helisim_mass.hpp` | "Core's rigid body", below |
 | The aircraft at the target weight: `getMass`, `getCenterOfMass`, `boundingCenter` | the game, loaded as in step 2 above |
 | Torque by airspeed at that weight | the performance chart - the curve the main rotor tables were fitted to |
-| Pedal position by airspeed, forward flight | the aircraft: inches from center, turned into -1..+1 (see below) |
-| The pedal margin: the share of the whole pedal travel left on the side against the torque in the hover | a choice, against the aircraft's own hover pedal. 10% is the floor at the worst weight and wind the aircraft has to take (the Army's AH-1G test, AD0776360 para 13) |
 | The yaw rate full pedal gives: in the hover after 1 s, hot and heavy, and the most it reaches at every airspeed past it | a choice. ADS-33E-PRF's hover turn for an aggressive attack or scout helicopter is 60 deg/s (Table VI) |
+| The pedal in level flight, by airspeed, from the hover up, on -1 to 1 | the aircraft's flight test. Inches from neutral over that side's travel |
 | Sideslip with the ball centered, by airspeed; the bank it hovers at | the flight path marker's offset from the nose; the hover attitude |
 | Pitch attitude at a cruise speed or two; stick position by airspeed | the aircraft |
 | The pedal's yaw power per inch, if there is flight data | yaw acceleration per inch of pedal times the yaw inertia: a check on the tail fit, printed beside it |
@@ -1952,6 +1943,13 @@ Flight Dynamics*, Eq. 4.20 - tail thrust is main rotor torque over the tail arm)
 hover, furthest right near the bottom of the power curve, back left as power rises, with the fin
 taking the load at speed.
 
+**The expected pedal is a target.** Full left is -1 and full right +1, fitted to `yawRate`. Zero is fitted to the pedal column: where
+the aircraft sits in level flight. Real neutral is between the hover's pedal and the cruise's, and the tail pushes hard there. The AH-64's
+rigging is 27.9 deg of tail blade pitch at full left and 14.5 the other way at full right (USAAEFA 84-10, PDF p. 76), so about 6.7 at
+neutral on an even linkage. The UH-60's is 29.9 / 15.0 / 0.1 deg at mid collective (NASA CR-166309, fig. 6.3.1). The AH-64A hovers about
+0.20 left and cruises about 0.30 right (NASA TM 108863, fig. 3f), the OH-6A 0.16 and 0.37 (AD0855043, figs. 150 and 68). On the
+rig centered pedals then do not hold the nose on the ground at flat pitch; no source was found for where the real pedals sit there.
+
 **The targets file.** `python/dev/fits/<pack>_targets.txt` holds the real numbers: the conditions
 as `name = value` lines, then one table, a row per airspeed. A `-` is a number the data does not
 give; nothing is solved against it. Every tool below reads it with `--targets`.
@@ -1963,21 +1961,19 @@ fat = 15                    # C
 bc  = 0.003 -0.074 2.365    # boundingCenter vehicle player
 cg  = 0.054 0.837 -0.555    # getCenterOfMass vehicle player, at this weight
 yawRate     = 60            # deg/s 1 s after full pedal, hot and heavy; the most it reaches at every airspeed
-pedalMargin = 40            # % of the pedal travel left against the torque in the hover
 ratePitch = 80              # deg/s, full stick either way from level flight, at every airspeed
 rateRoll  = 100
 rateStick = 1.0             # the pilot's stick that reaches them, 0 to 1
 
 kt    sideslip  bank    pedal    torque  pitch   cycFwd   cycLeft
-0     0         -3.01   -        62      1.77    -0.126   0.038
+0     0         -3.01   -0.200   62      1.77    -0.126   0.038
 40    -         -       0.367    35      -       -        -
 100   0.10      -2.06   0.367    44      -2.86   0.387    0.168
 130   0.31      -2.98   0.182    71      -6.01   0.722    0.344
 ```
 
-Those are some of the OH-6A's rows (`oh6a_targets.txt`). The hover's pedal is always `-`: the margin
-sets it, at 1 - 2 x margin off center on the side against the torque - left with a counter-clockwise
-main rotor, right with a clockwise one. Every tool that reads the file takes it from there.
+Those are some of the OH-6A's rows (`oh6a_targets.txt`). `tailfit.py` fits zero pedal to the pedal column, on the straight line between
+the speeds given.
 
 Sideslip is + with the air from the right (flight path marker right of the nose). Bank is +
 right. Torque is % per engine. Pitch is - nose low. `cycFwd` is + forward and `cycLeft` + left,
@@ -1996,7 +1992,7 @@ thing the real aircraft's numbers are.
 | `ratefit.py` | the cyclic's lift tables for the same rate either way at a given stick | main `pitchLiftCoefTable`, `rollLiftCoefTable` |
 | `rotortables.py` | the main rotor tables to the power curve (the section above) | main `liftCoefTable`, `dragCoefTable`, front drag |
 | `sidefit.py` | the side force rows for the real sideslip and hover bank | `sideForceCorrection[]` |
-| `tailfit.py` | the tail rows for the yaw rate, the pedal margin and the real cruise pedal | tail `liftCoefTable`, `dragCoefTable`; `controlMap` goes |
+| `tailfit.py` | the tail rows for the expected pedal in level flight and the yaw rate at full pedal | tail `liftCoefTable`, `dragCoefTable`; `controlMap` goes |
 | `stability.py` | pitch and yaw stability at every speed, static and flown | nothing - awareness |
 | `sixdof.py` | Core's rigid body on the rig: fly a trim after a disturbance | nothing |
 | `loopbench.py` | a window of a logged flight re-flown with a control law in the pilot's place, or with `--stick` on the pilot's own logged cyclic, to see whether a change cures an upset; with `--hover`, auto pedal whole, the hover and the pedal keys in it | nothing - see "Tuning auto pedal from a flight" |
@@ -2073,27 +2069,29 @@ thing the real aircraft's numbers are.
    a sideslip and a bank, solved so the aircraft holds them with all six forces and moments
    balanced. Paste the rows into the main rotor.
 
-5. **The tail** - `tailfit.py`, from two numbers in the targets file: `yawRate` and `pedalMargin`.
+5. **The tail** - `tailfit.py`, from `yawRate` and the pedal column in the targets file. Three rows: full left, zero pedal, full right.
    Full pedal has to turn the aircraft the same either way, and the tail rotor is not working from
    nothing: in the hover it already holds the main rotor's torque. Full pedal against the torque takes
    far more thrust than the hover does. Full pedal with it takes far less, because the torque turns the
-   aircraft that way by itself. So the thrust at each pedal is solved, each try flown on Core's rigid
-   body with the torque and the SAS in it:
+   aircraft that way by itself. So each stop is solved, each try flown on Core's rigid body with the torque and
+   the SAS in it:
 
-   - **The hover pedal** comes from `pedalMargin`, and the thrust there is what balances the torque.
+   - **Zero pedal, at each airspeed, is the coefficient that puts level flight at the expected pedal,** on the straight line
+     from the stop on that side through the trim. The expected pedal is the aircraft's flight test; without one, 0.20
+     against the torque in the hover and 0.30 with it from 60 to 100 kt. It has to fall between the two stops, or the
+     tool stops and says which speed.
    - **Full pedal against the torque** is the thrust that still gives `yawRate` 1 s after the pedal goes
      in, hot and heavy: 4,000 ft, 35 C, at the heaviest weight the aircraft hovers there out of ground
      effect. The rig finds that weight from the engine inside the pack's `tqLimits[]` and `tgtLimits[]`
      (the first row of each that allows less than a minute past it) and the main rotor's lift, up to
      `maxGrossMass`. Every aircraft is held to the same day.
-   - **The other side** is solved row by row, in the hover at the targets' own weight and air, so the yaw
-     rate after 1 s is the first side's at the same share of the travel. The pilot's input is that share
-     (`bmkhs_fnc_inputGetInterp`), so the same input turns the aircraft the same either way.
-   - **Forward flight** puts the thrust each trim needs at the real pedal for that speed. Full pedal each way
-     from it is solved as step 2 solves the cyclic: the pedal goes in, the aircraft flies free, and the push
-     is scaled until the most yaw rate it reaches in 1.5 s is `yawRate`, left and right, at every airspeed
-     column. Each row past the hover is solved, not the stops alone: its share of the pedal gives that share of the rate. The two tools share the loop (`tailfit.solve_rates`). Columns past the fastest speed with a
-     torque target take the last one's push.
+   - **The other side** is solved in the hover at the targets' own weight and air, so the yaw rate 1 s after full
+     pedal is the first side's.
+   - **Forward flight:** full pedal each way from the trim is solved as step 2 solves the cyclic: the pedal goes in, the
+     aircraft flies free, and the push is scaled from the pack's own until the most yaw rate it reaches in 1.5 s is
+     `yawRate`, left and right, at every airspeed column. The two tools share the loop (`tailfit.solve_rates`).
+     Columns past the fastest speed with a torque target take the last one's push.
+   - **Part pedal** is the straight line between the rows.
 
    Never give a speed the hover's push. The nose fights the pedal harder the faster the aircraft goes, so the
    push that turns it 99 deg/s in the hover runs out at speed: the OH-6A had 2.7 kNm of left pedal at 100 kt
@@ -2199,7 +2197,6 @@ AH-64D's, with every part at its own values:
 
 | | Real | Rig | |
 |---|---|---|---|
-| Pedal, hover to 140 kt | the table | within 0.002 at all nine speeds | fitted |
 | Sideslip 40 / 70 / 90 / 120 / 140 kt | 6 / 2 / 2.5 / 4 / 5 | 6.1 / 2.0 / 2.5 / 4.0 / 5.0 | fitted |
 | Hover bank | 3 deg left | 3.0 | fitted |
 | Full-stick rate, pitch / roll | 117 deg/s | 116 / 116 (roll 106 one way, 126 the other) | fitted |
@@ -2216,10 +2213,9 @@ more drag at a centered pedal than at the real one: the AH-64D, 2026-12-16, 2 to
 is short of at the chart's torque (the AH-64D: 1.02 to 1.06).
 
 **The AH-64D, worked.** Its targets file is `python/dev/fits/ah64d_targets.txt` and its fit record
-`python/dev/fits/ah64d.txt`. Its tail rows are from before `yawRate` and `pedalMargin`: three rows and a
-`controlMap[]`, fitted to the yaw power of an inch of pedal. `tailfit.py` asks for the two numbers before
-it fits them again. Its cyclic is from before the tables too - one number an axis, 116 / 116 deg/s in pitch
-and 106 / 126 in roll at full stick - and `ratefit.py` asks for `rateStick`.
+`python/dev/fits/ah64d.txt`. The runs below are from before the
+tail's three rows and the cyclic's tables. Its cyclic then was one number an axis, 116 / 116 deg/s in pitch
+and 106 / 126 in roll at full stick.
 
 ```
 set BMKHS_CONFIG=E:\AH-64D\addons\fza_ah64_helisim\config\bmkhs_config

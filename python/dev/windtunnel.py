@@ -12,8 +12,9 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/windtunnel.py --targets python/dev/fits/<pack>_targets.txt
          python python/dev/windtunnel.py --targets <file> --pitch 100 --front 1.45
 
-At each airspeed in the targets file that gives sideslip, bank, pedal and torque, all four are
-imposed and the six forces and moments plus the torque are balanced for seven unknowns:
+At each airspeed in the targets file that gives sideslip, bank and torque, they are imposed, with the
+pedal where the file gives one and at the pack's own trim where it does not, and the six forces and
+moments plus the torque are balanced for seven unknowns:
 
     pitch attitude, collective, longitudinal and lateral cyclic   - what the pilot would see
     main lift x     the factor on the main rotor's lift column that carries the weight at that
@@ -55,7 +56,7 @@ import trim6 as T  # noqa: E402
 import ratefit as R  # noqa: E402
 import tailfit as TF  # noqa: E402
 
-NEED = ('sideslip', 'bank', 'pedal', 'torque')
+NEED = ('sideslip', 'bank', 'torque')
 
 
 def column(tbl, V):
@@ -70,6 +71,8 @@ def solve(af, pack, row, gwt, rho, pa, guess):
     main = [r for r in af.rotors if r['type'].lower() == 'main'][0]
     tail = [r for r in af.rotors if r['type'].lower() == 'tail'][0]
     V = row['kt'] * A.KNOTS_TO_MPS
+    #With no pedal in the targets, the pack's own trim pedal
+    pedal = row['pedal'] if row.get('pedal') is not None else guess['pedal']
     mL, mD = column(pack['mainL'], V), column(pack['mainD'], V)
     tL, tD = column(pack['tailL'], V), column(pack['tailD'], V)
     polar = TF.polar(tL, tD)
@@ -84,18 +87,18 @@ def solve(af, pack, row, gwt, rho, pa, guess):
         d = polar(tc)
         tail['dragCoefTable'] = [['A/S', 0.0, 1000.0]] + [[k, d, d] for k in (-1.0, 0.0, 1.0)]
         vel, down = T.level_state(V, th, row['bank'], row['sideslip'])
-        F, M, tq = af.forces(vel, cyc, cycLR, row['pedal'], coll, rho, pa, gwt=gwt)
+        F, M, tq = af.forces(vel, cyc, cycLR, pedal, coll, rho, pa, gwt=gwt)
         return [(F[i] + W * down[i]) / W for i in range(3)] + [M[i] / W for i in range(3)] + [tq - row['torque'] / 100.0]
 
     def pack_cl(th, coll):
-        """The pack's tail CL where the rotor sits: the real pedal and the aircraft's mixing."""
+        """The pack's tail CL where the rotor sits: the pedal and the aircraft's mixing."""
         vel = T.level_state(V, th, row['bank'], row['sideslip'])[0]
-        return E.math_linear_interp(tL, E.simple_rotor_table_key(tail, af.tail_command(row['pedal'], coll, vel)))[1]
+        return E.math_linear_interp(tL, E.simple_rotor_table_key(tail, af.tail_command(pedal, coll, vel)))[1]
     sfNow = E.math_linear_interp(pack['sfc'], V)[1] if pack['sfc'] else 0.0
     x0 = [guess['pitch'], guess['coll'], guess['cyc'], guess['cycLR'], sfNow, pack_cl(guess['pitch'], guess['coll']), 1.0]
     x, r0 = T.newton(res, x0, [1e-3, 1e-5, 1e-5, 1e-5, 1e-5, 1e-5, 1e-5], [4.0, 0.15, 0.15, 0.15, 0.05, 0.15, 0.2], iters=60)
     ok = max(abs(v) for v in r0) < 1e-5 and 0.0 <= x[1] <= 1.0 and all(abs(v) <= 1.0 for v in x[2:4])
-    why = [] if ok else [w for w in (A.why_no_trim(T.controls(*x[1:4], row['pedal']), r0[:6], W, 1e-5),
+    why = [] if ok else [w for w in (A.why_no_trim(T.controls(*x[1:4], pedal), r0[:6], W, 1e-5),
                                      'the torque is %+.1f points off the target' % (r0[6] * 100) if abs(r0[6]) >= 1e-5 else '') if w]
     return dict(kt=row['kt'], ok=ok, why='; '.join(why), pitch=x[0], coll=x[1], cyc=x[2], cycLR=x[3], sf=x[4], tailCL=x[5], liftScale=x[6], sfNow=sfNow,
                 tailNow=pack_cl(x[0], x[1]))
@@ -142,7 +145,7 @@ if __name__ == '__main__':
                              for e, area, chord, up in s['elements']]
     R.what_if(a, af, targets, gwt, rho, pa)
     out = run(af, targets, gwt, rho, pa, a.wings_level_from)
-    print('%.0f kg, %.0f ft, front drag %.3f, fuselage turned %+.1f deg. The real sideslip, bank, pedal and torque imposed.' % (gwt, pa, front['dragCoefTable'][0][1], a.fuselage_tilt))
+    print('%.0f kg, %.0f ft, front drag %.3f, fuselage turned %+.1f deg. The real sideslip, bank and torque imposed, and the pedal where the targets give it.' % (gwt, pa, front['dragCoefTable'][0][1], a.fuselage_tilt))
     print('   kt | pitch (real)  | cyc fwd (real)  | cyc left (real) | coll  | main lift x | side force (pack) | tail CL (pack)')
     for kt in sorted(out):
         p, r = out[kt], targets['rows'][kt]
