@@ -66,6 +66,14 @@ if (local _heli) then {
         [_heli, "bmkhs_engFirstFrame", false] call bmkhs_fnc_utilUpdateNetworkGlobal;
         _placedRunning = isEngineOn _heli;
     };
+    //Hot Start, ticked in the editor: with a player aboard (bmkhs_fnc_coreUpdate), it starts as one placed running. Used once.
+    if (_heli getVariable ["bmkhs_hotStart", false]) then {
+        _heli setVariable ["bmkhs_hotStart", false, true];
+        if (_allOff) then {
+            _heli engineOn true;
+            _placedRunning = true;
+        };
+    };
 
     if (_useSystems) then {
         if (_placedRunning) then {
@@ -157,7 +165,7 @@ if (local _heli) then {
                 (_this select 0) setVariable ["bmkhs_getOutFrame", diag_frameNo];
             }]];
         };
-        private _awake   = isEngineOn _heli;
+        private _awake   = _placedRunning || {isEngineOn _heli};
         private _justOut = (diag_frameNo - (_heli getVariable ["bmkhs_getOutFrame", -10])) <= 1;
         //An empty aircraft runs on too. Engine off from anyone aboard is respected.
         if (!_awake && {_justOut || {((crew _heli) findIf {alive _x}) < 0}} && {(_engState findIf {_x != "OFF"}) >= 0}) then {

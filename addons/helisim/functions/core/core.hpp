@@ -396,6 +396,11 @@
 #define TRIM_SEED_KTS_STEP            5.0     //kt - too heavy to hold level, the airspeed is raised by this until it can
 #define TRIM_SEED_KTS_MAX             80.0    //kt - and no further than this
 
+//An aircraft spawned in the air with nobody aboard goes on the ground (bmkhs_fnc_corePlaceEmpty)
+#define PLACE_EMPTY_WAIT              1.0     //s - held where it spawned this long, for a script to put a crew in
+#define PLACE_EMPTY_HEIGHT            0.5     //m - above the surface under it by more than this is in the air
+#define PLACE_EMPTY_RANGE             5000.0  //m - how far below it a roof or a deck is looked for
+
 //Force-vector debug drawing. This was previously #ifdef __A3_DEBUG__, which is dead
 //code under HEMTT - that macro is hardcoded to 0 in a lookup the #ifdef existence
 //check never consults, so every block was compiled out unconditionally and the

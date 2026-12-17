@@ -89,7 +89,16 @@
     raised along the nose 5 kt at a time, up to 80, to the first that holds it level inside the continuous torque, and Core
     says so. With no such speed it descends at that torque, as before.
   - Both flown in Arma 2026-12-17, placed at 0 kt. The AH-64D, 9,039 kg: level at 20 kt, 99.6% torque, 0 ft/min. The OH-6A,
-    1,089 kg: level at 5 kt, 66.9% torque, 99.0% rotor, 0 ft/min, and no torque spike. A start on the ground is not logged.
+    1,089 kg: level at 5 kt, 66.9% torque, 99.0% rotor, 0 ft/min, and no torque spike. A start on the ground: Hot Start, below.
+- **Hot Start: a checkbox in the Eden editor.** Ticked, an aircraft placed on the ground with a player aboard starts with its
+  engines running and the parking brake set. With nobody aboard, or only AI, it starts cold; AI crews come with the AI update.
+  Off by default. A pack adds it with `BMKHS_EDEN_HOT_START`, from the new `edenAttributes.hpp`. Flown in
+  Arma 2026-12-17 on the AH-64D: 101% rotor and 19% torque at the first row, 0.24 s in, held on its wheels with the brake set.
+  On the OH-6A the same day: 99% rotor and 15% torque at 0.16 s.
+- **An aircraft spawned in the air with nobody aboard goes on the ground, cold.** It fell. It is held where it spawned for 1 s,
+  so a mission script can put a crew in, then set on the first surface under it: a roof, a deck or the terrain. Over open water it
+  still falls in. An aircraft carried, slung, or emptied later is not touched. Every aircraft, no pack change. Flown 2026-12-17: it goes
+  on the ground. **Known bug, to fix: it is on the ground with its engine running, not cold.**
 
 ### Flight controls
 - **The keys' and the mouse's rates are the aircraft's.** They were Core's, the same for every aircraft: 15 deg/s

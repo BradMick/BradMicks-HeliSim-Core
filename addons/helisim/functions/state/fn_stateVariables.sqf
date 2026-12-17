@@ -58,3 +58,7 @@ _heli setVariable ["bmkhs_aero_beta_g",        0.0];
 _heli setVariable ["bmkhs_aero_beta_g_prev",   0.0];   //EGI low-pass filter state for the skid/slip (beta_g)
 
 _heli setVariable ["bmkhs_radAlt",             0.0];
+
+//Spawned in the air with nobody aboard - bmkhs_fnc_corePlaceEmpty. Done goes to every machine, so a new owner does not repeat it
+[_heli, "bmkhs_placeEmptyDone", false, true] call bmkhs_fnc_utilSeed;
+_heli setVariable ["bmkhs_placeEmptyHeld",     []];

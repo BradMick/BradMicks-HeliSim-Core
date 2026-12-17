@@ -38,6 +38,14 @@ private _marks = [diag_tickTime];
 //Repair - before the idle gate: a shut-down aircraft is repaired with nobody aboard
 [_heli] call bmkhs_fnc_repair;
 
+//Spawned in the air with nobody aboard: held a moment for a crew, then on the ground, cold
+if ([_heli] call bmkhs_fnc_corePlaceEmpty) exitWith { [_heli] call bmkhs_fnc_stateDeltaTime };
+
+//Hot Start is for an aircraft spawned with a player aboard; without one it stays cold. AI crews come with Preston
+if (_heli getVariable ["bmkhs_hotStart", false] && {((crew _heli) findIf {isPlayer _x}) < 0}) then {
+    _heli setVariable ["bmkhs_hotStart", false, true];
+};
+
 //Idle gate - no player aboard and nothing left running
 if (((crew _heli) findIf {isPlayer _x}) < 0
     //AI pilot - enable with Preston

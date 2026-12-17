@@ -108,7 +108,7 @@ so a clone gets an empty folder and every Core include fails. That is precisely
 how the AH-64's first outside build broke.
 
 **Copy only the headers your mod includes, keeping Core's paths.** Find them
-with a search for `\bmkhs_helisim\` across your mod. The AH-64 needs six:
+with a search for `\bmkhs_helisim\` across your mod. The AH-64 needs seven:
 
 | Core header | what it carries |
 |---|---|
@@ -116,6 +116,7 @@ with a search for `\bmkhs_helisim\` across your mod. The AH-64 needs six:
 | `functions\core\core.hpp` | unit conversions, speeds, mode constants |
 | `functions\fuel\fuel.hpp` | fuel transfer and advisory thresholds |
 | `fmOverride.hpp` | the flight model override block for your vehicle class |
+| `edenAttributes.hpp` | the editor's Hot Start checkbox, for your vehicle class's `Attributes` |
 | `hitPoints.hpp` | Core's hitpoint base |
 | `controlMacros.hpp` | the keybind row macros, if you declare controls |
 
@@ -142,7 +143,7 @@ Refresh the copy whenever you move your mod to a new Core version:
    $core = "<path to Core checkout>\addons\helisim"
    $dest = "include\bmkhs_helisim"
    "functions\systems\systems.hpp", "functions\core\core.hpp", "functions\fuel\fuel.hpp",
-   "fmOverride.hpp", "hitPoints.hpp", "controlMacros.hpp" | ForEach-Object {
+   "fmOverride.hpp", "edenAttributes.hpp", "hitPoints.hpp", "controlMacros.hpp" | ForEach-Object {
        New-Item -ItemType Directory -Force (Split-Path "$dest\$_") | Out-Null
        Copy-Item "$core\$_" "$dest\$_"
    }
@@ -342,8 +343,8 @@ compressor map, normalised, and scales it by your engine's numbers. An engine
 that is not a T700 can declare its own `Compressor >> compressorMap[]`; see
 `engine.hpp`.
 
-**Placed running.** (Flown in the air on the AH-64D and the OH-6A, 2026-12-17; a
-start on the ground is not logged yet.) An aircraft
+**Placed running.** (Flown 2026-12-17: in the air on the AH-64D and the OH-6A, on
+the ground on the AH-64D.) An aircraft
 whose engine is already on at its first frame - a mission's flying start, a sim's
 hot start - starts running, with or without systems. An engine turned on after
 that first frame starts from OFF as before. `engine/fn_engineSeedRunning.sqf`
@@ -391,6 +392,65 @@ Both go to the RPT, and to the chat of a player aboard; the altitude is pressure
 altitude. The stabilator is trimmed, and starts, where
 its schedule has it. With the blade element rotor (`bmkhs_rotorModel` 1) the
 controls start at rest and the engines at idle Ng.
+
+**Hot Start, in the editor.** (Flown on the AH-64D and the OH-6A, 2026-12-17.) Arma leaves the engine of an aircraft
+placed on the ground off, so there it starts cold. A pack can give its aircraft a
+Hot Start checkbox in the Eden editor, off by default. Include Core's
+`edenAttributes.hpp` and put its macro in your vehicle class's `Attributes`,
+beside any you already have:
+
+```cpp
+class yourAircraftBase : Helicopter_Base_F {
+    class Attributes {
+        BMKHS_EDEN_HOT_START
+    };
+};
+```
+
+If the class you build on already has `Attributes`, inherit them
+(`class Attributes : Attributes`), or yours hide its own.
+
+| The aircraft, with Hot Start ticked | It starts |
+|---|---|
+| On the ground, a player in any seat | Running, through the same steps as above, the parking brake set |
+| Nobody aboard, or only AI | Cold. A player who gets in later starts it as usual |
+| In the air, engine already on | Running, as it does without the tick |
+
+The checkbox only marks the aircraft (`bmkhs_hotStart`). On Core's first frame
+`core/fn_coreUpdate.sqf` takes the mark off an aircraft with no player aboard, and
+`engine/fn_engineUpdate.sqf` uses it once on any other, so it never starts an
+aircraft later in the mission. A mission script can set the same mark:
+`_heli setVariable ["bmkhs_hotStart", true, true]`. AI crews start cold until Core
+flies AI aircraft.
+
+**Spawned in the air with nobody aboard.** (Flown 2026-12-17, with a known bug, below.) An aircraft cannot start in
+the air without a crew, so an empty one goes on the ground, cold, with or without
+Hot Start. `core/fn_corePlaceEmpty.sqf` does it for every aircraft; a pack adds
+nothing.
+
+| Step | What it does | Why |
+|---|---|---|
+| Look | Once, when it spawns. Crewed, carried, slung, or within 0.5 m of the surface under it (`PLACE_EMPTY_HEIGHT`), it is left alone | An aircraft that empties later, or is dropped from a sling, must not jump to the ground |
+| Wait | Holds it where it spawned for 1 s (`PLACE_EMPTY_WAIT`) | A mission script may create the aircraft and then put the crew in. A crew that boards in that second has it in the air, at the speed it was spawned with |
+| Put down | Engine off, and onto the first surface under it - a roof, a deck or the terrain - with its heading kept | |
+| Wheels | An aircraft with wheels is sat on them (`bmkhs_fnc_suspensionPlace`) | Skids are left to Arma, as on any landing |
+
+Over open water there is nothing to stand it on, and it falls in. An aircraft with
+only AI aboard is not moved.
+
+**Known bug, to fix: it goes on the ground, but with its engine running.** Flown
+2026-12-17 (`Arma3_x64_2026-12-17_13-24-46.rpt`). Core itself had not started it: an
+aircraft Core is running writes flight log rows, and this one wrote none. That leaves
+Arma's own engine, which Arma has on for an aircraft spawned flying. Core switches it
+off once, in the frame it moves the aircraft. The cause is not proven:
+
+| It may be | What it would mean | How to tell |
+|---|---|---|
+| Arma's engine stayed on, or came back on | The first player in gets it running: an engine already on at Core's first frame is taken as placed running | `isEngineOn` is true 15 s after it is down |
+| The engine is off and Arma's rotor was still slowing down | It is cold, and only looks as if it is running | `isEngineOn` is false |
+
+To check, look at it before anyone gets in, and run in the debug console:
+`[isEngineOn cursorObject, cursorObject getVariable "bmkhs_engState", cursorObject getVariable "bmkhs_rtrRpm"]`.
 
 Set it up in this order:
 
@@ -3806,6 +3866,9 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_pid_engine` - governor PID objects.
 - `bmkhs_engIdleSince` - useSystems=0 idle-to-fly timer.
 - `bmkhs_engFirstFrame` - the engine switch not read yet; on at the owner's first frame is placed running.
+- `bmkhs_placeEmptyDone` - net; the check for an aircraft spawned in the air with nobody aboard has been made (`core/fn_corePlaceEmpty.sqf`).
+- `bmkhs_placeEmptyHeld` - while that aircraft waits for a crew: since when, and the position, attitude and velocity it spawned with.
+- `bmkhs_hotStart` - net; the editor's Hot Start mark, or a mission script's. Used once, or taken off with no player aboard.
 - `bmkhs_engFailureResult` - useSystems=0 picked engine index.
 - `bmkhs_engStarvedSince` - fuel starvation grace timer.
 - `bmkhs_engSlipT` - clutch slip clock (systems).

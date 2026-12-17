@@ -56,6 +56,7 @@ class CfgFunctions
             class coreInit {R;};
             class coreNetReceive {R;};
             class coreNetSend {R;};
+            class corePlaceEmpty {R;};
             class coreUpdate  {R;};
             class coreUpdateFlightModel {R;};
         };
