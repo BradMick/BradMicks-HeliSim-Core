@@ -82,6 +82,14 @@
   - **An aircraft with wheels knows it is on the ground on its first frame.** The wheels were sat down after the engines,
     so one placed running on the ground was trimmed as if it were flying.
   - **The stabilator starts where its schedule has it**, and is trimmed there. It started at 0 deg and travelled.
+  - **It starts level in the air.** It fell freely until Core's first frame and the trim held the sink it had
+    by then: 434 ft/min on the AH-64D. The vertical speed is now set to nothing before the trim
+    (`bmkhs_fnc_trimSeedVelocity`).
+  - **Too heavy to hold level at the speed it was placed with, it starts with forward speed.** The airspeed is
+    raised along the nose 5 kt at a time, up to 80, to the first that holds it level inside the continuous torque, and Core
+    says so. With no such speed it descends at that torque, as before.
+  - Both flown in Arma 2026-12-17, placed at 0 kt. The AH-64D, 9,039 kg: level at 20 kt, 99.6% torque, 0 ft/min. The OH-6A,
+    1,089 kg: level at 5 kt, 66.9% torque, 99.0% rotor, 0 ft/min, and no torque spike. A start on the ground is not logged.
 
 ### Flight controls
 - **The keys' and the mouse's rates are the aircraft's.** They were Core's, the same for every aircraft: 15 deg/s

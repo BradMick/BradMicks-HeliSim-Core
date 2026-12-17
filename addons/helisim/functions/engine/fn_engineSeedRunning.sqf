@@ -10,6 +10,7 @@ Description:
                   parking brake is released
         engines   ON at FLY, and the drivetrain at governed speed
         systems   solved once, so the buses and the hydraulics are up
+        level     in the air, the fall before Core's first frame taken out
         controls  in trim, in the air (bmkhs_fnc_trimSeedRunning)
         load      each engine settled at the torque that takes
                   (bmkhs_fnc_engineSeedLoad)
@@ -70,6 +71,12 @@ _heli setVariable ["bmkhs_rtrRpm",        _governedRpm / (_heli getVariable "bmk
 
 //Nothing to solve without systems: the solve returns at once
 [_heli, GT_SEED_SYSTEMS_SEC] call bmkhs_fnc_systemsSolve;
+
+//Nothing held it up before Core's first frame
+if !([_heli] call bmkhs_fnc_stateOnGround) then {
+    (velocity _heli) params ["_velX", "_velY"];
+    [_heli, [_velX, _velY, 0.0]] call bmkhs_fnc_trimSeedVelocity;
+};
 
 ([_heli] call bmkhs_fnc_trimSeedRunning) params ["_torque", "_rotorTq"];
 [_heli, _torque, _rotorTq] call bmkhs_fnc_engineSeedLoad;

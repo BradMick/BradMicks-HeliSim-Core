@@ -342,8 +342,8 @@ compressor map, normalised, and scales it by your engine's numbers. An engine
 that is not a T700 can declare its own `Compressor >> compressorMap[]`; see
 `engine.hpp`.
 
-**Placed running.** (Flown in the air on the AH-64D, 2026-12-17; a start on the
-ground is not logged yet.) An aircraft
+**Placed running.** (Flown in the air on the AH-64D and the OH-6A, 2026-12-17; a
+start on the ground is not logged yet.) An aircraft
 whose engine is already on at its first frame - a mission's flying start, a sim's
 hot start - starts running, with or without systems. An engine turned on after
 that first frame starts from OFF as before. `engine/fn_engineSeedRunning.sqf`
@@ -355,6 +355,7 @@ does it in one frame, each step on the last one's result:
 | Switches | Moves each control that declares `running` to that position (Step 6). In the air the parking brake, `class Wheels`' `brakeControl`, goes to its position with value 0; on the ground it stays at rest | The battery has to be on before the systems are solved |
 | Engines | Each ON, its lever at FLY; the drivetrain at governed speed | The rotor drives the pumps and the generators |
 | Systems | Solved once with 10 s to settle (`GT_SEED_SYSTEMS_SEC`), so pumps and buses are up. Without systems there is nothing to solve | The trim needs the controls supplied and the stabilator's bus |
+| Level | In the air, the vertical speed set to nothing (`trim/fn_trimSeedVelocity.sqf`) | Nothing holds the aircraft up before Core's first frame, and the trim holds whatever sink it finds: the AH-64D started at 434 ft/min down and kept it |
 | Trim | In the air, the controls that hold it (below) | It says what torque the rotors take |
 | Load | Each engine settled at that torque (`engine/fn_engineSeedLoad.sqf`) | So no engine has to catch up with the rotor |
 
@@ -376,11 +377,18 @@ the speed, attitude and weight it was placed with, so a centred stick and pedals
 fly it. The collective is held there until the pilot's lever meets it - within
 0.03 of it, or the first key on a keyboard collective - so nothing jumps. A trim
 that takes more than the continuous torque, the first tier of `tqLimits[]`
-(`tqLimitsSe[]` single engine), is not flown: the collective goes where the
-torque meets that limit and the aircraft descends. That, or a speed or altitude
-it cannot be trimmed at, is written to the RPT, and to the chat of a player aboard:
-`[BMKHS] Unable to trim at <kt> kt, <ft> ft. Trimmed to a flyable state: ...`,
-the altitude being pressure altitude. The stabilator is trimmed, and starts, where
+(`tqLimitsSe[]` single engine), is not flown. Level flight takes less torque with
+some forward speed, so Core raises the airspeed along the nose, 5 kt at a time
+(`TRIM_SEED_KTS_STEP`), to the first that holds the aircraft level inside the
+limit, and starts it there:
+`[BMKHS] Too heavy to hold level at <kt> kt, <ft> ft. Started level at <kt> kt.`
+The attitude stays as it was placed, so it goes on gaining speed. With no speed up
+to 80 kt (`TRIM_SEED_KTS_MAX`) that does, it keeps the speed it was placed with,
+the collective goes where the torque meets the limit, and the aircraft descends.
+That, or a speed or altitude it cannot be trimmed at, is said too:
+`[BMKHS] Unable to trim at <kt> kt, <ft> ft. Trimmed to a flyable state: ...`.
+Both go to the RPT, and to the chat of a player aboard; the altitude is pressure
+altitude. The stabilator is trimmed, and starts, where
 its schedule has it. With the blade element rotor (`bmkhs_rotorModel` 1) the
 controls start at rest and the engines at idle Ng.
 

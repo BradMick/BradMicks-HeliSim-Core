@@ -9,9 +9,12 @@ Description:
     start at rest.
 
     A trim that takes more than the engines' continuous torque - the first tier
-    of tqLimits[] - is not flown: the collective goes where the torque meets
-    that limit, the cyclic and pedal are trimmed there, and the aircraft
-    descends. That, and a speed or altitude it cannot be trimmed at, is said.
+    of tqLimits[] - is not flown. The airspeed is raised along the nose,
+    TRIM_SEED_KTS_STEP at a time, to the first that holds the aircraft level
+    inside it. With none up to TRIM_SEED_KTS_MAX it keeps its speed: the
+    collective goes where the torque meets the limit, the cyclic and pedal are
+    trimmed there, and the aircraft descends. Each of those, and a speed or
+    altitude it cannot be trimmed at, is said.
 
 Parameters:
     _heli - The helicopter [Object]
@@ -42,6 +45,37 @@ private _limit = 1e9;
 } forEach (_heli getVariable "bmkhs_engines");
 
 ([_heli] call bmkhs_fnc_trimSolve) params ["_controls", "_torque", "_trimmed", "_rotorTq"];
+private _placedKts = round ((_heli getVariable "bmkhs_vel3D") * MPS_TO_KNOTS);
+private _altFt     = round (_heli getVariable "bmkhs_barAlt");
+private _msg       = "";
+
+//Too heavy to hold level here: the first airspeed along the nose that does
+if (_torque > _limit) then {
+    private _placedVel = _heli getVariable "bmkhs_velWorldSpaceNoWind";
+    (vectorDir _heli) params ["_dirX", "_dirY"];
+    private _nose      = vectorNormalized [_dirX, _dirY, 0.0];
+    private _airspeed  = (_heli getVariable "bmkhs_velWorldSpace") vectorDotProduct _nose;
+    private _kts       = ((floor ((_airspeed * MPS_TO_KNOTS) / TRIM_SEED_KTS_STEP)) max 0) * TRIM_SEED_KTS_STEP;
+    private _holds     = false;
+    while {!_holds && {_kts + TRIM_SEED_KTS_STEP <= TRIM_SEED_KTS_MAX}} do {
+        _kts = _kts + TRIM_SEED_KTS_STEP;
+        [_heli, _placedVel vectorAdd (_nose vectorMultiply ((_kts * KNOTS_TO_MPS) - _airspeed))] call bmkhs_fnc_trimSeedVelocity;
+        private _raised = [_heli] call bmkhs_fnc_trimSolve;
+        _holds = (_raised select 1) <= _limit && {_raised select 2};
+        if (_holds) then {
+            _controls = _raised select 0;
+            _torque   = _raised select 1;
+            _trimmed  = true;
+            _rotorTq  = _raised select 3;
+        };
+    };
+    if (_holds) then {
+        _msg = format ["[BMKHS] Too heavy to hold level at %1 kt, %2 ft. Started level at %3 kt.", _placedKts, _altFt, _kts];
+    } else {
+        [_heli, _placedVel] call bmkhs_fnc_trimSeedVelocity;
+    };
+};
+
 private _flyable = "";
 if (_torque > _limit) then {
     //The collective where the torque meets the limit, the cyclic and pedal as they were
@@ -61,8 +95,9 @@ if (_torque > _limit) then {
     if (!_trimmed) then { _flyable = "the controls as far as they go" };
 };
 if (_flyable != "") then {
-    private _msg = format ["[BMKHS] Unable to trim at %1 kt, %2 ft. Trimmed to a flyable state: %3.",
-        round ((_heli getVariable "bmkhs_vel3D") * MPS_TO_KNOTS), round (_heli getVariable "bmkhs_barAlt"), _flyable];
+    _msg = format ["[BMKHS] Unable to trim at %1 kt, %2 ft. Trimmed to a flyable state: %3.", _placedKts, _altFt, _flyable];
+};
+if (_msg != "") then {
     diag_log text _msg;
     if (hasInterface && {vehicle player == _heli}) then { systemChat _msg };
 };

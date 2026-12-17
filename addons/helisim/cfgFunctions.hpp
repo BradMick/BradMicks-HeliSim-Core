@@ -145,6 +145,7 @@ class CfgFunctions
             class trimForceSet {R;};
             class trimForces {R;};
             class trimSeedRunning {R;};
+            class trimSeedVelocity {R;};
             class trimSolve {R;};
             class trimUpdate {R;};
             class trimVariables {R;};

@@ -393,6 +393,8 @@
 #define TRIM_SOLVE_DONE               0.0001  //control travel - the largest move of a step under this is trimmed
 #define TRIM_SOLVE_LIFT_TOL           0.001   //of the weight - lift this close to it holds the aircraft up
 #define TRIM_SOLVE_BISECTIONS         14      //halvings to find the collective at the torque limit
+#define TRIM_SEED_KTS_STEP            5.0     //kt - too heavy to hold level, the airspeed is raised by this until it can
+#define TRIM_SEED_KTS_MAX             80.0    //kt - and no further than this
 
 //Force-vector debug drawing. This was previously #ifdef __A3_DEBUG__, which is dead
 //code under HEMTT - that macro is hardcoded to 0 in a lookup the #ifdef existence
