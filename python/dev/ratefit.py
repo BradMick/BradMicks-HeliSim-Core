@@ -13,7 +13,8 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/ratefit.py --targets <file> --pitch 100 --roll 110 --stick 0.8
 
 It starts from the pack's own tables. Put a number known to fly in every cell first, never a guess. --check prints
-the rates of the pack as written and stops.
+the rates of the pack as written and stops, at the tables' airspeeds or at --kt's. A rotor whose cyclic is one travel at every
+speed (docs/DYNAMIC_FLAPPING.md) has no tables: give --check its --kt. There is nothing to fit on it.
 
 From the targets file:
   ratePitch, rateRoll   the rate full travel reaches from level flight, deg/s, both ways at every airspeed
@@ -344,14 +345,17 @@ def what_if(a, af, targets, gwt, rho, pa):
 if __name__ == '__main__':
     ap = args(T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0])))
     ap.add_argument('--check', action='store_true', help='the rates of the pack as written, and stop')
+    ap.add_argument('--kt', type=float, nargs='+', default=None, help='with --check: the airspeeds; default the cyclic tables\'')
     a = ap.parse_args()
+    if a.kt and not a.check:
+        ap.error('--kt goes with --check')
     if not a.targets:
         raise SystemExit('ratefit needs --targets: the rates and the stick that reaches them')
     af, targets, gwt, pa, rho = T.setup(a)
     want, stick = wanted(a, targets)
     print('%.0f kg, %.0f ft. %.0f deg/s pitch and %.0f deg/s roll at %.2f stick, SAS authority pitch %.2f, roll %.2f.' % (
         (gwt, pa) + want + (stick,) + S.sas_rows()[1][:2]))
-    kts = stops(main_rotor(af))[0]
+    kts = a.kt or stops(main_rotor(af))[0]
     print('\nAs written:')
     was = report_check(af, targets, kts, stick, gwt, rho, pa, a.wings_level_from)
     if a.check:

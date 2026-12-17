@@ -1,5 +1,17 @@
 # Changelog
 
+## Not released: branch `dynamic-flapping`
+
+### Flight model
+- **The simple rotor's blades flap.** The disc's cone and tilt are solved each frame from the blades' lift, weight and spin about a
+  flap hinge, and the cyclic is blade pitch. A main rotor takes `hingeOffsetRatio`, `lonCyclicMin` / `Mid` / `Max` and
+  `latCyclicMin` / `Mid` / `Max` in place of `pitchFlap*`, `rollFlap*`, `coneAngle`, `pitchLiftCoefTable[]` and
+  `rollLiftCoefTable[]`, which Core no longer reads on this branch. It is Core's rotor of 2026-12-03 on the rigid body. How it works:
+  `docs/DYNAMIC_FLAPPING.md`. Only the OH-6A's branch of the same name has the new rows; every other pack has no cyclic here.
+  Flown on the OH-6A 2026-12-17 with no table refitted.
+- **A surface's table may carry a moment coefficient.** A fourth number on a `coefTable[]` row is CM, on the surface's area and its
+  length along the chord. The OH-6A's fuselage top has it. Flown 2026-12-17.
+
 ## 1.6.2.0
 
 ### Flight model

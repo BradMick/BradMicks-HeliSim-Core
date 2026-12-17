@@ -50,6 +50,7 @@ MPS_TO_KNOTS = 1.94384
 KNOTS_TO_MPS = 0.51444
 FT = E.FEET_TO_METERS
 BLADE_PITCH_RANGE = 10.0  # rotor.hpp
+BLADE_LIFT_SLOPE = 0.1  # lift coefficient per deg on one blade, aa7ff41's rotor.hpp
 ROTOR_WEIGHT_LIFT_LOSS = 0.40  # core.hpp
 ROTOR_WEIGHT_LIFT_GAIN = 0.80  # core.hpp
 VEL_2D_MAX = 180.0 * KNOTS_TO_MPS  # fn_stateVelocities - the pitot reads 0 to 180 kt
@@ -126,22 +127,21 @@ def density(paFt, fat):
 
 
 # ---------------------------------------------------------------------------------------------
-# fn_simpleRotor - the force path in full, and the rotor torque it hands on
+# fn_simpleRotor - the force path in full, and the rotor torque it hands on. The flapping main rotor is Core's of
+# 2026-12-03 (aa7ff41), on the rigid body. Core's SQF has it on branch dynamic-flapping (docs/DYNAMIC_FLAPPING.md)
 # ---------------------------------------------------------------------------------------------
 
-def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0.0, 0.0)):
+def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0.0, 0.0), dt=None):
     """One rotor: total force and moment about com (model space, N and Nm, no dt) and its shaft
     torque (Nm at the rotor, as fn_simpleRotor sums it). vel is bmkhs_velModelSpace, angVel
     bmkhs_angVelModelSpace (rad/s, left-handed, zero in a trim). weightRatio is gross weight over the
-    weight the tables were fitted at."""
+    weight the tables were fitted at. The disc's flap is kept on r between calls, as aa7ff41's Core kept it on the
+    rotor's hashmap: dt moves it on one frame from there. Without dt the disc has settled."""
     pitchOutput, rollOutput, collOutput, tandemPitch, tandemYaw, lct = ctl
     isTail = r['type'].lower() == 'tail'
+    isMain = r['type'].lower() == 'main'
     isCw = r['direction'].lower() == 'cw'
 
-    #LCT is longitudinal cyclic - - forward, as rotation[]
-    flapLon = FO.math_linear_interp_from_center(-1, 1, pitchOutput, r['pitchFlapMin'], r['pitchFlapMid'], r['pitchFlapMax']) - lct
-    flapLat = FO.math_linear_interp_from_center(-1, 1, rollOutput, r['rollFlapMin'], r['rollFlapMid'], r['rollFlapMax'])
-    flapLat += FO.math_linear_interp_from_center(-1, 1, tandemYaw, r['rollFlapMin'], r['rollFlapMid'], r['rollFlapMax'])
     p, rr, y = r['rotation']
     fVec = FO.math_vector_rotate([0.0, 1.0, 0.0], p, rr, y)
     rVec = FO.math_vector_rotate([1.0, 0.0, 0.0], p, rr, y)
@@ -159,7 +159,6 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
     tipVel = omega * r['bladeRadius']
     bladeRad75 = r['bladeRadius'] * 0.75
     bladeVel75 = omega * bladeRad75
-    collCone = collOutput * r['coneAngle']
     tableKey = E.simple_rotor_table_key(r, collOutput)
 
     liftGrid = E.math_build_interp_grid(r['liftCoefTable'])
@@ -172,8 +171,6 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
         liftKey = tableKey - (math.sqrt(weightRatio) * math.degrees(max(velZ, 0.0) / bladeVel75) / BLADE_PITCH_RANGE)
         gwtLiftScalar = 1.0 - (ROTOR_WEIGHT_LIFT_LOSS if weightRatio > 1.0 else ROTOR_WEIGHT_LIFT_GAIN) * (weightRatio - 1.0) * min(velXY / E.VEL_ETL, 1.0)
     liftCoef = E.math_linear_interp_2d(liftGrid, liftKey, velXY) * gwtLiftScalar
-    #Damping's lift - before the air down through the disc is taken off
-    dampLiftCoef = E.math_linear_interp_2d(liftGrid, tableKey, velXY) * gwtLiftScalar
     axialVel = velZ * (-1.0 if liftCoef < 0 else 1.0)
     viDenom = E.linear_conversion(-7.62, -19.30, axialVel, E.VEL_VRS, E.VEL_VRS * 0.1, True)
     torqueSign = -1.0 if isCw else 1.0
@@ -188,84 +185,170 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
     #A main rotor's damping grows with the lift the upflow gives it
     dampScalar = 1.0 if isTail else max(viScalar, 1.0)
 
-    #Flap back - main rotors only, realistic
-    lonTilt, latTilt = flapLon, flapLat
-    if r['type'].lower() == 'main' and tipVel > 1.0:
-        mu = velXY / tipVel
-        windAzimuth = _atan2(velX, velY) if velXY > 0.01 else 0.0
+    gndEffScalar = 1.0  # out of ground effect
+    #Tandem fore/aft stick - lift moved from one rotor to the other, the same on every blade
+    tandemLiftCoef = tandemPitch * r.get('tandemPitchLiftCoef', 0.0)
+
+    #Blade positions i * 90 deg about the mast - 0 right, 1 aft, 2 left, 3 front - each travelling along its forward axis.
+    #air is the velocity at its 75% point: the hub's, and what the airframe's turning adds there, which damps
+    rot = FO.math_vector_rotate_around_axis
+    frames = []
+    for i in range(4):
+        locR, locF = rot(rVec, uVec, i * 90.0), rot(fVec, uVec, i * 90.0)
+        point = _add(pos, _mul(locR, bladeRad75))
+        turn = _cross(angVel, _sub(point, pos))
+        air = _sub(velHub, turn)
+        trav = _mul(locF, torqueSign)
+        #The blade's spin carried round by the airframe's turning, 1/s2 (NASA TM-78575 eq 1)
+        gyro = 2.0 * omega * _dot(angVel, _cross(trav, uVec)) * dampScalar if isMain else 0.0
+        frames.append((locR, locF, trav, point, air, gyro, turn))
+    #Azimuth from the tail along the rotation; cyclic pitch goes in a quarter turn ahead of where the blade rises
+    psi = [270.0, 0.0, 90.0, 180.0] if isCw else [90.0, 0.0, 270.0, 180.0]
+    cyclic, hinge = [0.0, 0.0, 0.0, 0.0], 0.0
+    if isMain:
+        for k in ('hingeOffsetRatio', 'lonCyclicMin', 'lonCyclicMid', 'lonCyclicMax', 'latCyclicMin', 'latCyclicMid', 'latCyclicMax'):
+            if k not in r:
+                raise SystemExit('The main rotor declares no %s (helisim_simpleRotor.hpp): its blades need it to flap' % k)
+        hinge = r['hingeOffsetRatio'] * r['bladeRadius']
+        #Cyclic blade pitch, deg - the LCT is longitudinal cyclic, - forward; tandem yaw is lateral cyclic on top of roll's
+        lonCyclic = FO.math_linear_interp_from_center(-1, 1, pitchOutput, r['lonCyclicMin'], r['lonCyclicMid'], r['lonCyclicMax']) - lct
+        latCyclic = FO.math_linear_interp_from_center(-1, 1, rollOutput, r['latCyclicMin'], r['latCyclicMid'], r['latCyclicMax'])
+        latCyclic += FO.math_linear_interp_from_center(-1, 1, tandemYaw, r['latCyclicMin'], r['latCyclicMid'], r['latCyclicMax'])
+        ahead = [((i + 1) if isCw else (i + 3)) % 4 for i in range(4)]
+        cyclic = [latCyclic * _cos(a * 90.0) + lonCyclic * _sin(a * 90.0) for a in ahead]
+
+    #Downwash - momentum theory on this rotor's thrust, more at the back of the disc by the wake angle (Padfield eq 3.143-3.145)
+    vi, kWake, downstream = 0.0, 0.0, [0.0, 0.0, 0.0]
+    if isMain and tipVel > 1.0:
         thrust = abs(4.0 * liftCoef * q * bladeScalar * viScalar)
-        vi = 0.0
         if thrust > 0.0:
             vh2 = thrust / (2.0 * rho * math.pi * r['bladeRadius'] ** 2)
             vi = math.sqrt(vh2)
             for _ in range(30):
                 vt = math.sqrt(velXY * velXY + (velZ + vi) ** 2)
                 vi = 0.5 * vi + 0.5 * (vh2 / max(vt, 0.5))
-        lam = (velZ + vi) / tipVel
-        theta0 = math.radians(collOutput * BLADE_PITCH_RANGE)
-        a1 = math.degrees(mu * ((8.0 / 3.0) * theta0 - 2.0 * lam) / (1.0 - 0.5 * mu * mu))
-        #Toward the advancing side: counter-clockwise leans right (Padfield 4.2), clockwise left
-        b1 = ((4.0 / 3.0) * mu * collCone / (1.0 + 0.5 * mu * mu)) * (1.0 if isCw else -1.0)
-        lonTilt += b1 * _sin(windAzimuth) - a1 * _cos(windAzimuth)
-        latTilt += b1 * _cos(windAzimuth) + a1 * _sin(windAzimuth)
+        velInPlane = _sub(velHub, _mul(uVec, velZ))
+        inPlane = _mag(velInPlane)
+        if inPlane > 0.01:
+            downstream = _mul(velInPlane, -1.0 / inPlane)
+        chi = _atan2(velXY, vi + velZ)
+        kWake = math.tan(math.radians(chi / 2.0)) if chi < 90.0 else 1.0 / math.tan(math.radians(chi / 2.0))
 
-    rot = FO.math_vector_rotate_around_axis
-    discUVec = rot(uVec, rVec, lonTilt)
-    discFVec = rot(fVec, rVec, lonTilt)
-    discUVec = rot(discUVec, discFVec, latTilt)
-    discRVec = rot(rVec, discFVec, latTilt)
+    #Blade on its hinge - uniform outboard of it
+    bladeLength = r['bladeRadius'] - hinge
+    flapS = r['bladeMass'] * bladeLength / 2.0
+    flapI = r['bladeMass'] * bladeLength ** 2 / 3.0
+    flapK = flapI * omega * omega
+    flapLb2 = 1.0 + (hinge * flapS / flapI) if flapI > 0.0 else 1.0
 
-    #Per-blade inflow - each blade's axial flow along its own lift; average held to the hub's. The airframe's turning
-    #moves each blade through the air at its own point: kept apart, it damps a pitching or rolling airframe
-    thrustSign = -1.0 if liftCoef < 0 else 1.0
-    frames, inflow, turnInflow = [], [], []
-    for i in range(4):
-        lf = rot(discFVec, discUVec, i * 90.0)
-        ld = rot(discUVec, lf, collCone)
-        bladeOffset = rot(_mul(rot(discRVec, discUVec, i * 90.0), r['bladeRadius']), lf, collCone)
-        bladeThrustPos = _add(pos, _mul(bladeOffset, 0.75))
-        turnVel = _cross(angVel, _sub(bladeThrustPos, com))
-        frames.append((ld, bladeThrustPos))
-        inflow.append(-((_dot(vel, ld) * thrustSign) - axialVel) / E.VEL_VRS)
-        turnInflow.append(_dot(turnVel, ld) / E.VEL_VRS)
-    inflowMean = sum(inflow) / 4
-    turnInflowMean = sum(turnInflow) / 4
-    rollLift, pitchLift = FO.cyclic_lift(r, ctl, velXY)
+    def blade_lifts(flap, rate):
+        """Each blade's lift for a disc flap state [coning, back, side] deg and its rate, rad/s - its own airspeed and airflow
+        angle, the table's average held. Per position [flap, lift normal, angle off the mean airflow,
+        airspeed share, lift N]."""
+        b0, b1c, b1s = flap
+        st, phiMean, uT2Mean = [], 0.0, 0.0
+        for i in range(4):
+            locR, locF, trav, _, air, _, turn = frames[i]
+            c, s = _cos(psi[i]), _sin(psi[i])
+            beta = b0 + b1c * c + b1s * s
+            betaDot = omega * math.radians(b1s * c - b1c * s) + rate[0] + rate[1] * c + rate[2] * s
+            n = rot(uVec, locF, beta)
+            uT = bladeVel75 + (_dot(air, trav) if isMain else 0.0)
+            viHere = vi * (1.0 + 0.75 * kWake * _dot(locR, downstream))
+            #Only the turning's air along the lift grows with it, as Core's _bladeTurnInflow
+            uP = _dot(air, n) - _dot(turn, n) * (dampScalar - 1.0) + viHere + (bladeRad75 - hinge) * betaDot
+            phi = _atan2(uP, uT)
+            phiMean += phi / 4.0
+            uT2Mean += uT * uT / 4.0
+            st.append((beta, n, phi, uT))
+        base, raw = 0.0, []
+        #What the upflow adds to the lift is the same on all four, as Core's. The rest goes by each blade's airspeed
+        clMean, clRise = liftCoef * min(viScalar, 1.0), liftCoef * max(viScalar - 1.0, 0.0)
+        for i, (beta, n, phi, uT) in enumerate(st):
+            qShare = (uT * uT) / uT2Mean if uT2Mean > 0.0 else 1.0
+            dAlpha = cyclic[i] - (phi - phiMean)
+            base += (clMean + clRise) * q / 4.0
+            raw.append((((clMean + BLADE_LIFT_SLOPE * dAlpha) * qShare + clRise) * q, qShare, phi - phiMean))
+        shift = base - sum(x[0] for x in raw) / 4.0
+        return [(st[i][0], st[i][1], raw[i][2], raw[i][1], (raw[i][0] + shift) * gndEffScalar + tandemLiftCoef * q)
+                for i in range(4)]
+
+    #Flap - the disc's coning and two tilts where each blade's lift moment about its hinge meets its spin pull and the
+    #airframe's turning, solved every call from the last. With dt, where they meet at the end of the frame: the disc lags
+    flap, rate = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
+    if isMain and omega > 1.0 and flapI > 0.0:
+        was = r.setdefault('flapAngles', [0.0, 0.0, 0.0])
+        flap = list(was)
+
+        def rates(f): return [math.radians(a - b) / dt for a, b in zip(f, was)] if dt else [0.0, 0.0, 0.0]
+
+        def residual(f):
+            fr = rates(f)
+            m = [x[4] * (bladeRad75 - hinge) + (flapI + hinge * flapS) * frames[i][5] for i, x in enumerate(blade_lifts(f, fr))]
+            m0 = sum(m) / 4.0
+            m1c = sum(m[i] * _cos(psi[i]) for i in range(4)) / 2.0
+            m1s = sum(m[i] * _sin(psi[i]) for i in range(4)) / 2.0
+            return [flapK * flapLb2 * math.radians(f[0]) + flapS * E.GRAVITY - m0,
+                    flapK * (flapLb2 - 1.0) * math.radians(f[1]) + 2.0 * flapI * omega * fr[2] - m1c,
+                    flapK * (flapLb2 - 1.0) * math.radians(f[2]) - 2.0 * flapI * omega * fr[1] - m1s]
+
+        def det(a, b, c): return _dot(a, _cross(b, c))
+        for _ in range(6):
+            r0 = residual(flap)
+            cols = []
+            for k in range(3):
+                fp = list(flap)
+                fp[k] += 0.001
+                cols.append([(a - b) / 0.001 for a, b in zip(residual(fp), r0)])
+            d = det(*cols)
+            if abs(d) < 1e-9:
+                break
+            rhs = [-v for v in r0]
+            dx = [det(rhs, cols[1], cols[2]) / d, det(cols[0], rhs, cols[2]) / d, det(cols[0], cols[1], rhs) / d]
+            dx = [min(max(v, -5.0), 5.0) for v in dx]
+            flap = [flap[k] + dx[k] for k in range(3)]
+            if max(abs(v) for v in dx) < 0.0001:
+                break
+        if any(math.isnan(v) or math.isinf(v) for v in flap):
+            flap = [0.0, 0.0, 0.0]
+        rate = rates(flap)
+        r['flapAngles'] = flap
+    stations = blade_lifts(flap, rate)
 
     F, M, rotorTorque, thrust = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0, 0.0
     for i in range(4):
-        psi = i * 90.0
-        liftDir, bladeThrustPos = frames[i]
+        locR, locF, trav, point, _, gyro, _ = frames[i]
+        beta, n, dPhi, qShare, lift = stations[i]
+        bladeDir = rot(locR, locF, beta)
+        hingePos = _add(pos, _mul(locR, hinge))
+        bladeThrustPos = _add(hingePos, _mul(bladeDir, bladeRad75 - hinge))
 
-        bladeLift = liftCoef * q * bladeScalar
-        bladeDampLift = abs(dampLiftCoef * q * bladeScalar)
-        liftCoefDelta = sum(FO.simple_rotor_get_lift_coef_delta(r, psi, ctl, rollLift, pitchLift))
-        bladeLiftDelta = liftCoefDelta * q * bladeScalar
         bladeDrag = dragCoef * q * bladeScalar
         rotorTorque += bladeDrag * bladeRad75
         if not isTail:
             rotorTorque -= r['autoTorque'] * max(-velZ, 0.0) * (1.0 - collOutput) * bladeScalar
 
-        gndEffScalar = 1.0  # out of ground effect
-
-        bladeLift = ((bladeLift * (viScalar + inflow[i] - inflowMean)
-                      + bladeDampLift * dampScalar * (turnInflow[i] - turnInflowMean)) * gndEffScalar) + bladeLiftDelta
-        thrust += bladeLift
-        liftVec = _mul(liftDir, bladeLift)
+        liftDir = _sub(_mul(n, _cos(dPhi)), _mul(trav, _sin(dPhi)))
+        liftVec = _mul(liftDir, lift * bladeScalar)
+        thrust += lift * bladeScalar
         #Drag in the mast's plane, at the blade's 75% point about the mast - the torque reaches the airframe about the mast
-        dragPos = _add(pos, _mul(rot(rVec, uVec, psi), bladeRad75))
-        dragVec = _mul(rot(fVec, uVec, psi), -bladeDrag * torqueSign * r['reacTqScalar'])
+        dragVec = _mul(locF, -bladeDrag * qShare * torqueSign * r['reacTqScalar'])
 
-        F = _add(F, liftVec)
+        F = _add(_add(F, liftVec), dragVec)
         M = _add(M, _cross(_sub(bladeThrustPos, com), liftVec))
-        F = _add(F, dragVec)
-        M = _add(M, _cross(_sub(dragPos, com), dragVec))
+        M = _add(M, _cross(_sub(point, com), dragVec))
+        if isMain:
+            #Only the blade's pull at its hinge reaches the hub: the share of its lift that turns the blade itself does not
+            c, s = _cos(psi[i]), _sin(psi[i])
+            moving = ((2.0 * omega * rate[2] - omega * omega * math.radians(flap[1])) * c
+                      - (2.0 * omega * rate[1] + omega * omega * math.radians(flap[2])) * s)
+            pull = lift - flapS * moving + (flapS + hinge * r['bladeMass']) * gyro
+            M = _add(M, _mul(_cross(locR, uVec), (hinge * pull - bladeRad75 * lift) * bladeScalar))
     #The pack's side force correction - a fraction of the thrust by airspeed, to the retreating side. A force only:
     #no torque (fn_utilAddForce's _applyTorque false)
     sfc = r.get('sideForceCorrection') or []
     if sfc:
-        side = _mul(rVec, (1.0 if isCw else -1.0) * E.math_linear_interp(sfc, velXY)[1] * thrust)
-        F = _add(F, side)
+        F = _add(F, _mul(rVec, -torqueSign * E.math_linear_interp(sfc, velXY)[1] * thrust))
     return F, M, rotorTorque
 
 
@@ -278,7 +361,7 @@ _FACINGS = {'right': [1.0, 0.0, 0.0], 'left': [-1.0, 0.0, 0.0], 'forward': [0.0,
 
 
 def aero_surface(surface, facing, n, cp):
-    """Quads cut into elements (point, area, chord, normal) - always at least one per quad."""
+    """Quads cut into elements (point, area, chord, normal, chord length) - always at least one per quad."""
     facing = _FACINGS[facing]
     n = max(int(n), 1)
     out = []
@@ -291,32 +374,37 @@ def aero_surface(surface, facing, n, cp):
             f = _add(d, _mul(_sub(a, d), 1.0 - cp))
             g = _add(c, _mul(_sub(b, c), 1.0 - cp))
             e = _add(f, _mul(_sub(g, f), 0.5))
-            chordLine = _norm(_sub(_add(a, _mul(_sub(b, a), 0.5)), _add(d, _mul(_sub(c, d), 0.5))))
+            chordVec = _sub(_add(a, _mul(_sub(b, a), 0.5)), _add(d, _mul(_sub(c, d), 0.5)))
+            chordLine = _norm(chordVec)
             up = _norm(_cross(_norm(_sub(g, f)), chordLine))
             if _dot(up, facing) < 0.0:
                 up = _mul(up, -1.0)
-            out.append((e, get_area(a, b, c, d), chordLine, up))
+            out.append((e, get_area(a, b, c, d), chordLine, up, _mag(chordVec), cp))
     return out
 
 
 def aero_surface_group(elements):
-    """fn_aeroSurfaceGroup - one element: summed area at the area-weighted point, chord and normal."""
+    """fn_aeroSurfaceGroup - one element: summed area at the area-weighted point, chord and normal, and the set's
+    length along that chord, leading edge to trailing edge."""
     area = sum(el[1] for el in elements)
     point, chord, up = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
-    for e, a, c, u in elements:
+    for e, a, c, u, _, _ in elements:
         point, chord, up = _add(point, _mul(e, a)), _add(chord, _mul(c, a)), _add(up, _mul(u, a))
     up = _norm(up)
     chord = _norm(_sub(chord, _mul(up, _dot(chord, up))))
-    return (_mul(point, 1.0 / area), area, chord, up)
+    along = [_dot(chord, _add(e, _mul(c, n * k))) for e, _, c, _, n, cp in elements for k in (cp, cp - 1.0)]
+    return (_mul(point, 1.0 / area), area, chord, up, max(along) - min(along))
 
 
 def aero_surface_add_force(elements, coefTable, vel, rho, com, angVel=(0.0, 0.0, 0.0), downwash=(0.0, 0.0, 0.0),
                            dynPressureRatio=1.0):
     """fn_aeroSurfaceAddForce - force and moment about com. angVel is bmkhs_angVelModelSpace (left-handed).
-    downwash is air added to what each element meets, dynPressureRatio scales its dynamic pressure."""
+    downwash is air added to what each element meets, dynPressureRatio scales its dynamic pressure. A coefTable row may
+    carry a fourth number, the moment coefficient CM on the element's area and length, + turning the leading edge the
+    way the surface faces (fits/oh6a.txt, AFTER THE FLIGHT 35)."""
     F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
     rho = rho * dynPressureRatio
-    for e, area, chordLine, up in elements:
+    for e, area, chordLine, up, length in elements:
         relWind = _add(_add(_mul(vel, -1.0), _cross(angVel, _sub(e, com))), downwash)
         relWind = _add(_mul(chordLine, _dot(chordLine, relWind)), _mul(up, _dot(up, relWind)))
         rwN = _norm(relWind)
@@ -333,6 +421,8 @@ def aero_surface_add_force(elements, coefTable, vel, rho, com, angVel=(0.0, 0.0,
         for v in (liftVec, dragVec):
             F = _add(F, v)
             M = _add(M, _cross(arm, v))
+        if len(row) > 3:
+            M = _add(M, _mul(_cross(chordLine, up), row[3] * 0.5 * rho * area * (vv * vv) * length))
     return F, M
 
 
@@ -422,10 +512,10 @@ class Airframe:
         return self.control_outputs(0.0, 0.0, pedal, coll, vel)[2]
 
     def forces(self, vel, pitch, roll, yaw, coll, rho, paFt, parts=False, gwt=None, angVel=(0.0, 0.0, 0.0),
-               mixPedal=None, mix=True):
+               mixPedal=None, mix=True, dt=None):
         """Sum of every aerodynamic force and moment about the CoM, model space, and the gauge
         torque per engine (fraction). parts returns each contributor too. The controls are before
-        the mixing; mixPedal and mix as control_outputs()."""
+        the mixing; mixPedal and mix as control_outputs(); dt as simple_rotor()."""
         out = {}
         tq = 0.0
         #fn_simpleRotor: gross weight over the fitted weight, and the air the tables were fitted in -
@@ -435,7 +525,7 @@ class Airframe:
         pitch, roll, yaw, rotorColl = self.control_outputs(pitch, roll, yaw, coll, vel, mixPedal, mix)
         for r in self.rotors:
             ctl = FO.simple_rotor_control(r, pitch, roll, yaw, rotorColl, math.hypot(vel[0], vel[1]) * MPS_TO_KNOTS, paFt)
-            f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel)
+            f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel, dt)
             #A tandem has two main rotors - the position keeps their keys apart.
             out[r['type'] + ' rotor' + (' ' + r['position'] if r.get('position') else '')] = (f, m)
             tq += rt / r['gearRatio']

@@ -37,18 +37,17 @@ private _numFields = [
    , "bladeRadius"
    , "bladeChord"
    , "bladeMass"
-   , "pitchFlapMin"
-   , "pitchFlapMid"
-   , "pitchFlapMax"
-   , "rollFlapMin"
-   ,  "rollFlapMid"
-   ,  "rollFlapMax"
-   , "coneAngle"
+   , "hingeOffsetRatio"
+   , "lonCyclicMin"
+   , "lonCyclicMid"
+   , "lonCyclicMax"
+   , "latCyclicMin"
+   , "latCyclicMid"
+   , "latCyclicMax"
    , "gndEffValue"
    , "reacTqScalar"
    , "autoTorque"
    , "tandemPitchLiftCoef"
-   , "tandemYawLiftCoef"
    , "lctTime"
 ];
 private _arrFields   = ["pivot", "rotation", "controlMap"];
@@ -56,8 +55,6 @@ private _arrFields   = ["pivot", "rotation", "controlMap"];
 private _ktFields    = ["sideForceCorrection"];
 //Header row in kt, held in m/s
 private _gridFields  = ["liftCoefTable", "dragCoefTable"];
-//The cyclic's, by stick and airspeed - main rotors only
-private _cyclicFields = ["rollLiftCoefTable", "pitchLiftCoefTable"];
 
 private _numSimpleRotors = getNumber (_config >> "numSimpleRotors");
 private _rotors          = [];
@@ -94,7 +91,15 @@ for "_i" from 1 to _numSimpleRotors do {
             _grid set [0, (_grid select 0) apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }];
         };
         _rotor set [_field, [_grid, format ["simple rotor %1 %2", _i - 1, _field]] call bmkhs_fnc_mathBuildInterpGrid];
-    } forEach (_gridFields + ([[], _cyclicFields] select ((_rotor get "type") == MAIN)));
+    } forEach _gridFields;
+
+    //A main rotor's blades flap on their hinge, and the stick is their pitch
+    if ((_rotor get "type") == MAIN && {!isNumber (_r >> "hingeOffsetRatio") || !isNumber (_r >> "lonCyclicMax") || !isNumber (_r >> "latCyclicMax")}) then {
+        (format ["[BMKHS] ROTOR CONFIG ERROR: simple rotor %1 declares no hingeOffsetRatio, lonCyclicMin / Mid / Max or latCyclicMin / Mid / Max. The cyclic does nothing.", _i - 1]) call bmkhs_fnc_utilConfigError;
+    };
+    //Disc flap, deg - {coning, back, side}; each frame's solve starts from the last, the first one settled
+    _rotor set ["flapAngles", [0.0, 0.0, 0.0]];
+    _rotor set ["flapSettled", false];
 
     //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is
     //the actuator's full travel, so lctTime sets its rate.

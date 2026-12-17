@@ -149,7 +149,9 @@ def fly(af, b, controls, gwt, rho, pa, secs, dt=0.025, every=1.0, ball0=None):
         obs.update(t=t, ball=0.0 if ball is None else ball)
         cyc, cycLR, pedal, coll, pilotPedal = controls(t, obs, b)
         #Arma's rates are left-handed: the rig's parts take them that way
-        F, M, tq = af.forces(b.vel_model(), cyc, cycLR, pedal, coll, rho, pa, gwt=gwt, angVel=_mul(b.rate, -1.0), mixPedal=pilotPedal)
+        #The rotor's disc starts settled, then moves a frame at a time
+        F, M, tq = af.forces(b.vel_model(), cyc, cycLR, pedal, coll, rho, pa, gwt=gwt, angVel=_mul(b.rate, -1.0), mixPedal=pilotPedal,
+                             dt=dt if out else None)
         raw = F[0] / (gwt * E.GRAVITY)
         ball = raw if ball is None else ball + (raw - ball) * (1.0 - math.exp(-dt / BETA_G_TAU))
         if t >= nxt - 1e-9:
