@@ -16,7 +16,8 @@ Parameters:
     _collective - Held at this, 0 to 1; -1, solved [Number, optional]
 
 Returns:
-    [the controls - collective, cyclic pitch trim, cyclic roll trim, pedal trim; the torque they take; trimmed] [Array]
+    [the controls - collective, cyclic pitch trim, cyclic roll trim, pedal trim; the torque they take; trimmed;
+    each rotor's demand at the engine shaft, Nm] [Array]
 
 Author:
     BradMick
@@ -28,11 +29,11 @@ params ["_heli", ["_collective", -1]];
 private _weight = (_heli getVariable "bmkhs_gwt") * GRAVITY * (_heli getVariable "bmkhs_deltaTime");
 private _up     = _heli vectorWorldToModel [0, 0, 1];
 
-//What is left over - the lift short of the weight, and the three moments - and the torque
+//What is left over - the lift short of the weight, and the three moments - the torque, and the rotors' demand
 private _residual = {
     params ["_at"];
-    ([_heli, _at] call bmkhs_fnc_trimForces) params ["_force", "_moment", "_torque"];
-    [[(_force vectorDotProduct _up) - _weight] + _moment, _torque]
+    ([_heli, _at] call bmkhs_fnc_trimForces) params ["_force", "_moment", "_torque", "_rotorTq"];
+    [[(_force vectorDotProduct _up) - _weight] + _moment, _torque, _rotorTq]
 };
 
 //The collective held: neither it nor the lift is solved
@@ -73,11 +74,11 @@ for "_iteration" from 1 to TRIM_SOLVE_ITERATIONS do {
     if (_largest < TRIM_SOLVE_DONE) exitWith { _converged = true };
 };
 
-([_controls] call _residual) params ["_left", "_torque"];
+([_controls] call _residual) params ["_left", "_torque", "_rotorTq"];
 private _atStop = false;
 for "_j" from _first to 3 do {
     _atStop = _atStop || {(_controls select _j) == (_low select _j)} || {(_controls select _j) == (_high select _j)};
 };
 private _trimmed = _converged && {!_atStop} && {_held || {abs (_left select 0) <= TRIM_SOLVE_LIFT_TOL * _weight}};
 
-[_controls, _torque, _trimmed]
+[_controls, _torque, _trimmed, _rotorTq]

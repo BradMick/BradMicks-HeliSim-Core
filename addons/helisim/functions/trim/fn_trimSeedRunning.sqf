@@ -17,7 +17,8 @@ Parameters:
     _heli - The helicopter [Object]
 
 Returns:
-    Nothing
+    [the torque its controls take, as the running engines' share of their 100% torque; each rotor's
+    demand at the engine shaft, Nm] - what bmkhs_fnc_engineSeedLoad settles the engines at [Array]
 
 Author:
     BradMick
@@ -25,9 +26,12 @@ Author:
 params ["_heli"];
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
-if ([_heli] call bmkhs_fnc_stateOnGround) exitWith {};
-//The blade element rotor [INOP] applies its forces itself - a run cannot be tallied
-if (bmkhs_rotorModel == 1) exitWith {};
+//The blade element rotor [INOP] applies its forces itself - a run cannot be tallied, so the engines idle
+if (bmkhs_rotorModel == 1) exitWith { [0.0, _heli getVariable "bmkhs_reqEngTorque"] };
+if ([_heli] call bmkhs_fnc_stateOnGround) exitWith {
+    ([_heli, [_heli getVariable "bmkhs_collectiveOutput", 0.0, 0.0, 0.0]] call bmkhs_fnc_trimForces) params ["", "", "_torque", "_rotorTq"];
+    [_torque, _rotorTq]
+};
 
 //The continuous torque limit: the engines' lowest first tier
 private _key   = ["tqLimits", "tqLimitsSe"] select (_heli getVariable "bmkhs_isSingleEng");
@@ -37,7 +41,7 @@ private _limit = 1e9;
     if (_tiers isNotEqualTo []) then { _limit = _limit min ((_tiers select 0) select 0) };
 } forEach (_heli getVariable "bmkhs_engines");
 
-([_heli] call bmkhs_fnc_trimSolve) params ["_controls", "_torque", "_trimmed"];
+([_heli] call bmkhs_fnc_trimSolve) params ["_controls", "_torque", "_trimmed", "_rotorTq"];
 private _flyable = "";
 if (_torque > _limit) then {
     //The collective where the torque meets the limit, the cyclic and pedal as they were
@@ -48,7 +52,10 @@ if (_torque > _limit) then {
         _at set [0, 0.5 * (_low + _high)];
         if ((([_heli, _at] call bmkhs_fnc_trimForces) select 2) > _limit) then { _high = _at select 0 } else { _low = _at select 0 };
     };
-    _controls = ([_heli, _low] call bmkhs_fnc_trimSolve) select 0;
+    private _atLimit = [_heli, _low] call bmkhs_fnc_trimSolve;
+    _controls = _atLimit select 0;
+    _torque   = _atLimit select 1;
+    _rotorTq  = _atLimit select 3;
     _flyable  = "torque at its continuous limit, descending";
 } else {
     if (!_trimmed) then { _flyable = "the controls as far as they go" };
@@ -81,3 +88,5 @@ _heli setVariable ["bmkhs_mixRollOut",  _mixRollOut];
 _heli setVariable ["bmkhs_mixYawOut",   _mixYawOut];
 _heli setVariable ["bmkhs_mixCollOut",  _mixCollOut];
 [_heli, false] call bmkhs_fnc_inputToRotors;
+
+[_torque, _rotorTq]

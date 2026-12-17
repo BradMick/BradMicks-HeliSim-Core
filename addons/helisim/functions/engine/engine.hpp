@@ -27,6 +27,11 @@
 #define GT_IDLE_STABLE_FRAC     0.99
 #define GT_IDLE_TO_FLY_SEC      1.0
 
+//An aircraft placed running: the halvings that find the Ng for its torque, and the time its one
+//solve of the systems is given, so every pump and bus is up at the end of it.
+#define GT_SEED_BISECTIONS      20
+#define GT_SEED_SYSTEMS_SEC     10.0
+
 //Seconds an engine's tank may run dry before it is starved.
 #define FUEL_STARVE_GRACE_SEC   2
 

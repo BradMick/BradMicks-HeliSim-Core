@@ -92,6 +92,7 @@ class CfgFunctions
             class engineGovernor {R;};
             class engineDamage {R;};
             class engineFuelAvail {R;};
+            class engineSeedLoad {R;};
             class engineSeedRunning {R;};
             class engineVariables {R;};
         };
@@ -105,6 +106,7 @@ class CfgFunctions
         class engineTurboShaft {
             file = "\bmkhs_helisim\functions\engine\turboShaftEngine";
             class turboShaftEngine {R;};
+            class turboShaftEngineSteadyState {R;};
             class turboShaftPowerTurbine {R;};
         };
         class environment {

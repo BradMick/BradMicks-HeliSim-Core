@@ -62,14 +62,26 @@
   the center of mass's velocity, so a yawing tail rotor or a pitching or rolling main rotor did not
   resist the rate. They now always take the velocity at their own points: the center of mass's
   plus the airframe's turning. Steady flight is unchanged.
-- **An aircraft placed with its engine on starts running.** Without systems (`useSystems = 0`), an engine already on
+- **An aircraft placed with its engine on starts running.** An engine already on
   at the aircraft's first frame starts at governed speed with the rotor, where it started from rest. Placed in the
   air, the controls start in trim for its speed and height: the collective holds there until the lever, or a
   collective key, takes it, and a centered stick and pedals hold the aircraft. A trim over the engines' continuous
   torque is not flown: the aircraft descends at that torque, and Core says so. An engine started by the pilot starts
-  as before. Flown in Arma on the OH-6A 2026-12-16: it starts and flies. **Open: a torque spike as the engine catches
-  up**, from 2% at 0.3 s to 100% at 1.2 s, for the 64% the trim needs, with the rotor down to 91% in between.
-  **With systems (`useSystems = 1`) it is not built yet**: an AH-64D placed in the air starts with its engines off and falls.
+  as before. Flown in Arma on the OH-6A 2026-12-16: it starts and flies, with a torque spike, 2% at 0.3 s to 100% at
+  1.2 s for the 64% the trim needs, the rotor down to 91% in between. The AH-64D, with systems, started with its engines
+  off and fell. Both are changed below. Flown in Arma 2026-12-17: the airstart works. The log has the AH-64D, placed at 144 ft:
+  97% torque and 101% rotor from the first row, steady for 12 s with the buses and hydraulics up. The OH-6A and a start on the
+  ground are not in that log.
+  - **The engines start at the trim's torque**, not at idle Ng: Ng, TGT, torque, the governor and the rotor speed all
+    start where they would settle (`bmkhs_fnc_engineSeedLoad`, `bmkhs_fnc_turboShaftEngineSteadyState`).
+  - **It works with systems (`useSystems = 1`).** The power levers go to FLY and the systems are solved once, so the buses
+    and the hydraulics are up before the controls are trimmed. On the ground the same, with the controls left at rest.
+  - **A control can declare `running`**, the position it sits at on an aircraft placed running. **Required on the battery
+    switch of a pack with systems**, or its buses start dead.
+  - **The parking brake is released in the air** and stays set on the ground.
+  - **An aircraft with wheels knows it is on the ground on its first frame.** The wheels were sat down after the engines,
+    so one placed running on the ground was trimmed as if it were flying.
+  - **The stabilator starts where its schedule has it**, and is trimmed there. It started at 0 deg and travelled.
 
 ### Flight controls
 - **The keys' and the mouse's rates are the aircraft's.** They were Core's, the same for every aircraft: 15 deg/s

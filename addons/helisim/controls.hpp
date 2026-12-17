@@ -78,6 +78,9 @@
 //  rest          index the control sits at, and returns to when a position springs back.
 //                This is also its value at spawn, so it must agree with what the systems
 //                model expects a cold aircraft to look like
+//  running       index the control sits at on an aircraft placed with its engines running, on
+//                the ground or in the air - a battery switch on. Undeclared, it stays at rest.
+//                Core moves the power levers and the parking brake (Wheels brakeControl) itself
 //  wraps         1 if stepping past the last position comes round to the first. A rotary
 //                selector; also what a two-position switch needs to be toggled by a
 //                caller that only knows how to step

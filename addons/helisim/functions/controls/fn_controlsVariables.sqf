@@ -92,6 +92,10 @@ private _byName   = createHashMap;
     //spring-back returns to, so a bad index would publish nil forever.
     private _rest = ((_c get "rest") max 0) min ((count _poss) - 1);
     _c set ["rest", _rest];
+    //Where it sits on an aircraft placed running, where declared - bmkhs_fnc_engineSeedRunning
+    if (isNumber (_cCfg >> "running")) then {
+        _c set ["running", (getNumber (_cCfg >> "running") max 0) min ((count _poss) - 1)];
+    };
 
     _byName set [_c get "variableName", count _controls];
     _controls pushBack _c;

@@ -342,12 +342,33 @@ compressor map, normalised, and scales it by your engine's numbers. An engine
 that is not a T700 can declare its own `Compressor >> compressorMap[]`; see
 `engine.hpp`.
 
-**Placed running.** Without systems, an aircraft whose engine is already on at
-its first frame - a mission's flying start, a sim's hot start - starts running:
-each engine ON at FLY with Ng at `idleNg`, the power turbine and the rotors at
-governed speed. The governor settles it in a few seconds. An engine turned on
-after that first frame starts from OFF as before. With systems this is not built
-yet.
+**Placed running.** (Flown in the air on the AH-64D, 2026-12-17; a start on the
+ground is not logged yet.) An aircraft
+whose engine is already on at its first frame - a mission's flying start, a sim's
+hot start - starts running, with or without systems. An engine turned on after
+that first frame starts from OFF as before. `engine/fn_engineSeedRunning.sqf`
+does it in one frame, each step on the last one's result:
+
+| Step | What it does | Why there |
+|---|---|---|
+| Wheels | Sits an aircraft with wheels on the ground, if it is there (`bmkhs_fnc_suspensionPlace`) | The squat switch says nothing until this is done, and the rest asks whether it is on the ground |
+| Switches | Moves each control that declares `running` to that position (Step 6). In the air the parking brake, `class Wheels`' `brakeControl`, goes to its position with value 0; on the ground it stays at rest | The battery has to be on before the systems are solved |
+| Engines | Each ON, its lever at FLY; the drivetrain at governed speed | The rotor drives the pumps and the generators |
+| Systems | Solved once with 10 s to settle (`GT_SEED_SYSTEMS_SEC`), so pumps and buses are up. Without systems there is nothing to solve | The trim needs the controls supplied and the stabilator's bus |
+| Trim | In the air, the controls that hold it (below) | It says what torque the rotors take |
+| Load | Each engine settled at that torque (`engine/fn_engineSeedLoad.sqf`) | So no engine has to catch up with the rotor |
+
+The load step asks the engine model where it settles at that torque
+(`engine/turboShaftEngine/fn_turboShaftEngineSteadyState.sqf`): the Ng between
+`idleNg` and the Ng limiter that makes it, with the TGT and fuel it takes. The
+governor is then set to be asking for that fuel already: the collective's share
+(`ffwdGain`), the integral up to its limit (the last number of `pid[]`), and the
+rest from Np sitting a little under its reference. An aircraft with a small
+integral limit so starts at the rotor speed it would settle at, not at 100%. Ng
+used to start at `idleNg`, which makes almost no torque: the OH-6A's rotor sagged
+to 91% and the engine overshot to 100% torque bringing it back.
+
+An engine type of your own needs both its function and `<engineType>SteadyState`.
 
 In the air its controls start in trim (`trim/fn_trimSeedRunning.sqf`): Core
 solves the collective, and the cyclic and pedal trim, that hold the aircraft at
@@ -359,8 +380,9 @@ that takes more than the continuous torque, the first tier of `tqLimits[]`
 torque meets that limit and the aircraft descends. That, or a speed or altitude
 it cannot be trimmed at, is written to the RPT, and to the chat of a player aboard:
 `[BMKHS] Unable to trim at <kt> kt, <ft> ft. Trimmed to a flyable state: ...`,
-the altitude being pressure altitude. With the blade element rotor
-(`bmkhs_rotorModel` 1) the controls start at rest.
+the altitude being pressure altitude. The stabilator is trimmed, and starts, where
+its schedule has it. With the blade element rotor (`bmkhs_rotorModel` 1) the
+controls start at rest and the engines at idle Ng.
 
 Set it up in this order:
 
@@ -2866,7 +2888,7 @@ says TW for any castoring wheel. The pin is `bmkhs_wheelCastorPinned`.
 **Both need `crew[]`, the pilot seats that can reach them** (Step 6, Crew). Without it, it is a
 WHEELS CONFIG ERROR and Core refuses the control from every seat. Core's "Parking Brake -
 Release/Set" and "Tail Wheel - Unlock/Lock" binds step them, so declare two positions and
-`wraps = 1`.
+`wraps = 1`. Declare the brake set at `rest`: placed running in the air, Core releases it.
 
 ```cpp
 class ParkBrake {
@@ -3037,6 +3059,11 @@ satisfied.
 
 **Index 0 is the first class declared.** Order is declaration order, so
 reordering positions renumbers everything.
+
+**`rest` is the cold aircraft, `running` the running one.** Both are indexes. `running`
+is optional: where the control sits on an aircraft placed with its engines running, on
+the ground or in the air. With systems, the battery switch needs it, or the buses start
+dead: `running = 1;`. Core moves the power levers and the parking brake itself.
 
 ### Consumers read, controls do not push
 
@@ -3350,7 +3377,7 @@ machines, and what it means. Inputs are the config field references
 | `bmkhs_engines` | array of hashmaps, per engine | local | Each engine's config. Keys are the config property names (e.g. `name`, `idleNg`, `maxTgt`, `maxTgtSe`, `startTgt`, `startMinTgt`, `npFly`, `designRpm`, `maxNg`, `maxNp`, `oilPsiLimits`, `ngLimits`, `npLimits`, `tqLimits`, `tgtLimits`, `tqLimitsSe`, `tgtLimitsSe`, `ngMin`), plus the derived `refTq` (Nm, 100% torque). Read limits from here (set in `engine/fn_engineVariables.sqf`). |
 | `bmkhs_engDesignRpm` | number, rpm | local | Power turbine rpm at 100% Np, from Engine01 `designRpm`. This is the shaft reference for `bmkhs_xmsnOutputRpm`. Only set if there is at least one engine (set in `engine/fn_engineVariables.sqf`). |
 | `bmkhs_engState` | array of strings, per engine: `"OFF"`, `"STARTING"`, `"ON"` | net on change + 10 Hz | Engine run state. Goes `STARTING` on a start (start switch at +1 with useSystems = 1, or Arma engine-on with useSystems = 0). Goes `ON` when Ng reaches `selfSustNg`. With useSystems = 0, an engine already on at the aircraft's first frame - placed running - goes straight to `ON` (`engine/fn_engineSeedRunning.sqf`). Goes `OFF` on ignition override (-1) during a start, lever to OFF while ON, an engine failure, an overspeed trip, fuel starvation, or no bleed air (`bmkhs_pneuAvail` false) during a start (set in `engine/fn_engineUpdate.sqf`, `engine/gasTurbine/fn_gasTurbineStarter.sqf`). |
-| `bmkhs_engPowerLeverState` | array of strings, per engine: `"OFF"`, `"IDLE"`, `"FLY"` | net on change | Power lever detent. With useSystems = 1 it follows `bmkhs_eng<N>PwrLvrVal` (>= 1 FLY, > 0 IDLE, else OFF). With useSystems = 0 Core moves it to IDLE on Arma engine-on, then to FLY once Ng has held idle for 1 s; placed running, straight to FLY (set in `engine/fn_engineUpdate.sqf`, `engine/fn_engineSeedRunning.sqf`). |
+| `bmkhs_engPowerLeverState` | array of strings, per engine: `"OFF"`, `"IDLE"`, `"FLY"` | net on change | Power lever detent. With useSystems = 1 it follows `bmkhs_eng<N>PwrLvrVal` (>= 1 FLY, > 0 IDLE, else OFF). With useSystems = 0 Core moves it to IDLE on Arma engine-on, then to FLY once Ng has held idle for 1 s. Placed running, with or without systems, straight to FLY (set in `engine/fn_engineUpdate.sqf`, `engine/fn_engineSeedRunning.sqf`). |
 | `bmkhs_engPctNg` | array of numbers, per engine, fraction (1.0 = 100% Ng) | 10 Hz | Gas generator speed. Clamped 0 to 1.1 (set in `engine/turboShaftEngine/fn_turboShaftEngine.sqf`). |
 | `bmkhs_engPctNp` | array of numbers, per engine, fraction of `designRpm` (1.0 = 100%) | 10 Hz | Power turbine speed as the gauge reads it. Governed Np shows `npFly` (e.g. 1.01 = 101%) (set in `engine/turboShaftEngine/fn_turboShaftEngine.sqf`). |
 | `bmkhs_engPctTq` | array of numbers, per engine, fraction (1.0 = 100%) | 10 Hz | Engine torque delivered through the freewheel, against `refTq` (torque at `powerKw` at `designRpm * npFly`). Includes clutch slip, and reads 0 while the rotor overruns the turbine - an autorotation with the engines at FLY (set in `engine/turboShaftEngine/fn_turboShaftEngine.sqf`). |
@@ -3379,7 +3406,7 @@ machines, and what it means. Inputs are the config field references
 
 | Variable | Type / units | Net | Meaning |
 |---|---|---|---|
-| `bmkhs_xmsnOutputRpm` | number, rpm at the engine shaft | 10 Hz | Drivetrain speed referred to the engine shaft. Rotor rpm = this / rotor `gearRatio`. Nr as a fraction = this / `bmkhs_engDesignRpm`. Rotor brake: BRAKE drags it down, LOCK holds it at 0 (below a max Nr). An aircraft placed running starts at governed speed (`engine/fn_engineSeedRunning.sqf`). Computed only on the machine where the aircraft is local and the player is pilot (set in `transmission/fn_transmissionUpdate.sqf`). |
+| `bmkhs_xmsnOutputRpm` | number, rpm at the engine shaft | 10 Hz | Drivetrain speed referred to the engine shaft. Rotor rpm = this / rotor `gearRatio`. Nr as a fraction = this / `bmkhs_engDesignRpm`. Rotor brake: BRAKE drags it down, LOCK holds it at 0 (below a max Nr). An aircraft placed running starts at the speed its governor holds under the load (`engine/fn_engineSeedLoad.sqf`). Computed only on the machine where the aircraft is local and the player is pilot (set in `transmission/fn_transmissionUpdate.sqf`). |
 | `bmkhs_xmsnDeltaRpm` | number, rpm per frame | 10 Hz | Change in `bmkhs_xmsnOutputRpm` over the last frame. Depends on frame time (set in `transmission/fn_transmissionUpdate.sqf`). |
 | `bmkhs_rtrBrkStartLatch` | number, 0 or 1 | net on change | 1 when a start was begun with the rotor brake on (useSystems = 1). Cleared to 0 only when `bmkhs_rotorBrakeVal` returns to 0. Meant to suppress the brake caution during a locked-rotor start (set in `engine/fn_engineUpdate.sqf`, cleared in `transmission/fn_transmissionUpdate.sqf`). |
 
@@ -3793,8 +3820,8 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_xmsnDiagLast` - debug logging only.
 - `bmkhs_dbgForces` - forces debug readout.
 - `bmkhs_rtrMoi` - rotor inertia for transmission.
-- `bmkhs_reqEngTorqueInstant` - each simple rotor's torque demand at the engine shaft before its filter, Nm: the trim solve's torque (`simpleRotor/fn_simpleRotorTorque.sqf`, read in `trim/fn_trimForces.sqf`).
-- `bmkhs_trimSolving`, `bmkhs_trimSolveForce`, `bmkhs_trimSolveMoment` - a trim solve's run of the flight model: while it is on, `util/fn_utilAddForce.sqf` tallies the force impulse and its moment here instead of applying them (`trim/fn_trimForces.sqf`).
+- `bmkhs_reqEngTorqueInstant` - each simple rotor's torque demand at the engine shaft before its filter, Nm: the trim solve's torque, and what `bmkhs_reqEngTorque` starts at on an aircraft placed running (`simpleRotor/fn_simpleRotorTorque.sqf`, read in `trim/fn_trimForces.sqf`).
+- `bmkhs_trimSolving`, `bmkhs_trimSolveForce`, `bmkhs_trimSolveMoment` - a trim solve's run of the flight model: while it is on, `util/fn_utilAddForce.sqf` tallies the force impulse and its moment here instead of applying them (`trim/fn_trimForces.sqf`), and `wing/fn_wing.sqf` has the stabilator where its schedule puts it, not travelling there.
 - `bmkhs_numRotors` - BET rotor config mirror (WIP).
 - `bmkhs_rotorType`, `bmkhs_rotorDirection`, `bmkhs_rotorNumBlades`, `bmkhs_rotorNumElements`, `bmkhs_rotorMastLength`, `bmkhs_rotorGearRatioArr`, `bmkhs_rotorPivot`, `bmkhs_rotorRotation`, `bmkhs_rotorFlapTimeConst`, `bmkhs_rotorAirfoil`, `bmkhs_rotorBladeCutout`, `bmkhs_rotorBladeLength`, `bmkhs_rotorBladeChordArr`, `bmkhs_rotorBladeTwist`, `bmkhs_rotorBladeMassArr`, `bmkhs_rotorDelta3`, `bmkhs_rotorPitchMin`, `bmkhs_rotorPitchMid`, `bmkhs_rotorPitchMax`, `bmkhs_rotorRollMin`, `bmkhs_rotorRollMid`, `bmkhs_rotorRollMax`, `bmkhs_rotorCollMin`, `bmkhs_rotorCollMid`, `bmkhs_rotorCollMax`, `bmkhs_rotorAnimSource`, `bmkhs_rotorHitPoint` - BET rotor config mirrors (WIP).
 - `bmkhs_rotorFlapMoment` - BET per-blade working accumulator.

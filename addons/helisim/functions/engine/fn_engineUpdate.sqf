@@ -68,7 +68,14 @@ if (local _heli) then {
     };
 
     if (_useSystems) then {
-        //_placedRunning: the running start with systems goes here - not built yet.
+        if (_placedRunning) then {
+            [_heli] call bmkhs_fnc_engineSeedRunning;
+            //Read again: everything below decides on them, and they were cold
+            _engState       = _heli getVariable "bmkhs_engState";
+            _engPwrLvrState = _heli getVariable "bmkhs_engPowerLeverState";
+            _allOff         = (_engState findIf {_x != "OFF"}) < 0;
+            _rtrRPM         = _heli getVariable "bmkhs_rtrRpm";
+        };
         //The cockpit switches are LEVELS the engine reads, not commands pushed at it. A
         //start switch held at Start (+1) begins the sequence; ignition override (-1) aborts
         //it. The power lever's own value is what the throttle follows, and FLY against a set
@@ -168,7 +175,6 @@ if (local _heli) then {
         if (_awake) then {
             if (_placedRunning) then {
                 [_heli] call bmkhs_fnc_engineSeedRunning;
-                [_heli] call bmkhs_fnc_trimSeedRunning;
             } else {
                 //Through the control so the lever animates over its normal travel - setting the
                 //state directly snaps it, and the rotor surges with it.

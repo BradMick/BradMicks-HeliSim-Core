@@ -17,7 +17,10 @@ if (_isStab) then {
 
     if (_stabDamage < SYS_STAB_DMG_THRESH && _dcBusOn) then {
         private _desiredTheta = [_wing get "heliSimStabTable", _heli getVariable "bmkhs_collectiveOutput", _heli getVariable "bmkhs_vel2D"] call bmkhs_fnc_mathLinearInterp2D;
-        _theta                = [_theta, _desiredTheta, (1.0 / 1.5) * _deltaTime] call BIS_fnc_lerp;
+        //A trim solve's run flies it where the schedule has it, not on its way there
+        _theta                = if (_heli getVariable "bmkhs_trimSolving") then { _desiredTheta } else {
+            [_theta, _desiredTheta, (1.0 / 1.5) * _deltaTime] call BIS_fnc_lerp
+        };
         _heli setVariable ["bmkhs_stabilatorPosition", _theta];
     };
 

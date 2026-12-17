@@ -5,8 +5,9 @@ Description:
     One run of the flight model at a trim's controls, for the trim solve: the
     collective, and the cyclic and pedal trim with the stick and pedals centred
     on it. Its forces are tallied, not applied (bmkhs_trimSolving), and what the
-    run and the controls change is put back, so the aircraft is left as it was.
-    The torque is the rotors' demand, unfiltered, and the drivetrain's drag, as
+    run and the controls change is put back, so the aircraft is left as it was -
+    but for the stabilator, which stays where its schedule has it at these
+    controls (bmkhs_fnc_wing). The torque is the rotors' demand, unfiltered, and the drivetrain's drag, as
     the transmission sums them, over the running engines' 100% torque.
 
 Parameters:
@@ -14,7 +15,8 @@ Parameters:
     _controls - [collective, cyclic pitch trim, cyclic roll trim, pedal trim] [Array]
 
 Returns:
-    [force impulse, its moment about the center of mass - both model space, torque] [Array]
+    [force impulse, its moment about the center of mass - both model space, torque, each rotor's
+    demand at the engine shaft, Nm] [Array]
 
 Author:
     BradMick
@@ -26,7 +28,7 @@ _controls params ["_coll", "_trimPitch", "_trimRoll", "_trimYaw"];
 //What the run and the controls write, to put back
 private _kept = [
     "bmkhs_rtrAzimuth", "bmkhs_rtrImbalance", "bmkhs_rtrThrust", "bmkhs_reqEngTorque", "bmkhs_reqEngTorqueInstant",
-    "bmkhs_stabilatorPosition", "bmkhs_dbgForces",
+    "bmkhs_dbgForces",
     "bmkhs_collectiveOutput", "bmkhs_forceTrimPosPitch", "bmkhs_forceTrimPosRoll", "bmkhs_forceTrimPosYaw",
     "bmkhs_cyclicFwdAft", "bmkhs_cyclicLeftRight", "bmkhs_pedalLeftRight",
     "bmkhs_mixPitchOut", "bmkhs_mixRollOut", "bmkhs_mixYawOut", "bmkhs_mixCollOut",
@@ -60,8 +62,9 @@ _heli setVariable ["bmkhs_trimSolving",     true];
 [_heli] call bmkhs_fnc_coreUpdateFlightModel;
 _heli setVariable ["bmkhs_trimSolving",     false];
 
-private _demand = 0.0;
-{ _demand = _demand + _x } forEach (_heli getVariable "bmkhs_reqEngTorqueInstant");
+private _rotorTq = +(_heli getVariable "bmkhs_reqEngTorqueInstant");
+private _demand  = 0.0;
+{ _demand = _demand + _x } forEach _rotorTq;
 private _refTq  = 0.0;
 private _failed = _heli getVariable "bmkhs_engFailed";
 {
@@ -75,4 +78,4 @@ private _torque = if (_refTq > 0.0) then { _demand / _refTq } else { 0.0 };
     if (_x isEqualTo []) then { (_rotors select _forEachIndex) deleteAt "lctPos" } else { (_rotors select _forEachIndex) set ["lctPos", _x select 0] };
 } forEach _lct;
 
-[_heli getVariable "bmkhs_trimSolveForce", _heli getVariable "bmkhs_trimSolveMoment", _torque]
+[_heli getVariable "bmkhs_trimSolveForce", _heli getVariable "bmkhs_trimSolveMoment", _torque, _rotorTq]
