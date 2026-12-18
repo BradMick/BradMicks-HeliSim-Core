@@ -1,5 +1,19 @@
 # Changelog
 
+## Not released: branch `surface-moment`
+
+### Flight model
+- **A surface's table may carry a moment coefficient.** A fourth number on a `coefTable[]` row is CM, on the surface's area and its
+  length along the chord, + turning the leading edge the way the surface faces. A row with three numbers has none, so no pack moves
+  until it adds one. In the SQF, the rig and the DLL alike. The OH-6A's fuselage top has it; NOT FLOWN on the table rotor.
+
+### DLL
+- **The DLL reads the CM column.** `aeroSurface`, `aeroSurfaceGroup` and `aeroSurfaceAddForce` as the SQF; the airfoil and fuselage
+  tables are four numbers a row. The AH-6J's config carries the OH-6A's 2026-12-17 fit.
+
+### Docs
+- **Every SQF change is made in the DLL in the same change** (`AIRCRAFT_GUIDE.md` under the fit order, `DLL_PORT_PLAN.md` 1).
+
 ## 1.6.2.0
 
 ### Flight model

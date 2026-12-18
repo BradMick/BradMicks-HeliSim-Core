@@ -11,6 +11,8 @@
 //  name            - "fuselageTop", "fuselageSide" or "fuselageFront".
 //  facing          - the way the force acts.
 //  coefTable[]     - fuselageTop, fuselageSide: {angle deg, CL, CD}. From Padfield Table 4B.4, tuned for the OH-6A.
+//                    A fourth number is CM, the moment coefficient on the set's area and length, + nose up on the top.
+//                    Read by Core's branch surface-moment only.
 //  dragCoefTable[] - fuselageFront only, {pressure altitude ft, CD}.
 //  panels[]        - quads, corners {right, forward, up} m.
 
@@ -47,24 +49,28 @@
             name   = "fuselageTop";
             facing = "up";
             //10 deg: NASA TN D-1363 fig 15, model B, near zero lift (tested -12 to +6 deg). The rest Padfield's. Flown 2026-12-15 15:24.
+            //CM: the same report's fig 15(c) (PDF p35), the fuselage alone, cu ft over 5.072 m2 x 6.58 m: -36 at -12 deg, -32 at -10, -3 at 0,
+            //  +13 at +6. The table gives -33 at -12, inside the report's +/-5. Held past -12 and +6, half at 60, zero from 90: assumed.
+            //  The 6 deg row's CL and CD are on the 0 to 10 line. On the table rotor NOT FLOWN (2026-12-17); flown only with the flapping rotor.
             coefTable[] = {
-                 {-180,  0.000, 0.020}
-                ,{-160,  0.114, 0.046}
-                ,{-120,  0.620, 1.063}
-                ,{ -90,  0.000, 1.220}
-                ,{ -60, -0.620, 1.063}
-                ,{ -30, -0.344, 0.199}
-                ,{ -20, -0.116, 0.040}
-                ,{ -10, -0.006, 0.009}
-                ,{   0,  0.000, 0.000}
-                ,{  10,  0.006, 0.009}
-                ,{  20,  0.117, 0.037}
-                ,{  30,  0.349, 0.191}
-                ,{  60,  0.624, 1.061}
-                ,{  90,  0.000, 1.220}
-                ,{ 120, -0.620, 1.063}
-                ,{ 160, -0.114, 0.046}
-                ,{ 180,  0.000, 0.020}
+                 {-180,  0.000, 0.020,  0.0000}
+                ,{-160,  0.114, 0.046,  0.0000}
+                ,{-120,  0.620, 1.063,  0.0000}
+                ,{ -90,  0.000, 1.220,  0.0000}
+                ,{ -60, -0.620, 1.063, -0.0153}
+                ,{ -30, -0.344, 0.199, -0.0305}
+                ,{ -20, -0.116, 0.040, -0.0305}
+                ,{ -10, -0.006, 0.009, -0.0272}
+                ,{   0,  0.000, 0.000, -0.0025}
+                ,{   6, 0.0036, 0.0054, 0.0110}
+                ,{  10,  0.006, 0.009,  0.0110}
+                ,{  20,  0.117, 0.037,  0.0110}
+                ,{  30,  0.349, 0.191,  0.0110}
+                ,{  60,  0.624, 1.061,  0.0055}
+                ,{  90,  0.000, 1.220,  0.0000}
+                ,{ 120, -0.620, 1.063,  0.0000}
+                ,{ 160, -0.114, 0.046,  0.0000}
+                ,{ 180,  0.000, 0.020,  0.0000}
             };
             panels[] = {
                  {{-0.310, 1.930,-0.420},{ 0.310, 1.930,-0.420},{ 0.480, 1.810,-0.420},{-0.480, 1.810,-0.420}}

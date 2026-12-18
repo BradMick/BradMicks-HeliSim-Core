@@ -18,7 +18,7 @@ struct Heli;
 struct FuselagePanelSet {
     std::string name;
     std::string facing;                             //lower case
-    AirfoilTable coefTable;                         //{AoA, CL, CD} - the top and side sets
+    AirfoilTable coefTable;                         //{AoA, CL, CD, CM} - the top and side sets
     std::vector<std::array<double, 2>> dragCoefTable;   //{pressure altitude ft, CD} - the front set
     double numElements = 0.0;                       //the aircraft's, one entry for every set
     double chordLinePos = 0.0;

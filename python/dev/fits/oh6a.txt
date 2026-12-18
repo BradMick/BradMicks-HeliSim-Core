@@ -1739,6 +1739,41 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
        rig      -0.305  +0.004  +0.290  +0.359  +0.363  +0.350  +0.247  +0.149
        So from 70 kt up it is within 0.033, and at 40 kt and below 0.08 to 0.19 too far left. The targets put the Army's figures at 2,200 lb,
        and the hover's 0.20 is the user's, over the Army's 0.16. Not changed.
+  43. THE FUSELAGE CM COLUMN ON THE TABLE ROTOR, AND THE FIT D 1 TO 12 ON IT, 2026-12-17 evening. Branch surface-moment, both
+     repositories, off release/1.6.2 (c513a7a) and release/0.1.2 (54e5854). Entries 28 to 42 are on branch dynamic-flapping.
+     BUILT: Arma 21:53 (Core and pack), the DLL 22:03, installed in DCS. NOT FLOWN. Committed as a save point at the user's word.
+     WHAT: 35's CM column on the fuselage top (18 rows, NASA TN D-1363 fig 15(c)), taken from a7bbc22 into Core's SQF and the rig
+       without the flapping rotor; the DLL the same (aeroSurface, aeroSurfaceGroup, aeroSurfaceAddForce, the airfoil and
+       fuselage tables four numbers wide, CM 0 where a row has three). No other pack has a fourth number, so nothing else moves:
+       the rig's trim6 sweep with the pack's three-number rows was character for character the flown one.
+     WHAT THE COLUMN DOES, the flown tables, rig, 998 kg. Pitch stiffness, Nm/deg, before -> after: 40 kt -50 -> -30, 70 -139 -> -71,
+       100 -245 -> -96, 130 -365 -> -97. 100 kt no longer runs off in pitch with the controls held (+4.2 -> +1.4 deg at 40 s).
+       The nose -2.62 -> -3.35 at 100 kt, -4.32 -> -5.60 at 130 (CR-3144 -2.9 / -6.0); torque 43.9 -> 45.9 and 70.8 -> 77.8.
+     THE FIT, D 1 to 12, the user: "follow the guide". Commands as 20, with --wings-level-from 200 on ratefit, trim6, windtunnel,
+       stability (and --kt 0 40 70 100 130, OPEN 11), sidefit and tailfit.
+       3, 8   ratefit: pitch cells down at speed (130 kt aft 0.0880 -> 0.0704, forward 0.1996 -> 0.1570), roll up a little
+              (130 kt 0.0466 -> 0.0490, right 0.0905 -> 0.0979). Step 5's second run and step 8 printed the same rows.
+       4, 5   rotortables: Fit OK, every point within 0.5%. The second run printed the same rows.
+       6      sidefit: -0.0130 / -0.0111 / 0.0000 (130 kt NO, the pedal past its stop), then on the second round
+              -0.0130 / -0.0111 / +0.0008. Swings sign: left out, as before.
+       7      tailfit: the stops came back the flown ones; the zero row and 140 kt moved. A second pass the same but for 0.0001 in
+              five cells; its rows are in the pack. Run once without --wings-level-from (wings level from 40 kt) it gave
+              -9.68 full left at 130 kt and +13 to +23 deg of sideslip: not pasted. The pack's comment names the flag.
+       11     gains: no row changed, the user: "all the forces are the same". Old over new at half stick: pitch forward 0.94 to
+              1.00, aft 0.92 to 0.97, roll 1.00 to 1.04, the pedals 1.00.
+       12     hemtt check and build, Core and pack: exit 0.
+     RESULTS, rig, 998 kg, no sideslip held:
+       full stick     pitch 80 each way 20 to 130 kt, 94 / 80 in the hover; roll 97 to 100; pedals 99.4 each way in the hover,
+                      59 to 61 at 20 to 130 kt, 53 right at 30
+       E check        full aft, the collective dropped, 70 / 90 / 100 / 120 / 130 / 140 kt: 83 / 76 / 65 / 53 / 35 / 33.
+                      Step 2 (the flown tables with the column) 87 / 82 / 73 / 56 / 54 / 43; flown, no column 83 / 75 / 66 / 51 / 43 / 43.
+                      Lower than step 2 at every speed: step 3's "better than step 2's" is not met.
+       trims          nose +0.41 / -3.29 / -5.16 at 0 / 100 / 130 kt (CR-3144 +1.8 / -2.9 / -6.0); forward stick -0.257 / 0.067 /
+                      0.265 (-0.13 / 0.39 / 0.72); bank -2.26 / -1.42 / -3.07 (-3.0 / -2.1 / -3.0); torque 62.1 / 43.3 / 70.8
+       stability.py   pitch unstable in the hover only, +4.7 deg at 36 s. Stiffness -0.03 / -0.07 / -0.10 / -0.11 kNm/deg at
+                      40 / 70 / 100 / 130 kt, flown -0.05 / -0.14 / -0.25 / -0.37
+     The user's targets for this: sideslip 0 to 0.5 deg and the hover about 3 deg left low, with a little roll (CR-3144, the targets
+       file). With no side force the hover hangs 2.26 left low.
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor

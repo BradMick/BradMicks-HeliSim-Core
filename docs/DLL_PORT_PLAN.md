@@ -437,6 +437,8 @@ Core as one C++ library, `bmkhs_helisim_core.dll` - the same model and the same 
 callable from Arma 3, DCS and Unity. The SQF in `addons/helisim/` is what it is ported from and
 what it is checked against.
 
+**Every SQF change is made in the DLL in the same change.** A Core SQF function changed means its `helisim_dll/functions` counterpart changes with it, and a pack's new rows go into `dcs/<aircraft>/HeliSim/bmkhs_config`. Then the DLL is built, installed and compared file by file. A change in one alone is not done.
+
 ## 2. Decisions (user, 2026-11-27)
 
 - One DLL, `bmkhs_helisim_core`. It is the authoritative HeliSim DLL; no earlier DLL work is

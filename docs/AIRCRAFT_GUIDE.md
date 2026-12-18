@@ -1764,6 +1764,8 @@ Set `BMKHS_CONFIG` to the pack's `config\bmkhs_config`, run from Core's folder, 
 | 11 | the gains ("The order", step 9, below) | `fmc.hpp`'s and `helisim_flightControls.hpp`'s rows | Each row is scaled by old power over new |
 | 12 | `hemtt check`, `hemtt build`, Core and pack | | Both built from the same day's files |
 
+**Every SQF change is made in the DLL in the same change.** A Core SQF function changed means its `helisim_dll/functions` counterpart changes with it, and a pack's new rows go into `dcs/<aircraft>/HeliSim/bmkhs_config`. Then the DLL is built, installed and compared file by file. A change in one alone is not done.
+
 **Why this order.** The cyclic sets the trim stick, the stick sets the attitude, and the attitude sets the drag and so the torque: so the
 cyclic comes before the rotor. The torque sets the tail's thrust: so the rotor comes before the tail. A table fitted out of order is
 fitted to an aircraft that no longer exists. Change the cyclic and the rotor is stale: after its last cyclic the OH-6A's old rotor

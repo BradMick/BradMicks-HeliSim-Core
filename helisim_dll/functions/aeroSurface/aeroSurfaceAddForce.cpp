@@ -9,7 +9,9 @@ Parameters:
     heli             - The helicopter [Heli]
     label            - The surface's name in the flight log's forces [String]
     elements         - The elements [Array of AeroElement]
-    coefTable        - Rows {AoA deg, CL, CD} [Array]
+    coefTable        - Rows {AoA deg, CL, CD, CM}; CM, the moment coefficient on
+                       the element's area and length, + turning the leading edge
+                       the way the surface faces, is 0 where a row has three [Array]
     downwash         - Air added to what each element meets, model space, m/s.
                        Default none [Vec3]
     dynPressureRatio - Scales each element's dynamic pressure. Default 1 [Number]
@@ -29,7 +31,7 @@ Returns:
 namespace bmkhs {
 
 void aeroSurfaceAddForce(Heli& heli, const std::string& label, std::span<const AeroElement> elements,
-    std::span<const std::array<double, 3>> coefTable, const Vec3& downwash, double dynPressureRatio) {
+    std::span<const std::array<double, 4>> coefTable, const Vec3& downwash, double dynPressureRatio) {
     const double rho          = heli.environment.rho * dynPressureRatio;
     const Vec3 velModelSpace  = heli.state.velModelSpace;
     const Vec3 angularVel     = heli.state.angVelModelSpace;
@@ -57,10 +59,11 @@ void aeroSurfaceAddForce(Heli& heli, const std::string& label, std::span<const A
         const double yAxisDotRelativeWind = vectorDotProduct(up, relativeWindNormalized);
         if (yAxisDotRelativeWind < 0.0) AoA = AoA * -1.0;
 
-        //Lift and drag coefficients - one table read, the row is {AoA, CL, CD}
-        const std::array<double, 3> coefs = mathLinearInterp(coefTable, AoA);
+        //Lift, drag and moment coefficients - one table read, the row is {AoA, CL, CD, CM}
+        const std::array<double, 4> coefs = mathLinearInterp(coefTable, AoA);
         const double CL   = coefs[1];
         const double CD   = coefs[2];
+        const double CM   = coefs[3];
         const double v    = std::min(vectorMagnitude(relativeWind), VEL_VNE);
         const double lift = CL * 0.5 * rho * area * (v * v);
         const double drag = CD * 0.5 * rho * area * (v * v);
@@ -77,6 +80,17 @@ void aeroSurfaceAddForce(Heli& heli, const std::string& label, std::span<const A
 
         utilAddForce(heli, liftVector, e);
         utilAddForce(heli, dragVector, e);
+
+        //The surface's own moment - a couple about the chord crossed with the normal, no net force
+        if (CM != 0.0) {
+            const Vec3 couple = up * (CM * 0.5 * rho * area * (v * v) * element.length);
+            if (coreSettings().flightLog) {
+                heli.dbgForces.push_back({label, couple, (e + chordLine) - heliCom});
+                heli.dbgForces.push_back({label, couple * -1.0, e - heliCom});
+            }
+            utilAddForce(heli, couple, e + chordLine);
+            utilAddForce(heli, couple * -1.0, e);
+        }
     }
 }
 

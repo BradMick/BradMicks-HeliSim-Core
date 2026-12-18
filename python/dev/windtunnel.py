@@ -141,8 +141,8 @@ if __name__ == '__main__':
     if a.fuselage_tilt:
         turn = lambda v: FO.math_vector_rotate_around_axis(v, [1.0, 0.0, 0.0], -a.fuselage_tilt)  # Core turns + nose down
         for s in af.fus.values():
-            s['elements'] = [([c + d for c, d in zip(af.cg, turn([p - c for p, c in zip(e, af.cg)]))], area, turn(chord), turn(up))
-                             for e, area, chord, up in s['elements']]
+            s['elements'] = [([c + d for c, d in zip(af.cg, turn([p - c for p, c in zip(e, af.cg)]))], area, turn(chord), turn(up), length)
+                             for e, area, chord, up, length in s['elements']]
     R.what_if(a, af, targets, gwt, rho, pa)
     out = run(af, targets, gwt, rho, pa, a.wings_level_from)
     print('%.0f kg, %.0f ft, front drag %.3f, fuselage turned %+.1f deg. The real sideslip, bank and torque imposed, and the pedal where the targets give it.' % (gwt, pa, front['dragCoefTable'][0][1], a.fuselage_tilt))

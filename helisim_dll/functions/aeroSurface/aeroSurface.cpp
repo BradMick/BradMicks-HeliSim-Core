@@ -3,7 +3,8 @@ Function: aeroSurface
 
 Description:
     Quads cut into elements for aeroSurfaceGroup: each panel cut along its
-    span, each element its point, area, chord and normal.
+    span, each element its point, area, chord, normal, chord length and chord
+    line position.
 
     A surface facing none of the six has no elements, and makes no force.
 
@@ -60,12 +61,13 @@ std::vector<AeroElement> aeroSurface(const std::vector<std::array<Vec3, 4>>& sur
             const Vec3 g = c + ((b - c) * (1.0 - chordLinePos));
             const Vec3 e = f + ((g - f) * 0.5);
 
-            const Vec3 chordLine = vectorNormalized((a + ((b - a) * 0.5)) - (d + ((c - d) * 0.5)));
+            const Vec3 chordVec  = (a + ((b - a) * 0.5)) - (d + ((c - d) * 0.5));
+            const Vec3 chordLine = vectorNormalized(chordVec);
 
             Vec3 up = vectorNormalized(vectorCrossProduct(vectorNormalized(g - f), chordLine));
             if (vectorDotProduct(up, facing) < 0.0) up = up * -1.0;
 
-            elements.push_back(AeroElement{e, mathGetArea(a, b, c, d), chordLine, up});
+            elements.push_back(AeroElement{e, mathGetArea(a, b, c, d), chordLine, up, vectorMagnitude(chordVec), chordLinePos});
         }
     }
 

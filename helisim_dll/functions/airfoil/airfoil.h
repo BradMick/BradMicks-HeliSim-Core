@@ -11,8 +11,8 @@ namespace bmkhs {
 
 struct Heli;
 
-//An airfoil section's table, a row an angle of attack: {AoA, CL, CD}
-using AirfoilTable = std::vector<std::array<double, 3>>;
+//An airfoil section's table, a row an angle of attack: {AoA, CL, CD, CM}; CM is 0 where a row has three
+using AirfoilTable = std::vector<std::array<double, 4>>;
 
 //One section a pack declares, found by its name
 struct Airfoil {

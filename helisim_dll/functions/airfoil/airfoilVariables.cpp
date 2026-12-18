@@ -34,7 +34,7 @@ void airfoilVariables(Heli& heli, const Config& config) {
             continue;
         }
 
-        AirfoilTable table = configRows<3>(getArray(a, "table"));
+        AirfoilTable table = configRows<4>(getArray(a, "table"));
         const auto declared = std::find_if(airfoils.begin(), airfoils.end(), [&name](const Airfoil& other) { return other.name == name; });
         if (declared != airfoils.end()) {
             utilConfigError(heli, "[BMKHS] AIRFOIL CONFIG ERROR: '" + name + "' is declared more than once; the later one wins.");
