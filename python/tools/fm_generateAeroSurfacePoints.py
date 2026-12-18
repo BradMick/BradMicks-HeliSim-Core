@@ -23,9 +23,10 @@ or mast - is a reference, not an aerosurface, and is passed over.
     Wings:     leftWing  rightWing  horizontalStabilizer  stabilator
                verticalFin  leftVerticalFin  rightVerticalFin
 
-A stabilator moves on Core's schedule; a horizontalStabilizer is fixed. A vertical fin can be split
-into surfaces of its own, each with its own airfoil and scale: put a word after the name,
-verticalFinUpper and verticalFinLower.
+A stabilator moves on Core's schedule; a horizontalStabilizer is fixed. Any wing but the stabilator
+can be split into surfaces of its own, each with its own airfoil and scale: put a word after the
+name, verticalFinUpper and verticalFinLower, horizontalStabilizerLeft. The stabilator stays one
+surface: Core schedules only the one named so.
 
 The tool writes helisim_fuselage.hpp and helisim_wings.hpp. A file that is not there yet is written
 in full, every value other than the geometry and facing at its default. In one that is, only the
@@ -42,7 +43,7 @@ import sys
 FUSELAGE = ['fuselageFront', 'fuselageTop', 'fuselageSide']
 WINGS    = ['leftWing', 'rightWing', 'horizontalStabilizer', 'stabilator',
             'verticalFin', 'leftVerticalFin', 'rightVerticalFin']
-SPLIT    = 'verticalFin'  #takes a word after it: verticalFinUpper
+SPLIT    = [w for w in WINGS if w != 'stabilator']  #take a word after the name: verticalFinUpper
 
 FUSELAGE_NUM_ELEMENTS   = 1
 FUSELAGE_CHORD_LINE_POS = 0.50
@@ -145,10 +146,20 @@ def dot(a, b):   return sum(p * q for p, q in zip(a, b))
 def cross(a, b): return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
 
+def split_of(s, w):
+    """True when s is wing w with a word after it."""
+    return w in SPLIT and re.fullmatch(w + '[A-Za-z]+', s) is not None
+
+
+def wing_of(s):
+    """The WINGS name a surface is, or is split from."""
+    return next((w for w in WINGS if s == w or split_of(s, w)), None)
+
+
 def surface_of(name):
     """The aerosurface a selection belongs to, its number off, or None - a reference or a wrong name."""
     s = name.rstrip('0123456789')
-    return s if s in FUSELAGE + WINGS or re.fullmatch(SPLIT + '[A-Za-z]+', s) else None
+    return s if s in FUSELAGE or wing_of(s) else None
 
 
 def has_area(face):
@@ -220,8 +231,8 @@ def build(path, turn=False, forward=0.0, down=0.0, right=0.0, pitch=0.0, roll=0.
         if not drawn or not (solid or surface):
             continue
         if not surface:
-            raise BuildError("you didn't name %s correctly - it must be one of: %s, optionally numbered, or %s with a word after it"
-                             % (name, ', '.join(FUSELAGE + WINGS), SPLIT))
+            raise BuildError("you didn't name %s correctly - it must be one of: %s, optionally numbered, or one of %s with a word after it"
+                             % (name, ', '.join(FUSELAGE + WINGS), ', '.join(SPLIT)))
         corners = outline(solid)
         if len(corners) not in (3, 4) or set(corners) != {pts[i] for i, w in enumerate(data[:npts]) if w}:
             raise BuildError('%s must be one 4-sided panel, or a triangle - whole, or cut into triangles that face the same way' % name)
@@ -259,8 +270,8 @@ def build(path, turn=False, forward=0.0, down=0.0, right=0.0, pitch=0.0, roll=0.
 
 
 def wing_names(built):
-    """The model's wings in WINGS' order, a split fin's surfaces together."""
-    return [s for w in WINGS for s in built if s == w or (w == SPLIT and s.startswith(SPLIT))]
+    """The model's wings in WINGS' order, a split wing's surfaces together."""
+    return [s for w in WINGS for s in built if s == w or split_of(s, w)]
 
 
 def fmt_quad(quad):
@@ -306,7 +317,7 @@ def wing_class(i, s, facing, quads):
             '            name           = "%s";' % s,
             '            facing         = "%s";' % facing,
             '            numElements    = %d;' % NUM_ELEMENTS,
-            '            airfoil        = "%s";' % (STAB_AIRFOIL if s in ('stabilator', 'horizontalStabilizer') else WING_AIRFOIL),
+            '            airfoil        = "%s";' % (STAB_AIRFOIL if wing_of(s) in ('stabilator', 'horizontalStabilizer') else WING_AIRFOIL),
             '            chordLinePos   = %.2f;' % CHORD_LINE_POS,
             '            panels[] = {',
             fmt_rows([fmt_quad(q) for q in quads], '                '),
@@ -346,8 +357,8 @@ def fuselage_hpp(built, values, placement):
 def wings_hpp(built, placement):
     out = header('Wings', placement, [
         '//  name             - "leftWing", "rightWing", "horizontalStabilizer", "stabilator",',
-        '//                     "verticalFin", "leftVerticalFin" or "rightVerticalFin"; a split fin has a',
-        '//                     word after the name, "verticalFinUpper".',
+        '//                     "verticalFin", "leftVerticalFin" or "rightVerticalFin"; a split surface has a',
+        '//                     word after the name, "verticalFinUpper". Never the stabilator.',
         '//  facing           - the way the lift acts.',
         '//  numElements      - strips each quad is cut into along its span.',
         '//  airfoil          - section name.',

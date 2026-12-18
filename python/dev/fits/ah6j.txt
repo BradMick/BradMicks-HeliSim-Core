@@ -1,0 +1,185 @@
+AH-6J fit record - the whole aircraft, on the OH-6A pack
+
+Pack:     D:\bmkhs_oh6a (BradMick/BradMicks-HeliSim-OH6A), branch surface-moment
+Config:   addons\helisim\config\bmkhs_config
+Fitted:   2026-12-17. Flown in Arma 2026-12-18.
+Targets:  python/dev/fits/ah6j_targets.txt
+Chart:    python/dev/fits/ah6j_oge.txt (airflow_trim.py)
+
+The AH-6J is fitted on the OH-6A pack as a stand-in for RHS's MELB AH-6M (RHS_MELB_AH6M), the
+next aircraft, until it has a pack of its own (the user, 2026-12-17). The OH-6A's own record is
+oh6a.txt; nothing here replaces it.
+
+Run it (from Core):
+    set BMKHS_CONFIG=D:\bmkhs_oh6a\addons\helisim\config\bmkhs_config
+    every tool: --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200
+
+==============================================================================
+SOURCES
+==============================================================================
+- MD 530F Plus Rotorcraft Flight Manual CSP-FF-1 (MilViz's copy of the MD manual):
+    2-6     477 rpm main rotor = 100% N2
+    fig 1-1 (p1-14) main rotor 27.35 ft diameter, tail rotor 4.75 ft
+    datum 100 in forward of the rotor centreline; sample basic weight 1,660.8 lb at FS 111.2
+    fig 5-15 power check, 59.6 psi about 425 shp
+    fig 8-1  OGE hover ceiling
+- Forecast International, "Rolls-Royce M250 (T63/T703)", F642, 2011 (from FAA TCDS E4CE):
+    p3   250-C30 pressure ratio 8.5:1, airflow 5.6 lb/s (2.54 kg/s)
+    p4-5 250-C30 650 shp takeoff and maximum continuous
+- The AH-6J TM, read by the user from images, 2026-12-17 (the images are not in the repo):
+    Fig 5-1 Quick Reference Sheet - Limitations: the engine and rotor limits below
+    5-12 (p5-6, Change 1) caution: 70-80 psi = 500-575 shp, so 80 psi = 575 shp
+    OGE hover, sea level, 15 C: 2,600 lb 39 psi, 3,000 lb 47, 3,500 lb 58, 3,950 lb 70 (the chart's last)
+    OGE hover, 8,000 ft, 15 C: about 3,300 lb at 62 psi
+    IGE hover, 6 ft skid height, 3,000 lb: 42 psi
+    level flight, sea level, 3,000 lb, the chart drawn at OAT 20 C: 0-130 kt (the targets file);
+      max range 94 kt
+- The AH-6J DCS mod's entry.lua: inertia Ixx 446, Iyy 979, Izz 1219, Ixz 128 kg m2, the empty
+  aircraft, as Core's dcs/AH-6J held it before commit 62252f2.
+- The user's, 2026-12-17: empty mass 722 kg, max gross 3,950 lb, fit gross 3,000 lb (1,361 kg),
+  the 250-C30, tail rotor kept at the OH-6A's 3,120 rpm, one rating for the compressor map.
+
+==============================================================================
+THE AIRFRAME
+==============================================================================
+- Five blades, 8.34 m diameter, 477 rpm: gearRatio 12.579 (6000 / 477). Tail 1.45 m, 3,120 rpm
+  (the OH-6A's; the AH-6J's not found), gearRatio 1.923. helisim_rotor.hpp's placeholder matches.
+- Blade chord and mass are the OH-6A's (the 530F's not found).
+- Cone (guide B4): 2.75 deg in the hover at 1,361 kg and 477 rpm, CR-3144's blade flapping
+  inertia times R^2 (68.42 kg m2), over the 0.564 hover collective: coneAngle 4.88.
+- Surface scales (guide B5), (real area / panel area) x AR / (AR + 2):
+    horizontal stabilizer halves 0.635 (5.4 ft span, the RFM, over 0.777 m2, AR 3.49)
+    upper end plates 0.237 (0.141 m span, 0.032 m2, AR 0.62)
+    lower end plates 0.452 (0.359 m span, 0.078 m2, AR 1.65)
+  The end plate spans and areas are estimates.
+- Inertia {1219, 446, 979}, product 128: the DCS mod's (above). Was NASA's 1186 / 415 / 934, 127.
+- CG for the fit (targets cg): the OH-6A fit's, 0.054 0.837 -0.555. The pack's loads reach
+  1,288 kg at most, short of 1,361.
+- Hover points for rotortables.py: 3,000 lb 47, 3,500 lb 58, 3,950 lb 70, and 4,277 lb 80, past
+  the chart: 3,000 x (80/47)^(2/3), along the curve the chart follows (the user's choice). 2,600 lb
+  is lighter than the fit weight, a check only.
+- Level flight 140-160 kt extended along the chart's last slope: 89, 104, 119.
+
+==============================================================================
+THE ENGINE (guide, "The engine")
+==============================================================================
+- Spec: powerKw 535.97 (100 psi, 718.75 shp, from 80 psi = 575 shp); maxFuelFlow 0.0277 (the
+  OH-6A's 0.0122 at 236.4 kW, scaled by power); pressureRatio 8.5; massFlow 2.54.
+- Limits from Fig 5-1, divisors kept as the user said (torque 5 / 7.5 / 10):
+    ngLimits {{1.05,10,10},{1.06,0,20}}; npLimits {{1.065,0,20}} (N2 maximum only)
+    tqLimits and tqLimitsSe {{0.59,30,5},{0.63,10,7.5},{0.80,0,10}}
+    tgtLimits and tgtLimitsSe {{694,300,1000},{768,12,2000},{905,0,2000}}; maxTgt 905
+    nrLimits {0.95, 1.00, 1.05, 1.065}: low at the 95% engine-out audio, high rotor kept at 1.05
+- Ratings file D:\bmkhs_oh6a\tools\ah6j_ratings.txt, one rating: TOP 15 C, N1 1.000, 768 C,
+  torque 0.904 (650 shp over 718.75).
+  Two ratings at 650 shp (MCP 694 C, TOP 768 C) folded the map (its third column went negative)
+  and TOP landed on MCP's 694 C. The user chose one rating.
+- compressor_map.py: TOP lands 90.4% / N1 0.9999 / 768 C. fuelIdle 0.464 settles Ng 0.6405, 443 C.
+  idleNg 0.64.
+- Swing check (every line should read 0.000), on the fitted rotor:
+    15 fps: 0.371 to 0.956 from collective 0.35 to 0.85; 0.000 at 0.30 and 0.90-1.00
+    20 fps: 0.513 to 0.913 from 0.70 to 0.85; 0.000 elsewhere
+  Before the rotor was fitted it swung only from 0.55 at 15 fps (0.140-0.962) and at 0.90 and 0.95
+  at 20 fps (0.805, 0.941). MISS: the map is the generator's own, smoothed; the guide gives no
+  step for a smooth map that swings.
+- Start (engine.py): light-off 4.4 s, cutout 26.9 s, peak TGT 647 C at 11.3 s, settled Ng 0.625,
+  449 C, 5.2% torque. startFuelBase kept at 0.06. engine.py's flight report then crashed (IndexError,
+  line 1743, start_to): it is written for two engines and its expected values are the AH-64D's.
+- Max torque (step 4): airflow_trim.py solve --chart python/dev/fits/ah6j_oge.txt --tot 768
+  --rotor-tq 0.80 --max-gw 1792 --bc 0.003 -0.074 2.365 --cg 0.054 0.837 -0.555
+    15 C  8000 ft 1497 kg: need  -1.0%  engine  67.4% at  768 C N1 1.012 held TGT
+  The chart's one row is 15 C, which the guide holds at 1.0, so airflowTable is untrimmed. The
+  engine gives 67.4% there; the TM hovers at 62 psi. The -1.0% is the tool's mark for a hover
+  trim that did not solve; it does not say why. MISS (tool, rule 48).
+
+==============================================================================
+THE FIT, guide D 1-12
+==============================================================================
+1. trim6.py, windtunnel.py on the starting tables: torque low everywhere (38.7% in the hover
+   against 47, 31% at 130 kt against 74); the nose +0.09 at 130 kt against -6.0.
+2. ratefit.py --check, collective dropped, full aft: 70 kt 96, 100 kt 81, 130 kt 53 deg/s.
+3. ratefit.py: 80 pitch, 100 roll. Collective dropped, full aft 90 / 80 / 61. It said 80 is under
+   what the stops gave, so it took aft off them.
+4. rotortables.py --bc 0.003 -0.074 2.365 --cg 0.054 0.837 -0.555
+     --hover 3000lb:47 3500lb:58 3950lb:70 4277lb:80
+     --curve 0:47 10:44 20:38 30:32 40:27 50:26 60:26 70:26 80:29 90:33 100:41 110:47 120:59
+       130:74 140:89 150:104 160:119 --mr 94 --cruise-pitch -6.01 --cruise-kt 130
+   Fit OK. Front drag 0.618 (130 kt at -6.02 deg); hovers at collective 0.564 / 0.675 / 0.775 /
+   0.848. The hover collective moved the cone from 4.01 to 4.88, so the fit went round again.
+5. Rounds 2 to 4 (ratefit, rotortables without the cruise options):
+     round 2: E 90 / 72 / 51; Fit OK, hover 0.563 (cone stays 4.88), 130 kt -5.6 deg
+     round 3: ratefit moved the third decimal; Fit OK, lift moved at speed, drag unchanged
+     round 4: ratefit printed the same cells. Settled.
+   Final rotortables: every column on its target to the 0.1%, max range 94 kt.
+6. sidefit.py: +0.0003 / +0.0177 / +0.0612 at 0 / 100 / 130 kt, one sign, pasted.
+7. tailfit.py: level flight at the expected pedal at every fitted speed; full pedal 60 each way
+   from 20 to 130 kt (59/56 at 30 kt, 61/65 at 60, 62/53 at 110); hover full pedal 128 / 128; hot
+   and heavy (1,473 kg) left 60.0, right 192.1. MIL-H-8501A asks 20.4 deg turned, it turns 39.1.
+   An inch of pedal: left 1.83 kNm, right 1.43 (the OH-6A's real 0.99).
+   Once more round: sidefit printed the same rows (pedal now -0.200 / +0.362 / +0.149);
+   tailfit moved only the 0 kt column, in the fourth decimal (-0.5384 to -0.5389, -0.1769 to
+   -0.1768, -0.1030 to -0.1029). Left as pasted.
+8. ratefit.py: the same cells as the pack. Under power, full stick: pitch 80 each way 40-130 kt
+   (hover 94 forward / 80 aft, 20 kt 80 / 89, 130 kt 80 / 83, 140 kt 78 / 89); roll 100 / 100 to
+   130 kt, 91 / 92 at 140.
+   Collective dropped, full aft (E): 0 kt 170, 20 126, 40 126, 70 89, 90 81, 100 71, 120 56,
+   130 49, 140 50 deg/s. MISS: worse than step 2's at 70, 100 and 130 kt (96 / 81 / 53).
+9. trim6.py: torque within 0.3 points of the curve 0-130 kt; 140 89.5%, 150 104.8%, 160 121.6%.
+     pitch  0 kt +0.41 (real +1.8), 100 kt -2.93 (-2.9), 130 kt -5.48 (-6.0)
+     bank   0 kt -3.01 (-3.0), 100 kt -2.08 (-2.1), 130 kt -3.23 (-3.0)
+     pedal on the expected pedal at every speed that has one
+     cyc fwd  0 kt -0.257 (-0.13), 100 kt +0.293 (+0.39), 130 kt +0.538 (+0.72)
+     cyc left 0 kt +0.139 (+0.04), 100 kt +0.123 (+0.17), 130 kt +0.101 (+0.34)
+     the stick columns are the OH-6A's
+   windtunnel.py: main lift x 1.007 / 1.003 / 1.019; side force -0.0002 / +0.0181 / +0.0606 (pack
+   +0.0003 / +0.0177 / +0.0612); tail CL -0.2473 / -0.2090 / -0.4063 (pack -0.2492 / -0.2051 /
+   -0.3933). Hover, full stick: pitch 94 forward / 80 aft, roll 100 / 100; full pedal 128.1 each way.
+10. stability.py --kt 0 40 70 100 130: stable and damped at 40-130 kt (pitch per deg -0.06 /
+    -0.16 / -0.25 / -0.15, yaw per deg -0.09 / -0.21 / -0.45 / -0.86). 0 kt UNSTABLE in pitch:
+    -3.4 deg off at 40 s, controls held.
+11. Gains unchanged: the forces are the same aircraft's tuning (the user's).
+12. hemtt check and hemtt build, Core and pack: no errors. Core's 11 lint warnings as before.
+
+==============================================================================
+MISSES
+==============================================================================
+- E, the aft stick with the collective down, is worse than step 2 at 70, 100 and 130 kt
+  (89 / 71 / 49 against 96 / 81 / 53).
+- The compressor map swings at a held collective on the fitted rotor (above).
+- Front drag 0.618 is 2.6 times the OH-6A's 0.238 on the same panel. The guide's table G warns
+  against front drag to bring a high nose down.
+- Full pedal 140-160 kt under the 60 target (55/48, 46/55, 36/63): past the chart.
+- airflow_trim.py: the hover at 8,000 ft did not trim, and the tool does not say why.
+- engine.py's flight report is written for two engines and crashes on one.
+- Hover stick: forward -0.257 against the OH-6A's -0.13, left +0.139 against +0.04.
+
+==============================================================================
+THE FLIGHT, 2026-12-18
+==============================================================================
+Arma3_x64_2026-12-18_06-12-56.rpt. Loaded: Core and the pack from their .hemttout\build; no
+Workshop HeliSim. 1,283-1,287 kg, 208 s: start, hover, to 121 kt, steep turns to 104 deg of bank,
+an autorotation from 106 kt with a power recovery. The user: "overall, not bad ... controls are
+largely stable ... it flies really well"; a little torque instability; less stable in the auto.
+From the log (flightlog.py):
+- Torque swing. Run-up, 55-73 s, collective 0.043, Nr 0.65 to 1.00, 30 fps: torque 0.04 to
+  0.22 every half second. In the air at 19-22 fps and a held collective: 0.36-0.40 at 0.43
+  (81-83 s), 0.38-0.44 at 0.50 (119 s). At 25-36 fps it moves smoothly with the collective. The
+  log writes a row every 0.11 s, about every third frame, so a swing that repeats each frame or
+  two may not show in it.
+- Level flight, 110-120 kt at 0.60-0.675 collective: torque 0.58-0.61, pitch -6.7 to -7.8 deg.
+- Autorotation. Collective to the floor 194.4-196.9 s at 106 kt. With the stick let go to centre
+  (197.9 s) the nose went down at 10-12 deg/s to -11.6 deg; 0.57 aft stopped it and pitched up at
+  up to 26 deg/s, to +21.8 deg in the flare. Nr peaked 1.049 at 203.0 s (high rotor 1.05). On the
+  recovery (collective 0 to 0.36 in 0.8 s, pedal from 0.20 right to 0) the nose went right at
+  up to 69 deg/s, 203.3-204.6 s.
+
+==============================================================================
+OPEN
+==============================================================================
+1. Flown in Arma 2026-12-18 (above).
+2. The compressor map's swing at 15 and 20 fps, and in the run-up.
+3. Core: with the CBA test weight on, fn_massUpdate.sqf (lines 135-149) changes the mass but not
+   the moment, so the weight sits at model y 0 (about FS 129, aft of the aft limit).
+4. The stick, sideslip and bank columns are the OH-6A's; the AH-6J's not found.
+5. Blade chord and mass, tail rotor rpm, end plate sizes: the OH-6A's or estimates.
+6. The DCS port (dcs/AH-6J and the DLL) after the Arma flight.

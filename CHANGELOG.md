@@ -11,6 +11,16 @@
 - **The DLL reads the CM column.** `aeroSurface`, `aeroSurfaceGroup` and `aeroSurfaceAddForce` as the SQF; the airfoil and fuselage
   tables are four numbers a row. The AH-6J's config carries the OH-6A's 2026-12-17 fit.
 
+### Tools
+- **The aerosurface generator splits any wing but the stabilator.** A word after a wing's name makes a surface of its own,
+  `horizontalStabilizerLeft` or `leftVerticalFinUpper` as well as `verticalFinUpper`, each with its own airfoil and scale. The
+  stabilator stays one surface: Core schedules only the wing named exactly so. Used for the AH-6J's `ah6j.p3d`.
+
+### Fit records
+- **The AH-6J, fitted on the OH-6A pack** as the stand-in for RHS's MELB AH-6M: `python/dev/fits/ah6j.txt`, its targets
+  `ah6j_targets.txt` and its OGE chart `ah6j_oge.txt`. The engine's set-up and the guide's fit order steps 1 to 12, run in full;
+  the misses are listed there. Flown in Arma 2026-12-18.
+
 ### Docs
 - **Every SQF change is made in the DLL in the same change** (`AIRCRAFT_GUIDE.md` under the fit order, `DLL_PORT_PLAN.md` 1).
 

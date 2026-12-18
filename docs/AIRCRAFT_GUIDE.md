@@ -627,11 +627,12 @@ written (it is case-sensitive):
 surface's quads become one surface. A surface with one quad needs no number
 (`verticalFin`).
 
-**A vertical fin can be split** into surfaces of its own, each with its own airfoil and
+**Any wing but the stabilator can be split** into surfaces of its own, each with its own airfoil and
 `dynPressureRatio`: put a word after the name, `verticalFinUpper` and
-`verticalFinLower`. Core takes any wing whose name starts with `verticalFin` as part of
-the fin, and drops them all when the fin or the tail boom is lost (`fn_wingUpdate`). The
-OH-6A's fin is split this way.
+`verticalFinLower`, `horizontalStabilizerLeft`, `leftVerticalFinUpper`. Core takes any wing whose name starts with `verticalFin` as part of
+the fin, and any starting with `horizontalStabilizer`, `leftVerticalFin` or `rightVerticalFin` as part of the horizontal tail,
+and drops them when that part or the tail boom is lost (`fn_wingUpdate`). The stabilator stays one surface: Core schedules only
+the wing named exactly `stabilator`. The OH-6A's fin is split this way.
 
 **All three fuselage surfaces are required.** Wings are optional - declare only
 the ones your aircraft has, or none.
@@ -740,7 +741,7 @@ If the model has a problem, the tool writes nothing and says what:
 
 | Message | Fix |
 |---|---|
-| `you didn't name X correctly - it must be one of: ...` | Rename the selection to a name from the table, with or without a number, or to `verticalFin` with a word after it |
+| `you didn't name X correctly - it must be one of: ...` | Rename the selection to a name from the table, with or without a number, or to a wing's name other than `stabilator` with a word after it |
 | `the config has a surface fm.p3d does not: X - ...` | Model the surface, or take its class out of the file |
 | `the class named X has no facing or no panels[]` | Put the missing field back in that class, or delete the class and run the tool again |
 | `the config has no class X` | The file has lost its `class Wings` or `class FuselagePanels` - delete the file and run the tool again |
