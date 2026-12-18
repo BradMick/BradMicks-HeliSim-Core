@@ -40,7 +40,8 @@ rateStick = 1.0             # the pilot's input, the share of the travel from th
 #   sideslip  deg, + = the air from the right: CR-3144's beta, read as the file's sign. Hover: none.
 #   bank      deg, + = right: CR-3144's phi.
 #   pedal     -1 = full left, +1 = full right: the expected pedal, which tailfit.py fits zero pedal to (the user, 2026-12-17).
-#             Hover: 0.2 left, the user's 40% of travel left; AD0855043 fig 150 (PDF p197) reads about 0.6 in left over 3.65, 0.16.
+#             Hover: 0.6 left, the user's 40% margin: 0.4 of the left side's travel left to the stop (2026-12-18; it was
+#             -0.2 from 2026-12-15, 40% taken of the whole travel). AD0855043 fig 150 (PDF p197) reads about 0.6 in left over 3.65, 0.16.
 #             20 to 130 kt: AD0855043 fig 68 (PDF p113), level flight, sea level, 2,390 lb (190 lb over this file's weight), inches
 #             right of neutral over 3.95: 0.77 / 1.45 / 1.50 / 1.50 / 1.45 / 1.08 / 0.72 in at 20 / 40 / 70 / 90 / 100 / 120 / 130 kt,
 #             read off the drawn line to about 0.1 in (0.025).
@@ -52,7 +53,7 @@ rateStick = 1.0             # the pilot's input, the share of the travel from th
 #   cycLeft   + = left: CR-3144's A1s (-0.19 / -0.85 / -1.74 deg) through Fig. II-2's 0.135 x 0.75 deg
 #             per % of 11.5 in, zero at center, read as left stick (the report states no side).
 kt    sideslip  bank    pedal    torque  pitch   cycFwd   cycLeft
-0     0         -3.01   -0.200   62      1.77    -0.126   0.038
+0     0         -3.01   -0.600   62     1.77    -0.126   0.038
 10    -         -       -        56      -       -        -
 20    -         -       0.195    48      -       -        -
 30    -         -       -        40      -       -        -

@@ -205,6 +205,13 @@
   in the OH-6A's and the AH-64D's packs, flown on both 2026-12-17.
   `yawPowerPerInch` is no longer fitted to: with the pedal's inches it is printed beside the rig's. The
   EC665 and UH-60 targets files need `yawRate` and `rateStick` before those aircraft are fitted again.
+- **A pedal margin is the share of the torque side's travel left to its stop.** 40% puts the hover at 0.6 against
+  the torque, 0.4 from the stop. `trim6.py`'s `hover_pedal` took it of the whole travel and gave 0.2; `tailfit.py`
+  printed the travel left the same way. Both fixed; the OH-6A's targets hover pedal is -0.600 (was -0.200).
+- **`tailfit.py`: the hover's full pedal with the torque is reverse thrust.** It sits on the straight line from full pedal
+  against the torque through the hover's trim, carried to the other stop, and turns faster than `yawRate`. Solved for the
+  same rate as the other side, it kept the hover from sitting further than 0.395 from center on the OH-6A, and zero fell
+  past the stop. Forward flight is unchanged. The OH-6A flew it in Arma 2026-12-18: "responds exactly as expected".
 - **`windtunnel.py` runs a speed whose targets give no pedal**, on the pack's own trim pedal.
 - **`windtunnel.py` takes a tail rotor table with any number of rows**, and prints the most pitch and roll
   rate the hover reaches each way at `rateStick` and at full stick, and the yaw rate each way with its ratio.

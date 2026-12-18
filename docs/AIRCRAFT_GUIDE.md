@@ -2026,7 +2026,7 @@ rateRoll  = 100
 rateStick = 1.0             # the pilot's stick that reaches them, 0 to 1
 
 kt    sideslip  bank    pedal    torque  pitch   cycFwd   cycLeft
-0     0         -3.01   -0.200   62      1.77    -0.126   0.038
+0     0         -3.01   -0.600   62      1.77    -0.126   0.038
 40    -         -       0.367    35      -       -        -
 100   0.10      -2.06   0.367    44      -2.86   0.387    0.168
 130   0.31      -2.98   0.182    71      -6.01   0.722    0.344
@@ -2145,8 +2145,9 @@ thing the real aircraft's numbers are.
      effect. The rig finds that weight from the engine inside the pack's `tqLimits[]` and `tgtLimits[]`
      (the first row of each that allows less than a minute past it) and the main rotor's lift, up to
      `maxGrossMass`. Every aircraft is held to the same day.
-   - **The other side** is solved in the hover at the targets' own weight and air, so the yaw rate 1 s after full
-     pedal is the first side's.
+   - **The other side**, in the hover, is on the straight line from full pedal against the torque through the hover's
+     trim, carried to the other stop: right pedal on a counter-clockwise rotor goes into reverse thrust, with the torque,
+     and turns faster than `yawRate`.
    - **Forward flight:** full pedal each way from the trim is solved as step 2 solves the cyclic: the pedal goes in, the
      aircraft flies free, and the push is scaled from the pack's own until the most yaw rate it reaches in 1.5 s is
      `yawRate`, left and right, at every airspeed column. The two tools share the loop (`tailfit.solve_rates`).
