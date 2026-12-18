@@ -11,7 +11,7 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/stability.py --targets <file> --pitch 120 --roll 120 --stick 0.7
 
 --pitch / --roll / --stick check the cyclic tables ratefit.py would write, before they are in the pack.
---parts prints what each part of the aircraft gives of the pitch stability and damping, and flies nothing.
+--parts prints what each part of the aircraft gives of the pitch and yaw stability and damping, and flies nothing.
 
 At each speed's six-axis trim (trim6.py, wings level):
 
@@ -65,16 +65,22 @@ def static(af, t, gwt, rho, pa):
                 yawDamp=(M(rate=(0.0, 0.0, 5.0))[2] - M(rate=(0.0, 0.0, -5.0))[2]) / 10.0 * k)
 
 
-def by_part(af, t, gwt, rho, pa):
-    """{part: (pitching moment Nm at the trim, per deg of angle of attack, per deg/s of pitch rate)}, controls fixed."""
+def by_part(af, t, gwt, rho, pa, axis='pitch'):
+    """{part: (moment Nm at the trim, per deg, per deg/s)}, controls fixed. Pitch: per deg of angle of attack and
+    deg/s of pitch rate. Yaw: per deg of sideslip (air from the right) and deg/s of yaw rate, as static()."""
     v = t['vel']
 
-    def M(alpha=0.0, rate=0.0):
-        a = math.radians(alpha)
-        w = [v[0], v[1] * math.cos(a) + v[2] * math.sin(a), v[2] * math.cos(a) - v[1] * math.sin(a)]
-        parts = af.forces(w, t['cyc'], t['cycLR'], t['pedal'], t['coll'], rho, pa, parts=True, gwt=gwt, angVel=[-math.radians(rate), 0.0, 0.0])[3]
-        return {k: m[0] for k, (_, m) in parts.items()}
-    at, up, dn, qu, qd = M(), M(alpha=1.0), M(alpha=-1.0), M(rate=5.0), M(rate=-5.0)
+    def M(off=0.0, rate=0.0):
+        r = math.radians(off)
+        if axis == 'pitch':
+            w = [v[0], v[1] * math.cos(r) + v[2] * math.sin(r), v[2] * math.cos(r) - v[1] * math.sin(r)]
+            ang, i = [-math.radians(rate), 0.0, 0.0], 0
+        else:
+            w = [v[0] * math.cos(r) + v[1] * math.sin(r), v[1] * math.cos(r) - v[0] * math.sin(r), v[2]]
+            ang, i = [0.0, 0.0, -math.radians(rate)], 2
+        parts = af.forces(w, t['cyc'], t['cycLR'], t['pedal'], t['coll'], rho, pa, parts=True, gwt=gwt, angVel=ang)[3]
+        return {k: m[i] for k, (_, m) in parts.items()}
+    at, up, dn, qu, qd = M(), M(off=1.0), M(off=-1.0), M(rate=5.0), M(rate=-5.0)
     return {k: (at[k], (up[k] - dn[k]) / 2.0, (qu[k] - qd[k]) / 10.0) for k in at}
 
 
@@ -107,7 +113,7 @@ if __name__ == '__main__':
     ap = R.args(T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0])))
     ap.add_argument('--kt', type=float, nargs='*', default=None, help='airspeeds; default: the targets file\'s, forward flight')
     ap.add_argument('--secs', type=float, default=40.0, help='length of the pitch flight')
-    ap.add_argument('--parts', action='store_true', help='pitch stability and damping by part of the aircraft')
+    ap.add_argument('--parts', action='store_true', help='pitch and yaw stability and damping by part of the aircraft')
     a = ap.parse_args()
     af, targets, gwt, pa, rho = T.setup(a)
     kts = a.kt or [k for k in (sorted(targets['rows']) if targets else [70, 90, 120, 140]) if k >= a.wings_level_from]
@@ -121,6 +127,10 @@ if __name__ == '__main__':
                 continue
             rows = by_part(af, t, gwt, rho, pa)
             print('%.0f kt, pitch %+.2f. Pitching moment, Nm, + nose up: at the trim | per deg nose up | per deg/s nose up' % (kt, t['pitch']))
+            for k, r in list(rows.items()) + [('all', tuple(sum(v) for v in zip(*rows.values())))]:
+                print('  %-22s %+8.0f | %+8.1f | %+7.1f' % ((k,) + r))
+            rows = by_part(af, t, gwt, rho, pa, axis='yaw')
+            print('%.0f kt, sideslip %+.2f. Yawing moment, Nm, as static(): at the trim | per deg of sideslip | per deg/s of yaw rate' % (kt, t['beta']))
             for k, r in list(rows.items()) + [('all', tuple(sum(v) for v in zip(*rows.values())))]:
                 print('  %-22s %+8.0f | %+8.1f | %+7.1f' % ((k,) + r))
         raise SystemExit(0)

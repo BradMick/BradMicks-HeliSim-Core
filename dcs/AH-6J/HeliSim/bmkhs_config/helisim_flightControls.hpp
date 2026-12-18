@@ -30,9 +30,9 @@
     pidRateCommandYaw[]   = {0.0100, 0.0250, 0.00010, 1.0};
 
     //Auto-pedal
-    //Pedal at lift-off, + right, fed in as the skids get light. The thrust flown 2026-12-16 at -0.15, 1,088 kg, on the
-    //tail rows of 2026-12-17. NOT FLOWN.
-    autoPedalLiftoff    = -0.17;
+    //Pedal at lift-off, + right, fed in as the skids get light. The tail lift -0.17 gave on the rows of 2026-12-17,
+    //-0.2384, on the AH-6J's 0012 rows of 2026-12-18. Flown 2026-12-18 09:00.
+    autoPedalLiftoff    = -0.55;
     pidAutoPedalHdg[]   = {0.0200, 0.0050, 0.0200, 1.0000};
     pidAutoPedalNtt[]   = {0.0150, 0.0040, 0.0025, 18.750};
     //loopbench.py on the 60 deg/s tail, 2026-12-15: damps the yaw, does not center the ball. Flown 2026-12-15 21:11.

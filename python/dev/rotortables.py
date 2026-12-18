@@ -2,8 +2,12 @@
 docs/AIRCRAFT_GUIDE.md, "Fitting the main rotor tables", steps 4 to 6.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
-         python python/dev/rotortables.py --cg 0.028 1.787 0.300
+         python python/dev/rotortables.py --targets python/dev/fits/<pack>_targets.txt --cg 0.028 1.787 0.300
                 --hover 18000lb:81 22000lb:105 23500lb:115 --me 68:44 --mr 140 [--peak 0.85] [--bc 0 0 0]
+
+--targets  the aircraft's targets file. Every trim holds the pedal at its expected pedal by airspeed
+         (tailfit.expected_pedal), so the tail takes the power it takes in flight. Every hover weight
+         holds the hover's pedal.
 
 --hover  the OGE hover points at sea level, 15 C: weight:torque%, lightest (the mid gross weight)
          first, heaviest last. A weight is kg, or lb with an lb suffix.
@@ -50,6 +54,8 @@ import time
 
 sys.path.insert(0, os.path.dirname(__file__))
 import airframe as A  # noqa: E402 - reads BMKHS_CONFIG at import
+import trim6 as T  # noqa: E402
+import tailfit as TF  # noqa: E402
 E = A.E
 
 LB_TO_KG = 1.0 / 2.20462
@@ -157,8 +163,9 @@ def max_range(curve):
 
 
 class Fit:
-    def __init__(self, af, hover, peak, margin=PEAK_MARGIN):
+    def __init__(self, af, hover, peak, pedal, margin=PEAK_MARGIN):
         self.af = af
+        self.pedal = pedal      #kt -> the expected pedal every trim holds
         self.margin = margin
         #Every main rotor takes the same tables - one for most aircraft, two for a tandem.
         self.mains = [r for r in af.rotors if r['type'].lower() == 'main']
@@ -173,7 +180,7 @@ class Fit:
         self.extra = [EXTRA_COL]
 
     def hover_trim(self, w, guess):
-        return A.trim(self.af, 0.01, w, RHO, 0.0, solveCyc=True, guess=guess)
+        return A.trim(self.af, 0.01, w, RHO, 0.0, pedal=self.pedal(0.0), solveCyc=True, guess=guess)
 
     def set_hover_column(self, lrows, lift, drows, drag):
         #Two identical columns: the rig reads only 0 m/s in a hover.
@@ -191,7 +198,7 @@ class Fit:
         for _ in range(100):
             self.set_hover_column(lrows, lift_of(clp), drows, drag)
             #(drag here is a placeholder - thrust does not read it)
-            _, _, _, parts = self.af.forces(self.vel0, 0.0, 0.0, 0.0, self.peak, RHO, 0.0, parts=True)
+            _, _, _, parts = self.af.forces(self.vel0, 0.0, 0.0, self.pedal(0.0), self.peak, RHO, 0.0, parts=True)
             thrust = sum(f[2] for k, (f, _) in parts.items() if k.startswith('main rotor'))
             new = clp * wmax * E.GRAVITY * self.margin / thrust
             if abs(new - clp) < 1e-9:
@@ -246,10 +253,11 @@ class Fit:
         return lt, dt
 
     def level(self, kt, w, guess):
-        t = A.trim(self.af, max(kt, 0.01) * KT_TO_MPS, w, RHO, 0.0, solveCyc=True, guess=guess)
+        p = self.pedal(kt)
+        t = A.trim(self.af, max(kt, 0.01) * KT_TO_MPS, w, RHO, 0.0, pedal=p, solveCyc=True, guess=guess)
         if not t['ok']:
             for g in ((0.0, 0.5, 0.0), (-3.0, 0.65, 0.0), (2.0, 0.4, 0.0)):
-                t = A.trim(self.af, max(kt, 0.01) * KT_TO_MPS, w, RHO, 0.0, solveCyc=True, guess=g)
+                t = A.trim(self.af, max(kt, 0.01) * KT_TO_MPS, w, RHO, 0.0, pedal=p, solveCyc=True, guess=g)
                 if t['ok']:
                     break
         return t
@@ -257,6 +265,7 @@ class Fit:
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--targets', required=True, help='the aircraft\'s targets file: the expected pedal every trim holds')
     ap.add_argument('--cg', nargs=3, type=float, required=True)
     ap.add_argument('--bc', nargs=3, type=float, default=(0.0, 0.0, 0.0))
     ap.add_argument('--hover', nargs='+', required=True)
@@ -292,14 +301,17 @@ def main():
     print('Max range %.1f kt' % a.mr)
 
     af = A.Airframe(a.bc, a.cg)
+    expected = TF.expected_pedal(T.load_targets(a.targets), T.torque_side(af))
+    pedal = lambda kt: E.math_linear_interp(expected, kt)[1]
+    print('Every trim holds the expected pedal: %s' % ', '.join('%+.3f at %.0f kt' % (p, kt) for kt, p in expected))
     if a.hover_coll is None:
-        fit = Fit(af, hover, a.peak, a.peak_margin)
+        fit = Fit(af, hover, a.peak, pedal, a.peak_margin)
         lrows, lift, drows, drag, colls = fit.solve_hover_column()
     else:
         #The peak sets the slope of the lift line, so it decides where the mid gross weight lands:
         #a secant on the peak until it lands on --hover-coll.
         def landing(peak):
-            f = Fit(af, hover, peak, a.peak_margin)
+            f = Fit(af, hover, peak, pedal, a.peak_margin)
             r = f.solve_hover_column()
             print('  peak %.4f: mid gross weight hovers at %.4f' % (peak, r[4][0]), flush=True)
             return f, r

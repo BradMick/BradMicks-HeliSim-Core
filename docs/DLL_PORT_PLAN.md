@@ -1004,9 +1004,10 @@ in `Aero.h` (V1.4 adds a Pitt-Peters inflow), the aircraft Lua's `rotor_pos`, `t
 V1.4's `entry.lua`: it loads `binaries = {'AH6J_LittleBird'}`, and its flight model is
 `AH6J_LittleBird`, the centre of mass of the empty aircraft at the model's origin, `{0,0,0}`,
 moments of inertia `{446, 979, 1219, 128}` kg m², and four skid contacts from
-`AH6J_EFM_Ground.lua`. Kept here since 2026-12-16 with one line changed: the moments of inertia are
-the OH-6A's, `{415, 934, 1186, 127}` (roll, yaw, pitch, product), NASA CR-3144 Fig. II-3b at 998 kg,
-the tensor its tables are fitted on. DCS turns the aircraft with them.
+`AH6J_EFM_Ground.lua`. Kept here since 2026-12-16. From then to 2026-12-18 its moments of inertia were
+the OH-6A's, `{415, 934, 1186, 127}` (roll, yaw, pitch, product), NASA CR-3144 Fig. II-3b at 998 kg.
+Since 2026-12-18 they are the mod's own again, `{446, 979, 1219, 128}`, as the AH-6J's fit on the pack
+(`helisim_mass.hpp`): the tensor its tables are fitted on. DCS turns the aircraft with them.
 
 What the old EFM did (`AH6.cpp`), who reads it, and where each stands:
 
@@ -1177,14 +1178,22 @@ Core's settings are:
   left out of it while auto pedal has them.
 - "Remove Aiming Mark" is V1.4's. "Enable Cyclic Force Feedback" is too, marked [INOP]: nothing reads it.
 
-The declarations, `HeliSim/`, are the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
-0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). Its three tail rows and
-`autoPedalLiftoff` -0.17 are `88f653b`'s, copied and installed 2026-12-17, flown in DCS the same day. The AH-6J keeps
-no tuning of its own. Changed only:
+The declarations, `HeliSim/`, are the OH-6A pack's flight model whole. Since 2026-12-18 that is the AH-6J's fit on
+the pack (Core's `python/dev/fits/ah6j.txt`), written by `python/dev/dcsconfig.py` with this section's two moves:
+
+```
+python python/dev/dcsconfig.py --pack <pack>\addons\helisim\config\bmkhs_config --out dcs\AH-6J\HeliSim\bmkhs_config
+    --name AH-6J --panels 0.000 -0.740 -1.810 --pivots 0.003 -0.814 0.555
+```
+
+A straight copy of the pack, 2026-12-18, left the main rotor's pivot 0.81 m forward and 0.56 m low of the centre of
+mass: the aircraft rolled over on the collective. Before, it was `BradMicks-HeliSim-OH6A` 0.1.2, `f09827b`, its
+`bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16), then `88f653b`'s tail rows and `autoPedalLiftoff`
+-0.17 (2026-12-17). The AH-6J keeps no tuning of its own. Changed only:
 
 - The panels and the rotors' pivots, moved onto the DCS model (below), with a line saying so.
-- `useCoreRigidBody`, the OH-6A's 1, is left off: DCS moves the aircraft. `helisim_mass.hpp` keeps the
-  inertia the OH-6A's, for the rig; DCS takes the same figures from `entry.lua` (above).
+- `useCoreRigidBody`, the pack's 1, is left off: DCS moves the aircraft. `helisim_mass.hpp` keeps the
+  pack's inertia, for the rig; DCS takes the same figures from `entry.lua` (above).
 - The header.
 
 Mass and fuel positions are not moved: Core takes DCS's mass, and fuel is not in.

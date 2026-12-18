@@ -254,8 +254,8 @@ def torque_side(af):
 
 
 def hover_pedal(af, margin):
-    """The hover's pedal that leaves `margin` percent of the whole pedal travel on the side against the torque."""
-    return torque_side(af) * (1.0 - 2.0 * margin / 100.0)
+    """The hover's pedal that leaves `margin` percent of the travel to the stop against the torque: 40 is 0.6 of the way there."""
+    return torque_side(af) * (1.0 - margin / 100.0)
 
 
 def setup(a):

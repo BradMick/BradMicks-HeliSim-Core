@@ -65,7 +65,7 @@ local FM =
 	[1] = self_ID,
 	[2] = "AH6J_LittleBird", -- name of dll
 	center_of_mass = {0,0,0},  -- center of mass position relative to object 3d model center for empty aircraft
-	moment_of_inertia = {415, 934, 1186, 127}, -- (Ixx,Iyy,Izz,Ixz) in kgm^2: the OH-6A's, NASA CR-3144 Fig. II-3b, 998 kg
+	moment_of_inertia = {446, 979, 1219, 128}, -- (Ixx,Iyy,Izz,Ixz) in kgm^2: the AH-6J mod's own, as the pack's helisim_mass.hpp
 }
 
 -- Restore skid contact settings used by the Nibbylot flight model.

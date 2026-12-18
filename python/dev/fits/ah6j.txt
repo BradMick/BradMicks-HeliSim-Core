@@ -174,6 +174,140 @@ From the log (flightlog.py):
   up to 69 deg/s, 203.3-204.6 s.
 
 ==============================================================================
+THE TAIL FROM THE NACA 0012, 2026-12-18
+==============================================================================
+Why: the hover pedal was fitted to -0.2, a misreading of the user's 40% margin (0.4 of the left
+travel still to the stop, so -0.6). Fixing it with the old three rows by hand did not hold the
+rates across the envelope. The user: a known airfoil gives predictable lift; build the tables from
+the NACA 0012 and modify it, drag scaled with the lift.
+Targets (ah6j_targets.txt): hover pedal -0.600; yawRate 60 at every speed; tailPitch +23 / -13 deg
+(the user's, the aircraft not named); yawPowerGrowth taken out.
+tailfit.py, rewritten: each of 5 pedal rows is the pack's tail airfoil (rotorAirfoil[], NACA 0012)
+at the blade pitch on the straight line from -13 to +23, its inflow solved from its own thrust, its
+lift held at the peak past stall. Per airspeed column one scale (lift and drag) and one pitch shift,
+solved so the trim sits on the expected pedal and full pedal against the torque reaches 60 deg/s.
+Scale 0.244 / 0.268 / 0.262 / 0.378 / 0.510 / 0.610 / 0.809 / 0.971, shift +4.2 / +13.5 / +13.1 /
++10.1 / +9.9 / +10.1 / +9.1 / +7.8 deg at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 kt.
+Three runs: the second moved cells up to 0.0037 (pasted), the third two cells by 0.0001. Full left
+60 at 0-130 kt; 64 / 55 / 45 at 140 / 150 / 160. Full right, unsolved, 240 in the hover at 1 s,
+45-75 from 80 to 120 kt. An inch of pedal in the hover: 1.04 kNm left, 1.28 right (the flown rows
+1.84 / 1.43; real 0.99). Hot and heavy does not trim (pedal -1.10): accepted by the user.
+autoPedalLiftoff -0.17 -> -0.55, the fit's pedal on the ground.
+ratefit: the same cells. trim6: pedal on the expected pedal 0-130 kt, torque 49.0 / 23.9 / 40.0 /
+76.6% at 0 / 70 / 100 / 130 (chart 47 / 26 / 41 / 74). E: 201 / 128 / 124 / 89 / 81 / 71 / 56 /
+49 / 50 at 0-140 kt, the flown fit's. Stability as before (0 kt pitch -2.7 deg off at 36 s).
+Gains: yaw power old over new 1.77 in the hover, 0.35-0.71 from 20 to 130 kt (from the rows'
+slope at the trim, by hand). No single factor fits; the factor is not chosen, the rows unchanged.
+
+Flown 2026-12-18, Arma3_x64_2026-12-18_09-00-17.rpt, the 08:58 builds of Core and the pack, no
+Workshop HeliSim. The user: flyable, but the pedals feel very off; no right pedal comes in with
+forward speed. From the log (apPos, the whole pedal):
+- Hover IGE -0.40 to -0.55; at 400-540 ft -0.69 to -0.84.
+- 115 kt pedal +0.13: sideslip 3.6 deg, ball +0.024 g. 110 kt pedal -0.39: sideslip 10.6 deg,
+  ball -0.026 g. Auto pedal in aero mode left the pedal where the hover and nose-to-tail left it.
+- 72-78 kt, auto pedal off, pedal -0.06: sideslip 6.5 deg, ball +0.03 g while the bank went from
+  -1.3 to -4.0 and back to +0.5. The ball follows the side force.
+In the rig the targets' trim, CR-3144's bank at no sideslip, has the ball 0.036 g off (trim6: "ball
++0.0364 g ... not centered at this hold"; oh6a.txt 12, "in level trim the ball is the left bank").
+trim6 --wings-level-from 0, the new rows: sideslip +5.7 / +7.3 / +9.3 / +7.4 / +7.9 deg, pedal
++0.194 / +0.052 / -0.166 / -0.211 / -0.390 at 70 / 90 / 100 / 120 / 130 kt, against fig 68's
++0.380 / +0.380 / +0.367 / +0.273 / +0.182. The OH-6A's ball-centered trims sit at large sideslip
+and left pedal too (oh6a.txt 13 and 14). The auto pedal rows were not picked again for this tail
+(oh6a.txt 13: "Pick it again if the tail changes").
+Auto pedal centers the ball: that is its job (the user, 2026-12-18). This answers oh6a.txt 14's
+open question.
+TRIED AND TAKEN BACK, 2026-12-18. Claude put the 100 and 130 kt bank at 0 and ran every tool at the
+default --wings-level-from. No source has those rows, and the guide (1746-1747) gives 200 for
+CR-3144's trims. On it: ratefit moved the roll cells; rotortables.py was changed to hold the
+expected pedal in its trims (the user's go; it stays); sidefit -0.0032 / +0.0556 / +0.1038 at 0 /
+100 / 130 kt swings sign, so the side force was taken out of the pack; tailfit FAILED, scales up to
+7.27, full right 240 deg/s at 120 and 130 kt, hot and heavy does not trim (-1.10). oh6a.txt 43
+had already recorded tailfit without the flag: -9.68 full left at 130 kt, +13 to +23 deg sideslip.
+The user: targets back to CR-3144's bank and --wings-level-from 200, the order again from step 2.
+Those runs' cyclic and main rotor tables, and the side force taken out, never flew. Put back,
+2026-12-18: helisim_simpleRotor.hpp is HEAD 7b271d5's cyclic, main rotor and sideForceCorrection
+(+0.0003 / +0.0177 / +0.0612) with the 0012 tail rows, the 09:00 build exactly (checked against its
+pbo). autoPedalLiftoff -0.55 as flown.
+
+THE ORDER AGAIN FROM STEP 2, 2026-12-18, on the 09:00 build.
+2. ratefit.py --check --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200, 1361 kg:
+   Full stick under power, pitch fwd / aft: 93/81 at 0 kt, 80/89 at 20, 80/80 at 40-90, 80/81 at
+   100 and 120, 80/83 at 130, 78/89 at 140. Roll left / right 100/100 at 0-120, 101/101 at 130,
+   91/92 at 140.
+   Collective dropped, full stick, pitch fwd / aft: 31/201, 138/128, 177/124, 213/89, 240/81,
+   240/71, 240/56, 240/49, 240/50 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt. Roll
+   217-240 each way.
+   Trim stick fwd / left: -0.251 / +0.139 at 0 kt (real -0.13 / +0.04), +0.293 / +0.123 at 100
+   (real +0.39 / +0.17), +0.540 / +0.101 at 130 (real +0.72 / +0.34).
+3. ratefit.py --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200: printed the pack's
+   cells unchanged, nothing to paste. Pass 1 misses, past the rate with nothing left to take off:
+   0 kt forward 93 for 80, 20 kt aft 89 for 80, both on 0.0020, the least a cell may be.
+   MISS: E unchanged from step 2 (201 / 128 / 124 / 89 / 81 / 71 / 56 / 49 / 50), not better.
+4. rotortables.py --targets python/dev/fits/ah6j_targets.txt --bc 0.003 -0.074 2.365
+     --cg 0.054 0.837 -0.555 --hover 3000lb:47 3500lb:58 3950lb:70 4277lb:80
+     --curve 0:47 10:44 20:38 30:32 40:27 50:26 60:26 70:26 80:29 90:33 100:41 110:47 120:59
+       130:74 140:89 150:104 160:119 --mr 94
+   Every trim holds the expected pedal: -0.600 at 0 kt, +0.195 at 20, +0.367 at 40, +0.380 at
+   70 and 90, +0.367 at 100, +0.273 at 120, +0.182 at 130. Hovers 47.0 / 58.1 / 70.1 / 80.0% at
+   collective 0.564 / 0.675 / 0.775 / 0.848. Every column on its target. Fit OK.
+   Replaced the flown 7b271d5 tables (trimmed at a centered pedal): lift less at speed, e.g. the
+   0.85 row 0.6240 -> 0.5682 at 40 kt, 0.7479 -> 0.6564 at 90; drag less, e.g. 0.564 row 0.0277
+   -> 0.0264 in the hover, 0.0351 -> 0.0334 at 130. Pasted. NOT FLOWN.
+   trim6.py --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200: torque 46.5 /
+   44.1 / 38.0 / 32.1 / 27.3 / 26.2 / 26.2 / 26.3 / 29.2 / 33.3 / 41.2 / 46.8 / 58.9 / 73.8% at
+   0-130 kt (chart 47 / 44 / 38 / 32 / 27 / 26 / 26 / 26 / 29 / 33 / 41 / 47 / 59 / 74), within
+   0.5 points. Pedal -0.543 / +0.196 / +0.338 / +0.350 / +0.357 / +0.198 at 0 / 20 / 40 / 70 /
+   100 / 130 (expected -0.600 / +0.195 / +0.367 / +0.380 / +0.367 / +0.182). Ball +0.049 g in the
+   hover, +0.015 at 40-70, +0.039 at 100, +0.051 at 130.
+5. Round 2: ratefit printed the pack's cells (misses 0 kt forward 93 for 80, 20 kt aft 88 for 80,
+   both on 0.0020); rotortables, the same command, Fit OK, every row the same as the pack's.
+   Settled.
+6. sidefit.py --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200: -0.0032 /
+   +0.0202 / +0.0570 at 0 / 100 / 130 kt (pack, flown, +0.0003 / +0.0177 / +0.0612). Then trims at
+   pedal -0.543 / +0.354 / +0.182, torque 46.5 / 41.2 / 74.0%. The hover row swings sign: taken
+   out of the pack (guide D step 6). NOT FLOWN.
+7. tailfit.py --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200 (the 0012 tool):
+   scale 0.234 / 0.268 / 0.273 / 0.393 / 0.523 / 0.620 / 0.818 / 0.986, shift +4.1 / +13.5 /
+   +13.2 / +10.5 / +10.2 / +10.2 / +8.8 / +7.4 deg at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 kt.
+   Level flight on the expected pedal at every fitted speed. Full left 60 at 20-130 kt (63 / 53 /
+   42 at 140 / 150 / 160). Hover, full pedal at 1 s by pilot input: left 50.2, right 240.0 (target
+   60). An inch of pedal in the hover: left 1.00 kNm, right 1.23 (real 0.99).
+   MISS: full right, unsolved by the tool: 240 at 10-30 kt, 180 / 143 / 113 / 82 / 62 / 51 / 56 /
+   55 / 70 / 179 at 40 / 50 / 60 / 70 / 80 / 90 / 100 / 110 / 120 / 130 kt; 240 in the hover at
+   1 s. The flown 09:00 rows had the same miss.
+   MISS: hot and heavy (1425 kg) does not trim, pedal -1.100 (accepted by the user before).
+   Rows moved from the 09:00 ones, e.g. full left -0.3311 -> -0.3167 at 0 kt, -0.5122 -> -0.5315
+   at 70, -1.3118 -> -1.3344 at 130. Pasted. NOT FLOWN.
+   Second run (no side force, so the once-more round is tailfit alone, guide 2180): the same
+   scales, shifts and 60 at every column; twelve cells moved by 0.0001 (lift -1.00 row at 0 / 100 /
+   130 / 140 kt, -0.50 at 130 / 140, 0.00 at 70 / 90 / 140; drag -1.00 at 140, -0.50 at 100, 0.00
+   at 140; e.g. -0.3167 -> -0.3168 at 0 kt). Left as pasted. Hot and heavy 1423 kg, pedal -1.100.
+8. ratefit.py --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200: the pack's cells,
+   nothing to paste. Misses 0 kt forward 93 for 80, 20 kt aft 88 for 80, both on 0.0020.
+   Collective dropped, full aft (E): 203 / 130 / 130 / 90 / 82 / 71 / 56 / 49 / 50 at 0 / 20 / 40 /
+   70 / 90 / 100 / 120 / 130 / 140 kt (step 2: 201 / 128 / 124 / 89 / 81 / 71 / 56 / 49 / 50).
+9. trim6.py --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200: torque 46.7 / 38.0
+   / 27.2 / 26.3 / 41.2 / 73.8% at 0 / 20 / 40 / 70 / 100 / 130 kt (chart 47 / 38 / 27 / 26 / 41 /
+   74); 140 88.8, 150 105.7, 160 123.2%. Pedal on the expected pedal at every speed that has one.
+     pitch     0 kt +0.46 (real +1.8), 100 kt -2.91 (-2.9), 130 kt -5.48 (-6.0)
+     cyc fwd   0 kt -0.252 (-0.13), 100 kt +0.308 (+0.39), 130 kt +0.540 (+0.72)
+     cyc left  0 kt +0.141 (+0.04), 100 kt +0.125 (+0.17), 130 kt +0.101 (+0.34)
+   MISS: bank at no sideslip -2.83 / -3.30 / -6.80 at 0 / 100 / 130 kt (real -3.0 / -2.1 / -3.0;
+   -2.81 / -2.24 / -2.96 with the side force in, step 4). Ball +0.049 g in the hover, +0.058 at
+   100, +0.118 at 130.
+   windtunnel.py: main lift x 0.996 / 1.016 / 1.009; side force -0.0028 / +0.0198 / +0.0569 (pack
+   none); tail CL -0.2390 / -0.2128 / -0.3921 (pack -0.2376 / -0.2114 / -0.3775). Hover, full
+   stick: pitch 93 forward / 81 aft, roll 101 / 100; full pedal at 1 s 50.2 left, 240.0 right.
+10. stability.py --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200 --kt 0 10 20 30
+    40 50 60 70 80 90 100 110 120 130 140 150 160: stable and damped 20-130 kt (pitch per deg -0.01
+    to -0.28, yaw per deg -0.04 to -0.84). UNSTABLE in pitch with the controls held: 0 kt -6.2 deg
+    at 40 s, 10 kt +1.3 at 36 s, 140 kt -4.2 at 40 s, 150 kt -43.0 by 40 s, 160 kt -38.2 by 24 s.
+11. The gains: skipped. The tail's forces are functionally the same as the flown 09:00 rows
+    (scales within 0-4%), and the user's rule, 2026-12-18, now in the guide: only a big change in
+    the forces (the AH-64D's tail against the AH-6J's) needs new gains; the same forces, the same
+    gains, not a blocker. Gains unchanged.
+
+==============================================================================
 OPEN
 ==============================================================================
 1. Flown in Arma 2026-12-18 (above).
@@ -182,4 +316,14 @@ OPEN
    the moment, so the weight sits at model y 0 (about FS 129, aft of the aft limit).
 4. The stick, sideslip and bank columns are the OH-6A's; the AH-6J's not found.
 5. Blade chord and mass, tail rotor rpm, end plate sizes: the OH-6A's or estimates.
-6. The DCS port (dcs/AH-6J and the DLL) after the Arma flight.
+6. DCS. 14:20: the pack's config copied straight in (missed until the user asked). Flown 14:22:
+   rolled onto its back on the collective. Cause: the copy left the panels and pivots in Arma's
+   frame, the main pivot 0.81 m forward and 0.56 m low of the centre of mass (DLL_PORT_PLAN 3.16).
+   Fixed 2026-12-18: python/dev/dcsconfig.py --panels 0.000 -0.740 -1.810 --pivots 0.003 -0.814
+   0.555 (112 fuselage and 32 wing corners, 2 pivots; main {0.000, -0.019, 0.601} as before, tail
+   {0.000, -4.900, 0.059}); entry.lua inertia {446, 979, 1219, 128}, as the pack's. Installed: all
+   24 deployed files byte for byte. DLL the 2026-12-17 22:03 build. NOT FLOWN in DCS.
+7. The yaw gain factor after the 0012 tail: closed 2026-12-18. Forces functionally the same, the
+   same gains (the user's rule, guide "The loop gains follow the control power").
+8. stability.py with --wings-level-from 200 and no --kt finds no speeds and crashes (max() of an
+   empty list) without saying why.

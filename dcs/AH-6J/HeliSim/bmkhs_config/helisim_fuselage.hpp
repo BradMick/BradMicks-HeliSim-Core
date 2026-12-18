@@ -19,20 +19,20 @@
     fmPlacement[]   = {0, 0.000, 0.000, 0.000, 0.050, -2.470, 0.000};
     numElements     = 1;
     chordLinePos    = 0.50;
-    //Front drag 0.238 at 0 ft: the drag of 2026-12-01's 0.265 on 2.086 m2 (6 deg nose low at 115 kt), on fm.p3d's 2.326. Not refitted.
-    //The rows above 0 ft are that value raised as the AH-64D's fitted rows rise over its own 0 ft row
-    //(+20.9, +28.3, +38.7, +54.9 %) - a stand-in until they are solved against the -10's max range chart.
+    //Front drag 0.618 at 0 ft: rotortables.py --cruise-pitch -6.01 --cruise-kt 130 on the AH-6J (2026-12-17; OH-6A 0.238), 2.6 times
+    //the OH-6A's on the same panel. Flown 2026-12-18. The rows above 0 ft are that value raised as the AH-64D's fitted rows rise over its own
+    //0 ft row (+20.9, +28.3, +38.7, +54.9 %) - a stand-in until they are solved against a max range chart.
 
     class FuselagePanels {
         class FuselagePanel01 {
             name   = "fuselageFront";
             facing = "forward";
             dragCoefTable[] = {
-                 {   0, 0.238}
-                ,{2000, 0.287}
-                ,{4000, 0.305}
-                ,{6000, 0.329}
-                ,{8000, 0.368}
+                 {   0, 0.618}
+                ,{2000, 0.747}
+                ,{4000, 0.793}
+                ,{6000, 0.857}
+                ,{8000, 0.957}
             };
             panels[] = {
                  {{ 0.280, 0.030, 0.540},{ 0.280, 0.030, 0.806},{-0.280, 0.030, 0.806},{-0.280, 0.030, 0.540}}
@@ -118,7 +118,7 @@
                 ,{{ 0.000,-1.290, 0.380},{ 0.000,-1.290,-1.020},{ 0.000,-1.790,-0.740},{ 0.000,-1.790, 0.335}}
                 ,{{ 0.000,-1.790, 0.335},{ 0.000,-1.790,-0.400},{ 0.000,-2.140,-0.170},{ 0.000,-2.140, 0.304}}
                 ,{{ 0.000,-2.140, 0.304},{ 0.000,-2.140,-0.170},{ 0.000,-2.490,-0.040},{ 0.000,-2.490, 0.273}}
-                ,{{ 0.000,-2.490, 0.273},{ 0.000,-2.490,-0.040},{ 0.000,-4.650,-0.040},{ 0.000,-4.650, 0.080}}
+                ,{{ 0.000,-2.490, 0.273},{ 0.000,-2.490,-0.040},{ 0.000,-4.810,-0.040},{ 0.000,-4.810, 0.140}}
                 ,{{ 0.000, 0.051, 0.806},{ 0.000, 0.237, 0.516},{ 0.000,-1.290, 0.380},{ 0.000,-1.410, 0.659}}
             };
         };

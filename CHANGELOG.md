@@ -9,12 +9,28 @@
 
 ### DLL
 - **The DLL reads the CM column.** `aeroSurface`, `aeroSurfaceGroup` and `aeroSurfaceAddForce` as the SQF; the airfoil and fuselage
-  tables are four numbers a row. The AH-6J's config carries the OH-6A's 2026-12-17 fit.
+  tables are four numbers a row.
+- **The DCS AH-6J carries the AH-6J's own fit**, the pack's whole `bmkhs_config` (the order again from step 2, 2026-12-18), in
+  place of the OH-6A's 2026-12-17 fit, its panels and pivots in the DCS model's frame; `entry.lua`'s inertia the mod's own
+  `{446, 979, 1219, 128}`, as the pack's. A straight copy first rolled it over on the collective. NOT FLOWN in DCS.
 
 ### Tools
+- **`stability.py --parts` splits the yaw too:** each part's yawing moment at the trim, per deg of sideslip and per deg/s of
+  yaw rate, beside the pitch.
+- **`dcsconfig.py` ports a pack's config to its DCS aircraft.** The whole `bmkhs_config`, every panel corner and simple rotor
+  pivot moved into the DCS model's frame (`DLL_PORT_PLAN.md` 3.16), with CRLF. In place of copying by hand.
 - **The aerosurface generator splits any wing but the stabilator.** A word after a wing's name makes a surface of its own,
   `horizontalStabilizerLeft` or `leftVerticalFinUpper` as well as `verticalFinUpper`, each with its own airfoil and scale. The
   stabilator stays one surface: Core schedules only the wing named exactly so. Used for the AH-6J's `ah6j.p3d`.
+- **`rotortables.py` trims at the expected pedal.** `--targets` is required; every trim holds the targets' expected pedal by
+  airspeed, every hover weight the hover's, so the tail takes the power it takes in flight. Before, the pedal was centered.
+  NOT FLOWN.
+- **`trim6.py`'s hover pedal reads the margin against the travel to the stop.** A 40% margin is 0.6 of the way to the stop
+  against the torque (-0.6 on the AH-6J), where it read 40% of the whole travel (-0.2). NOT FLOWN.
+- **`tailfit.py` builds the tail from its airfoil.** Five pedal rows from the pack's `rotorAirfoil[]` (the NACA 0012 on the
+  AH-6J) at the blade pitch on the line through `tailPitch`, each airspeed column scaled and its pitch shifted so the trim sits
+  on the expected pedal and full pedal against the torque reaches `yawRate`. Still being written. The AH-6J's rows flew
+  2026-12-18 09:00.
 
 ### Fit records
 - **The AH-6J, fitted on the OH-6A pack** as the stand-in for RHS's MELB AH-6M: `python/dev/fits/ah6j.txt`, its targets
@@ -22,6 +38,9 @@
   the misses are listed there. Flown in Arma 2026-12-18.
 
 ### Docs
+- **The gains are redone only for a big change in the forces** (`AIRCRAFT_GUIDE.md`, "The loop gains follow the control
+  power", and the fit order's step 11). The AH-64D's tail rotor against the AH-6J's needs new gains; the same tail rotor, or
+  a refit that leaves the forces functionally the same, keeps them. Skipped then, not a blocker.
 - **Every SQF change is made in the DLL in the same change** (`AIRCRAFT_GUIDE.md` under the fit order, `DLL_PORT_PLAN.md` 1).
 
 ## 1.6.2.0

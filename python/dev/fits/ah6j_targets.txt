@@ -13,11 +13,15 @@ fat = 15                    # C
 bc  = 0.003 -0.074 2.365    # read in game on the OH-6A, the same game model
 cg  = 0.054 0.837 -0.555    # the OH-6A fit's, worked out (FS 99.1, mid envelope): the pack's loads reach 1,288 kg at most
 
-# The OH-6A's (oh6a_targets.txt): full pedal 60 deg/s; roll 100, pitch 80 at full stick.
+# Full pedal 60 deg/s at every speed, the user's 2026-12-18: tailfit.py solves the side against the torque. Roll 100, pitch 80 at
+# full stick, the OH-6A's (oh6a_targets.txt).
 yawRate     = 60            # deg/s
 pedalInchesLeft  = 3.65
 pedalInchesRight = 3.95
 yawPowerPerInch  = 0.99     # kNm, the OH-6A's at 998 kg
+# The tail blades' pitch at full pedal against the torque and with it, deg: +23 / -13, the user's 2026-12-18, the
+# aircraft not named. The section is the pack's rotorAirfoil[] for the tail, NACA 0012 (the user, 2026-12-18).
+tailPitch        = 23 -13
 ratePitch = 80
 rateRoll  = 100
 rateStick = 1.0
@@ -26,9 +30,11 @@ rateStick = 1.0
 #   2,600 lb 39 psi (lighter than the fit weight: a check only), 3,000 lb 47, 3,500 lb 58, 3,950 lb 70 (the chart's last),
 #   4,277 lb 80 - worked out past the chart, 3,000 x (80/47)^(2/3), the curve the chart follows (the user's choice).
 # IGE, 6 ft skid height, 3,000 lb: 42 psi.
+# Hover pedal -0.600: the user's 40% margin, 0.4 of the left travel still to the stop (2026-12-18). The OH-6A's -0.200
+# was that margin misread as 40% of the whole travel. The 20-130 kt pedals stay the OH-6A's (AD0855043 fig 68).
 
 kt    sideslip  bank    pedal    torque  pitch   cycFwd   cycLeft
-0     0         -3.01   -0.200   47      1.77    -0.126   0.038
+0     0         -3.01   -0.600   47      1.77    -0.126   0.038
 10    -         -       -        44      -       -        -
 20    -         -       0.195    38      -       -        -
 30    -         -       -        32      -       -        -

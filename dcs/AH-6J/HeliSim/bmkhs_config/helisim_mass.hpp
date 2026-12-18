@@ -2,16 +2,16 @@
 // Mass and Balance /////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
 
-    //Empty and max gross mass, datum, CG limits, empty CG and seats are the OH-6A's. The
-    //loadout (magazines, stores, equipment) is from tools/dump.sqf; its TODOs say what is estimated.
+    //Empty and max gross mass are the AH-6J's, the user's 2026-12-17. Datum, CG limits, empty CG and seats are the
+    //OH-6A's. The loadout (magazines, stores, equipment) is from tools/dump.sqf; its TODOs say what is estimated.
 
     //Empty airframe. No EmptyMassVariants - no fitted equipment changes it.
-    emptyMass         = 524.0; //kg
-    emptyMom          = 1450.956;   //empty CG at model y 0.511 (FS 109.0 in) - aft of the aft limit,
+    emptyMass         = 722.0; //kg, the AH-6J's, the user's (OH-6A 524)
+    emptyMom          = 1999.218;   //empty CG at model y 0.511 (FS 109.0 in), the OH-6A's - aft of the aft limit,
                                     //so every loading from pilot alone to full sits in limits
 
     //Maximum gross mass - bounds the fixed test weight
-    maxGrossMass      = 1225.0; //kg
+    maxGrossMass      = 1792.0; //kg, 3,950 lb, the AH-6J's, the user's (OH-6A 1,225)
 
     //Fuselage station datum and CG limits
     //From fm.p3d's refDatum / fwdCgLimit / aftCgLimit, through the fm placement
@@ -22,10 +22,11 @@
     //Its effect on the ground is untested.
     comCorrection[]     = {0.000, 0.000, 1.810};
     //Inertia tensor about the center of mass, model space, kg m2: inertia[] {pitch, roll, yaw},
-    //inertiaProducts[] {xy, xz, yz}. Read with useCoreRigidBody. NASA CR-3144 Fig. II-3b, 998 kg:
-    //Ix 415, Iy 1186, Iz 934, Ixz 127 in its fuselage reference axes, which are the model's.
-    inertia[]           = {1186, 415, 934};
-    inertiaProducts[]   = {0, 0, 127};
+    //inertiaProducts[] {xy, xz, yz}. Read with useCoreRigidBody. The AH-6J DCS mod's own entry.lua
+    //moment_of_inertia (Ixx 446, Iyy 979, Izz 1219, Ixz 128, empty aircraft), as Core's dcs/AH-6J had it
+    //before 62252f2; the user, 2026-12-17. Was NASA CR-3144's OH-6A: 1186 / 415 / 934, 127.
+    inertia[]           = {1219, 446, 979};
+    inertiaProducts[]   = {0, 0, 128};
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 // Indexed mass items ///////////////////////////////////////////////////////////////////////

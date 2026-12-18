@@ -1430,7 +1430,7 @@ the rig, with the pack's own config:
 
 ```
 set BMKHS_CONFIG=<pack>\config\bmkhs_config
-python python/dev/rotortables.py --bc <boundingCenter> --cg <CoM> --hover <points> <curve> [options]
+python python/dev/rotortables.py --targets <targets> --bc <boundingCenter> --cg <CoM> --hover <points> <curve> [options]
 ```
 
 Every aircraft's fit is kept in `python/dev/fits/<aircraft>.txt`: where its pack lives, the exact
@@ -1439,6 +1439,7 @@ in the same commit as the pack's tables, so a fit can always be rerun and its ta
 
 | Option | What it takes | Default |
 |---|---|---|
+| `--targets FILE` | The aircraft's targets file. Every trim holds its expected pedal by airspeed (`tailfit.expected_pedal`), every hover weight the hover's. Required. | - |
 | `--cg X Y Z` | The fitting CoM (step 2), model space. Required. | - |
 | `--bc X Y Z` | `boundingCenter vehicle player`. | 0 0 0 |
 | `--hover W:TQ ...` | OGE hover points, sea level, 15 C: weight (kg, or lb with an `lb` suffix) and torque %. The lightest is the mid gross weight, the heaviest the peak. | - |
@@ -1762,10 +1763,10 @@ Set `BMKHS_CONFIG` to the pack's `config\bmkhs_config`, run from Core's folder, 
 | 8 | `ratefit.py` | both cyclic tables, if they moved | The tail has moved the trims; the rates still hold |
 | 9 | `trim6.py`, `windtunnel.py` | nothing | Every speed to VNE trims; every column read against the targets |
 | 10 | `stability.py` | nothing | One line for the report. It is there to make you aware, not to pass or fail the fit |
-| 11 | the gains ("The order", step 9, below) | `fmc.hpp`'s and `helisim_flightControls.hpp`'s rows | Each row is scaled by old power over new |
+| 11 | the gains ("The order", step 9, below) | `fmc.hpp`'s and `helisim_flightControls.hpp`'s rows | Each row is scaled by old power over new. Forces functionally the same: skipped, not a blocker |
 | 12 | `hemtt check`, `hemtt build`, Core and pack | | Both built from the same day's files |
 
-**Every SQF change is made in the DLL in the same change.** A Core SQF function changed means its `helisim_dll/functions` counterpart changes with it, and a pack's new rows go into `dcs/<aircraft>/HeliSim/bmkhs_config`. Then the DLL is built, installed and compared file by file. A change in one alone is not done.
+**Every SQF change is made in the DLL in the same change.** A Core SQF function changed means its `helisim_dll/functions` counterpart changes with it, and a pack's new rows go into `dcs/<aircraft>/HeliSim/bmkhs_config` through `python/dev/dcsconfig.py`, which moves the panels and pivots into the DCS model's frame (`DLL_PORT_PLAN.md` 3.16). A straight copy puts them in Arma's frame: the AH-6J rolled over on the collective (2026-12-18). Then the DLL is built, installed and compared file by file. A change in one alone is not done.
 
 **Why this order.** The cyclic sets the trim stick, the stick sets the attitude, and the attitude sets the drag and so the torque: so the
 cyclic comes before the rotor. The torque sets the tail's thrust: so the rotor comes before the tail. A table fitted out of order is
@@ -2191,6 +2192,11 @@ thing the real aircraft's numbers are.
    old over new (the AH-64D's yaw rows went up four times when its pedal came down to the real
    power). The SAS authority is the aircraft's; leave it.
 
+   **Only a big change in the forces needs new gains.** The AH-64D's tail rotor against the
+   AH-6J's is a big change: new gains. The same tail rotor as another aircraft, or a refit that
+   leaves the forces functionally the same: the same gains. Skip this step then. It is not a
+   blocker.
+
    Which rows follow which axis (as `fits/uh60.txt` step 9; the fields are `fmc.hpp`'s):
    - pitch: `Sas` `pitch[]`, `AttitudeHold` `posPitch[]` and `attPitch[]`, `FlightDirector`
      `pitch[]`, `pidRateCommandPitch[]`, `pidAutoTaxi[]`;
@@ -2269,10 +2275,11 @@ AH-64D's, with every part at its own values:
 | Lateral stick | 0.11 to 0.24 left | 0.03 to 0.05 left | never right of center, smaller than real |
 | Torque | the chart | 1 to 4.5 points above it | see below |
 
-The main rotor fit trims in the pitch plane with the pedal centered, so it does not see the power
-the tail takes at the real pedal. After the tail fit the six-axis torque sits a little above the
-curve the tables were solved to. A rotor fitted again after `tailfit.py`'s rows are in can sit under it instead, as those rows carry
-more drag at a centered pedal than at the real one: the AH-64D, 2026-12-16, 2 to 6 points under from 40 to 140 kt. `windtunnel.py`'s main lift factor says how much lift each column
+The main rotor fit trims in the pitch plane with the pedal held at the targets' expected pedal, so the tail takes the
+power it takes in flight (2026-12-18, NOT FLOWN). Before then it trimmed with the pedal centered and did not see that
+power: after the tail fit the six-axis torque sat a little above the curve, or under it when the rotor was fitted again
+after `tailfit.py`'s rows were in, as those rows carried more drag at a centered pedal than at the real one (the AH-64D,
+2026-12-16, 2 to 6 points under from 40 to 140 kt). `windtunnel.py`'s main lift factor says how much lift each column
 is short of at the chart's torque (the AH-64D: 1.02 to 1.06).
 
 **The AH-64D, worked.** Its targets file is `python/dev/fits/ah64d_targets.txt` and its fit record
