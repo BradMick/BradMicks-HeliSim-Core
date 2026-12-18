@@ -11,7 +11,9 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/stability.py --targets <file> --pitch 120 --roll 120 --stick 0.7
 
 --pitch / --roll / --stick check the cyclic tables ratefit.py would write, before they are in the pack.
---parts prints what each part of the aircraft gives of the pitch stability and damping, and flies nothing.
+--parts prints what each part of the aircraft gives of the pitch stability and damping, and flies nothing. Then the main rotor
+alone: its lift, its disc's coning and tilt and its pitching moment at the trim, and how much each moves per deg of angle of
+attack and per deg of forward cyclic blade pitch (Padfield eqs 4.61 and 4.101 give what a rotor should do).
 
 At each speed's six-axis trim (trim6.py, wings level):
 
@@ -78,6 +80,34 @@ def by_part(af, t, gwt, rho, pa):
     return {k: (at[k], (up[k] - dn[k]) / 2.0, (qu[k] - qd[k]) / 10.0) for k in at}
 
 
+def main_rotor_response(af, t, gwt, rho, pa):
+    """The main rotor alone at a trim, aircraft held: its lift, disc and pitching moment there, and their change per deg of angle
+    of attack and per deg of forward cyclic blade pitch. Rows of (name, at the trim, per deg nose up, per deg forward cyclic)."""
+    main, v = R.main_rotor(af), t['vel']
+    name = next(k for k in af.forces(v, t['cyc'], t['cycLR'], t['pedal'], t['coll'], rho, pa, parts=True, gwt=gwt)[3] if k.lower().startswith('main'))
+    pitchOf = lambda u: A.FO.math_linear_interp_from_center(-1, 1, u, main['lonCyclicMin'], main['lonCyclicMid'], main['lonCyclicMax'])
+
+    speed = math.sqrt(sum(x * x for x in v))
+    along = [x / speed for x in v] if speed > 0.1 else [0.0, 1.0, 0.0]
+
+    def state(alpha=0.0, cyc=None, dKt=0.0):
+        a = math.radians(alpha)
+        u = [x + y * dKt * A.KNOTS_TO_MPS for x, y in zip(v, along)]
+        w = [u[0], u[1] * math.cos(a) + u[2] * math.sin(a), u[2] * math.cos(a) - u[1] * math.sin(a)]
+        f, m = af.forces(w, t['cyc'] if cyc is None else cyc, t['cycLR'], t['pedal'], t['coll'], rho, pa, parts=True, gwt=gwt)[3][name]
+        #flapAngles [coning, longitudinal, lateral]: the longitudinal is + with the blade up over the tail, the disc tilted forward
+        coning, forward, side = main['flapAngles']
+        return [math.sqrt(sum(x * x for x in f)), f[2], m[0], coning, forward, side]
+    at, up, dn = state(), state(alpha=1.0), state(alpha=-1.0)
+    d = 0.02
+    fw, bk = state(cyc=t['cyc'] + d), state(cyc=t['cyc'] - d)
+    deg = pitchOf(t['cyc'] + d) - pitchOf(t['cyc'] - d)
+    fast, slow = state(dKt=1.0), state(dKt=-1.0) if speed > A.KNOTS_TO_MPS else at
+    perKt = 2.0 if speed > A.KNOTS_TO_MPS else 1.0
+    names = ('lift, N', 'lift up the airframe, N', 'pitching moment, Nm', 'coning, deg', 'disc forward, deg', 'disc left, deg')
+    return [(n, at[i], (up[i] - dn[i]) / 2.0, (fw[i] - bk[i]) / deg, (fast[i] - slow[i]) / perKt) for i, n in enumerate(names)], deg / (2.0 * d)
+
+
 def flown(af, t, kt, gwt, rho, pa, secs):
     """(pitch off trim after a 1 deg/s kick, sideslip off trim from 5 deg off), sampled through the flight."""
     b = S.from_trim(t, kt)
@@ -123,6 +153,11 @@ if __name__ == '__main__':
             print('%.0f kt, pitch %+.2f. Pitching moment, Nm, + nose up: at the trim | per deg nose up | per deg/s nose up' % (kt, t['pitch']))
             for k, r in list(rows.items()) + [('all', tuple(sum(v) for v in zip(*rows.values())))]:
                 print('  %-22s %+8.0f | %+8.1f | %+7.1f' % ((k,) + r))
+            rotor, perInput = main_rotor_response(af, t, gwt, rho, pa)
+            print('  The main rotor alone, aircraft held (%.2f deg of blade pitch per unit of stick here): at the trim | per deg nose up'
+                  ' | per deg forward cyclic | per kt faster' % perInput)
+            for r in rotor:
+                print('    %-26s %+9.2f | %+8.3f | %+8.3f | %+8.4f' % r)
         raise SystemExit(0)
     print('%.0f kg, %.0f ft. Static: moments in kNm, negative = stable / damped. Flown: degrees off trim, controls held, SAS damping.' % (gwt, pa))
     bad = []

@@ -2039,8 +2039,271 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
      flightlog.py: 2000 rows, 234.5 s, vn_b_air_oh6a_01. 0 to 120.4 kt, 18 to 521 ft, -2267 to +3985 fpm. Pitch -35.5 to +33.9 deg, bank
        -35.9 to +28.3. The most rate reached: pitch 59.7 nose down and 68.7 up, roll 66.2 and 49.2, yaw 47.8 and 75.7 deg/s. Torque to
        70.4%, rotor to 99.7%, collective to 0.795.
-     NOT READ YET: where the instabilities are. The user has not said at what speed or on which axis.
-     NEXT, the user's call: the retune. 35's open points stand.
+     THE USER, asked where: pitch, after an aft cyclic to forward cyclic push. And: the entire airframe needs retuning now, starting at step 1.
+     THE LOG AT THOSE PUSHES, flightlog.py --csv. The control is worked out from the input and the force trim as the guide's F has it.
+       a. 187.4 to 191.4 s, from 105 kt, collective 0.80, force trim 0.10. Aft input to -0.49 (control -0.44) for 2.2 s: the nose from -18.7 to
+          +30.2 deg, 31.1 deg/s at most, 2.71 g, 3,985 fpm up. Then forward input to 0.95 (control 0.955), over 0.5 for 0.7 s: 54.9 deg/s nose
+          down, the nose from +30.2 to -23.1 in 1.6 s, 85 kt down to 54. The input was under 0.2 from 191.09 with the nose at -18.4; it went on
+          to -23.1 in the next 0.3 s.
+       b. 195.6 to 198.3 s, from 80 kt, collective 0.75, force trim 0.31. Aft input to -0.73 (control -0.65) for about 0.9 s: 59.7 deg/s nose up,
+          the nose from -11.1 to +33.9, 2.86 g. Then forward input to 0.78 (control 0.85) for 0.75 s: 68.7 deg/s nose down, the nose from +33.6
+          to -35.5 in 1.5 s, 69 kt down to 35. The input was aft of center from 197.84 (-0.18, then -0.45 to -0.49) with the nose at -25.3; it
+          went on down to -35.5 over 0.43 s, the rate falling from 53 deg/s to 0.
+          After it, input 0 (control 0.31, the trim set at 76 kt) at 53 to 67 kt: the nose from -9.5 to -29.4 over 1.7 s, back as the speed built.
+       In both the load factor is under 0.1 g, down to -0.06 and -0.09, while the nose goes on down. NOT TRACED: what is left to stop the nose
+       there. Not flown in the rig yet (loopbench.py --stick).
+     NEXT: the refit, D, from step 1, on the flown files.
+  38. THE REFIT ON THE FLAPPING ROTOR, D STEPS 1 AND 2, AND THE GUIDE'S F ON THE 16:58 FLIGHT, 2026-12-17. Nothing pasted, nothing fitted.
+     On the flown files (Core a7bbc22, pack 14b6c6f), BMKHS_CONFIG the pack's, --targets oh6a_targets.txt --wings-level-from 200.
+     STEP 1, windtunnel.py and trim6.py, exit 0: every number is 35's, to the last digit. Hover / 100 / 130 kt: nose +1.67 / -4.13 / -6.83
+       (real +1.77 / -2.86 / -6.01), forward stick -0.145 / +0.142 / +0.474 (-0.126 / +0.387 / +0.722), left +0.142 / +0.418 / +0.589
+       (+0.038 / +0.168 / +0.344), the main rotor needs 1.002 / 1.158 / 1.310 times its lift table. 140 kt does not trim.
+     STEP 2, ratefit.py --check --kt 0 20 40 70 90 100 120 130 140, exit 0: 35's block, the same. Full stick, deg/s, 0 / 70 / 100 / 130 kt:
+       pitch forward / aft under power 158/139, 76/76, 36/74, 17/82 for 80; the collective dropped 139/130, 79/42, 46/31, 35/28;
+       roll left / right under power 83/114, 71/133, 57/135, 36/145 for 100.
+     STEP 3 DOES NOT RUN ON THIS ROTOR: it pastes the two cyclic tables, and the stick is blade pitch now (lonCyclic*, latCyclic*, three
+       numbers an axis, no airspeed). Steps 5 and 8 are the same tool. The user's call; nothing run past step 2.
+     F, THE FLIGHT IN THE RIG:
+       airframe.py replay <rpt> --gwt 1087 --bc 0.003 -0.074 2.365 --cg 0.049 0.836 -0.555, exit 0, three steady stretches:
+           s            kt     pitch   coll   torque flown / rig   residual forward / up, g
+         129.1-131.7   77.9   -8.84   0.600      51.4 / 52.4        +0.116 / -0.047
+         160.3-165.2  103.7   -7.85   0.780      67.7 / 69.0        +0.048 / -0.001
+         224.5-228.9  117.2   -4.56   0.780      69.5 / 70.9        -0.029 / +0.048
+       loopbench.py <rpt> the same --gwt --bc --cg, --stick, exit 0. + nose up:
+         --t0 163 --secs 6 --step 0.5 (104 kt, steady): the rig's pitch within 1.0 deg of the flight's at 6 s, every rate within 0.4 deg/s.
+         --t0 187.2 --secs 5 --step 0.25 (push a):  nose up rate 30.6 flown / 33.8 rig, top +29.0 / +36.6 deg, nose down rate 54.9 / 61.8,
+           bottom -23.1 / -28.7 deg, 54 / 61 kt at the bottom.
+         --t0 195.4 --secs 4 --step 0.2 (push b):   nose up rate 58.0 / 58.8, top +33.6 / +34.8, nose down rate 68.4 / 71.2, bottom
+           -34.9 / -36.9, 35 / 57 kt at the bottom. With the input 0.28 aft at 198.0 s (control 0.06 aft of center) the nose is still going down at 40.5 / 44.6.
+         THE RIG SHOWS the nose going on down with the stick back, in both pushes. Against the guide's 2 to 3 deg of pitch: the steady
+         stretch is inside it (1.0 at 6 s); b is within 3.8 down to the bottom (2.2 there), then 4.8 and 6.7 at 198.6 and 198.8 s; a is
+         not, 7.6 high at the top, 5.6 low at the bottom, 11.9 low at 192.2 s. Its speed at the bottom is 7 and 22 kt high.
+     F, THE LOG'S forces IN THE PUSHES (Mx, Nm, + nose up; added up by hand from flightlog.py's CSV):
+       a, 190.98 s: 57 kt, nose -15.2, 31.6 deg/s nose down, 0.01 g, control 0.40 forward. Rotor -153, stabilizer +1,102, fuselage top +236,
+          front -84, tail +44, fins -19: +1,123 nose up. Over 1,186 kg m2 that is 54 deg/s2; the log's rate falls at 53.
+       b, 198.06 s: 35 kt, nose -33.1, 25.2 deg/s nose down, -0.07 g, control 0.33 aft. Rotor +1,862, fuselage top +725, stabilizer +386,
+          tail +39, front -33, fins -8: +2,970 nose up, 143 deg/s2; the log's rate falls at 139.
+       In both the rotor lifts 1,950 to 2,640 N for a weight of 10,660 N, and the fuselage top pushes 2,300 to 3,125 N down: the aircraft is
+       still going up at 1,400 to 2,900 fpm with the nose 12 to 35 deg down, so the air meets the cabin from above. That is the 0 g.
+       With the rotor carrying a quarter of the weight the stick has little to turn the nose with: 0.40 forward gives 153 Nm in a, and
+       the stabilizer does the stopping there. No source says what the real OH-6A has at 0 g. Nothing changed.
+     THE USER, 2026-12-17: the left cyclic in the flight was excessive, and it cannot be the real value.
+       The flight, steady, control from input and force trim: 0.295 left at 77 and 104 kt (sideslip 8.5 and 6.3 deg), 0.47 left at 118 kt
+       (sideslip 1.1). The rig, no sideslip: 0.142 / 0.418 / 0.589 at 0 / 100 / 130 kt. The target, CR-3144's A1s through Fig. II-2
+       (Hughes' estimate, not flight test, zero at the stick's center and the side both assumed): 0.038 / 0.168 / 0.344.
+       FLIGHT TEST, not used until now: AD0855043 fig 68 (PDF p113), lateral stick in inches from full left, level flight, sea level,
+       2,390 lb, full travel 11.55 in. Read off the drawn line to about 0.2 in: 4.5 at 12 kt, 4.2 at 20 to 30, 5.0 at 70 to 100,
+       4.8 at 110 to 120, 4.4 at 130. With the center taken as half the travel, 5.775 in: 0.22 / 0.27 / 0.13 / 0.17 / 0.24 left. It
+       hardly changes with speed. The rig's and the flight's grow with speed: at 100 kt 0.42 for the test's 0.13, at 130 kt 0.59 for 0.24.
+       The log's roll moments at 118 kt (forces, My): stabilizer +302 Nm with 282 N of download, rotor -342, upper fin -40, the rest
+       under 10 each. NOT TRACED: how much of the left stick holds the stabilizer and how much the disc's own sideways flap. No tool
+       prints the roll moment by part at a trim, or the disc's flap angles.
+     THE USER: why do the wings make so much lift; there has to be an error, a value or a mismatch. THE STABILIZER'S LIFT, CHECKED BY HAND:
+       fn_aeroSurfaceAddForce.sqf: lift = CL x 0.5 x rho x dynPressureRatio x area x v2, the air along the span left out, no downwash
+       (the pack declares no downwashTable[]). The panel in helisim_wings.hpp: 1.799 m along its span by 0.440 m, 0.792 m2, cant 25.0 deg,
+       leading edge 0.78 deg up, its quarter chord 0.86 m right of, 4.48 m behind and 0.44 m above the center of mass.
+       The log at 118 kt (226.1 s): its force is 312 N (282 down, 132 sideways). Over 2,209 Pa x 0.792 x 0.560 that is a lift coefficient
+       of 0.318, 2.9 deg on the table's 0.110 per deg. The nose is 4.56 deg down, the stabilizer 0.8 up, across a 25 deg cant: 3.4 deg, less
+       the sideslip's share. Its roll: 0.86 x 282 + 0.44 x 132 = 301 Nm; the log has 302. Its stiffness at 100 kt: 79 N per deg x 0.906 x
+       0.906 x 4.48 m = 290 Nm per deg; stability.py has 289.8. NO ERROR FOUND IN THE LIFT: it is a clean wing of that size at that angle.
+       In the rig's trims the same sum gives 263 N at 100 kt and 808 N at 130 kt, the nose 4.13 and 6.83 deg down.
+       WHERE THE MISMATCH CAN BE: (1) the nose: the rig's is 1.27 and 0.82 deg lower than CR-3144's at 100 and 130 kt, 100 and 110 N of
+       it. (2) It flies in clean air at the full airspeed's pressure; no OH-6A data for the wake. (3) The pitch stiffness adds up as
+       stabilizer -290, fuselage top +134, rotor -25 at 100 kt (35), -181 for CR-3144's -16: either the stabilizer is at 0.24, or the
+       real rotor gives about +165 (+275 at 130 kt) that this one does not, or some of each. Not settled. The fins in the flight: 278 N
+       on the upper one at 104 kt with 6.3 deg of sideslip, 61 N at 118 kt with 1.1.
+  39. THE CYCLIC TUNED AT THE HOVER, THEN D FROM STEP 1, 2026-12-17. The user: lon and lat min, mid, max tuned for the hover so it is even,
+     then the whole helicopter from step 1 again; "FOLLOW THE GUIDE". In place of D's steps 3, 5 and 8 (no tables on this rotor). The guide's
+     G lists "Solving the cyclic in the hover only" (120 in the hover, 35 at 100 kt, on the old rotor); the user chose it for this one.
+     NOT FLOWN. On the pack's file, ratefit.py --check --kt 0 after each edit, each stop scaled by target over its own rate:
+         lonCyclicMax / Min, latCyclicMax / Min, deg      hover full stick: fwd / aft, left / right deg/s (80, 100)
+         +9.000 / -9.000, +5.0625 / -5.0625 (flown)       158 / 139, 83 / 114   (refit step 2)
+         +4.557 / -5.180, +6.099 / -4.441                  89 /  61, 103 / 102  trim stick -0.252 fwd
+         +4.096 / -6.793, the same                         82 /  90, 103 / 102  -0.192
+         +4.096 / -6.038, the same                         82 /  76, 103 / 102  -0.216   ALL WITHIN 5%. Mid left at 0.
+     STEP 1, windtunnel.py and trim6.py, exit 0. trim6: hover nose +1.67 (+1.77), stick -0.216 fwd (-0.126), +0.118 left (+0.038), torque
+       62.1 (62). 100 kt: -4.16 (-2.86), +0.332 (+0.387), +0.348 (+0.168), 48.1% (44). 120 kt: +0.801 fwd, 69.3% (60).
+       130 KT DOES NOT TRIM: "the forward stick is at +1.260 and stops at +1"; 140 to 160 the same. windtunnel: 130 kt the same NO.
+       At +-9 the 130 kt trim was 0.520 fwd, 4.68 deg; the forward stop is now 4.096 deg.
+     STEP 2, ratefit.py --check --kt 0 20 40 70 90 100 120 130 140, exit 0, 130 and 140 do not trim. Full stick deg/s:
+         kt     pitch fwd / aft      collective dropped fwd / aft      roll left / right     dropped left / right
+          0       82 / 76                64 / 107                       103 / 102              159 / 76
+         20       72 / 68                72 /  64                       103 / 119              119 / 103
+         40       52 / 60                58 /  40                       105 / 121              112 / 100
+         70       27 / 48                40 /  23                        95 / 121              107 / 103
+         90       19 / 49                33 /  20                        85 / 122              100 / 108
+        100       14 / 51                31 /  19                        77 / 123               95 / 111
+        120        4 / 55                27 /  19                        62 / 129               83 / 115
+       E, full aft collective dropped at 70 / 100 kt: 23 / 19, step 2 on the flown travel 42 / 31, the flown tables 83 / 66. LESS.
+     STOPPED BEFORE STEP 4: no trim at 130 kt, inside the chart, and E worse than step 2's (step 3's pass condition, guide :1756).
+     THE USER: something we are not simulating causes these disparities; go to Padfield. Read, Helicopter Flight Dynamics 2nd ed. (the
+       user's desktop, HeliSim Reference\HelicopterFlightDynamicsTheoryApplication.pdf), printed pages:
+       p43: most helicopters are unstable in pitch; an incidence change gives the advancing blade more lift than the retreating one, the
+         disc flaps back and cones up, a nose-up moment; "the contributions from the fuselage and horizontal stabilizer will also increase
+         with airspeed but tend to cancel each other, leaving the rotor contribution as the primary contribution".
+       p150, eqs 3.256 to 3.260: the tailplane's angle is alpha_tp0 + atan((w + q l_tp - k_lambda_tp OmegaR lambda0) / u): the main
+         rotor's downwash, from its thrust, times an amplification k_lambda_tp, only while the wake angle is between chi1 = atan((l_tp - R)
+         / (h_r - h_tp)) and chi2 = atan(l_tp / (h_r - h_tp)).
+       p204: "the downwash over the tail causes a pitch up in the low-speed regime, giving rise to an increase in the required forward cyclic".
+       p217-219, eqs 4.60 to 4.64: the rotor's thrust and downwash change with w, an incidence change at the tail; the downwash lags by
+         the time the air takes to reach the tail (M_w-dot).
+       THIS AIRFRAME: the stabilizer has no rotor downwash (the pack declares no downwashTable[]; Core's is a fixed number by airspeed,
+         straight down, not from the thrust or the wake angle). So it sees every degree of the aircraft's pitch in clean air: -290 Nm/deg
+         at 100 kt where CR-3144's whole aircraft has -16, and it trims with less download, so less forward stick (0.14 / 0.47 at 100 /
+         130 kt on the flown travel, real 0.39 / 0.72). The rotor's share measured -25 Nm/deg (35), not Padfield's destabilizing sign; its
+         mean lift is held to the table (blade_lifts' shift), the upflow's rise the same on all four blades. NOT RUN, NOT MEASURED which
+         share each has. No OH-6A source for k_lambda_tp.
+       CORRECTED, the user: Padfield's wake reaches the tail only at low speed, and low speed is not the problem. By hand, eq 3.260 on the
+         pack's geometry (hub 0.814 fwd, 0.403 up; stabilizer quarter chord about 3.78 aft, 0.22 down with the wings file's placement):
+         l_tp 4.59 m, h 0.62 m, chi1 43 deg, chi2 82 deg. Wake angle atan(V / vi), vi from momentum at 998 kg (vh 8.9 m/s): 58 deg at
+         20 kt, 80 at 40, 83 at 50, about 88 at 100. So the wake is on the tail from about 15 to 45 kt and over it at cruise. It does not
+         explain the cruise stiffness or the forward stick at 100 and 130 kt. What is left at cruise, per p43 and p217-218: the rotor's
+         own incidence response (flap back and cone up, nose up) against the stabilizer. Ours: rotor -25, stabilizer -290, fuselage +134
+         Nm/deg at 100 kt. Not measured: how far our disc flaps back per degree of incidence against Padfield's theory for this rotor.
+       PADFIELD'S ROTOR AT 100 KT, BY HAND, the user's go. Quasi-steady, uniform inflow: eq 3.71 (the flap response to inflow, first column,
+         read from a garbled text layout: leading term eta_b 2 mu (1 + mu2/2)), eqs 4.66 and 4.67 (thrust and inflow), eq 4.61 (the rotor's
+         pitching moment). This rotor: R 4.015, Omega 50.68, mu 0.253, hinge 0.0349 R, I_b about the hinge 66.07 kg m2 (13.2 kg even bar,
+         as airframe.py), lambda_b2 1.0542, a0 5.73/rad (BLADE_LIFT_SLOPE), Lock number 4.74, S_b 0.092, solidity 0.0544, C_T 0.00381 at
+         998 kg; hub 0.958 m over and 0.023 m behind the center of mass (pack pivot plus mast, targets file cg), shaft 3 deg forward.
+         Per degree of incidence: mu_z +0.00441; the inflow takes back 13% (dlambda0 = (a0 s / 4) / (2 mu) of the net), net +0.00382.
+           Disc flaps back 0.114 deg (-2 mu (1 + mu2/2) eta_b); cones up; thrust +7.8%, +766 N.
+           Moment, eq 4.61: hub spring 2 x 9,198 Nm/rad x 0.00199 = +37, thrust tilt 0.958 x 9,790 x 0.00199 = +19, the added thrust
+           ahead of the center of mass -(0.023 + 0.958 x 0.052) x 766 = -56 (-39 with the disc's own trim tilt guessed). Net 0 to +16.
+         Ours, stability.py --parts (35): -25. So the rotor is 25 to 41 Nm/deg short of theory: real, but not the 165 between the whole
+         aircraft's -181 and CR-3144's -16. Padfield p218 says the same of a small-offset articulated rotor with the cg ahead of the shaft
+         (the Puma): "a fairly small overall rotor moment".
+         THE OTHER PARTS AGAINST THEORY: fuselage +134 against TN D-1363's measured model B slope, 2.9 cu ft/deg x 33.9 psf at 100 kt =
+           133 Nm/deg. Stabilizer -290 in clean air, 0.059 per deg after the cant, inside Padfield's typical tailplane slope of 3.5 to 4.5
+           per rad (p151). Theory's whole aircraft, -140 to -156 Nm/deg; ours -181; CR-3144 -16.
+         NOT DONE: our disc's flap angles were not measured; no tool prints them. Whether CR-3144's -16 is flight test or Hughes' model
+         estimate is not checked (its trim cases are Hughes' SIM8DF, targets file line 7).
+     THE USER: the model looks pretty valid; "i need to fly it". BUILT 2026-12-17 19:20 on the hover-tuned stops, as they stand: D stopped
+       after step 2, no rotor, side, tail or gain step run on them. hemtt check and build, Core and pack, exit 0. NOT FLOWN.
+  40. 39'S BUILD FLOWN, 2026-12-17 about 19:28. Arma3_x64_2026-12-17_19-21-23.rpt.
+     Loaded, from the log: D:\bmkhs_helisim and D:\bmkhs_oh6a .hemttout\build, both 1.6.2.0 / 0.1.2.0 from 19:20; also the local AH-64D
+       build and the Workshop H-60 pack. The AH-64D flown 4 s first (BET); its simple rotor raised the log's one [BMKHS] error, no cyclic
+       numbers on this branch. The OH-6A: 80 s hover on BET, then 194.5 s on the simple rotor (flightlog.py table 2), no error.
+     THE USER: it flies, but definitely runs out of forward cyclic in forward flight.
+     THE LOG, control from input and force trim: steady 104 kt at 0.44 forward (rig 100 kt 0.332), 112 kt at 0.25 to 0.31, nose -7 to
+       -9, torque 69%, collective 0.79. The push at 161.1 to 164.9 s, 106 kt: input to 0.79 (control 0.88) for 3.7 s, nose down at 6.3
+       deg/s at most, -10.2 to -23.5 deg, 106 to 117 kt. The rig at 100 kt on these stops: 11 at 0.75 input, 14 at full. On the flown
+       +-9 travel (37) pushes from 105 and 80 kt gave 54.9 and 68.7.
+     THE USER: is that rate difference realistic? AD0855043 para 48 (read, djvu text p18), "maximum rate per inch of control displacement",
+       reached in about 0.8 s: hover 23 fwd / 20 aft, 105 KCAS 20 / 13 deg/s per inch. Para 50, roll: hover 31 right / 25 left, forward
+       flight 21 / 16.5. The rig's per inch, half input over half the travel from its trim to the stop, 6.275 in a side (fig 68's 12.55),
+       most reached in 1.5 s, refit step 2 on the flown +-9: hover 22 fwd / 22 aft, 100 kt 7.1 / 10.0. On the hover-tuned stops: hover
+       13.6 fwd (0.25 input), 100 kt 3.8. So on the real travel the hover matches the flight test and 100 kt forward is a third of it,
+       aft three quarters. The real aircraft keeps 87% of its forward response from the hover to 105 kt; the rig keeps 32%. NOT TRACED
+       what takes it at speed.
+     Padfield p232-233 (read): the flap response to cyclic is "practically independent of forward speed", -1 / (1 + S_b2); the moment is
+       (Nb/2 K_b + h_R T) times it (eq 4.101): about 480 Nm per deg of cyclic for this rotor at any speed, by hand. Not measured in the
+       rig: no tool prints the rotor's moment per degree of cyclic.
+     stability.py --targets ... --wings-level-from 200 --kt 0 100 --parts, the user's go, exit 0 (hover-tuned stops in the pack; the
+       blade pitch at trim is the same). Nm, + nose up: at the trim | per deg nose up | per deg/s nose up.
+         0 kt:   rotor -44 | 0 | -24.5; tail rotor +44; every other part 0. All -24.5 per deg/s.
+         100 kt: rotor -74 | -24.8 | -21.2; fuselage top -695 | +134.1 | +0.9; front -244 | -0.6; stabilizer +967 | -289.8 | -25.5;
+                 tail rotor +45. All: -181.1 per deg, -45.9 per deg/s.
+       Against CR-3144 at 100 kt (source of its derivatives not checked): stiffness -16, damping -56.9. Ours has less damping and 11 times
+       the stiffness. Most of the stiffness is the stabilizer's.
+     THE USER: going with Padfield; he evaluates the system as a whole. Where do we differ from him on the fuselage and the surfaces?
+       Padfield 3.2.3 (read, p146-152) against fn_fuselageTop / Front / Side, fn_wing and fn_aeroSurfaceAddForce:
+       SAME: forces from coefficient tables of the local angle (3.245-3.250, 3.252); a fuselage pitching moment coefficient on plan area
+         and a length (3.247; our CM column); the tail's angle carries w + q x arm (3.256; our w x r at each element); the fin's sideslip
+         carries v - r x arm + h x p (3.263; the same); NACA 0012 surfaces; tailplane slope 3.5 to 4.5 per rad (ours 4.1 after the scale).
+       DIFFERENT:
+         1. Rotor downwash on the fuselage, 3.241-3.243: w_lambda = w - k_lambda_f OmegaR lambda0, the fuselage in the rotor's uniform
+            downwash. Ours: none (fn_fuselageTop passes no downwash).
+         2. Rotor downwash on the tail, 3.256-3.260, from the thrust, inside the wake angle limits. Ours: none (no downwashTable[]).
+         3. The fuselage at one reference point with one incidence; its data from wind tunnel tests on that aircraft (Appendix 4B for
+            Lynx, Bo105, Puma). Ours: each fm.p3d panel at its own point and angle; Padfield's general Table 4B.4 shape, TN D-1363's slope.
+         4. The tail as a normal force, -a0 sin(alpha), held at about 2 past the stall (3.261-3.262). Ours: lift and drag from the
+            airfoil table, the dynamic pressure scaled.
+         5. A thick fin can make no side force over its first 5 deg (Puma, fig 3.34). Ours: NACA 0012, lift from 0 deg.
+         6. No cant in his tail. Ours: 25 deg, drawn.
+       At 100 kt 1 and 2 are small or nil (the wake passes over the tail past about 45 kt, by 3.260); 3 to 6 are the same physics in
+       another form. No difference found that would change the stiffness at cruise.
+     THE USER: it is the rotor; we lost actual thrust; evaluate it. stability.py --parts now also prints the main rotor alone, the
+       aircraft held: its lift, coning, disc tilt and pitching moment at the trim, per deg of angle of attack and per deg of forward
+       cyclic blade pitch (main_rotor_response). The disc's longitudinal flap is + with the blade up over the tail, the disc forward
+       (airframe.py's docstring calls it "back"). Run: --kt 0 40 70 100 120 --parts, exit 0, hover-tuned stops in the pack.
+           kt | lift N | per deg nose up: lift N, coning, disc fwd, moment Nm | per deg fwd cyclic: disc fwd, moment Nm
+            0 |  9778  |      0      0       0        0                         |   +1.049   -534
+           40 |  9777  |   +302  +0.070  -0.012     -7.4                       |   +1.027   -524
+           70 |  9814  |   +702  +0.162  -0.044     -7.2                       |   +0.989   -508
+          100 | 10006  |   +807  +0.186  -0.035    -24.8                       |   +0.938   -488
+          120 | 10275  |   +779  +0.180  -0.005    -54.5                       |   +0.901   -474
+       Against Padfield at 100 kt (39, by hand): lift +766 N per deg, coning +0.15, disc back 0.114, control about 480 Nm per deg.
+         Lift: ours +807, the same. Coning: +0.186, the same. Control: 488, the same; it falls 9% from the hover (Padfield: practically
+         independent of speed). DISC BACK PER DEG OF ANGLE OF ATTACK: ours 0.035 at 100 kt, 0.005 at 120; Padfield 0.114, growing with
+         speed. Ours is 31% of it at 100 kt and 4% at 120.
+       Where the lift rise goes in the code (airframe.py blade_lifts, fn_simpleRotor.sqf): clRise, what the upflow adds, "the same on
+         all four" blades, not by each blade's airspeed. Padfield p217: the advancing blade gets more of it, and that flaps the disc back.
+         NOT TESTED that this is the cause. clRise is the rotor's lift rise with upflow, which the user's rule 31 leaves alone unless
+         the user says.
+     THE USER: is the disc flapping forward or back? The roll tilt was the wrong way once; is this the same? main_rotor_response now
+       also gives per kt faster at the same attitude and controls. The rotor is ccw from above (pack line 53): the blade over the tail
+       is psi 0, so disc forward + is that blade up; disc left + is the right (advancing) blade up. Same run, exit 0:
+           kt | per deg fwd cyclic: disc fwd | per deg nose up: disc fwd, disc left | per kt faster: disc fwd, lift N, coning
+            0 |   +1.049                     |   0        0                        |   -0.0346    +98    +0.023
+           40 |   +1.027                     |  -0.012   -0.048                    |   -0.0282   +114    +0.026
+           70 |   +0.989                     |  -0.044   -0.086                    |   -0.0177     -9    -0.002
+          100 |   +0.938                     |  -0.035   -0.104                    |   +0.0034   -170    -0.039
+          120 |   +0.901                     |  -0.005   -0.110                    |   +0.0006   -185    -0.043
+       Directions against Padfield: forward cyclic tilts it forward, right. Nose up tilts it back, right way, a third of the size at
+         100 kt. More coning tilts it right, right way (p232: to starboard on an anticlockwise rotor). MORE SPEED: back up to 70 kt,
+         then slightly FORWARD at 100 and 120 kt; Padfield p217: "an increase in forward speed causes the disc to flap back".
+         Lift at fixed collective: up with speed to 40 kt, down past 70 (-170 N per kt at 100); Padfield eq 4.66 has thrust at fixed
+         collective rise with mu2 (theta0 (1/3 + mu2/2)) and with the inflow's fall. The lift table falls past 70 kt (0.85 row: 0.7175
+         at 70, 0.5980 at 100, 0.4850 at 130); each blade's lift is that coefficient times its airspeed share, so the falling table may
+         be what cancels the flap-back. NOT TESTED.
+  41. THE AIRFOIL MAIN ROTOR, 2026-12-17 evening. Branch dynamic-flapping, both repositories. How it works: Core's DYNAMIC_FLAPPING.md.
+     Why: guide step 4 (rotortables.py) on the 39 config exited 1, 8 problems: 130 kt took 6.6% for 71%, 140 to 160 kt did not trim.
+       The user: the full retune had never been done; work out the downwash properly and use an actual airfoil; the lift stays at the
+       four points at 75% radius, no blade elements; rule 31 does not apply, the rotor model is being refactored. VRS and autorotation
+       are to come out of the physics, autoTorque and the descent's lift factor go from the main rotor.
+     The user's choices: NACA 0012 (the real blade is NACA 0015, AD0855043 App III printed p221); span 1b, chord x 0.593 R, any blade
+       count; the user's VRS model flown in a military simulator: onset 4,800 fpm straight down, then about 8,900 fpm, band 23 to 125%
+       of the hover downwash (Prouty, Helicopter Performance, Stability and Control; NOT OPENED).
+     Sources read: Padfield pp118-122 (momentum theory in climb and descent, Young's line, 3.139, 3.143-3.145; p122: VRS loss of
+       control power needs "recourse to empiricism"). CR-3144 PDF p35 (NACA 0015, twist -8 deg, shaft 3 deg forward), Fig II-2, PDF
+       p37 (travels), Table II-3 PDF p46 (998 kg: theta MR hover 11.78 / 100 kt 13.46 / 130 kt 16.62; B1S -1.13 / 3.48 / 6.50).
+       AD0855043 App III (cyclic from neutral: forward 15-17, aft 8-9, left 6.5-8, right 5.5-7; collective 7-8.5), Fig 68 printed p107
+       (collective stick at 2,390 lb: about 4.8 in of 9.10 at 12 kt, 3.5 at 60-70 kt, 6.4 at 130 kt).
+     Pack: airfoil "NACA 0012"; collectivePitchMin 0.39, collectivePitchMax 13.99 (CR-3144's 13.6 deg range, placed so the hover pitch
+       at 2,390 lb, 7.56 deg from trim6 --kt 0 --gwt 1084, sits at 0.53 of the travel, Fig 68); the main liftCoefTable[] and
+       dragCoefTable[] and autoTorque in both rotors deleted. The cyclic stops are the hover tuning of 39.
+     trim6 at 998 kg, collective / torque (chart): 0 kt 0.494 / 54.4 (62); 20 kt 44.0 (48); 40 kt 33.9 (35); 60 kt 32.5 (31);
+       80 kt 36.7 (34); 100 kt 0.484 / 46.1 (44), forward stick +0.511 (real 0.39); 120 kt 0.601 / 61.0 (60); 130 kt NO, forward
+       stick +1.040 against its stop, 64.4 (71); 140 to 160 kt no trim.
+     FLOWN 20:47 (Arma3_x64_2026-12-17_20-47-12.rpt), Core and pack builds of 20:45 / 20:46, also the local AH-64D and the Workshop
+       H-60 pack. No script error. 110 s to 79 kt.
+     THE USER: not very stable, and the torque slams with maneuvering; that is why there was a separate torque function.
+     THE LOG, collective steady at 0.545: lateral stick +0.55 / -0.38 / +0.21 moved tq1 0.537 -> 0.655 -> 0.529 -> 0.502 -> 0.602;
+       fore-aft -0.50 -> +0.65 moved it 0.567 -> 0.650 -> 0.464; aft 0.44 at 79 kt (31 deg/s nose up, 2,100 fpm up) took it 0.638 ->
+       0.006 in 1.8 s, Nr 0.989 -> 1.025, then 0.078 -> 0.580 in 0.6 s. Hands off at 44 kt it held 0.586 to 0.590. Lift-off: nose to
+       13.6 deg down with the stick 0 to 0.24 aft. 0.98 forward at 68 kt gave 14 deg/s; 0.44 aft at 79 kt gave 31.
+     THE USER on cyclic and torque: left cyclic raises it, right lowers it; aft lowers it as the rotor cones and speeds up, forward
+       raises it as the disc flattens. The mechanism is drag: left cyclic puts the input over the tail, that blade makes more lift and
+       drag and slows the rotor. Transient torque is real, but not this big.
+  42. THE TORQUE FROM THE WHOLE DISC, AND THE 21:11 FLIGHT, 2026-12-17.
+     The user picked option (a): torque from the whole disc. As first written, (a) is the induced part, thrust x (downwash + air
+       through the disc) / rotor speed (momentum power, Padfield ch 3), and the profile part from the airfoil's drag at the collective
+       pitch. WHAT WAS BUILT: the induced part as written, and the profile part as each blade's own drag along its airflow, not as
+       written. The user: it was not written as agreed.
+     Core: fn_simpleRotor.sqf and airframe.py; fn_simpleRotorTorque.sqf's header. trim6 at 998 kg, torque before -> after (chart):
+       0 kt 54.4 -> 54.5 (62); 20 kt 44.0 -> 44.7 (48); 40 kt 33.9 -> 35.1 (35); 60 kt 32.5 -> 34.3 (31); 80 kt 36.7 -> 38.7 (34);
+       100 kt 46.1 -> 47.7 (44); 120 kt 61.0 -> 60.7 (60); 130 kt 64.4 -> 64.5 (71), still on the forward stop. Controls unchanged.
+       stability.py --kt 0 20 40 60 80 100 before this change, controls fixed: 40 to 100 kt pitch under 0.2 deg over 40 s, sideslip
+       back in 2 to 4 s; 20 kt a slow pitch swing growing to 1.4 deg; 0 kt pitch out to -26 deg by 36 s.
+     FLOWN 21:11 (Arma3_x64_2026-12-17_21-11-45.rpt), Core build 21:10, pack 20:46, also the local AH-64D and the Workshop H-60 pack.
+       No script error. 286 s, to 90 kt and 934 ft; the log ends 3.5 ft up at 71 deg of bank, after a 40 deg nose-up flare.
+     THE USER: more stable, except for the large drops in torque, which have to go; still a lot of torque transient; forward pitch
+       authority is still short. Commit it all, write it up, and go back to the known good from before dynamic flapping.
+     THE LOG: 196 s, 10 kt, 2,000 fpm down, collective 0.44 to 0.50: tq1 0, Nr 1.036. 252 to 258 s, autorotation at 73 to 58 kt,
+       collective 0.005 to 0.23: tq1 0, Nr to 1.203 at 254.7 s. Forward stick 0.9 at 63 kt: 11 to 14 deg/s (124 and 239 s); at 42 kt:
+       33 (212 s). Aft 0.64 at 68 kt: 34 deg/s (125.7 s).
+     SET ASIDE. Core went back to release/1.6.2 (c513a7a) and the OH-6A to release/0.1.2 (54e5854), the last flown before
+       dynamic-flapping. Open on the branch: Core's DYNAMIC_FLAPPING.md, "Where it was left".
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor

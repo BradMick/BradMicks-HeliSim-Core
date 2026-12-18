@@ -1,6 +1,8 @@
 # Dynamic flapping and feathering
 
-**Status: the rig only (`python/dev/airframe.py`, with the frame time from `sixdof.py`; branch `dynamic-flapping`). Not in Core's SQF or the DLL. NOT FLOWN on Core's rigid body.**
+**Status: SET ASIDE 2026-12-17, branch `dynamic-flapping` (both repositories). In the rig and Core's SQF, not the DLL. Flown on the
+OH-6A four times on 2026-12-17; the last two on the airfoil main rotor below. The user went back to the released Core 1.6.2 /
+OH-6A 0.1.2 (`release/1.6.2`, `release/0.1.2`). What is open: "Where it was left", at the end.**
 
 ## Where it comes from
 
@@ -57,16 +59,16 @@ declares none of them on this branch.
 
 ## In Core's SQF, on this branch
 
-Since 2026-12-17 n_simpleRotor.sqf is this rotor, line for line with the rig's simple_rotor, with Core's failed blades, ground
+Since 2026-12-17 `fn_simpleRotor.sqf` is this rotor, line for line with the rig's `simple_rotor`, with Core's failed blades, ground
 effect and debug drawing kept. Flown on the OH-6A 2026-12-17 about 17:00, no table refitted: `fits/oh6a.txt`, "AFTER THE FLIGHT" 37.
 
-- n_simpleRotorVariables.sqf reads hingeOffsetRatio, lonCyclic* and latCyclic*, and no longer pitchFlap*, ollFlap*,
-  coneAngle, the two cyclic tables or 	andemYawLiftCoef. A main rotor without the new ones logs a config error and has no cyclic.
-- The disc's flap is kept on the rotor (lapAngles). Its first frame, and every run of a trim solve, is settled with no lag; a trim
+- `fn_simpleRotorVariables.sqf` reads `hingeOffsetRatio`, `lonCyclic*` and `latCyclic*`, and no longer `pitchFlap*`, `rollFlap*`,
+  `coneAngle`, the two cyclic tables or `tandemYawLiftCoef`. A main rotor without the new ones logs a config error and has no cyclic.
+- The disc's flap is kept on the rotor (`flapAngles`). Its first frame, and every run of a trim solve, is settled with no lag; a trim
   solve leaves it as it found it.
-- The blade's pull at its hinge goes in as a couple at the hub: two equal and opposite forces through mkhs_fnc_utilAddForce.
-- n_simpleRotorGetLiftCoefDelta.sqf is gone: the cyclic is blade pitch.
-- cyclicFade[] is still loaded and nothing applies it, as in the rig.
+- The blade's pull at its hinge goes in as a couple at the hub: two equal and opposite forces through `bmkhs_fnc_utilAddForce`.
+- `fn_simpleRotorGetLiftCoefDelta.sqf` is gone: the cyclic is blade pitch.
+- `cyclicFade[]` is still loaded and nothing applies it, as in the rig.
 - **Every other pack has no cyclic on this branch** until it declares the new rows. The DLL (DCS) is the released rotor.
 
 ## Beside the rotor: a surface's own moment
@@ -81,3 +83,43 @@ about the chord crossed with the set's up: nose up on the fuselage top. A row of
 (`airframe.py`, `aero_surface_add_force`) and, on this branch, Core's SQF (`fn_aeroSurfaceAddForce.sqf`, as a couple; the set's
 length comes from `fn_aeroSurfaceGroup.sqf`). The DLL takes the first three numbers. The OH-6A's fuselage top has it, from
 NASA TN D-1363 fig 15(c): `fits/oh6a.txt`, "AFTER THE FLIGHT" 35, with what it did to the trims. Flown 2026-12-17 (37).
+
+## The airfoil main rotor, 2026-12-17 evening
+
+The user: work out the downwash properly and use a real airfoil, with the lift kept at the same four points at 75% radius, no blade
+elements. Vortex ring state and autorotation are to come out of the physics. A main rotor's lift and drag tables, `autoTorque` and
+the descent's lift factor are gone from it. Tail rotors and propellers keep the table path. Record: `fits/oh6a.txt` 41 and 42.
+
+- **Blade pitch.** The collective sets it linearly from `collectivePitchMin` to `collectivePitchMax`, deg at 75% radius; the cyclic adds
+  `lonCyclic*` / `latCyclic*` at each position.
+- **Airfoil.** Angle of attack is the blade pitch less the airflow angle, atan2(up through the blade, along it), read through the pack's
+  `airfoil` (`bmkhs_fnc_airfoilGet`). The OH-6A takes NACA 0012, the user's choice; the real blade is NACA 0015 (AD0855043 App III).
+- **Area.** Each position stands for its share of the blades: chord x 0.5926 R (`BLADE_SPAN_75`, rotor.hpp), whose lift at 75% radius
+  is the whole blade's: (1/3) / 0.75 squared. `numBlades` / 4 scales it, so any blade count works.
+- **Downwash.** Momentum theory on the blades' thrust, solved within the frame on last frame's disc (relaxation 0.5, up to 40 passes,
+  from the last frame's value). Forward flight and climb, Padfield eq 3.139. Straight down, Young's line (eq 3.133-3.134) and the
+  windmill brake state past it (eq 3.131). The two are blended by in-plane speed over one hover downwash: THAT BLEND IS NOT SOURCED.
+  Heavier at the back of the disc by the wake angle (eq 3.143-3.145), as before.
+- **Torque**, as flown at 21:11. Each blade's drag along its own airflow, blade by blade, plus the whole disc's induced torque: thrust
+  before ground effect x (downwash + the hub's speed along the flapped disc's normal) / rotor speed. Air up through the disc past the
+  downwash drives the rotor. The first try, at 20:47, was each blade's drag plus its lift tilted back by its airflow (L sin phi); the
+  airframe's rates and the flap rate at each blade reached the engine through it.
+- **What it does not do.** Young's line gives no lift loss in vortex ring state; Padfield p122 says the loss of control power there
+  needs "recourse to empiricism". The user's flown model of it: onset at 4,800 fpm straight down, then about 8,900 fpm; the band 23
+  to 125% of the hover downwash (Prouty, Helicopter Performance, Stability and Control; NOT OPENED).
+
+## Where it was left
+
+The user, after the 21:11 flight: more stable than the 20:47 build; the torque still swings with cyclic; the large drops in torque
+have to go; forward pitch authority is still short. The torque was not as agreed: option (a) as first written takes the profile
+drag at the collective pitch for the whole disc, not each blade's. The user went back to the released Core and OH-6A.
+
+Open on this branch:
+- The torque: the profile part as (a) said, and the drops. At 196 s of the 21:11 log, 10 kt and 2,000 fpm down with the collective
+  at 0.44 to 0.50, torque read 0; the blend of Young's line into Glauert's is the first suspect, NOT TESTED.
+- The rotor overspeeds in an autorotation: Nr 1.20 at 66 kt, collective 0.12 (21:11, 254.7 s).
+- Forward pitch: 0.9 forward stick gave 11 to 14 deg/s at 63 kt (21:11, 124 and 239 s); the target is 80 at full stick.
+- The collective range, the cyclic stops and every table are still the hover tuning or unfitted for this rotor.
+- `windtunnel.py`, `rotortables.py`, `ratefit.py` and `engine.py` (its torque path still reads `autoTorque`) fail on the OH-6A's
+  branch config: nothing there for a rotor with no main lift table.
+- The DLL is the released rotor.

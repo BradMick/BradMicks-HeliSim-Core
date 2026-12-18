@@ -5,10 +5,9 @@ Description:
     Refers a rotor's torque to the engine shaft and publishes what the
     transmission and the torque gauge read.
 
-    The rotor's drag torque IS what the drivetrain feels - the drag table
-    carries induced and profile together, and its airspeed columns carry how
-    they vary with speed. Nothing is derived here; the torque arrives already
-    computed.
+    The rotor's torque IS what the drivetrain feels. A main rotor's is its
+    blades' drag plus the whole disc's induced torque; a table rotor's is its
+    drag table's. Nothing is derived here; the torque arrives already computed.
 
 Parameters:
     _heli        - The helicopter [Unit].

@@ -11,6 +11,13 @@
   Flown on the OH-6A 2026-12-17 with no table refitted.
 - **A surface's table may carry a moment coefficient.** A fourth number on a `coefTable[]` row is CM, on the surface's area and its
   length along the chord. The OH-6A's fuselage top has it. Flown 2026-12-17.
+- **A main rotor's lift comes from an airfoil and its downwash is solved.** The four positions at 75% radius take their angle of
+  attack from the blade pitch (`collectivePitchMin` / `Max`, plus the cyclic) less their airflow angle, through the pack's `airfoil`.
+  The downwash is momentum theory on the blades' thrust (Padfield eq 3.139, Young's line straight down). A main rotor no longer reads
+  `liftCoefTable[]`, `dragCoefTable[]` or `autoTorque`, and the descent's lift factor is gone from it. Its torque is each blade's drag
+  plus the whole disc's thrust times the downwash and the air through it, over the rotor speed. Tail rotors and propellers are
+  unchanged. Flown on the OH-6A 2026-12-17 20:47 and 21:11: torque swings with cyclic, drops to nothing in a steep slow descent,
+  overspeeds in an autorotation, forward pitch short. SET ASIDE: the user went back to 1.6.2. `docs/DYNAMIC_FLAPPING.md`.
 
 ## 1.6.2.0
 

@@ -44,9 +44,10 @@ private _numFields = [
    , "latCyclicMin"
    , "latCyclicMid"
    , "latCyclicMax"
+   , "collectivePitchMin"
+   , "collectivePitchMax"
    , "gndEffValue"
    , "reacTqScalar"
-   , "autoTorque"
    , "tandemPitchLiftCoef"
    , "lctTime"
 ];
@@ -77,26 +78,36 @@ for "_i" from 1 to _numSimpleRotors do {
     { _rotor set [_x, getNumber (_r >> _x)]; } forEach _numFields;
     { _rotor set [_x, getArray  (_r >> _x)]; } forEach _arrFields;
     { _rotor set [_x, (getArray (_r >> _x)) apply { [(_x select 0) * KNOTS_TO_MPS] + (_x select [1]) }]; } forEach _ktFields;
-    //Autorotation torque, per fpm of descent - held per m/s
-    _rotor set ["autoTorque", (_rotor get "autoTorque") * MPS_TO_FPM];
 
     //Never-exceed speed, kts - optional, 180 when not declared; held in m/s
     _rotor set ["vne", ([180, getNumber (_r >> "vne")] select (isNumber (_r >> "vne"))) * KNOTS_TO_MPS];
 
-    //Authored grids, header row and all - the builder validates them and reports by name.
-    {
-        private _field = _x;
-        private _grid  = getArray (_r >> _field);
-        if (_grid isNotEqualTo [] && {(_grid select 0) isEqualType []}) then {
-            _grid set [0, (_grid select 0) apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }];
-        };
-        _rotor set [_field, [_grid, format ["simple rotor %1 %2", _i - 1, _field]] call bmkhs_fnc_mathBuildInterpGrid];
-    } forEach _gridFields;
-
-    //A main rotor's blades flap on their hinge, and the stick is their pitch
-    if ((_rotor get "type") == MAIN && {!isNumber (_r >> "hingeOffsetRatio") || !isNumber (_r >> "lonCyclicMax") || !isNumber (_r >> "latCyclicMax")}) then {
-        (format ["[BMKHS] ROTOR CONFIG ERROR: simple rotor %1 declares no hingeOffsetRatio, lonCyclicMin / Mid / Max or latCyclicMin / Mid / Max. The cyclic does nothing.", _i - 1]) call bmkhs_fnc_utilConfigError;
+    //Authored grids, header row and all - the builder validates them and reports by name. A main rotor has none:
+    //its blades' lift and drag come from their airfoil
+    if ((_rotor get "type") != MAIN) then {
+        {
+            private _field = _x;
+            private _grid  = getArray (_r >> _field);
+            if (_grid isNotEqualTo [] && {(_grid select 0) isEqualType []}) then {
+                _grid set [0, (_grid select 0) apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }];
+            };
+            _rotor set [_field, [_grid, format ["simple rotor %1 %2", _i - 1, _field]] call bmkhs_fnc_mathBuildInterpGrid];
+        } forEach _gridFields;
     };
+
+    //A main rotor's blades flap on their hinge, the stick and the collective are their pitch, and their section is an airfoil
+    _rotor set ["airfoilTable", []];
+    if ((_rotor get "type") == MAIN) then {
+        if (!isNumber (_r >> "hingeOffsetRatio") || !isNumber (_r >> "lonCyclicMax") || !isNumber (_r >> "latCyclicMax")) then {
+            (format ["[BMKHS] ROTOR CONFIG ERROR: simple rotor %1 declares no hingeOffsetRatio, lonCyclicMin / Mid / Max or latCyclicMin / Mid / Max. The cyclic does nothing.", _i - 1]) call bmkhs_fnc_utilConfigError;
+        };
+        if (!isNumber (_r >> "collectivePitchMin") || !isNumber (_r >> "collectivePitchMax") || !isText (_r >> "airfoil")) then {
+            (format ["[BMKHS] ROTOR CONFIG ERROR: simple rotor %1 declares no airfoil, collectivePitchMin or collectivePitchMax. It makes no lift.", _i - 1]) call bmkhs_fnc_utilConfigError;
+        };
+        _rotor set ["airfoilTable", [_heli, getText (_r >> "airfoil"), format ["simple rotor %1", _i - 1]] call bmkhs_fnc_airfoilGet];
+    };
+    //Mean downwash, m/s - each frame's solve starts from the last
+    _rotor set ["inducedVel", 0.0];
     //Disc flap, deg - {coning, back, side}; each frame's solve starts from the last, the first one settled
     _rotor set ["flapAngles", [0.0, 0.0, 0.0]];
     _rotor set ["flapSettled", false];

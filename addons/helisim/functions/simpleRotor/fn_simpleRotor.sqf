@@ -98,12 +98,10 @@ if ([_velXY] call bmkhs_fnc_mathIsNan || [_velXY] call bmkhs_fnc_mathIsInf) then
 if ([_velZ]  call bmkhs_fnc_mathIsNan || [_velZ]  call bmkhs_fnc_mathIsInf) then { _velZ  = 0.0; };
 
 //Rpm, and blade geometry/velocity
-private _autoTorque     = _rotor get "autoTorque";
 private _xmsnRpm        = _heli getVariable "bmkhs_xmsnOutputRpm";
 private _rpm            = _xmsnRpm / _gearRatio;
 //A destroyed rotor produces nothing
 if (_destroyed) then {
-    _autoTorque = 0.0;
     _xmsnRpm    = 0.0;
     _rpm        = 0.0;
 };
@@ -126,16 +124,17 @@ private _tableKey       = if (_controlMap isEqualTo []) then { _collOutput } els
 private _fitGrossMass   = _heli getVariable "bmkhs_fitGrossMass";
 private _weightRatio    = if (_fitGrossMass > 0.0) then { ((_heli getVariable "bmkhs_gwt") / _fitGrossMass) * (ISA_STD_DAY_AIR_DENSITY / _airDensity) } else { 1.0 };
 
-//Blade lift coefficient - the table's, the four positions' average. Air down through a lifting rotor's disc
+//A table rotor's lift coefficient - the table's, the four positions' average. Air down through a lifting rotor's disc
 //costs angle of attack, taken off the collective at the blade pitch range - more of it the more weight is carried.
+//A main rotor has no table: its blades' angle of attack and airfoil give their lift, below
 private _liftKey        = _tableKey;
 private _gwtLiftScalar  = 1.0;
-if (_type != TAIL && {_bladeVel_75 > 1.0}) then {
+if (!_isMain && {_type != TAIL} && {_bladeVel_75 > 1.0}) then {
     _liftKey            = _tableKey - ((sqrt _weightRatio) * (deg ((_velZ max 0.0) / _bladeVel_75)) / BLADE_PITCH_RANGE);
     //The blades give less for the collective over the fitted weight and more under it - in with airspeed, so the hover stands
     _gwtLiftScalar      = 1.0 - (([ROTOR_WEIGHT_LIFT_GAIN, ROTOR_WEIGHT_LIFT_LOSS] select (_weightRatio > 1.0)) * (_weightRatio - 1.0) * ((_velXY / VEL_ETL) min 1.0));
 };
-private _liftCoef       = ([_liftCoefTable, _liftKey, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _gwtLiftScalar;
+private _liftCoef       = if (_isMain) then { 0.0 } else { ([_liftCoefTable, _liftKey, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _gwtLiftScalar };
 //Axial speed along the thrust actually produced - a tail rotor's reverses with pedal
 private _axialVel       = _velZ * ([1.0, -1.0] select (_liftCoef < 0));
 
@@ -144,12 +143,10 @@ private _viScalarDenom  = linearConversion [-7.62, -19.30, _axialVel, VEL_VRS, V
 private _rotorTorque    = 0.0;
 private _torqueSign     = [1.0, -1.0] select (_dir == CW);
 
-//Induced velocity factor - the hub's. A lifting rotor's climb inflow is in the lift key above, so
-//only descent and VRS act here; a tail rotor takes both.
+//Induced velocity factor - a table rotor's, at the hub. A lifting table rotor's climb inflow is in the lift key above, so
+//only descent and VRS act here; a tail rotor takes both. A main rotor's descent is in its blades' angle of attack
 private _viAxial        = if (_type == TAIL) then { _axialVel } else { _axialVel min 0.0 };
-private _viScalar       = if (_axialVel < -VEL_VRS && _velXY < VEL_ETL) then { 0.0 } else { 1 - (_viAxial / _viScalarDenom) };
-//A main rotor's damping grows with the lift the upflow gives it, so a descent holds the nose as level flight does
-private _dampScalar     = if (_type == TAIL) then { 1.0 } else { _viScalar max 1.0 };
+private _viScalar       = if (_isMain) then { 1.0 } else { if (_axialVel < -VEL_VRS && _velXY < VEL_ETL) then { 0.0 } else { 1 - (_viAxial / _viScalarDenom) } };
 
 //Because the model is 4 fixed points, we have to scale based on the number of blades
 private _bladeScalar    = _numBlades / 4;
@@ -190,14 +187,21 @@ if ((_blades findIf {(_x select 0) != BLADE_OK}) > -1) then {
     _cycMults  = _cycMults  apply { _x max 0.0 };
     _dragMults = _dragMults apply { _x max 0.0 };
 };
-//A snapped PC link flies at zero collective
-private _pcLiftCoef = if (_pcShares isEqualTo [0.0, 0.0, 0.0, 0.0]) then { 0.0 } else {
-    [_liftCoefTable, 0.0 - (_tableKey - _liftKey), _velXY] call bmkhs_fnc_mathLinearInterp2D
-};
 //Dynamic pressure on a blade, at 75% radius, times its area
 private _bladeDynPressure = 0.5 * _airDensity * _bladeArea * (_bladeVel_75 * _bladeVel_75);
 
-private _dragCoef         = [_dragCoefTable, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D;
+private _dragCoef         = if (_isMain) then { 0.0 } else { [_dragCoefTable, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D };
+
+//A main rotor's blade pitch at 75% radius, deg - the collective's; a snapped PC link flies at the bottom of it
+private _airfoilTable  = _rotor get "airfoilTable";
+private _collPitch     = 0.0;
+private _collPitchLow  = 0.0;
+if (_isMain) then {
+    _collPitchLow = _rotor get "collectivePitchMin";
+    _collPitch    = linearConversion [0.0, 1.0, _tableKey, _collPitchLow, _rotor get "collectivePitchMax", true];
+};
+//Half the air's density times the blade area the 75% point stands for
+private _halfRhoArea   = 0.5 * _airDensity * _bladeRadius * BLADE_SPAN_75 * _bladeChord;
 
 //Ground effect - strongest on the deck, gone by one rotor diameter up
 private _heightAgl    = _heli getVariable "bmkhs_radAlt";
@@ -218,7 +222,7 @@ for "_i" from 0 to 3 do {
     private _turn  = _angVelModel vectorCrossProduct (_point vectorDiff _pos);
     private _trav  = _locF vectorMultiply _torqueSign;
     //The blade's spin carried round by the airframe's turning, 1/s2 (NASA TM-78575 eq 1)
-    private _gyro  = if (_isMain) then { 2.0 * _omega * (_angVelModel vectorDotProduct (_trav vectorCrossProduct _uVec)) * _dampScalar } else { 0.0 };
+    private _gyro  = if (_isMain) then { 2.0 * _omega * (_angVelModel vectorDotProduct (_trav vectorCrossProduct _uVec)) } else { 0.0 };
     _frames pushBack [_locR, _locF, _trav, _point, _velHub vectorDiff _turn, _gyro, _turn];
 };
 //Azimuth from the tail along the rotation; cyclic pitch goes in a quarter turn ahead of where the blade rises
@@ -231,26 +235,11 @@ if (_isMain) then {
     };
 };
 
-//Downwash - momentum theory on the thrust, heavier at the back of the disc (Padfield eq 3.143-3.145)
-private _vi         = 0.0;
-private _kWake      = 0.0;
+//Which way the wake leaves the disc, in its plane
 private _downstream = [0.0, 0.0, 0.0];
-if (_isMain && {_tipVel > 1.0}) then {
-    private _thrust      = abs (4.0 * _liftCoef * _bladeDynPressure * _bladeScalar * _viScalar);
-    if (_thrust > 0.0) then {
-        private _vh2     = _thrust / (2.0 * _airDensity * _rotorArea);
-        _vi              = sqrt _vh2;
-        for "_n" from 1 to 30 do {
-            private _vt  = sqrt ((_velXY * _velXY) + ((_velZ + _vi) * (_velZ + _vi)));
-            _vi          = (0.5 * _vi) + (0.5 * (_vh2 / (_vt max 0.5)));
-        };
-    };
-    private _velInPlane  = _velHub vectorDiff (_uVec vectorMultiply _velZ);
-    private _inPlane     = vectorMagnitude _velInPlane;
-    if (_inPlane > 0.01) then { _downstream = _velInPlane vectorMultiply (-1.0 / _inPlane); };
-    private _chi         = _velXY atan2 (_vi + _velZ);
-    _kWake               = if (_chi < 90.0) then { tan (_chi / 2.0) } else { 1.0 / (tan (_chi / 2.0)) };
-};
+private _velInPlane = _velHub vectorDiff (_uVec vectorMultiply _velZ);
+private _inPlane    = vectorMagnitude _velInPlane;
+if (_inPlane > 0.01) then { _downstream = _velInPlane vectorMultiply (-1.0 / _inPlane); };
 
 //Blade on its hinge - uniform outboard of it
 private _hinge   = _hingeOffsetRatio * _bladeRadius;
@@ -268,40 +257,70 @@ private _flapRates   = {
     if (_flapLags) then { [0, 1, 2] apply { (rad ((_f select _x) - (_flapWas select _x))) / _deltaTime } } else { [0.0, 0.0, 0.0] }
 };
 
-//Each blade's lift for a disc flap state {coning, back, side} deg and its rate, rad/s, the table's average held.
-//Per position: [flap, lift normal, angle off the mean airflow, airspeed share, lift N]
-private _bladeLifts = {
-    params ["_flap", "_rate"];
+//Each blade's flap, lift normal and airflow, for a disc flap state {coning, forward, side} deg, its rate, rad/s, and the
+//mean downwash, m/s - heavier at the back of the disc by the wake angle (Padfield eq 3.143-3.145)
+private _bladeAirflow = {
+    params ["_flap", "_rate", "_viMean"];
     _flap params ["_b0", "_b1c", "_b1s"];
-    private _st      = [];
-    private _phiMean = 0.0;
-    private _uT2Mean = 0.0;
-    for "_i" from 0 to 3 do {
-        (_frames select _i) params ["_locR", "_locF", "_trav", "", "_air", "", "_turn"];
-        private _c       = cos (_psi select _i);
-        private _s       = sin (_psi select _i);
+    private _chi   = _velXY atan2 (_viMean + _velZ);
+    private _kWake = if (_chi < 90.0) then { tan (_chi / 2.0) } else { 1.0 / (tan (_chi / 2.0)) };
+    [0, 1, 2, 3] apply {
+        (_frames select _x) params ["_locR", "_locF", "_trav", "", "_air"];
+        private _c       = cos (_psi select _x);
+        private _s       = sin (_psi select _x);
         private _beta    = _b0 + (_b1c * _c) + (_b1s * _s);
         private _betaDot = (_omega * (rad ((_b1s * _c) - (_b1c * _s)))) + (_rate select 0) + ((_rate select 1) * _c) + ((_rate select 2) * _s);
         private _n       = [_uVec, _locF, _beta] call bmkhs_fnc_mathVectorRotateAroundAxis;
         private _uT      = _bladeVel_75 + ([0.0, _air vectorDotProduct _trav] select _isMain);
-        private _viHere  = _vi * (1.0 + (0.75 * _kWake * (_locR vectorDotProduct _downstream)));
-        //Only the turning's air along the lift grows with the lift the upflow gives
-        private _uP      = (_air vectorDotProduct _n) - ((_turn vectorDotProduct _n) * (_dampScalar - 1.0)) + _viHere + ((_bladeRad_75 - _hinge) * _betaDot);
-        private _phi     = _uP atan2 _uT;
-        _phiMean         = _phiMean + (_phi / 4.0);
-        _uT2Mean         = _uT2Mean + ((_uT * _uT) / 4.0);
-        _st pushBack [_beta, _n, _phi, _uT];
-    };
+        private _viHere  = _viMean * (1.0 + (0.75 * _kWake * (_locR vectorDotProduct _downstream)));
+        private _uP      = (_air vectorDotProduct _n) + _viHere + ((_bladeRad_75 - _hinge) * _betaDot);
+        [_beta, _n, _uT, _uP]
+    }
+};
+
+//A main rotor's blades: each one's angle of attack, its blade pitch less its airflow angle, through the airfoil.
+//Per position: [flap, lift normal, airflow angle deg, drag N, lift N, lift N before ground effect]
+private _bladeLifts = {
+    params ["_flap", "_rate", "_viMean"];
+    private _airflow = [_flap, _rate, _viMean] call _bladeAirflow;
+    [0, 1, 2, 3] apply {
+        private _i     = _x;
+        (_airflow select _i) params ["_beta", "_n", "_uT", "_uP"];
+        private _phi   = _uP atan2 _uT;
+        private _q     = _halfRhoArea * ((_uT * _uT) + (_uP * _uP));
+        private _pc    = _pcShares select _i;
+        ([_airfoilTable, _collPitch + ((_cyclic select _i) * (_cycMults select _i)) - _phi] call bmkhs_fnc_mathLinearInterp) params ["", "_cl", "_cd"];
+        private _lift  = _cl * _q * (_liftMults select _i);
+        private _drag  = _cd * _q * (((_dragMults select _i) - _pc) max 0.0);
+        if (_pc > 0.0) then {
+            ([_airfoilTable, _collPitchLow - _phi] call bmkhs_fnc_mathLinearInterp) params ["", "_clPc", "_cdPc"];
+            _lift = _lift + (_clPc * _q * _pc);
+            _drag = _drag + (_cdPc * _q * _pc);
+        };
+        private _tandem = _tandemLiftCoef * _bladeDynPressure * (_cycMults select _i);
+        [_beta, _n, _phi, _drag, (_lift * _gndEffScalar) + _tandem, _lift]
+    }
+};
+
+//A table rotor's blades: the table's lift on average, shared by each blade's airspeed and airflow angle.
+//Per position: [flap, lift normal, angle off the mean airflow, airspeed share, lift N]
+private _tableLifts = {
+    params ["_flap", "_rate"];
+    private _st      = [_flap, _rate, 0.0] call _bladeAirflow;
+    private _phiMean = 0.0;
+    private _uT2Mean = 0.0;
+    { _phiMean = _phiMean + (((_x select 3) atan2 (_x select 2)) / 4.0); _uT2Mean = _uT2Mean + (((_x select 2) ^ 2) / 4.0) } forEach _st;
     private _base = 0.0;
     private _raw  = [];
     {
-        _x params ["", "", "_phi", "_uT"];
+        _x params ["", "", "_uT", "_uP"];
+        private _phi    = _uP atan2 _uT;
         //What the upflow adds to the lift is the same on all four. The rest goes by each blade's airspeed
-        private _cl     = (_liftCoef * (_liftMults select _forEachIndex)) + (_pcLiftCoef * (_pcShares select _forEachIndex));
+        private _cl     = _liftCoef * (_liftMults select _forEachIndex);
         private _clMean = _cl * (_viScalar min 1.0);
         private _clRise = _cl * ((_viScalar - 1.0) max 0.0);
         private _qShare = if (_uT2Mean > 0.0) then { (_uT * _uT) / _uT2Mean } else { 1.0 };
-        private _dAlpha = ((_cyclic select _forEachIndex) * (_cycMults select _forEachIndex)) - (_phi - _phiMean);
+        private _dAlpha = 0.0 - (_phi - _phiMean);
         _base           = _base + (((_clMean + _clRise) * _bladeDynPressure) / 4.0);
         _raw pushBack [(((_clMean + (BLADE_LIFT_SLOPE * _dAlpha)) * _qShare) + _clRise) * _bladeDynPressure, _qShare, _phi - _phiMean];
     } forEach _st;
@@ -314,6 +333,40 @@ private _bladeLifts = {
         _out pushBack [_x select 0, _x select 1, _dPhi, _qShare, ((_lift + _shift) * _gndEffScalar) + _tandem];
     } forEach _st;
     _out
+};
+
+//Downwash - momentum theory on the thrust the blades make (Padfield eq 3.139), solved with that thrust on last frame's disc
+private _vi = 0.0;
+if (_isMain && {_tipVel > 1.0}) then {
+    private _viFor = {
+        params ["_thrust"];
+        if (_thrust <= 0.0) exitWith { 0.0 };
+        private _vh2 = _thrust / (2.0 * _airDensity * _rotorArea);
+        private _vh  = sqrt _vh2;
+        private _viG = _vh;
+        for "_n" from 1 to 30 do {
+            private _vt = sqrt ((_velXY * _velXY) + ((_velZ + _viG) * (_velZ + _viG)));
+            _viG        = (0.5 * _viG) + (0.5 * (_vh2 / (_vt max 0.5)));
+        };
+        //Straight down, between the helicopter and windmill states, Young's line (Padfield eq 3.133-3.134); the windmill
+        //brake state past it (eq 3.131). It gives way to the forward flight solution by an in-plane speed of one hover downwash
+        private _rd = (0.0 - _velZ) / _vh;
+        if (_rd <= 0.0) exitWith { _viG };
+        private _viY = _vh * (if (_rd <= 1.5) then { 1.0 + _rd } else {
+            if (_rd <= 2.0) then { 7.0 - (3.0 * _rd) } else { (_rd / 2.0) - sqrt (((_rd * _rd) / 4.0) - 1.0) }
+        });
+        private _k = (_velXY / _vh) min 1.0;
+        (_viY * (1.0 - _k)) + (_viG * _k)
+    };
+    _vi = _rotor get "inducedVel";
+    for "_n" from 1 to 40 do {
+        private _thrust = 0.0;
+        { _thrust = _thrust + (_x select 5) } forEach ([_flapWas, [0.0, 0.0, 0.0], _vi] call _bladeLifts);
+        private _step = 0.5 * (([_thrust * _bladeScalar] call _viFor) - _vi);
+        _vi = _vi + _step;
+        if (abs _step < 0.000001) then { break };
+    };
+    if (!_trimSolving) then { _rotor set ["inducedVel", _vi] };
 };
 
 //Flap - the disc's coning and two tilts where each blade's lift moment about its hinge meets its spin pull and the
@@ -333,7 +386,7 @@ if (_isMain && {_omega > 1.0} && {_flapI > 0.0}) then {
             _m0  = _m0  + (_m / 4.0);
             _m1c = _m1c + ((_m * (cos (_psi select _forEachIndex))) / 2.0);
             _m1s = _m1s + ((_m * (sin (_psi select _forEachIndex))) / 2.0);
-        } forEach ([_f, _fr] call _bladeLifts);
+        } forEach ([_f, _fr, _vi] call _bladeLifts);
         [ (_flapK * _flapLb2 * (rad (_f select 0))) + (_flapS * GRAVITY) - _m0
         , (_flapK * (_flapLb2 - 1.0) * (rad (_f select 1))) + (2.0 * _flapI * _omega * (_fr select 2)) - _m1c
         , (_flapK * (_flapLb2 - 1.0) * (rad (_f select 2))) - (2.0 * _flapI * _omega * (_fr select 1)) - _m1s ]
@@ -368,33 +421,38 @@ if (_isMain && {_omega > 1.0} && {_flapI > 0.0}) then {
         _rotor set ["flapSettled", true];
     };
 };
-private _stations = [_flap, _rate] call _bladeLifts;
+private _stations = if (_isMain) then { [_flap, _rate, _vi] call _bladeLifts } else { [_flap, _rate] call _tableLifts };
 
 private _rotorThrust = 0.0;
 for "_i" from 0 to 3 do {
     (_frames select _i) params ["_locR", "_locF", "_trav", "_bladeDragPos", "", "_gyro"];
-    (_stations select _i) params ["_beta", "_n", "_dPhi", "_qShare", "_lift"];
+    //A main rotor's 4th is its drag, N; a table rotor's its airspeed share
+    (_stations select _i) params ["_beta", "_n", "_phi", "_dragOrShare", "_lift"];
     //Build the blade and thrust position, flapped about its hinge
     private _bladeDir          = [_locR, _locF, _beta] call bmkhs_fnc_mathVectorRotateAroundAxis;
     private _hingePos          = _pos vectorAdd (_locR vectorMultiply _hinge);
     private _blade             = _hingePos vectorAdd (_bladeDir vectorMultiply (_bladeRadius - _hinge));
     private _bladeThrustPos    = _hingePos vectorAdd (_bladeDir vectorMultiply (_bladeRad_75 - _hinge));
 
-    //Total rotor torque - drag brakes the rotor, upflow in a descent drives it
-    private _bladeDrag      = _dragCoef * _bladeDynPressure * (_dragMults select _i) * _bladeScalar;
-    _rotorTorque            = _rotorTorque + (_bladeDrag * _bladeRad_75);
-    if (_isMain) then {
-        private _upflow     = (-_velZ) max 0.0;
-        _rotorTorque        = _rotorTorque - (_autoTorque * _upflow * (1.0 - _collOutput) * _bladeScalar);
-    };
-
     //Lift across the blade's own airflow
-    private _liftDir         = (_n vectorMultiply (cos _dPhi)) vectorDiff (_trav vectorMultiply (sin _dPhi));
+    private _liftDir         = (_n vectorMultiply (cos _phi)) vectorDiff (_trav vectorMultiply (sin _phi));
     private _bladeLiftVector = _liftDir vectorMultiply (_lift * _bladeScalar * _deltaTime);
     _rotorThrust             = _rotorThrust + (_lift * _bladeScalar);
-    //Build the drag vector - in the mast's plane, at the blade's 75% point about the mast: the rotor's torque
-    //reaches the airframe about the mast, whatever the disc's tilt
-    private _bladeDragVector = _locF vectorMultiply (-_bladeDrag * _qShare * _deltaTime * _torqueSign * _reacTqScalar);
+    private _bladeDragVector = [0.0, 0.0, 0.0];
+    if (_isMain) then {
+        //Drag along the blade's own airflow: its part along the travel brakes the rotor, blade by blade
+        _rotorTorque     = _rotorTorque + (_dragOrShare * (cos _phi) * _bladeRad_75 * _bladeScalar);
+        _bladeLiftVector = _bladeLiftVector vectorDiff (_n vectorMultiply (_dragOrShare * (sin _phi) * _bladeScalar * _deltaTime));
+        //The part along the travel in the mast's plane, at the blade's 75% point about the mast: the rotor's torque
+        //reaches the airframe about the mast, whatever the disc's tilt
+        _bladeDragVector = _trav vectorMultiply (-_dragOrShare * (cos _phi) * _bladeScalar * _deltaTime * _reacTqScalar);
+    } else {
+        //Total rotor torque - the table's drag brakes the rotor
+        private _bladeDrag = _dragCoef * _bladeDynPressure * (_dragMults select _i) * _bladeScalar;
+        _rotorTorque       = _rotorTorque + (_bladeDrag * _bladeRad_75);
+        //Build the drag vector - in the mast's plane, at the blade's 75% point about the mast
+        _bladeDragVector   = _locF vectorMultiply (-_bladeDrag * _dragOrShare * _deltaTime * _torqueSign * _reacTqScalar);
+    };
 
     //Thrust acts at the thrust position, drag at the drag position
     [_heli, _bladeLiftVector, _bladeThrustPos] call bmkhs_fnc_utilAddForce;
@@ -432,6 +490,19 @@ for "_i" from 0 to 3 do {
 		};
 		_heli setVariable ["bmkhs_dbgForces", _acc];
 	};
+};
+
+//A main rotor's induced torque, the whole disc's: thrust times the downwash and the air down through the disc, over the
+//rotor speed (momentum power, Padfield ch 3). Air up through the disc past the downwash drives the rotor
+if (_isMain && {_omega > 1.0}) then {
+    private _rawThrust = 0.0;
+    private _discNorm  = [0.0, 0.0, 0.0];
+    {
+        _rawThrust = _rawThrust + ((_x select 5) * _bladeScalar);
+        _discNorm  = _discNorm vectorAdd (_x select 1);
+    } forEach _stations;
+    private _throughDisc = _velHub vectorDotProduct (vectorNormalized _discNorm);
+    _rotorTorque = _rotorTorque + ((_rawThrust * (_vi + _throughDisc)) / _omega);
 };
 
 [_heli, "bmkhs_rtrThrust", _rotorIndex, _rotorThrust] call bmkhs_fnc_utilSetArrayVariable;

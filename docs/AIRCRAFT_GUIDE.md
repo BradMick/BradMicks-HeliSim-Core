@@ -1877,6 +1877,7 @@ Tried on the OH-6A, or proposed and ruled out. Do not go back to one without a n
 | Another aircraft's `controlMap[]`, `coneAngle`, auto pedal row | Full right pedal 5.5 times as fast as left; the nose held up in cruise; the pedal on its stop in a turn |
 | Front drag to bring a high nose down | The drag was right. The cone was holding the nose up (record 6) |
 | A strong ball loop in auto pedal | The pedal barely moves the ball: the foot walks to its limit and makes sideslip |
+| A main rotor's torque from each blade's lift tilted back by its airflow (branch `dynamic-flapping`) | The airframe's rates and the flap rate reach the engine: 0.55 of lateral stick at 64 kt moved the torque 0.12, a flare took it from 0.64 to 0.006 in 1.8 s (record 41) |
 | Holding a build until `stability.py` passes | It flies with the controls frozen for 40 s. The fit it called UNSTABLE was flown the same hour and was a pleasure to fly |
 
 #### H. Known gaps
