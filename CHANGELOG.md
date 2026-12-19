@@ -194,6 +194,16 @@
   rotor drive failure) and the pilot's pedal held, beside the trim with it. `diagnose.py` reads, from `--wings-level-from`,
   the lowest speed from which every faster one holds (trims, and stable in yaw by `stability.py`), against the targets file's
   new `noTailRotorFrom`, owned by the yaw axis step.
+- **`scales.py`: the settings with no airspeed in them.** A column of the fuselage top's or side's `coefTable[]` (CL, CD,
+  CM) scaled whole, and the lift of the wings', stabilator's and fin's airfoil sections between their ±90 rows. Put on the
+  rig to try (`tried`), or written into the pack, logged; a surface whose section another surface or a rotor shares gets a
+  copy of its own first, `numAirfoils` raised and the surface pointed at it. Run alone it lists each setting and its values.
+- **`axisfit.py`: the shared-axis solve.** One step's scales moved together by the least-squares step on the misses over
+  their tolerances, from each scale's sensitivity read by moving it 5%, then the table by airspeed on that axis fitted on top:
+  step 3 the nose attitude, 4 the torque at max range (then `drag_trim.py`), 5 the sideslip (then `sidefit.py`), 6 the no
+  tail rotor speed. `--check` writes nothing.
+- **`hpp.py`: one value written.** `get_field`, `set_field` and `write_field` read and write a single value
+  (`airfoil = "NACA 4418";`), logged like a table; `get_table(..., raw=True)` gives the cells as written.
 - **The fitting tools write the pack.** `rotortables.py`, `ratefit.py`, `sidefit.py`, `tailfit.py` and `drag_trim.py` write
   their tables into the pack on every run through `hpp.write_table`, and log every cell that changed, old and new, to
   `--log`. A fit with problems is written as reached, its problems listed after, exit 1; `ratefit.py` and `tailfit.py` write

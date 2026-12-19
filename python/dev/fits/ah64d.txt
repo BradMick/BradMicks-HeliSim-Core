@@ -6436,3 +6436,16 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
      52,341 / 35,223 / 18,100 / 12,374 / 10,376 / 9,353 / 11,085 / 13,855 at 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt, with
      5,867 to 1,091 N to the left. The fin and the fuselage side do not hold the heading at any speed. diagnose.py: heading holds
      from never, for 100, owner step 6. The miss is the pack's, as written; nothing changed for it.
+   THE SHARED-AXIS SOLVE, axisfit.py --check on the pack as above, --targets --wings-level-from 20. Nothing written.
+     Step 3, 2 s: settled with no move. Nose attitude -4.93 for -5.00 at 90 kt, -8.36 for -8.00 at 120 kt.
+     Step 4, 18 s: settled with no move. Torque at max range within 0.002 at every altitude (drag_trim.py's write above).
+     Step 5, 21 s: side CL x1.0857, its best fit over every speed (pass 2 lost the 20 kt trim with side CL moved). Then
+       sidefit.py's rows on the rig: sideslip 16.24 for 20 at 20 kt, 15.49 for 15.5 at 40, 2.50 / 2.73 / 3.30 for 2.5 / 2.7 /
+       3.1 at 70 / 90 / 120, 3.89 for 3.3 at 140. OPEN: sidefit.py imposes 20 and 3.3 and solves them, yet the free trim
+       on its rows lands at 16.2 and 3.9 at 20 and 140 kt. The stage 3 runs showed it too (20 kt +16.5, 140 kt +4.08 on
+       sidefit.py's written rows), so it was there before this solve. Cause not found yet.
+     Step 6, 36 s: fin lift x1.2980, side CM x0.8976: holds at 100 kt (-0.01 kNm per deg of sideslip, just), not at 90
+       (3,695 Nm nose right left over). The fin at the edge of what it can hold, so the weathercock is about neutral there.
+       Fin lift alone moved 5%: 34,824 Nm per unit of yaw left over at 100 kt; side CM alone: -11,967 Nm.
+     The scales' write path (scales.write, the section copy for the wings and stabilator) has not run on the pack: every
+     step's --check settled, or found its scales, with nothing written.

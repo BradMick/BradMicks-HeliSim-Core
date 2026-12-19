@@ -12,7 +12,7 @@ are right-aligned to their widest cell. A table is an array of rows; an array of
 
 set_table() writes one table in place: only that table changes, everything else in the file stays.
 write_table() does it to a pack's file and logs every cell that changed, old and new: the fitting tools write
-through it.
+through it. set_field() and write_field() do the same for one value (airfoil = "NACA 4418";).
 Full-line comments above a table's first row stay above it, and a comment at the end of a row stays
 with that row. A comment line between rows has no row to go with, so such a table is refused.
 
@@ -281,10 +281,52 @@ def _find(text, key, where):
     raise TableError('no %s[]%s' % (key, ' in the class with %s = "%s"' % where if where else ''))
 
 
-def get_table(text, key, where=None):
-    """key[]'s value as read, in the class where names."""
+def get_table(text, key, where=None, raw=False):
+    """key[]'s value as read, in the class where names. raw: every cell a Raw, as written."""
     _, span = _find(text, key, where)
-    return _parse_value(_TOK.findall(re.sub(r'//[^\n]*', '', text[span[0]:span[1] + 1])), 0)[0]
+    return (_raw_value if raw else _parse_value)(_TOK.findall(re.sub(r'//[^\n]*', '', text[span[0]:span[1] + 1])), 0)[0]
+
+
+def _field(text, field, where):
+    """The match of field = value; in the class where names, at that class's own level; group 2 is the value."""
+    start, end = class_span(text, *where) if where else (0, len(text))
+    for m in re.compile(r'^[ \t]*%s\s*=\s*("[^"]*"|[^;\n]*?)\s*;' % re.escape(field), re.M).finditer(text, start, end):
+        if _depth(text, start, m.start()) == 0 and _code(text, m.start()):
+            return m
+    raise TableError('no %s%s' % (field, ' in the class with %s = "%s"' % where if where else ''))
+
+
+def get_field(text, field, where=None):
+    """field's value as read, in the class where names."""
+    return _parse_value(_TOK.findall(_field(text, field, where).group(1)), 0)[0]
+
+
+def set_field(text, field, value, where=None):
+    """text with field's value replaced: a string quoted, a number as %g, a Raw as given."""
+    m = _field(text, field, where)
+    return text[:m.start(1)] + _cell(value, '%g') + text[m.end(1):]
+
+
+def _log(log, path, where, what, lines):
+    """One write in the log: when, file, class, what was written, then a line for each change."""
+    stamp = time.strftime('%Y-%m-%d %H:%M:%S')
+    with open(log, 'a', encoding='utf-8', newline='\n') as f:
+        f.write('%s  %s  %s  %s\n' % (stamp, os.path.basename(path), '%s=%s' % where if where else '-', what))
+        for s in lines:
+            f.write('    %s\n' % s)
+
+
+def write_field(path, field, value, log, where=None):
+    """field written into the pack's file at path, LF, old and new logged. Returns 1 when it changed, else 0."""
+    text = read_text(path)
+    if text is None:
+        raise TableError('%s is not there' % path)
+    old = get_field(text, field, where)
+    text = set_field(text, field, value, where)
+    new = get_field(text, field, where)
+    write_text(path, text)
+    _log(log, path, where, field, ['%s -> %s' % (old, new)] if old != new else ['unchanged'])
+    return int(old != new)
 
 
 def set_table(text, key, rows, fmts=('%g',), head='%g', where=None):
@@ -334,13 +376,9 @@ def write_table(path, key, rows, log, fmts=('%g',), head='%g', where=None):
     text = set_table(text, key, rows, fmts, head, where)
     changed = _changes(old, get_table(text, key, where))
     write_text(path, text)
-    stamp = time.strftime('%Y-%m-%d %H:%M:%S')
-    place = '%s=%s' % where if where else '-'
-    with open(log, 'a', encoding='utf-8', newline='\n') as f:
-        f.write('%s  %s  %s  %s[]  %d cell%s changed\n' % (stamp, os.path.basename(path), place, key, len(changed), '' if len(changed) == 1 else 's'))
-        for row, col, u, v in changed:
-            f.write('    row %s, column %s: %s -> %s\n' % (row, col, 'none' if u is None else '%g' % u if isinstance(u, float) else u,
-                                                          'none' if v is None else '%g' % v if isinstance(v, float) else v))
+    cell = lambda v: 'none' if v is None else '%g' % v if isinstance(v, float) else v
+    _log(log, path, where, '%s[]  %d cell%s changed' % (key, len(changed), '' if len(changed) == 1 else 's'),
+         ['row %s, column %s: %s -> %s' % (row, col, cell(u), cell(v)) for row, col, u, v in changed])
     return len(changed)
 
 

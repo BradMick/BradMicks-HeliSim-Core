@@ -231,6 +231,26 @@ def read_max_range(af, targets, gwt, wlf):
     return rows, [m for m in out if m]
 
 
+def no_tail_at(af, kts, gwt, rho, pa, wlf):
+    """With the tail rotor off and the pedal held, at each of kts: {kt: dict(trim, yawPerDeg, holds, leftYaw)}. Holds = a trim,
+    and the weathercock stable there (stability.py, negative). leftYaw: the yaw moment left over, Nm, + nose left
+    (airframe.LEFT_OVER); 0 on a trim, None where it does not trim with the tail either."""
+    rows = {}
+    for kt, (w, t) in sorted(T.no_tail(af, kts, gwt, rho, pa, wlf).items()):
+        yaw, left = None, 0.0 if w['ok'] else None
+        with T.tail_off(af):
+            if t['ok']:
+                yaw = ST.static(af, t, gwt, rho, pa)['yawPerDeg']
+            elif w['ok']:
+                left = T.residual(af, t['x'], kt * A.KNOTS_TO_MPS, gwt, rho, pa)[5] * gwt * E.GRAVITY
+        rows[kt] = dict(trim=t, yawPerDeg=yaw, holds=t['ok'] and yaw < 0.0, leftYaw=left)
+        say('no tail rotor %3.0f kt: %s' % (kt, 'holds, %+.2f kNm per deg of sideslip' % yaw if rows[kt]['holds'] else
+                                             'no trim with the tail either' if left is None else
+                                             'no trim, %s Nm %s left over' % (_n(left), word(5, left)) if not t['ok'] else
+                                             'trims, not stable: %+.2f kNm per deg' % yaw))
+    return rows
+
+
 def read_no_tail(af, targets, gwt, rho, pa, wlf):
     """With the tail rotor off, at every targets speed from wlf: whether the heading holds - a trim, and the weathercock
     stable there (stability.py). {kt: dict}, and the miss: the lowest speed from which every faster one holds, against
@@ -240,15 +260,7 @@ def read_no_tail(af, targets, gwt, rho, pa, wlf):
         return {}, []
     kts = [kt for kt in sorted(targets['rows']) if kt >= wlf and kt > 0.0]
     say('no tail rotor: %d speeds' % len(kts))
-    rows = {}
-    for kt, (w, t) in sorted(T.no_tail(af, kts, gwt, rho, pa, wlf).items()):
-        yaw = None
-        if t['ok']:
-            with T.tail_off(af):
-                yaw = ST.static(af, t, gwt, rho, pa)['yawPerDeg']
-        rows[kt] = dict(trim=t, yawPerDeg=yaw, holds=t['ok'] and yaw < 0.0)
-        say('no tail rotor %3.0f kt: %s' % (kt, 'holds, %+.2f kNm per deg of sideslip' % yaw if rows[kt]['holds'] else
-                                             'no trim' if not t['ok'] else 'trims, not stable: %+.2f kNm per deg' % yaw))
+    rows = no_tail_at(af, kts, gwt, rho, pa, wlf)
     want = next((kt for kt in kts if kt >= c['noTailRotorFrom']), None)
     held = [kt for kt in kts if all(rows[k]['holds'] for k in kts if k >= kt)]
     got = held[0] if held else None

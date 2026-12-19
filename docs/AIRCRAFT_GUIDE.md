@@ -2110,6 +2110,8 @@ thing the real aircraft's numbers are.
 | `sixdof.py` | Core's rigid body on the rig: fly a trim after a disturbance | nothing |
 | `loopbench.py` | a window of a logged flight re-flown with a control law in the pilot's place, or with `--stick` on the pilot's own logged cyclic, to see whether a change cures an upset; with `--hover`, auto pedal whole, the hover and the pedal keys in it | nothing - see "Tuning auto pedal from a flight" |
 | `diagnose.py` | every number in the targets file read at once: what misses, by how much, which step of the tuning loop owns it, which to run next | nothing - the first piece of the tuning loop (`docs/TUNING_LOOP_PLAN.md`); not yet in table D |
+| `scales.py` | the settings with no airspeed in them: a column of the fuselage top's or side's `coefTable[]` scaled whole (CL, CD, CM), and the lift of the wings', stabilator's and fin's airfoil sections between their ±90 rows; run alone it lists each and where it lives | the column or section's CL; a section that is not the surface's own is copied first ("A section of your own") - the tuning loop's, not yet in table D |
+| `axisfit.py` | the shared-axis solve: one step's scales moved together, the miss split by sensitivity, then the setting by airspeed on top (step 3 nose attitude; 4 torque at max range, then `drag_trim.py`; 5 sideslip, then `sidefit.py`; 6 no tail rotor) | the scales, and the step's table by airspeed - the tuning loop's, not yet in table D |
 
 **`diagnose.py`.** `--targets`, `--wings-level-from` and `--out <file>`. It reads, at the targets' conditions:
 
@@ -2137,6 +2139,27 @@ Those are what each table would have to be, not misses of their own: they stay o
 `--out` gets every number behind them. While it reads it prints a status line for each part, each speed's rates and
 yaw and each altitude's max range, with the seconds since it started. A part that goes 60 s with no status line prints the code it
 is in, every 60 s, so it never sits silent.
+
+**`axisfit.py`.** `--step 3|4|5|6`, `--targets`, `--wings-level-from` and `--log <file>`, or `--check` to write nothing.
+
+| Step | Scales (`scales.py`) | Then, by airspeed | Read against |
+|---|---|---|---|
+| 3, pitch axis | top CL, top CM, stabilator lift, wings lift | - | nose attitude, every targets speed that gives one, 0.5 deg |
+| 4, front drag | top CD, side CD | `drag_trim.py` | torque at max range speed, each `maxRangeAlt`, 0.005 |
+| 5, side axis | side CL | `sidefit.py` | sideslip from `--wings-level-from`, 0.5 deg |
+| 6, yaw axis | fin lift, side CM | - | no tail rotor: holds at the first targets speed from `noTailRotorFrom`, not at the one below |
+
+A scale is a factor on the pack as it is: 1 changes nothing. Each pass moves every scale 5% on its own and reads every number
+again with the rest in place (the sensitivities), then moves them together by the least-squares step on the misses over their
+tolerances: with one number and several scales, each takes the miss in proportion to how far it moves it (docs/TUNING_LOOP_PLAN.md,
+section 4). A step that does not shrink the misses is halved, up to five times. A number that loses its trim when one scale moves
+is left out of that pass's step and still judged by what the step leaves. Step 6 moves the scales along their step, doubling it until
+the heading holds, then halves back to where it just holds. On steps 4 and 5 the scales stop at their best fit over every speed, and
+the table by airspeed takes the rest; a step is judged after it. A scale that would reach 0, turning its source's shape over, stops
+the step. The scales reached are written through `scales.write`, the table by airspeed after them, every change logged. Exit 1 when a
+number misses at the end.
+
+No limit on how far a scale may go is set yet: the pack author's (docs/TUNING_LOOP_PLAN.md, section 10).
 
 **The order.**
 
