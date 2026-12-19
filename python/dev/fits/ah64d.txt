@@ -6449,3 +6449,7 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
        Fin lift alone moved 5%: 34,824 Nm per unit of yaw left over at 100 kt; side CM alone: -11,967 Nm.
      The scales' write path (scales.write, the section copy for the wings and stabilator) has not run on the pack: every
      step's --check settled, or found its scales, with nothing written.
+   THE LOOP, tuneloop.py --targets --wings-level-from 20, log in the session's scratch folder, 107 s, exit 1. Diagnosis, then
+     step 2: ratefit.py exit 1, nothing written. STOPPED at step 2 with its 35 rate misses (roll 74 to 89 deg/s, pitch 68 to 83,
+     for 60) and ratefit.py's reason: "20 kt, lost on pass 2: the lowest it trims at is forward 66, aft 67, left 75, right 70
+     deg/s, for 60 in pitch and 60 in roll". The pack is as before the run.

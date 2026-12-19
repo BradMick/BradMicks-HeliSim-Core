@@ -31,13 +31,15 @@ the control at its stop when everything balances. RUN NEXT is the earliest step 
 when every speed trims, the earliest step that owns a miss. Speeds past the targets' last torque are past the chart:
 read and printed, never run next on.
 
-The screen gets the report, misses largest first (the miss over its tolerance). Every number behind it goes to --out.
+The screen gets the report, misses largest first (the miss over its tolerance). Every number behind it goes to --out;
+--json <file> gets the misses, the speeds that trim and what runs next for the tuning loop (tuneloop.py).
 If this file and the SQF ever disagree, the SQF is right.
 """
 import argparse
 import contextlib
 import faulthandler
 import io
+import json
 import os
 import sys
 import time
@@ -442,6 +444,7 @@ def detail(d, af, targets, gwt, rho, pa, wlf, screen):
 if __name__ == '__main__':
     ap = T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0]))
     ap.add_argument('--out', required=True, help='the file every number behind the report goes to')
+    ap.add_argument('--json', help='the misses, the speeds that trim and what runs next, for the tuning loop (tuneloop.py)')
     a = ap.parse_args()
     if not a.targets:
         raise SystemExit('diagnose needs --targets')
@@ -457,3 +460,10 @@ if __name__ == '__main__':
     print('\n' + '\n'.join(screen), flush=True)
     with open(a.out, 'w', encoding='utf-8') as f:
         f.write(detail(d, af, targets, gwt, rho, pa, a.wings_level_from, screen))
+    if a.json:
+        keep = ('where', 'kt', 'what', 'want', 'got', 'err', 'tol', 'step', 'fmt')
+        with open(a.json, 'w', encoding='utf-8', newline='\n') as f:
+            json.dump(dict(step=d['step'], why=d['why'], chartTop=d['chartTop'],
+                           trims=sorted(kt for kt, t in d['trims'].items() if t['ok']),
+                           open={'%g' % kt: o['step'] for kt, o in d['open'].items()},
+                           misses=[{k: m[k] for k in keep} for m in d['misses']]), f, indent=1)

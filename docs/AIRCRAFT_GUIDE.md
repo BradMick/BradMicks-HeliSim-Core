@@ -2111,9 +2111,11 @@ thing the real aircraft's numbers are.
 | `loopbench.py` | a window of a logged flight re-flown with a control law in the pilot's place, or with `--stick` on the pilot's own logged cyclic, to see whether a change cures an upset; with `--hover`, auto pedal whole, the hover and the pedal keys in it | nothing - see "Tuning auto pedal from a flight" |
 | `diagnose.py` | every number in the targets file read at once: what misses, by how much, which step of the tuning loop owns it, which to run next | nothing - the first piece of the tuning loop (`docs/TUNING_LOOP_PLAN.md`); not yet in table D |
 | `scales.py` | the settings with no airspeed in them: a column of the fuselage top's or side's `coefTable[]` scaled whole (CL, CD, CM), and the lift of the wings', stabilator's and fin's airfoil sections between their ±90 rows; run alone it lists each and where it lives | the column or section's CL; a section that is not the surface's own is copied first ("A section of your own") - the tuning loop's, not yet in table D |
+| `tuneloop.py` | the tuning loop: steps 2 to 6 in turn, each step's tools as their own processes, `diagnose.py` after each; CONTINUE, GO BACK, STOPPED, DONE or STUCK | what its steps' tools write - not yet in table D |
 | `axisfit.py` | the shared-axis solve: one step's scales moved together, the miss split by sensitivity, then the setting by airspeed on top (step 3 nose attitude; 4 torque at max range, then `drag_trim.py`; 5 sideslip, then `sidefit.py`; 6 no tail rotor) | the scales, and the step's table by airspeed - the tuning loop's, not yet in table D |
 
-**`diagnose.py`.** `--targets`, `--wings-level-from` and `--out <file>`. It reads, at the targets' conditions:
+**`diagnose.py`.** `--targets`, `--wings-level-from` and `--out <file>`; `--json <file>` adds the misses, the speeds that trim
+and what runs next, for `tuneloop.py`. It reads, at the targets' conditions:
 
 | Number | Read with | Passes within | Owner step |
 |---|---|---|---|
@@ -2160,6 +2162,24 @@ the step. The scales reached are written through `scales.write`, the table by ai
 number misses at the end.
 
 No limit on how far a scale may go is set yet: the pack author's (docs/TUNING_LOOP_PLAN.md, section 10).
+
+**`tuneloop.py`.** `--targets`, `--wings-level-from` and `--log <file>`. The steps, each tool run as its own process so it reads
+the pack as the last one wrote it:
+
+| Step | Tools |
+|---|---|
+| 2, cyclic | `ratefit.py` |
+| 3, pitch axis | `axisfit.py --step 3` |
+| 4, main rotor and front drag | `rotortables.py`, then `axisfit.py --step 4` |
+| 5, side axis | `axisfit.py --step 5` |
+| 6, yaw axis | `tailfit.py`, then `axisfit.py --step 6` |
+
+`diagnose.py` reads every target before the first step and after each (`--json`; its report and detail beside the log as
+`<log>.step<n>.<run>.txt`). A step ends CONTINUE when every check that passed before still passes and none of its own misses is
+left; GO BACK to the earliest step owning a check that passed and has moved past its tolerance, or a speed that no longer trims;
+STOPPED when its own numbers still miss after it, with every one named and what its tools said was wrong. It is DONE when a full
+pass from step 2 to step 6 goes back nowhere, STUCK when one step sends it back to the same step twice. Every tool's writes and
+every step's end go to the log. Exit 0 only when DONE.
 
 **The order.**
 

@@ -202,6 +202,11 @@
   their tolerances, from each scale's sensitivity read by moving it 5%, then the table by airspeed on that axis fitted on top:
   step 3 the nose attitude, 4 the torque at max range (then `drag_trim.py`), 5 the sideslip (then `sidefit.py`), 6 the no
   tail rotor speed. `--check` writes nothing.
+- **`tuneloop.py`: the tuning loop.** Steps 2 to 6 in turn (`ratefit.py`; `axisfit.py` 3; `rotortables.py` and
+  `axisfit.py` 4; `axisfit.py` 5; `tailfit.py` and `axisfit.py` 6), each tool its own process, `diagnose.py --json` after
+  each step: CONTINUE, GO BACK to the step owning a check that broke, or STOPPED with every miss left and what the tools
+  said; DONE after a full pass that goes back nowhere, STUCK when one step sends it back to the same step twice. Every
+  write and every step's end in `--log`.
 - **`hpp.py`: one value written.** `get_field`, `set_field` and `write_field` read and write a single value
   (`airfoil = "NACA 4418";`), logged like a table; `get_table(..., raw=True)` gives the cells as written.
 - **The fitting tools write the pack.** `rotortables.py`, `ratefit.py`, `sidefit.py`, `tailfit.py` and `drag_trim.py` write
