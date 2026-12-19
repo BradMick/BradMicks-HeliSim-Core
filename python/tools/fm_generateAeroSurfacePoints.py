@@ -450,8 +450,8 @@ if __name__ == '__main__':
                 ('helisim_fuselage.hpp', lambda: fuselage_hpp(built, values, placement), lambda t: updated_fuselage(t, built, values, placement)),
                 ('helisim_wings.hpp',    lambda: wings_hpp(built, placement),            lambda t: updated_wings(t, built, placement))):
             path     = os.path.join(args.config, name)
-            old, eol = H.read_text(path)
-            files.append((path, old is None, eol, new() if old is None else update(old)))
+            old = H.read_text(path)
+            files.append((path, old is None, new() if old is None else update(old)))
     except BuildError as e:
         print('Nothing written: %s' % e)
         sys.exit(1)
@@ -460,12 +460,12 @@ if __name__ == '__main__':
     for s in FUSELAGE + wing_names(built):
         print('  %-22s %-8s %d quad%s' % (s, built[s][0], len(built[s][1]), '' if len(built[s][1]) == 1 else 's'))
     print('  ' + placement[2:] + '\n')
-    for path, isNew, _, _ in files:
+    for path, isNew, _ in files:
         print('  %-22s %s' % (os.path.basename(path), 'new: every value at its default' if isNew else
                               'panels, facings and placement replaced, everything else kept'))
     if input('\nContinue? (y/n) ').strip().strip('﻿').lower() != 'y':
         print('Nothing written.')
         sys.exit(0)
-    for path, _, eol, text in files:
-        H.write_text(path, text, eol)
+    for path, _, text in files:
+        H.write_text(path, text)
         print('wrote %s' % path)

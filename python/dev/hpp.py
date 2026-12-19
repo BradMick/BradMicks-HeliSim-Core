@@ -86,17 +86,16 @@ def parse_hpp(path):
 
 
 def read_text(path):
-    """(text with LF line ends, the file's line end), or (None, LF) when it is not there. Bytes that are not
-    UTF-8 are kept."""
+    """The file's text with LF line ends, or None when it is not there. Bytes that are not UTF-8 are kept."""
     if not os.path.isfile(path):
-        return None, '\n'
+        return None
     with open(path, encoding='utf-8', errors='surrogateescape', newline='') as f:
-        text = f.read()
-    return text.replace('\r\n', '\n'), '\r\n' if '\r\n' in text else '\n'
+        return f.read().replace('\r\n', '\n')
 
 
-def write_text(path, text, eol):
-    with open(path, 'w', encoding='utf-8', errors='surrogateescape', newline=eol) as f:
+def write_text(path, text):
+    """Always LF, whatever the file had: Core and the packs store LF, and a pack's hook refuses CRLF."""
+    with open(path, 'w', encoding='utf-8', errors='surrogateescape', newline='\n') as f:
         f.write(text)
 
 
@@ -287,11 +286,11 @@ def set_table(text, key, rows, fmts=('%g',), head='%g', where=None):
 
 
 def set_table_file(path, key, rows, fmts=('%g',), head='%g', where=None):
-    """set_table on a file, written back with its own line ends."""
-    text, eol = read_text(path)
+    """set_table on a file, written back LF."""
+    text = read_text(path)
     if text is None:
         raise TableError('%s is not there' % path)
-    write_text(path, set_table(text, key, rows, fmts, head, where), eol)
+    write_text(path, set_table(text, key, rows, fmts, head, where))
 
 
 # ---------------------------------------------------------------------------------------------
@@ -337,7 +336,7 @@ if __name__ == '__main__':
     if not paths:
         raise SystemExit(__doc__)
     for path in paths:
-        text, eol = read_text(path)
+        text = read_text(path)
         new, left = reformat(text)
         for key, why in left:
             print('  %s: %s[] left as it is - %s' % (os.path.basename(path), key, why))
@@ -347,5 +346,5 @@ if __name__ == '__main__':
         if parse_text(new) != parse_text(text):
             print('%s: NOT WRITTEN - the rewrite reads back different values' % os.path.basename(path))
             continue
-        write_text(path, new, eol)
+        write_text(path, new)
         print('%s: rewritten, every value read back the same' % os.path.basename(path))

@@ -180,7 +180,9 @@
   its tables through it: `rotortables.py`, `ratefit.py`, `tailfit.py`, `sidefit.py`, `drag_trim.py`, `forces.py`,
   `compressor_map.py` and the aerosurface generator. `python python/dev/hpp.py <bmkhs_config>` puts a pack's tables in
   the layout and writes a file only when it reads back every value the same. The generator writes the panels' corners
-  unpadded, as `hpp.py` reads them back, so neither rewrites the other's file. It is the first piece of the tuning
+  unpadded, as `hpp.py` reads them back, so neither rewrites the other's file. Every file they write is LF, whatever it
+  had: GitHub Desktop's git checks files out CRLF, and a pack's mixed-line-ending hook refused the ones kept that way.
+  It is the first piece of the tuning
   loop (`docs/TUNING_LOOP_PLAN.md`), which writes the pack itself.
 - **`diagnose.py`: every target read at once.** New `python/dev/diagnose.py` reads the pack against its whole targets file:
   every trim, torque, nose attitude, hover bank, sideslip, pedal, the cyclic and pedal rates, hot and heavy, the max range
