@@ -9,7 +9,9 @@
   and fuselage tables are four numbers a row in the DLL). The OH-6A's fuselage top and side have it: the top from NASA
   TN D-1363, the side's slope from the OH-6A's yaw stiffness in NASA CR-3144 (Table II-4, 100 kt) into Padfield's Table 4B.4
   past 70 deg. Every OH-6A table is refitted on it, 2026-12-18. Flown on the OH-6A 2026-12-18 18:31; its cruise sideslip is about what
-  it was, 7 deg from 70 to 110 kt.
+  it was, 7 deg from 70 to 110 kt. The AH-64D's top and side have it from the CAMRAD II paper's wind tunnel slopes (Table 3),
+  shaped as the OH-6A's, and every AH-64D table is refitted on it, 2026-12-18. Flown on the AH-64D 2026-12-18 19:16; its pitch
+  and roll rates, 70 and 80, about 20% too hot, the author.
 - **Full stick and full pedal reach the stop either way, from any trim.** The pilot's input is the share
   of the travel left from the trim to the stop on its side, the same law for pitch, roll and pedals
   (`bmkhs_fnc_inputGetInterp`, as it was before 1.6.0). 1.6.0 and 1.6.1 added the input to the trim one
@@ -214,7 +216,8 @@
   EC665 and UH-60 targets files need `yawRate` and `rateStick` before those aircraft are fitted again.
 - **A pedal margin is the share of the torque side's travel left to its stop.** 40% puts the hover at 0.6 against
   the torque, 0.4 from the stop. `trim6.py`'s `hover_pedal` took it of the whole travel and gave 0.2; `tailfit.py`
-  printed the travel left the same way. Both fixed; the OH-6A's targets hover pedal is -0.600 (was -0.200).
+  printed the travel left the same way. Both fixed; the OH-6A's targets hover pedal is -0.600 (was -0.200). The AH-64D's is
+  -0.600 too (was -0.33, its 33.5% margin misread), the author's choice, 2026-12-18. Flown on the AH-64D 2026-12-18 19:16.
 - **`tailfit.py`: the hover's full pedal with the torque is reverse thrust.** It sits on the straight line from full pedal
   against the torque through the hover's trim, carried to the other stop, and turns faster than `yawRate`. Solved for the
   same rate as the other side, it kept the hover from sitting further than 0.395 from center on the OH-6A, and zero fell

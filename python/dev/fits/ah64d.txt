@@ -6021,3 +6021,143 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
      pedal keys, 98 kt   pressed left and right in turn for 5 s: 26 deg/s right and 42 left at the most, for 30 asked
      the log's pedal column is the pilot's input alone. The foot, trim included, is apPos.
    NOT FLOWN: full pedal held, right pedal at 40 to 70 kt, a held key in the hover.
+
+26. THE NEW TAIL ROTOR, THE WHOLE PASS, 2026-12-18. FLOWN 19:16: pitch and roll about 20% too hot, the user (item 27). The user: "now you need to redo the apache with the new tail rotor.
+   follow the guide." Before it, the same day, on the pedal margin: the AH-64D's was misread too, and "40% available would mean from
+   0.6 i have 0.4 to go before i run out of pedal".
+   Since item 25 in Core's tools: tailfit.py puts the hover's full right on the straight line from full left through the hover trim,
+   carried to the stop (reverse thrust), and a forward flight stop's push is never under 1 Nm. The fuselage moment column is in Core;
+   the AH-64D has none, so nothing changes for it.
+   C, the targets: the hover pedal -0.33 -> -0.665. The user's 33.5% margin (item 3) as the share of the left side's travel left to
+     the stop: -(1 - 0.335). Nothing else changed. A change to the targets, so D from 1 again, the whole of it (the user's rule 29).
+     Then the user, after D1 below: "just make it 60% that odd number is annoying". The hover pedal is -0.600. D1 run again on it.
+   D1 on -0.665 (superseded), the pack as it stands (item 25), exit 0 each. trim6.py: every speed 0 to 140 kt trims.
+       kt     0      20     40     70     90     100    120    130    140
+       pedal  -0.330 -0.180 +0.099 +0.225 +0.275 +0.270 +0.179 +0.119 +0.043   real -0.665 / -0.18 / 0.10 / 0.225 / 0.275 / 0.27 / 0.18 / 0.12 / 0.05
+       torque 96.1   83.3   61.1   45.6   48.3   52.2   68.1   81.8   98.9     chart 94 / 82 / 62 / 48 / 52 / 56 / 72 / 85 / 101
+       pitch  +1.45  +4.13  +0.37  -2.44  -4.98  -5.28  -8.24  -9.53  -10.84   real -5.0 at 90, -8.0 at 120
+     windtunnel.py: main lift x 1.024 / 0.986 / 0.950 / 0.904 / 0.889 / 0.971 at 0 / 40 / 70 / 90 / 120 / 140 kt; tail CL needed in the hover
+       at the real pedal 0.3187 for the pack's 0.5986. Hover: pitch 70 / 70, roll 80 / 80, yaw 1 s after full pedal 56.7 each way.
+   D1 on -0.600, exit 0 each: every number as above but the hover's real pedal, -0.600, and the pack's tail CL there, 0.5457.
+   D2, ratefit.py --check --targets, exit 0, the cyclic as item 25 flew it. Full stick, deg/s, 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+     pitch, under power, fwd     70 / 69 / 70 / 70 / 69 / 71 / 70 / 70 / 68
+                         aft     70 / 81 / 72 / 69 / 70 / 69 / 70 / 78 / 80
+     pitch, collective down, fwd 95 / 114 / 120 / 119 / 129 / 134 / 148 / 175 / 186
+                             aft 93 / 52 / 68 / 68 / 64 / 59 / 53 / 37 / 15
+     roll, under power           80 / 80 each way, 78 to 81
+     roll, collective down       240 each way at every speed
+   D3, ratefit.py --targets, exit 0, solved on pass 1. The tables it printed are the pack's own, cell for cell (hpp lines 92 to 102):
+     nothing pasted. Aft cells past the rate and already on the least cell, 0.0020: 20 kt 81, 130 kt 78, 140 kt 80, for 70.
+     E, full aft with the collective dropped: 93 / 52 / 68 / 68 / 64 / 59 / 53 / 37 / 15, the same as D2's; no speed lower.
+   D4, rotortables.py, line 9's command, exit 0, "Fit OK: every point within 0.5%". Cells moved past the third decimal (lift 0.000
+     row 90 kt 0.0943 -> 0.0883, 0.766 row 90 kt 0.8897 -> 0.8328; drag 0.640 row 0 kt 0.0419 -> 0.0427): both tables pasted, the
+     pack's whole-knot header kept. NOT FLOWN. trim6.py --targets after it, exit 0, every speed trims:
+       kt     0      20     40     70     90     100    120    130    140
+       torque 97.9   82.8   62.2   48.0   51.9   55.9   72.8   86.5   103.1    chart 94 / 82 / 62 / 48 / 52 / 56 / 72 / 85 / 101
+       pitch  +1.45  +4.09  +0.38  -2.47  -5.03  -5.33  -8.25  -9.65  -10.91   real -5.0 at 90, -8.0 at 120
+       pedal  -0.338 -0.176 -0.007 +0.132 +0.201 +0.206 +0.085 +0.012 -0.015   real -0.600 / -0.18 / 0.10 / 0.225 / 0.275 / 0.27 / 0.18 / 0.12 / 0.05
+     Held at the user's question, 2026-12-18: "you did add the fuselage moments, right?" No: the AH-64D's fuselage has no CM column.
+   THE FUSELAGE'S MOMENTS, TOP AND SIDE, as the OH-6A's (oh6a.txt 45). The user: "what did we *just* get done doing to the oh-6a?",
+     then, when the side's source was put to them, "why did you stop?" (the guide's B6: "continue, do not stop, do not ask,
+     continue"). So the sources below are Claude's picks, the user's to override. A change to the airframe: D from 1 (rule 29).
+     SOURCE: CAMRAD II paper (E:\OneDrive\Flight Simulation Reference\ComprehensiveModelingOfTheApacheWithCAMRAD_II.pdf), Table 3
+       "Fuselage Aerodynamic Properties" (PDF p4): pitching moment with alpha Ma/q 17 ft3, yaw with sideslip Nb/q -20 ft3, both
+       ADS10, from the wind tunnel data of its Table 1 (1/7 scale Longbow model; NASA TM SX-3543, SX-78763). Table 3 gives ft3
+       only: per deg is inferred, since per rad would make the yaw 0.35 ft3 per deg against TN D-1363's -7.8 on the far smaller
+       OH-6A. Not used: TM 108863's Nv, flight identified in the hover only (Table 5(a)), the models' alone at 60 and 120 kt;
+       the YAH-64's figs 55 to 58 (USAAEFA 80-17), pedal against sideslip, not a moment. No AH-64 forward flight N'v on disk.
+     SETS, as Core measures them (airframe.py get_area, aero_surface_group): top 21.349 m2 x 13.749 m, side 20.416 m2 x 13.753 m.
+     BASE: the trim6.py after D4 above.
+     + THE TOP'S CM: 17 x 0.0283168 / (21.349 x 13.749) = 0.00164 per deg, + nose up. Linear to 20, held to 30, half at 60, zero
+       from 90: assumed, as the OH-6A's top. Rows +-20 / +-30 +-0.0328, +-60 +-0.0164, the rest 0. NOT FLOWN.
+       D1, exit 0 each. trim6.py, 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+         pitch  +1.45 +4.15 +0.47 -2.36 -5.03 -5.35 -8.41 -9.91 -11.24   (base +1.45 +4.09 +0.38 -2.47 -5.03 -5.33 -8.25 -9.65 -10.91)
+         torque 97.9  82.7  62.0  47.7  51.9  56.0  73.8  88.4  105.4    (base 97.9 82.8 62.2 48.0 51.9 55.9 72.8 86.5 103.1)
+         pedal  -0.338 -0.175 +0.001 +0.148 +0.200 +0.205 +0.061 -0.014 -0.036
+       windtunnel.py: main lift x 1.045 / 0.997 / 0.987 / 0.986 / 1.031 / 1.106 at 0 / 40 / 70 / 90 / 120 / 140; nose -4.98 at 90
+         (-5.0), -8.38 at 120 (-8.0). Hover pitch -69 / +70, roll -80 / +80, yaw -55.9 / +57.9.
+     + THE SIDE'S CM: 20 x 0.0283168 / (20.416 x 13.753) = 0.00202 per deg, + nose right with + angle (air from the left): the
+       fuselage alone unstable, as the source gives it. To 20 deg, straight to Padfield Table 4B.4 at 70 (-0.100), his table past
+       it, mirrored, as the OH-6A's side. Rows 20 +0.0403, 30 +0.0123, 60 -0.0719, 90 / 120 -0.1000, 160 -0.0333. NOT FLOWN.
+       D1 on both, exit 0 each. trim6.py, 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+         sideslip  0  0  4.67  2.52  3.10  2.67  4.20  4.58  5.04   real 6.0 at 40, 2.0 at 70, 2.5 at 90, 4.0 at 120, 5.0 at 140
+                   (top only: 8.91 3.79 4.55 3.92 6.03 6.54 7.15)
+         pitch  +1.45 +4.15 +0.47 -2.34 -5.00 -5.31 -8.38 -9.89 -11.22
+         torque 97.9  82.7  61.7  47.5  51.6  55.7  73.2  87.6  104.0    chart 94 / 82 / 62 / 48 / 52 / 56 / 72 / 85 / 101
+         pedal  -0.338 -0.175 +0.135 +0.208 +0.261 +0.258 +0.197 +0.151 +0.141   real -0.600 / -0.18 / 0.10 / 0.225 / 0.275 / 0.27 / 0.18 / 0.12 / 0.05
+       windtunnel.py: main lift x 1.045 / 0.996 / 0.987 / 0.984 / 1.026 / 1.097; side force 0.0216 / 0.0557 / 0.0491 / 0.0543 /
+         0.0725 / 0.0943 (pack 0.0232 / 0.0559 / 0.0476 / 0.0521 / 0.0740 / 0.1021); tail CL 0.3187 / 0.2205 / 0.1318 / 0.1272 /
+         0.1966 / 0.3322 (pack 0.5457 / 0.2211 / 0.1276 / 0.1238 / 0.2208 / 0.4244). Hover rates as the top's run.
+     D2 ON BOTH, ratefit.py --check, exit 0. Full stick, 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+       pitch, under power, fwd     69 / 70 / 72 / 75 / 75 / 77 / 77 / 77 / 75
+                           aft     70 / 81 / 74 / 71 / 73 / 73 / 74 / 82 / 84
+       pitch, collective down, aft 93 / 54 / 71 / 70 / 68 / 63 / 57 / 45 / 14   (fwd 95 to 209)
+       roll, under power           79 to 84 each way; collective down 240 each way
+     D3, ratefit.py --targets, exit 0, solved on pass 2; pasted. Pitch 70 to 73 but aft on 0.0020, the least cell: 20 kt 81,
+       130 kt 80, 140 kt 83, for 70. Roll 80 to 82. E, full aft collective dropped, D2 -> D3: 93->93, 54->54, 71->70, 70->69,
+       68->66, 63->62, 57->56, 45->44, 14->14: 1 to 2 deg/s lower from 70 to 130 kt (the target under what the stops gave:
+       "Less aft is less with the collective down too"). A report line, not a stop.
+     D4, line 9's command, Fit OK; lift rows moved past the third decimal (0.766 row 90 kt 0.8328 -> 0.8232), drag rows the same.
+       Lift pasted. trim6.py on it, exit 0, every speed trims:
+         kt       0      20     40     70     90     100    120    130    140
+         torque   97.9   82.8   61.8   47.8   51.6   55.6   72.3   86.0   102.0   chart 94 / 82 / 62 / 48 / 52 / 56 / 72 / 85 / 101
+         pitch    +1.44  +4.16  +0.52  -2.29  -4.89  -5.14  -8.17  -9.60  -10.96  real -5.0 at 90, -8.0 at 120
+         sideslip 0      0      5.11   2.78   3.10   2.65   3.98   4.24   4.67    real 6.0 / 2.0 / 2.5 / 4.0 / 5.0
+     D5, round 2: ratefit.py solved on pass 1, the pack's rows (E 93 / 54 / 69 / 69 / 66 / 62 / 56 / 44 / 14); rotortables.py
+       Fit OK, every row the pack's. Settled.
+     D6, sidefit.py --targets, exit 0: +0.0247 / +0.0556 / +0.0488 / +0.0537 / +0.0730 / +0.0964 at 0 / 40 / 70 / 90 / 120 / 140 kt
+       (was +0.0232 / +0.0559 / +0.0476 / +0.0521 / +0.0740 / +0.1021). One sign: pasted in SimpleRotor01. NOT FLOWN.
+     D7, tailfit.py --targets, exit 0, solved; pasted in SimpleRotor02. NOT FLOWN. Then step 6's second pass: sidefit.py printed the
+       same rows (nothing to paste); tailfit.py moved only the 0 kt column, in the second decimal, where the guide expects the third:
+       lift -1 0.9361 -> 0.9193, 0 -0.5736 -> -0.5485, +1 -2.0834 -> -2.0163; drag -1 0.1059 -> 0.1050, 0 0.0226 -> 0.0240. Pasted.
+       A report line. The rows as pasted:
+       lift  ,{-1.00, 0.9193, 0.6146, 0.8153, 0.8538, 1.1322, 1.2537, 1.9956, 2.4911, 3.3007}
+             ,{ 0.00,-0.5485, 0.2013, 0.2422, 0.1894, 0.2497, 0.2694, 0.2945, 0.3233, 0.3798}
+             ,{ 1.00,-2.0163, 0.1379, 0.0192,-0.0710,-0.2010,-0.2563,-0.2209,-0.1647,-0.0662}
+       drag  ,{-1.00, 0.1050, 0.0691, 0.0816, 0.0787, 0.0957, 0.1023, 0.1488, 0.1782, 0.2262}
+             ,{ 0.00, 0.0240, 0.0380, 0.0388, 0.0328, 0.0410, 0.0419, 0.0439, 0.0513, 0.0559}
+             ,{ 1.00, 0.0226, 0.0332, 0.0237, 0.0224, 0.0268, 0.0260, 0.0278, 0.0353, 0.0394}
+       Second run's check: every trim on its expected pedal (-0.600 hover, 140 kt +0.042 for +0.050). Hover by input, left / right
+       deg/s at 1 s: quarter 9.7 / 83.2, half 24.3 / 132.8, full 54.7 / 162.6 (right over left 2.974, reverse thrust). Hot and heavy
+       7,507 kg, 4,000 ft 35 C: trim -0.654, 35% left; full left 40.0 for 40, 24.5 deg turned (MIL-H-8501A 12.7). 20 to 140 kt:
+       full pedal 40 / 40 to 40 / 41. On the ground, collective down, zero pedal: 115.1 kNm nose left left over.
+     D8, ratefit.py --targets, exit 0, solved on pass 1, the pack's rows: nothing pasted. Full stick, 0 / 20 / 40 / 70 / 90 / 100 /
+       120 / 130 / 140 kt: forward 70 / 70 / 70 / 71 / 71 / 73 / 72 / 72 / 70; aft 70 / 81 / 72 / 70 / 72 / 72 / 72 / 80 / 82 (20,
+       130, 140 on 0.0020); left 80 / 80 / 80 / 80 / 81 / 82 / 82 / 82 / 81; right 80 / 80 / 79 / 81 / 82 / 82 / 82 / 82 / 80.
+       E, full aft collective dropped: 92 / 54 / 67 / 69 / 66 / 62 / 56 / 44 / 14 (D2 93 / 54 / 71 / 70 / 68 / 63 / 57 / 45 / 14):
+       lower from 70 to 130 kt by 1 to 2 deg/s, and at 40 kt by 4. A report line.
+     D9, trim6.py --targets, exit 0, every speed trims:
+         kt       0      20     40     70     90     100    120    130    140
+         pedal    -0.600 -0.180 +0.099 +0.225 +0.275 +0.270 +0.179 +0.117 +0.042   real -0.600 / -0.18 / 0.10 / 0.225 / 0.275 / 0.27 / 0.18 / 0.12 / 0.05
+         sideslip 0      0      6.00   2.01   2.54   2.43   4.15   4.73   5.43     real 6.0 / 2.0 / 2.5 / 4.0 / 5.0
+         bank     -3.00  -1.71  0 from 40 kt (real -3.0 in the hover)
+         torque   101.5  82.8   61.8   47.7   51.5   55.6   72.3   86.1   102.3    chart 94 / 82 / 62 / 48 / 52 / 56 / 72 / 85 / 101
+         pitch    +1.34  +4.16  +0.51  -2.27  -4.88  -5.14  -8.17  -9.62  -10.98   real -5.0 at 90, -8.0 at 120
+       Hover torque 101.5 for 94: the -0.600 pedal's tail takes more power than -0.33's (97.9 before D7).
+       windtunnel.py --targets, exit 0: main lift x 1.092 / 0.998 / 0.994 / 0.985 / 1.002 / 1.044 at 0 / 40 / 70 / 90 / 120 / 140;
+       hover full stick pitch 70 / 70, roll 80 / 80; yaw 1 s after full pedal 54.7 left, 162.6 right.
+     D10, stability.py --targets, exit 0: static pitch + at every speed, +0.49 / +0.33 / +1.04 / +1.35 / +3.82 / +6.72 / +10.19 kNm
+       per deg at 40 / 70 / 90 / 100 / 120 / 130 / 140 kt; yaw -0.86 to -6.27. UNSTABLE flown: pitch at 40, 100, 120, 130, 140 kt
+       (item 25: 40, 120, 130, 140).
+     D11, THE GAINS, laid out, not written (rule 43, the factor the guide leaves open). Old (item 25, flown) over new:
+       pitch, the stop cells, 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt: forward 0.992 / 1.005 / 1.027 / 1.070 / 1.070 /
+         1.100 / 1.097 / 1.104 / 1.072; aft 0.995 / 1.000 / 1.052 / 1.020 / 1.047 / 1.040 / 1.055 / 1.000 / 1.000.
+       roll, the stop cells: +1 row 0.995 to 1.049; -1 row 0.989 to 1.041.
+       yaw, full push from the trim, (stop cell - CL at trim), by hand; old trim CL from D1's top-only windtunnel.py (the real
+         pedal imposed), new from D7's tailfit.py, 0 / 40 / 70 / 90 / 120 / 140 kt: left 0.941 / 1.011 / 1.069 / 1.064 / 1.071 /
+         1.076; right 0.120 / 1.036 / 1.357 / 1.511 / 1.565 / 1.700 (0 kt right is now reverse thrust by design; from 70 kt the
+         side's CM, unstable, leaves less for the pedal to push for the same 40 deg/s).
+       Put to the user. The user: the guide does not leave it open, the line is in the guide. It is, on branch surface-moment
+         (7c54e08), not yet on release/1.6.2: "Only a big change in the forces needs new gains ... a refit that leaves the forces
+         functionally the same: the same gains. Skip this step then. It is not a blocker." The same tail rotor, the same rates:
+         D11 skipped, the gains as flown. Asking was the mistake; the line has to be brought onto release/1.6.2's guide.
+     D12: hemtt check and build, Core (release/1.6.2, 1 PBO) and pack (helisim-core-1.6.2, 34 PBOs), exit 0 each, 2026-12-18.
+       No DLL: the AH-64D has no DCS port.
+     FLOWN, Arma 2026-12-18 19:16, Arma3_x64_2026-12-18_19-16-45.rpt: local Core (built 19:12) and pack (19:13), no Workshop copy of
+       either, no script errors. 335 s, to 126 kt, 9,039 kg at the start. flightlog.py: stick (hotasGamepad) 2,228 rows, keyboard 616.
+       On the stick, the most: pitch 44.6 deg/s nose down at 72 kt, 0.4 of input; roll 39.1 at 115 kt, 0.6. On the keys (held 53 /
+       60): pitch 64.8 at 117 kt, roll 56.3 at 102 kt. The user: "the apache needs it's pitch and roll rates dialed back about...20%";
+       told 70 / 80 at full stick and 53 / 60 on the keys, "60 and 50 then". Item 27.
+
+27. THE RATES 60 PITCH, 50 ROLL, 2026-12-18. NOT FLOWN. The user, after the 19:16 flight of item 26: "60 and 50 then", full
+   stick, in place of 70 / 80. Pedals 40 unchanged. A change to the targets: D from 1 (rule 29).

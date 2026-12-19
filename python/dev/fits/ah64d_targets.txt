@@ -35,7 +35,9 @@ rateStick = 1.0             # the pilot's input, the share of the travel from th
 #   sideslip  deg, + = the air from the right (flight path marker right of the nose), ball centered
 #   bank      deg, + = right. The hover hangs 3 deg left side low (fig 3(d): 2.4); forward flight is flown wings level
 #   pedal     -1 = full left (3.032 in), +1 = full right (2.84 in): the expected pedal, which tailfit.py fits zero pedal to (the user,
-#             2026-12-17). Hover: 0.33 left, the user's choice, 2026-12-16, over fig 3(f)'s about 0.2; no report on file for it. Fig 3(f),
+#             2026-12-17). Hover: 0.60 left, the user, 2026-12-18 ("just make it 60%"), in place of 0.665 from the 33.5% margin of
+#             2026-12-16, which had been written -0.33, the margin misread. Fig 3(f) reads about 0.2 left, its weight not stated;
+#             no report on file for the hover pedal. Fig 3(f),
 #             turned from % of travel: 0.30 / 0.28 / 0.18 / 0.13 at 80 / 100 / 120 / 129 kt
 #   torque    % per engine - the performance chart's power curve
 #   pitch     deg, - = nose low. Fig 3(a) less 5: about -5 at 90 kt, -7.6 at 120, -9.1 at 129
@@ -45,7 +47,7 @@ rateStick = 1.0             # the pilot's input, the share of the travel from th
 # 20 and 40 kt pedal: the measured values were nose-to-tail trim, not aerodynamic trim; these two sit
 # on the curve through the rest, 20 kt where the torque's share of its fall to 70 kt puts it.
 kt    sideslip  bank   pedal    torque  pitch  cycFwd  cycLeft
-0     0         -3     -0.33    94      -      -0.07   0.06
+0     0         -3     -0.600   94    -      -0.07   0.06
 20    -         -      -0.18    82      -      0.00    0.24
 40    6         0      0.10     62      -      0.02    0.23
 70    2         0      0.225    48      -      0.15    0.15
