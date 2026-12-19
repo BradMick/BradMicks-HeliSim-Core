@@ -1914,6 +1914,9 @@ OPEN
   12. cyclicFade[] works at any height (fn_simpleRotor.sqf 271 to 281), so an aircraft that declares it loses its stick's lift with
       the collective down in flight, and the rig leaves it out. The user: it is for ground taxi. The OH-6A declares none.
       Settle it before any aircraft with wheels is refitted.
+  13. The user, 2026-12-18, after the AH-64D's D3 was found pasted against the guide's pass condition (fits/ah64d.txt 27): the
+      same likely went wrong on the OH-6A, because at low speed and low weight the nose swings a great deal. Check the OH-6A's
+      D steps against each "It is right when" in the guide. Set aside by the user: "we'll get back to that later".
 ------------------------------------------------------------------------------
 tailfit.py, second pass, these rows in the pack:
 Hot and heavy: 4000 ft, 35 C. The engine holds 71.5% torque (TGT 748 C); the heaviest hover is 968 kg (2135 lb) at 65.3%, stopped by the main rotor's lift.

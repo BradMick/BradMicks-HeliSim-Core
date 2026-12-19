@@ -26,14 +26,29 @@ pedalInchesRight = 2.84
 yawPowerPerInch  = 25.64    # kNm
 
 # Most rate reached either way at rateStick from level flight, deg/s, at every airspeed, flown with the SAS (ratefit.py).
-# The user, 2026-12-16, after flying 120 / 120 and 90 / 100, both too hot (ah64d.txt, 21 and 22).
-ratePitch = 70              # deg/s
-rateRoll  = 80
+# The user, 2026-12-16, after flying 120 / 120 and 90 / 100, both too hot (ah64d.txt, 21 and 22): 70 / 80. Then 2026-12-18,
+# after flying 70 / 80 at 19:16, about 20% too hot: "60 and 50 then" (ah64d.txt 27). At 50 roll 40 kt lost its trim; the
+# user: "sounds like we need 60 degrees in roll".
+ratePitch = 60              # deg/s
+rateRoll  = 60
 rateStick = 1.0             # the pilot's input, the share of the travel from the trim to the stop
+
+# Max range: the true airspeed where level flight goes furthest on its torque (diagnose.py: the most speed over torque),
+# at each altitude row of the fuselage front's dragCoefTable, in the file's air temperature, at gwt. maxRange is 0 ft's, the
+# user's, 2026-12-19 ("124 @ 15"). Each row above it is maxRange times its share: the RNG column of the pack's TASTable0-4
+# (helisim_misc.hpp, 18,000 lb), 15 C on the line between 0 and 20 C, over 0 ft's (Claude's arithmetic, 2026-12-19).
+maxRange      = 124                             # kt
+maxRangeAlt   = 0 2000 4000 6000 8000           # ft
+maxRangeShare = 1 0.986 0.978 0.946 0.907
 
 # By airspeed.
 #   sideslip  deg, + = the air from the right (flight path marker right of the nose), ball centered
 #   bank      deg, + = right. The hover hangs 3 deg left side low (fig 3(d): 2.4); forward flight is flown wings level
+# Sideslip, ball centered and wings level from 20 kt, the user, 2026-12-19: +20 at 20 kt and +15.5 at 40, the size the rig
+#             reached there; from 70 kt a line from 2.5 at 70 to 3.5 at 155 KTAS, the user's, over the YAH-64 report's figure 23
+#             (pdf p. 177): 2.3 to 3.5 deg right from 60 to 152 KTAS at CT 0.0072 and 0.0089, 14,940 to 15,460 lb, faired flat at
+#             about 3 there. This aircraft's CT is about 0.0079 (Claude's arithmetic, 24 ft radius, 289 rpm). Right sideslip at
+#             every speed: the tail rotor pushes right. Nothing on file below 58 KTAS.
 #   pedal     -1 = full left (3.032 in), +1 = full right (2.84 in): the expected pedal, which tailfit.py fits zero pedal to (the user,
 #             2026-12-17). Hover: 0.60 left, the user, 2026-12-18 ("just make it 60%"), in place of 0.665 from the 33.5% margin of
 #             2026-12-16, which had been written -0.33, the margin misread. Fig 3(f) reads about 0.2 left, its weight not stated;
@@ -48,11 +63,11 @@ rateStick = 1.0             # the pilot's input, the share of the travel from th
 # on the curve through the rest, 20 kt where the torque's share of its fall to 70 kt puts it.
 kt    sideslip  bank   pedal    torque  pitch  cycFwd  cycLeft
 0     0         -3     -0.600   94    -      -0.07   0.06
-20    -         -      -0.18    82      -      0.00    0.24
-40    6         0      0.10     62      -      0.02    0.23
-70    2         0      0.225    48      -      0.15    0.15
-90    2.5       0      0.275    52      -5     0.26    0.11
+20    20        0      -0.18   82      -      0.00    0.24
+40    15.5      0      0.10    62      -      0.02    0.23
+70    2.5       0      0.225    48      -      0.15    0.15
+90    2.7       0      0.275    52      -5     0.26    0.11
 100   -         0      0.27     56      -      0.33    0.11
-120   4         0      0.18     72      -8     0.50    0.12
+120   3.1       0      0.18     72      -8     0.50    0.12
 130   -         0      0.12     85      -      0.59    0.13
-140   5         0      0.05     101     -      0.68    0.15
+140   3.3       0      0.05     101     -      0.68    0.15

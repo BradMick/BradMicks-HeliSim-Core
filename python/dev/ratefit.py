@@ -69,6 +69,7 @@ import airframe as A  # noqa: E402
 import trim6 as T  # noqa: E402
 import sixdof as S  # noqa: E402
 import tailfit as TF  # noqa: E402
+import hpp as H  # noqa: E402
 
 #axis, its table, the real trim stick's column in the targets, and what + and - stick do
 AXES = (('pitch', 'pitchLiftCoefTable', 'cycFwd', 'forward', 'aft'), ('roll', 'rollLiftCoefTable', 'cycLeft', 'left', 'right'))
@@ -275,10 +276,8 @@ def flown(af, t, ax, u, gwt, rho, pa, dropped=False):
 
 def report_fit(fitted):
     for ax, cols in zip(AXES, fitted):
-        print('\n            %s[] = {\n                         {"A/S", %s}' % (ax[1], ', '.join('%6g' % c['kt'] for c in cols)))
-        for n, key in enumerate(KEYS):
-            print('                        ,{%5.2f,%s}' % (key, ','.join('%7.4f' % c['coef'][n] for c in cols)))
-        print('                        };')
+        rows = [['A/S'] + [c['kt'] for c in cols]] + [[key] + [c['coef'][n] for c in cols] for n, key in enumerate(KEYS)]
+        print('\n' + H.paste(ax[1], rows, ('%.2f', '%.4f')))
 
 
 def report_check(af, targets, kts, stick, gwt, rho, pa, wingsLevelFrom):

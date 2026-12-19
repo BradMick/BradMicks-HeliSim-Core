@@ -31,6 +31,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import engine as E  # noqa: E402
 import airframe as A  # noqa: E402
 import trim6 as T  # noqa: E402
+import hpp as H  # noqa: E402
 
 
 def solve(af, main, kt, beta, bank, gwt, rho, pa, guess, sf0):
@@ -81,6 +82,4 @@ if __name__ == '__main__':
         print('  %3.0f |  %+5.1f   %+5.1f |  %+.4f  (%+.4f)  |                %+.3f (%s)   %+.3f (%s)   %+6.2f  %.3f  %5.1f%% %s' % (
             kt, r['sideslip'], r['bank'], sf, was, t['pedal'], T._real(r, 'pedal', '%+.3f'), t['cycLR'], T._real(r, 'cycLeft', '%+.2f'),
             t['pitch'], t['coll'], t['tq'] * 100, '' if ok else 'NO: ' + t['why']))
-    print('\n            sideForceCorrection[] = {')
-    print(',\n'.join('                {%3s, %7.4f}' % (A.kt_key(V), sf) for _, V, sf, _, _, _ in out))
-    print('            };')
+    print('\n' + H.paste('sideForceCorrection', [[H.Raw(A.kt_key(V)), sf] for _, V, sf, _, _, _ in out], ('%g', '%.4f')))

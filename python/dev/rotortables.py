@@ -35,10 +35,16 @@ target nothing can reach makes the column solve grind on failing trims, each abo
 cost of a good one: a plain fit takes seconds, and one that takes minutes has a target out of
 reach.
 
-Everything is flown at sea level, 15 C, out of ground effect, cyclic solved, through airframe.py
-exactly as it is. The pack's own config supplies everything else, including the hover's drag at
-collective 0, which is kept so the idle torque does not move; across the airspeeds it falls in
-CD_ZERO_SHAPE.
+--wings-level-from  kt: below it the trims hold no sideslip, from it wings level (default 40), as
+         trim6.py.
+
+Everything is flown at sea level, 15 C, out of ground effect, through trim6.py's six-axis trim:
+pedal, both cyclics, bank or sideslip all solved. It starts each speed from the trim below it and
+goes straight into wings level; trim6.py marches in 5 kt steps and takes the bank out in steps. The
+two parted at 40 kt on the AH-64D (fits/ah64d.txt 27); the path as the cause is untested.
+The pack's own config supplies everything else,
+including the hover's drag at collective 0, which is kept so the idle torque does not move; across
+the airspeeds it falls in CD_ZERO_SHAPE.
 
 Prints both tables as helisim_simpleRotor.hpp blocks for the main rotor, then a sweep of the
 written (rounded) tables against the power curve. It does not edit the pack.
@@ -50,10 +56,11 @@ import time
 
 sys.path.insert(0, os.path.dirname(__file__))
 import airframe as A  # noqa: E402 - reads BMKHS_CONFIG at import
+import trim6 as T  # noqa: E402
+import hpp as H  # noqa: E402
 E = A.E
 
 LB_TO_KG = 1.0 / 2.20462
-KT_TO_MPS = 0.514444
 RHO = A.density(0.0, 15.0)
 
 #The standard power curve: torque / OGE hover torque against airspeed / max-range speed - the mid
@@ -157,9 +164,10 @@ def max_range(curve):
 
 
 class Fit:
-    def __init__(self, af, hover, peak, margin=PEAK_MARGIN):
+    def __init__(self, af, hover, peak, margin=PEAK_MARGIN, wingsLevelFrom=40.0):
         self.af = af
         self.margin = margin
+        self.wingsLevelFrom = wingsLevelFrom
         #Every main rotor takes the same tables - one for most aircraft, two for a tandem.
         self.mains = [r for r in af.rotors if r['type'].lower() == 'main']
         self.main = self.mains[0]
@@ -172,8 +180,15 @@ class Fit:
         self.vel0, _ = A.body_state(0.01, 0.0)
         self.extra = [EXTRA_COL]
 
+    def trim(self, kt, w, guess):
+        """trim6's six-axis trim at kt: no sideslip below wingsLevelFrom, wings level from it, so the
+        pedal is the solved one. guess is a trim's 'x', or (pitch, coll, cyc) to start one."""
+        hold = {'beta': 0.0} if kt < self.wingsLevelFrom else {'bank': 0.0}
+        x = list(guess) if len(guess) == 7 else [guess[0], -2.0, 0.0, guess[1], guess[2], 0.0, 0.0]
+        return T.solve(self.af, kt, w, RHO, 0.0, hold, x)
+
     def hover_trim(self, w, guess):
-        return A.trim(self.af, 0.01, w, RHO, 0.0, solveCyc=True, guess=guess)
+        return self.trim(0.0, w, guess)
 
     def set_hover_column(self, lrows, lift, drows, drag):
         #Two identical columns: the rig reads only 0 m/s in a hover.
@@ -238,7 +253,7 @@ class Fit:
         slope = (sl[-1] - sl[-2]) / (cols[-1] - cols[-2])
         sl = list(sl) + [sl[-1] + slope * (c - cols[-1]) for c in self.extra]
         sd = list(sd) + [sd[-1]] * len(self.extra)
-        sz = [E.math_linear_interp(CD_ZERO_SHAPE, min(c / KT_TO_MPS, CD_ZERO_SHAPE[-1][0]))[1] for c in allc]
+        sz = [E.math_linear_interp(CD_ZERO_SHAPE, min(c * A.MPS_TO_KNOTS, CD_ZERO_SHAPE[-1][0]))[1] for c in allc]
         lt = [['A/S'] + allc] + [[r] + [rd(v * s) for s in sl] for r, v in zip(lrows, lift)]
         dt = [['A/S'] + allc] + [[r] + [rd(v * s) for s in (sz if r == 0.0 else sd)] for r, v in zip(drows, drag)]
         for m in self.mains:
@@ -246,10 +261,10 @@ class Fit:
         return lt, dt
 
     def level(self, kt, w, guess):
-        t = A.trim(self.af, max(kt, 0.01) * KT_TO_MPS, w, RHO, 0.0, solveCyc=True, guess=guess)
+        t = self.trim(kt, w, guess)
         if not t['ok']:
             for g in ((0.0, 0.5, 0.0), (-3.0, 0.65, 0.0), (2.0, 0.4, 0.0)):
-                t = A.trim(self.af, max(kt, 0.01) * KT_TO_MPS, w, RHO, 0.0, solveCyc=True, guess=g)
+                t = self.trim(kt, w, g)
                 if t['ok']:
                     break
         return t
@@ -273,6 +288,7 @@ def main():
     ap.add_argument('--cruise-kt', type=float, default=None, help='kt, the --cruise-pitch speed (default max range)')
     ap.add_argument('--extra-cols', nargs='+', type=float, default=[180.0],
                     help='kt, columns past the curve, extrapolated rather than fitted (default 180)')
+    ap.add_argument('--wings-level-from', type=float, default=40.0, help='kt: below it the trim holds no sideslip, from it wings level')
     a = ap.parse_args()
 
     hover = sorted(((_weight(w), float(t) / 100.0) for w, t in (h.split(':') for h in a.hover)), key=lambda p: p[0])
@@ -293,13 +309,13 @@ def main():
 
     af = A.Airframe(a.bc, a.cg)
     if a.hover_coll is None:
-        fit = Fit(af, hover, a.peak, a.peak_margin)
+        fit = Fit(af, hover, a.peak, a.peak_margin, a.wings_level_from)
         lrows, lift, drows, drag, colls = fit.solve_hover_column()
     else:
         #The peak sets the slope of the lift line, so it decides where the mid gross weight lands:
         #a secant on the peak until it lands on --hover-coll.
         def landing(peak):
-            f = Fit(af, hover, peak, a.peak_margin)
+            f = Fit(af, hover, peak, a.peak_margin, a.wings_level_from)
             r = f.solve_hover_column()
             print('  peak %.4f: mid gross weight hovers at %.4f' % (peak, r[4][0]), flush=True)
             return f, r
@@ -318,7 +334,8 @@ def main():
         fit, (lrows, lift, drows, drag, colls) = landing(a.peak)
     if min(a.extra_cols) <= curve[-1][0]:
         raise SystemExit('--extra-cols must lie past the curve\'s last speed, %.0f kt' % curve[-1][0])
-    fit.extra = [round(kt * KT_TO_MPS, 2) for kt in sorted(a.extra_cols)]
+    #Columns as Core reads the pack's kt: unrounded, so they print back as written
+    fit.extra = [kt * A.KNOTS_TO_MPS for kt in sorted(a.extra_cols)]
     ch = colls[0] if colls else a.peak
     print('Hover column (sea level, 15 C, OGE), peak %.3f:' % a.peak)
     for (w, t), c in zip(hover, colls + [a.peak]):
@@ -327,7 +344,7 @@ def main():
     #Guide step 6: the airspeed columns. Drag is fixed per column by drag_scales, so torque fixes the
     #collective; each column's lift scale is solved so level flight at its speed takes the curve's
     #torque - the sag is in the collective it needs, not in torque drifting with speed.
-    cols = [round(kt * KT_TO_MPS, 2) for kt, _ in curve]
+    cols = [kt * A.KNOTS_TO_MPS for kt, _ in curve]
     n = len(cols)
     top = top_scale(curve, hover[-1][1])
     sd = drag_scales(curve, a.mr, a.etl_drop, top)
@@ -345,7 +362,7 @@ def main():
         fit.set_tables(lrows, lift, drows, drag, cols, sl, sd)
         t = fit.level(curve[i][0], wmid, G[i])
         if t['ok']:
-            G[i] = (t['pitch'], t['coll'], t['cyc'])
+            G[i] = t['x']
             return t['tq']
         noTrim[i] = t['why']
         return float('inf')
@@ -491,22 +508,20 @@ def main():
 
     lt, dt = fit.set_tables(lrows, lift, drows, drag, cols, x, sd, nd=4)
     for name, t in (('liftCoefTable', lt), ('dragCoefTable', dt)):
-        print('\n            %s[] = {' % name)
-        print('                        {"A/S", ' + ', '.join(A.kt_key(c) for c in t[0][1:]) + '}')
-        for row in t[1:]:
-            print('                        ,{%.3f, ' % row[0] + ', '.join('%.4f' % v for v in row[1:]) + '}')
-        print('                        };')
+        rows = [['A/S'] + [H.Raw(A.kt_key(c)) for c in t[0][1:]]] + [list(row) for row in t[1:]]
+        print('\n' + H.paste(name, rows, ('%.3f', '%.4f')))
     if cd is not None:
         print('\nFront fuselage drag (helisim_fuselage.hpp, fuselageFront dragCoefTable), the 0 ft row: %.3f' % cd)
         print('The rows above 0 ft are not changed. They were solved on the old sea level fit: solve them again (guide step 7).')
 
-    print('\nWritten tables, %.0f kg (%.0f lb), sea level, 15 C, cyclic solved:' % (wmid, wmid / LB_TO_KG))
+    print('\nWritten tables, %.0f kg (%.0f lb), sea level, 15 C, trim6 (no sideslip below %.0f kt, wings level from it):' % (
+        wmid, wmid / LB_TO_KG, a.wings_level_from))
     print('    kt   target   rig   coll   pitch')
     g = (3.0, ch, 0.0)
     for kt, tq in curve:
         t = fit.level(kt, wmid, g)
         if t['ok']:
-            g = (t['pitch'], t['coll'], t['cyc'])
+            g = t['x']
         print('  %5.1f  %5.1f%%  %5.1f%%  %.3f  %+5.1f %s' % (kt, tq * 100, t['tq'] * 100, t['coll'], t['pitch'], '' if t['ok'] else 'NO'))
         if not t['ok']:
             problem('the written tables do not trim at %.0f kt: %s' % (kt, t['why']))
@@ -515,7 +530,7 @@ def main():
     for kt in sorted(a.extra_cols):
         t = fit.level(kt, wmid, g)
         if t['ok']:
-            g = (t['pitch'], t['coll'], t['cyc'])
+            g = t['x']
         print('  %5.1f  (extr)  %5.1f%%  %.3f  %+5.1f %s' % (kt, t['tq'] * 100, t['coll'], t['pitch'], '' if t['ok'] else 'NO'))
         if not t['ok'] and kt <= 160:
             problem('the extrapolated %.0f kt column does not trim: %s' % (kt, t['why']))

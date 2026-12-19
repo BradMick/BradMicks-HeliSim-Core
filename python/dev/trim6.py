@@ -202,8 +202,9 @@ def sweep(af, kts, gwt, rho, pa, wingsLevelFrom=40.0, guess=None):
             x = t['x']
         if any(abs(kt - k) < 1e-6 for k in kts):
             out[kt] = t
-        kt += 5.0
-        nxt = [k for k in kts if kt - 5.0 < k < kt]
+        #From the speed just trimmed: kt - 5 can round under it and trim it again for ever
+        last, kt = kt, kt + 5.0
+        nxt = [k for k in kts if last < k < kt]
         if nxt:
             kt = min(nxt)
     return out

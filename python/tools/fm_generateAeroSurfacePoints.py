@@ -39,7 +39,10 @@ import re
 import struct
 import sys
 
-FUSELAGE = ['fuselageFront', 'fuselageTop', 'fuselageSide']
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dev'))
+import hpp as H  # noqa: E402 - the one table layout, and reading and writing the files
+
+FUSELAGE =['fuselageFront', 'fuselageTop', 'fuselageSide']
 WINGS    = ['leftWing', 'rightWing', 'horizontalStabilizer', 'stabilator',
             'verticalFin', 'leftVerticalFin', 'rightVerticalFin']
 SPLIT    = 'verticalFin'  #takes a word after it: verticalFinUpper
@@ -263,12 +266,12 @@ def wing_names(built):
     return [s for w in WINGS for s in built if s == w or (w == SPLIT and s.startswith(SPLIT))]
 
 
-def fmt_quad(quad):
-    return '{' + ','.join('{%6.3f,%6.3f,%6.3f}' % tuple(0.0 + round(c, 3) for c in p) for p in quad) + '}'
+def quad_rows(quads):
+    """panels[]' rows: each quad's four corners, rounded to the mm."""
+    return [[[0.0 + round(c, 3) for c in p] for p in q] for q in quads]
 
 
-def fmt_rows(rows, indent):
-    return '\n'.join(indent + (' ' if i == 0 else ',') + r for i, r in enumerate(rows))
+QUAD_FMT = ('%.3f',)  # unpadded, as hpp.py reads a corner back: each corner is right-aligned whole, so the two write the same
 
 
 BANNER  = '/' * 93
@@ -288,17 +291,10 @@ def fuselage_class(i, s, facing, quads):
            '            name   = "%s";' % s,
            '            facing = "%s";' % facing]
     if s == 'fuselageFront':
-        out += ['            dragCoefTable[] = {',
-                fmt_rows(['{%4d, %.3f}' % r for r in FRONT_DRAG_TABLE], '                '),
-                '            };']
+        out += [H.paste('dragCoefTable', FRONT_DRAG_TABLE, ('%d', '%.3f'))]
     else:
-        out += ['            coefTable[] = {',
-                fmt_rows(['{%4d, %6.3f, %5.3f}' % r for r in FUSELAGE_COEF_TABLE], '                '),
-                '            };']
-    return out + ['            panels[] = {',
-                  fmt_rows([fmt_quad(q) for q in quads], '                '),
-                  '            };',
-                  '        };']
+        out += [H.paste('coefTable', FUSELAGE_COEF_TABLE, ('%d', '%.3f'))]
+    return out + [H.paste('panels', quad_rows(quads), QUAD_FMT), '        };']
 
 
 def wing_class(i, s, facing, quads):
@@ -308,18 +304,12 @@ def wing_class(i, s, facing, quads):
             '            numElements    = %d;' % NUM_ELEMENTS,
             '            airfoil        = "%s";' % (STAB_AIRFOIL if s in ('stabilator', 'horizontalStabilizer') else WING_AIRFOIL),
             '            chordLinePos   = %.2f;' % CHORD_LINE_POS,
-            '            panels[] = {',
-            fmt_rows([fmt_quad(q) for q in quads], '                '),
-            '            };',
+            H.paste('panels', quad_rows(quads), QUAD_FMT),
             '        };']
 
 
 def stab_table():
-    return ['    heliSimStabTable[] = {',
-            fmt_rows(['{' + ','.join('%6s' % ('"%s"' % v) if isinstance(v, str) else '%6.2f' % v for v in r) + '}'
-                      for r in STAB_TABLE], '        '),
-            '    };',
-            '']
+    return [H.paste('heliSimStabTable', STAB_TABLE, ('%.2f',), indent='    '), '']
 
 
 def fuselage_hpp(built, values, placement):
@@ -367,37 +357,16 @@ def wings_hpp(built, placement):
 # A file that is already there: only the geometry is replaced
 # ---------------------------------------------------------------------------------------------
 
-def close_of(text, i):
-    """Where the } closing the { before i is, comments passed over."""
-    depth = 1
-    while i < len(text):
-        if text.startswith('//', i):
-            i = text.find('\n', i)
-            if i < 0:
-                break
-        elif text[i] == '{':
-            depth += 1
-        elif text[i] == '}':
-            depth -= 1
-            if not depth:
-                return i
-        i += 1
-    raise BuildError('a { is never closed')
-
-
 def with_quads(text, surface, facing, quads):
     """text with the panels and facing of the class named surface replaced."""
-    name   = re.search(r'^[ \t]*name\s*=\s*"%s"\s*;' % re.escape(surface), text, re.M)
-    starts = [m.start() for m in re.finditer(r'^[ \t]*class\s+\w+', text, re.M)]
-    start  = max(i for i in starts if i < name.start())
-    end    = min([i for i in starts if i > name.start()], default=len(text))
-    block, faced = re.subn(r'^([ \t]*facing\s*=\s*")[^"]*', lambda m: m.group(1) + facing, text[start:end], count=1, flags=re.M)
-    panels = re.search(r'^([ \t]*)panels\[\]\s*=\s*\{', block, re.M)
-    if not faced or not panels:
-        raise BuildError('the class named %s has no facing or no panels[]' % surface)
-    pad  = panels.group(1)
-    rows = fmt_rows([fmt_quad(q) for q in quads], pad + '    ')
-    return text[:start] + block[:panels.end()] + '\n' + rows + '\n' + pad + block[close_of(block, panels.end()):] + text[end:]
+    try:
+        start, end = H.class_span(text, 'name', surface)
+        block, faced = re.subn(r'^([ \t]*facing\s*=\s*")[^"]*', lambda m: m.group(1) + facing, text[start:end], count=1, flags=re.M)
+        if not faced:
+            raise H.TableError('no facing')
+        return H.set_table(text[:start] + block + text[end:], 'panels', quad_rows(quads), QUAD_FMT, where=('name', surface))
+    except H.TableError as e:
+        raise BuildError('the class named %s has no facing or no panels[] (%s)' % (surface, e))
 
 
 def updated(text, built, names, group, make_class, placement):
@@ -417,7 +386,10 @@ def updated(text, built, names, group, make_class, placement):
         opened = re.search(r'^[ \t]*class\s+%s\s*\{' % group, text, re.M)
         if not opened:
             raise BuildError('the config has no class %s' % group)
-        end   = close_of(text, opened.end())
+        try:
+            end = H.close_of(text, opened.end())
+        except H.TableError as e:
+            raise BuildError(str(e))
         last  = max([int(n) for n in re.findall(r'^[ \t]*class\s+(?:Wing|FuselagePanel)(\d+)', text, re.M)], default=0)
         at    = text.rfind('\n', 0, end) + 1
         text  = text[:at] + '\n'.join(make_class(last + 1, s, *built[s])) + '\n' + text[at:]
@@ -438,15 +410,6 @@ def updated_wings(text, built, placement):
     if 'stabilator' in built and not re.search(r'^[ \t]*heliSimStabTable\[\]', text, re.M):
         text = text.rstrip('\n') + '\n\n' + '\n'.join(stab_table())
     return text
-
-
-def read_config(path):
-    """(text, its line ending), or (None, LF) when it is not there. Bytes that are not UTF-8 are kept."""
-    if not os.path.isfile(path):
-        return None, '\n'
-    with open(path, encoding='utf-8', errors='surrogateescape', newline='') as f:
-        text = f.read()
-    return text.replace('\r\n', '\n'), '\r\n' if '\r\n' in text else '\n'
 
 
 if __name__ == '__main__':
@@ -487,7 +450,7 @@ if __name__ == '__main__':
                 ('helisim_fuselage.hpp', lambda: fuselage_hpp(built, values, placement), lambda t: updated_fuselage(t, built, values, placement)),
                 ('helisim_wings.hpp',    lambda: wings_hpp(built, placement),            lambda t: updated_wings(t, built, placement))):
             path     = os.path.join(args.config, name)
-            old, eol = read_config(path)
+            old, eol = H.read_text(path)
             files.append((path, old is None, eol, new() if old is None else update(old)))
     except BuildError as e:
         print('Nothing written: %s' % e)
@@ -504,6 +467,5 @@ if __name__ == '__main__':
         print('Nothing written.')
         sys.exit(0)
     for path, _, eol, text in files:
-        with open(path, 'w', encoding='utf-8', errors='surrogateescape', newline=eol) as f:
-            f.write(text)
+        H.write_text(path, text, eol)
         print('wrote %s' % path)

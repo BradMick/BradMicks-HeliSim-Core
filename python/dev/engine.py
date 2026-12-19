@@ -17,12 +17,13 @@ addForce is summed per rotor in rotorForceN / rotorMomentNm for reading.
 
 If this file and the SQF ever disagree, the SQF is right and this file is the bug.
 """
-import copy
 import math
-import random
-import re
-
 import os
+import random
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from hpp import parse_hpp  # noqa: E402 - the config reader, shared with every tool that writes a table
+
 AH64_CONFIG = os.environ.get('BMKHS_CONFIG', r'E:\AH-64D\addons\fza_ah64_helisim\config\bmkhs_config')
 
 #core.hpp
@@ -107,59 +108,6 @@ CCW, CW = 0, 1
 # ---------------------------------------------------------------------------------------------
 # Config - the .hpp files, parsed
 # ---------------------------------------------------------------------------------------------
-
-_TOK = re.compile(r'"[^"]*"|-?\d+\.\d*|-?\d*\.\d+|-?\d+|[A-Za-z_][A-Za-z0-9_]*|[{}\[\]=;:,]')
-
-
-def _parse_value(toks, i):
-    t = toks[i]
-    if t == '{':
-        arr = []
-        i += 1
-        while toks[i] != '}':
-            v, i = _parse_value(toks, i)
-            arr.append(v)
-            if toks[i] == ',':
-                i += 1
-        return arr, i + 1
-    if t.startswith('"'):
-        return t[1:-1], i + 1
-    try:
-        return float(t), i + 1
-    except ValueError:
-        return t, i + 1
-
-
-def _parse_body(toks, i, scope):
-    while i < len(toks) and toks[i] != '}':
-        if toks[i] == 'class':
-            name, i = toks[i + 1], i + 2
-            parent = None
-            if toks[i] == ':':
-                parent, i = toks[i + 1], i + 2
-            body = copy.deepcopy(scope[parent]) if parent else {}
-            i = _parse_body(toks, i + 1, body) + 1
-            if i < len(toks) and toks[i] == ';':
-                i += 1
-            scope[name] = body
-        else:
-            key, i = toks[i], i + 1
-            if toks[i] == '[':
-                i += 2
-            i += 1
-            val, i = _parse_value(toks, i)
-            if i < len(toks) and toks[i] == ';':
-                i += 1
-            scope[key] = val
-    return i
-
-
-def parse_hpp(path):
-    text = re.sub(r'//[^\n]*', '', open(path, encoding='utf-8', errors='ignore').read())
-    scope = {}
-    _parse_body(_TOK.findall(text), 0, scope)
-    return scope
-
 
 def load_config():
     cfg = {}

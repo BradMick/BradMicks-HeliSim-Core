@@ -56,6 +56,7 @@ import engine as E  # noqa: E402 - reads BMKHS_CONFIG at import
 import airframe as A  # noqa: E402
 import trim6 as T  # noqa: E402
 import sixdof as S  # noqa: E402
+import hpp as H  # noqa: E402
 
 HOT_PA, HOT_FAT = 4000.0, 35.0  # ft, C - 95 F, the Army's hot day
 HELD_SECS = 60  # an engine limit that allows less than this past it is the most the pilot holds
@@ -405,12 +406,10 @@ def report_fit(af, keys, columns, hot, gwt, pa, hadMap):
               + tuple(abs((c['lift'][n] - t['cl']) * t['perCL']) / 1e3 for n in (0, -1))))
     if hadMap:
         print('\nThese rows take no controlMap[]: take it out of the tail rotor when they go in.')
-    hdr = '{"A/S", ' + ', '.join('%6s' % A.kt_key(v) for v in tail_rotor(af)['liftCoefTable'][0][1:]) + '}'
+    hdr = ['A/S'] + [H.Raw(A.kt_key(v)) for v in tail_rotor(af)['liftCoefTable'][0][1:]]
     for name, idx in (('liftCoefTable', 'lift'), ('dragCoefTable', 'drag')):
-        print('\n            %s[] = {\n                         %s' % (name, hdr))
-        for n, key in enumerate(keys):
-            print('                        ,{%5.2f,%s}' % (key, ','.join('%7.4f' % c[idx][n] for c in columns)))
-        print('                        };')
+        rows = [hdr] + [[key] + [c[idx][n] for c in columns] for n, key in enumerate(keys)]
+        print('\n' + H.paste(name, rows, ('%.2f', '%.4f')))
 
 
 def report_flat_pitch(af, gwt, rho, pa):

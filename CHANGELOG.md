@@ -11,7 +11,8 @@
   past 70 deg. Every OH-6A table is refitted on it, 2026-12-18. Flown on the OH-6A 2026-12-18 18:31; its cruise sideslip is about what
   it was, 7 deg from 70 to 110 kt. The AH-64D's top and side have it from the CAMRAD II paper's wind tunnel slopes (Table 3),
   shaped as the OH-6A's, and every AH-64D table is refitted on it, 2026-12-18. Flown on the AH-64D 2026-12-18 19:16; its pitch
-  and roll rates, 70 and 80, about 20% too hot, the author.
+  and roll rates, 70 and 80, about 20% too hot, the author. Its targets are 60 pitch and 60 roll since, the author's, 2026-12-18
+  (50 roll lost the trim at 40 kt); every AH-64D table is being fitted again from the flown ones. NOT FLOWN.
 - **Full stick and full pedal reach the stop either way, from any trim.** The pilot's input is the share
   of the travel left from the trim to the stop on its side, the same law for pitch, roll and pedals
   (`bmkhs_fnc_inputGetInterp`, as it was before 1.6.0). 1.6.0 and 1.6.1 added the input to the trim one
@@ -162,6 +163,37 @@
   `bmkhs_fnc_debugPackCostAdd`; the column is blank for a pack that gives none. Flown on the AH-64D 2026-12-16.
 
 ### Tools
+- **`trim6.py`'s march no longer hangs.** `sweep()` stepped back to any asked-for speed between `kt - 5` and `kt`; at a speed
+  off whole knots `(k + 5) - 5` can round under `k`, so it trimmed that speed again for ever (`diagnose.py`'s max range at
+  6,000 ft, from 77.304 kt). It now looks back to the speed it just trimmed. Whole-knot speeds march as before.
+- **`rotortables.py` prints its airspeed keys as given.** Its columns were rounded to 0.01 m/s on the way in, so 10 kt went
+  out as 9.99, 30 as 29.99, 60 as 60.01 and so on, and every paste needed its keys fixed by hand. They are now held as Core
+  reads the pack's knots, unrounded, through `airframe.KNOTS_TO_MPS`; its own `0.514444` is gone.
+- **Every tool ships.** The release took six of `python/dev`'s scripts by name, and the shipped `airframe.py` imports
+  `flightlog.py`, which was not among them: `airframe.py`, `airflow_trim.py` and `drag_trim.py` stopped on their first line.
+  The release now takes every script in `python/dev`, `python/tools` and `tools` (`.hemtt/project.toml`), so each tool ships
+  with what it imports.
+- **One table layout, one writer.** Every config table is written the same way: the first row set in one space,
+  every other opening on its comma, the braces lined up and the columns right-aligned (guide, Step 3). New
+  `python/dev/hpp.py` reads the config files (`parse_hpp`, moved there from `engine.py`) and writes a table into a
+  pack's file in place, the rest of the file untouched and a comment at the end of a row kept with it. Every tool prints
+  its tables through it: `rotortables.py`, `ratefit.py`, `tailfit.py`, `sidefit.py`, `drag_trim.py`, `forces.py`,
+  `compressor_map.py` and the aerosurface generator. `python python/dev/hpp.py <bmkhs_config>` puts a pack's tables in
+  the layout and writes a file only when it reads back every value the same. The generator writes the panels' corners
+  unpadded, as `hpp.py` reads them back, so neither rewrites the other's file. It is the first piece of the tuning
+  loop (`docs/TUNING_LOOP_PLAN.md`), which writes the pack itself.
+- **`diagnose.py`: every target read at once.** New `python/dev/diagnose.py` reads the pack against its whole targets file:
+  every trim, torque, nose attitude, hover bank, sideslip, pedal, the cyclic and pedal rates, hot and heavy, the max range
+  speed at each altitude, and what `windtunnel.py` says the tables need. Each miss is printed largest first with the step
+  of the tuning loop that owns it, a speed that does not trim with what is left over and each part's share of it, and the
+  last line names the step to run next. Every number goes to `--out`. Writes nothing to the pack. Targets files take
+  `maxRange` (0 ft, kt), `maxRangeAlt` and `maxRangeShare` (guide, "Fitting the whole aircraft"). The second piece of the
+  tuning loop.
+- **`rotortables.py` trims at the solved pedal.** Its trims balanced pitch, collective and fore-aft stick with the pedal at 0,
+  so the tail took zero pedal's power and the fit's torque was not the one `trim6.py` shows: the AH-64D's new tail hovered at
+  94% in rotortables and 101.5% in `trim6.py`. Every trim is now `trim6.py`'s six-axis one, pedal, both cyclics and bank or
+  sideslip solved. New `--wings-level-from`, as the other tools. On the AH-64D the two agree within 0.1% at the eight other speeds
+  `trim6.py` prints (0, 20, 70, 90, 100, 120, 130, 140 kt, 18,000 lb); at 40 kt rotortables trims at 62.1% and `trim6.py` does not trim. NOT FLOWN.
 - **The aerosurface generator keeps what you tuned.** `fm_generateAeroSurfacePoints.py` wrote both files in
   full every time, every value back at its default. On files that are already there it now replaces only each
   surface's `panels[]` and `facing` and the placement; airfoils, scales, tables and comments stay. A surface

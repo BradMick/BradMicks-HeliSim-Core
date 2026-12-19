@@ -25,6 +25,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import engine as E  # noqa: E402 - reads BMKHS_CONFIG at import
+import hpp as H  # noqa: E402
 
 MAIN, TAIL, PROPELLER, PROPROTOR = E.MAIN, E.TAIL, E.PROPELLER, E.PROPROTOR
 SCHEMES = ['conventional', 'tandem', 'coaxial', 'tiltrotor', 'compound']
@@ -311,7 +312,7 @@ PEDALS = [round(p * 0.2 - 1.0, 1) for p in range(11)]
 
 
 def _table(rows, fmt='%.3f'):
-    return '{\n' + ',\n'.join('    {%s, %s}' % ('%.1f' % a, fmt % b) for a, b in rows) + '\n}'
+    return H.paste('table', rows, ('%.1f', fmt), indent=H.PASTE_INDENT + '    ')
 
 
 def report(com, gwt=None, fraction=1.0):

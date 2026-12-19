@@ -38,6 +38,7 @@ os.environ['BMKHS_CONFIG'] = os.path.abspath(sys.argv[1])
 #The rating check flies the rig, which lives in dev/ beside this folder.
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'dev'))
 import engine as E
+import hpp as H
 
 XC = (E.GT_GAMMA_COLD - 1) / E.GT_GAMMA_COLD
 XH = (E.GT_GAMMA_HOT - 1) / E.GT_GAMMA_HOT
@@ -272,10 +273,7 @@ if __name__ == '__main__':
     rows = existing(ratedX) if '--smooth' in sys.argv else build(spec, ratings)
     rows = smooth(rows, ratedX)
 
-    print('compressorMap[] = {')
-    for i, r in enumerate(rows):
-        print('     %s{%.4f, %.4f, %.4f, %.3f, %.4f}' % (' ' if i == 0 else ',', *r))
-    print('};')
+    print(H.paste('compressorMap', rows, ('%.4f', '%.4f', '%.4f', '%.3f', '%.4f')))
 
     use(rows)
     print('\nCheck - each rating flown in the rig, governed to its torque (target in brackets):')

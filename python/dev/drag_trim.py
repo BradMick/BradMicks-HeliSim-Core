@@ -30,6 +30,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 import airframe as A  # noqa: E402 - reads BMKHS_CONFIG at import
+import hpp as H  # noqa: E402
 E = A.E
 
 KT_TO_MPS = 0.514444
@@ -192,11 +193,7 @@ if args.mode == 'solve':
             problem('%d ft: %s%s' % (pa, why, '. The last that did not trim there: ' + NO_TRIM[pa] if pa in NO_TRIM else ''))
         table[i + 1][1] = round(cd, 3)
 
-    print('\n            dragCoefTable[] =')
-    print('            {')
-    for i, (pa, cd) in enumerate(table):
-        print('            %s{%4d, %.3f}' % (' ' if i == 0 else ',', pa, cd))
-    print('            };')
+    print('\n' + H.paste('dragCoefTable', table, ('%d', '%.3f')))
 
     front['dragCoefTable'] = [list(r) for r in table]
     print('\nWritten table:')
