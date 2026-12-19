@@ -1871,7 +1871,9 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
        copy of either, 1,272 kg, to 108 kt. DCS 18:26 local (dcs.log 00:26 UTC), AH6J_LittleBird.dll from the install. The user: "okay,
        finally, we're good to go". Steady, wings level, auto pedal on aero, ball 0.03 to 0.04 g: sideslip 5.0 / 7.1 / 7.2 deg at
        50-70 / 70-90 / 90-110 kt, climbing 440 / 190 / -35 fpm. Before (44): 7.5 / 7.4 / 7.1. The cruise sideslip is about where it was.
-       The user, after: "the sideslip is 100% not correct, but it flies". The sideslip stays open.
+       The user, after: "the sideslip is 100% not correct, but it flies". The sideslip stays open. The fit trims to CR-3144's near
+       zero sideslip at 2 to 3 deg left bank, not wings level. The user: Arma shows neither 3 deg of bank nor a trim ball, so a new
+       flight panel is needed first; later work.
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor
