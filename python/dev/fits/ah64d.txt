@@ -6453,3 +6453,15 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
      step 2: ratefit.py exit 1, nothing written. STOPPED at step 2 with its 35 rate misses (roll 74 to 89 deg/s, pitch 68 to 83,
      for 60) and ratefit.py's reason: "20 kt, lost on pass 2: the lowest it trims at is forward 66, aft 67, left 75, right 70
      deg/s, for 60 in pitch and 60 in roll". The pack is as before the run.
+   THE WRITE PATHS TESTED ON THE PACK, the user's go, 2026-12-19. NOT FLOWN, not committed. Each checked three ways: the log
+     against the file, hpp.py (nothing to reformat), and trim6.py on the values as written.
+     axisfit.py --step 6, 35 s, exit 0: fin lift x1.2980 into "AH-64D Vertical Fin" (11 CL cells; its CL peak now 2.080, past
+       the 1.603 of the NACA 4418 it came from), side CM x0.8976 (12 cells). trim6.py --no-tail-rotor as written: holds at
+       100 kt (sideslip -11.85), 120 and 140; 90 kt no trim, 3,702 Nm nose right left over. Matches the solve.
+     axisfit.py --step 5, 21 s, exit 1: side CL x1.0953 (10 cells), then sidefit.py's rows (6 cells, 0.0719 / 0.0526 / 0.0496
+       / 0.0555 / 0.0803 / 0.1100 at 20 / 40 / 70 / 90 / 120 / 140 kt). trim6.py as written: sideslip 17.22 / 15.57 / 2.49 /
+       2.74 / 3.29 / 3.90 for 20 / 15.5 / 2.5 / 2.7 / 3.1 / 3.3. Misses at 20 and 140 kt: the open sidefit.py fault above. At
+       20 kt the rig in memory had 16.22 and the file, its fraction rounded to four decimals, gives 17.22: the 20 kt trim
+       moves a degree on the fourth decimal.
+     Not tested: the copy of a shared section (scales.make_own). No tool writes a wing or stabilator scale unless step 3
+       moves one, and step 3 settles here with no move.
