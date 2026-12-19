@@ -49,8 +49,23 @@ TABLE_COLS = ['kt', 'sideslip', 'bank', 'pedal', 'torque', 'pitch', 'cycFwd', 'c
 # The targets file
 # ---------------------------------------------------------------------------------------------
 
+LB_TO_KG = 0.45359237
+LISTS = ('hover', 'curve', 'maxRangeAlt', 'maxRangeShare', 'maxRangeTorqueShare')  # conditions that are lists even with one entry
+
+
+def _token(t):
+    """A condition's value: a number, a weight with an lb suffix in kg, or a:b as [a, b]."""
+    if ':' in t:
+        return [_token(p) for p in t.split(':')]
+    if t.lower().endswith('lb'):
+        return float(t[:-2]) * LB_TO_KG
+    return float(t)
+
+
 def load_targets(path):
-    """{'cond': {name: value or [values]}, 'rows': {kt: {column: value or None}}} from a targets file."""
+    """{'cond': {name: value or [values]}, 'rows': {kt: {column: value or None}}} from a targets file. Each row's
+    torque is read off the power curve (curve = kt:torque% ...), the one place torque is given; a row past the
+    curve's last speed has none."""
     cond, rows, cols = {}, {}, None
     with open(path, encoding='utf-8') as f:
         for line in f:
@@ -59,14 +74,20 @@ def load_targets(path):
                 continue
             if '=' in line:
                 k, v = (s.strip() for s in line.split('=', 1))
-                vals = [float(x) for x in v.split()]
-                cond[k] = vals[0] if len(vals) == 1 else vals
+                vals = [_token(x) for x in v.split()]
+                cond[k] = vals if k in LISTS or len(vals) != 1 else vals[0]
             elif cols is None:
                 cols = line.split()
             else:
                 vals = line.split()
                 row = {c: (None if v == '-' else float(v)) for c, v in zip(cols, vals)}
                 rows[row['kt']] = row
+    if cols and 'torque' in cols:
+        raise SystemExit('%s: torque is given by curve = kt:torque%% ..., not a column' % path)
+    curve = cond.get('curve')
+    for kt, r in rows.items():
+        #Past the curve's last speed: no torque, as a "-"
+        r['torque'] = E.math_linear_interp(curve, kt)[1] if curve and kt <= curve[-1][0] else None
     return {'cond': cond, 'rows': rows}
 
 

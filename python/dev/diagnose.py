@@ -17,8 +17,8 @@ It writes nothing to the pack. Read, at the targets file's conditions:
                     With the collective dropped they are read, not judged: the autorotation check
     yaw             full pedal each way past the hover, and against the torque hot and heavy, against yawRate
                     (tailfit.py)                                                            RATE_TOL of the rate
-    max range       at each maxRangeAlt, the speed level flight takes the least torque per knot, from 40 kt under
-                    the target to 60 over, against maxRange times maxRangeShare               MAX_RANGE_TOL
+    max range       at each maxRangeAlt, the torque level flight takes at its max range speed against the
+                    target (drag_trim.py)                                                   TORQUE_TOL
     tables          windtunnel.py with the real state imposed: the main rotor's lift factor, the side force and the
                     tail's lift coefficient it needs, against the pack's                    TABLE_TOL
 
@@ -46,18 +46,17 @@ import trim6 as T  # noqa: E402
 import ratefit as R  # noqa: E402
 import tailfit as TF  # noqa: E402
 import windtunnel as WT  # noqa: E402
+import drag_trim as DT  # noqa: E402
 
 ANGLE_TOL = 0.5  # deg: nose attitude, hover bank, sideslip - the user, 2026-12-19
 PEDAL_TOL = 0.05  # -1 to 1: the trim's pedal off the expected pedal - the user, 2026-12-19
-TORQUE_TOL = 0.005  # rotortables.py's and drag_trim.py's TQ_TOL
-MAX_RANGE_TOL = 5.0  # kt - the user, 2026-12-19
+TORQUE_TOL = DT.TQ_TOL  # rotortables.py's and drag_trim.py's
 TABLE_TOL = 0.0005  # nothing past the third decimal (the guide, table D step 5)
 RATE_TOL = TF.RATE_TOL
 STEPS = {2: 'cyclic', 3: 'pitch axis', 4: 'main rotor and front drag', 5: 'side axis', 6: 'yaw axis'}
 AXIS = ('side', 'fore-aft', 'vertical', 'pitch', 'roll', 'yaw')  # airframe.LEFT_OVER's order
 LEFT_OWNER = (5, 4, 4, 3, 2, 5)  # the step that owns a force or moment left over, by AXIS
 CONTROL_OWNER = (4, 2, 2, 6)  # the step that owns a control at its stop, by trim6.controls()
-MAX_RANGE_SPAN = (40.0, 60.0)  # kt under and over the target searched
 SCREEN_MISSES = 20  # the most misses the screen lists
 LB_TO_KG = 0.45359237
 
@@ -210,55 +209,21 @@ def read_yaw(af, targets, gwt, rho, pa, wlf):
 
 
 def read_max_range(af, targets, gwt, wlf):
-    """At each maxRangeAlt: the speed level flight takes the least torque per knot, against the target. [row], misses."""
-    c = targets['cond']
-    if 'maxRange' not in c:
-        return [], []
-    alts = c['maxRangeAlt'] if isinstance(c['maxRangeAlt'], list) else [c['maxRangeAlt']]
-    shares = c['maxRangeShare'] if isinstance(c['maxRangeShare'], list) else [c['maxRangeShare']]
-    if len(alts) != len(shares):
-        raise SystemExit('The targets file gives %d maxRangeAlt and %d maxRangeShare' % (len(alts), len(shares)))
-    fat = c.get('fat', 15.0)
+    """At each maxRangeAlt: the torque level flight takes at its max range speed (drag_trim.py), against the target.
+    [row], misses."""
+    want = DT.targets_by_alt(targets)
+    fat = targets['cond'].get('fat', 15.0)
     rows, out = [], []
-    say('max range: %d altitudes' % len(alts))
-    for alt, share in zip(alts, shares):
-        want, rho = c['maxRange'] * share, A.density(alt, fat)
-        lo, hi = want - MAX_RANGE_SPAN[0], want + MAX_RANGE_SPAN[1]
-        kts = [lo + 5.0 * i for i in range(int((hi - lo) / 5.0) + 1)]
-        flown = {kt: t for kt, t in T.sweep(af, kts, gwt, rho, alt, wlf).items() if t['ok']}
-        row = dict(alt=alt, want=want, points=[(kt, t['tq']) for kt, t in sorted(flown.items())], got=None, edge='')
-        if flown:
-            best = max(flown, key=lambda kt: kt / flown[kt]['tq'])
-            row['got'] = golden(af, flown, best, gwt, rho, alt)
-            if best in (min(flown), max(flown)):
-                row['edge'] = 'the most is at the end of what trims, %.0f to %.0f kt' % (min(flown), max(flown))
-            out.append(miss('%5.0f ft' % alt, None, 'max range, kt', want, row['got'], MAX_RANGE_TOL, 4, '%.1f'))
-        say('max range %5.0f ft: target %.1f kt, rig %s' % (alt, want, '%.1f kt' % row['got'] if row['got'] is not None else 'nothing trims'))
+    if want:
+        say('max range: %d altitudes' % len(want))
+    for alt, kt, tq in want:
+        t = DT.torque_at(af, alt, kt, gwt, fat, wlf)
+        row = dict(alt=alt, kt=kt, want=tq, got=t['tq'] if t['ok'] else None, why='' if t['ok'] else t['why'])
+        if t['ok']:
+            out.append(miss('%5.0f ft' % alt, None, 'torque at max range %.1f kt' % kt, tq, t['tq'], TORQUE_TOL, 4, '%.3f'))
+        say('max range %5.0f ft, %.1f kt: torque target %.1f%%, rig %s' % (alt, kt, tq * 100, '%.1f%%' % (t['tq'] * 100) if t['ok'] else 'no trim'))
         rows.append(row)
     return rows, [m for m in out if m]
-
-
-def golden(af, flown, best, gwt, rho, alt):
-    """The speed of the most knots per torque within 5 kt of best, to 0.1 kt, each trim started from best's."""
-    x0 = flown[best]['x']
-
-    def per(kt):
-        t = T.solve(af, kt, gwt, rho, alt, {'bank': 0.0}, x0)
-        return kt / t['tq'] if t['ok'] else 0.0
-    g = 0.5 * (5.0 ** 0.5 - 1.0)
-    a, b = best - 5.0, best + 5.0
-    c, d = b - g * (b - a), a + g * (b - a)
-    fc, fd = per(c), per(d)
-    while b - a > 0.1:
-        if fc > fd:
-            b, d, fd = d, c, fc
-            c = b - g * (b - a)
-            fc = per(c)
-        else:
-            a, c, fc = c, d, fd
-            d = a + g * (b - a)
-            fd = per(d)
-    return 0.5 * (a + b)
 
 
 def diagnose(af, targets, gwt, rho, pa, wlf):
@@ -367,8 +332,8 @@ def report(d, a, targets, gwt, pa):
     if isinstance(d['hot'], str):
         out.append('HOT HOVER   not read: ' + d['hot'])
     for r in d['maxRange']:
-        if r['edge']:
-            out.append('MAX RANGE %s ft   %s' % (_n(r['alt']), r['edge']))
+        if r['got'] is None:
+            out.append('MAX RANGE %s ft   no trim at %.1f kt: %s' % (_n(r['alt']), r['kt'], r['why']))
     out.append('')
     out.append('RUN NEXT  step %d, %s: %s' % (d['step'], STEPS[d['step']], d['why']) if d['step'] else 'NOTHING MISSES inside the chart')
     return out
@@ -412,11 +377,10 @@ def detail(d, af, targets, gwt, rho, pa, wlf, screen):
                                  'trim pedal %+.3f; full pedal against the torque 1 s after: %.1f deg/s' % (
                                      TF.HOT_PA, TF.HOT_FAT, _n(h['gwt']), _n(h['gwt'] / LB_TO_KG), h['why'], h['tqMax'] * 100, h['tgt'],
                                      h['pedal'], h['rate'])))
-        print('\nMAX RANGE, level flight at %.0f C: kt, torque, kt per torque' % c.get('fat', 15.0))
+        print('\nMAX RANGE, level flight at %.0f C: the torque at max range speed (drag_trim.py)' % c.get('fat', 15.0))
         for r in d['maxRange']:
-            print('  %5.0f ft  target %.1f kt, rig %s %s' % (r['alt'], r['want'], '%.1f kt' % r['got'] if r['got'] is not None else 'nothing trims',
-                                                          r['edge']))
-            print('    ' + '  '.join('%.0f %.3f %.0f' % (kt, tq, kt / tq) for kt, tq in r['points']))
+            print('  %5.0f ft  %5.1f kt  target %.1f%%, rig %s' % (r['alt'], r['kt'], r['want'] * 100,
+                                                               '%.1f%%' % (r['got'] * 100) if r['got'] is not None else 'no trim: ' + r['why']))
         print('\nEVERY MISS, inside the chart, past it, then the tables windtunnel.py needs')
         for n, m in enumerate(d['misses'] + d['past'] + d['tables']):
             print(miss_line(n + 1, m))

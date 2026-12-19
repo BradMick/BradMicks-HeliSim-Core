@@ -1,7 +1,9 @@
 # HeliSim tuning loop - plan
 
 Status: BUILDING, 2026-12-19. Agreed with the pack author point by point in the AH-64D session of 2026-12-19. Built, not yet
-tested by the author: the table writer (`python/dev/hpp.py`) and the diagnosis (`python/dev/diagnose.py`).
+tested by the author: the table writer (`python/dev/hpp.py`, with `write_table` and its log), the diagnosis
+(`python/dev/diagnose.py`), and the fitting tools made to write (section 7, row 3; each run on the AH-64D pack 2026-12-19).
+Next: the shared-axis solve.
 
 One loop tunes every force generator on the aircraft against the targets file, writing each setting into the pack and running
 the next step on what it wrote, until a full pass changes nothing. It replaces running the guide's table D by hand.
@@ -45,7 +47,7 @@ is shared, and the correction is split between them by sensitivity (section 4).
 | Number | Source | Tuned | Setting |
 |---|---|---|---|
 | Torque at every speed | the performance chart | main rotor | `liftCoefTable`, `dragCoefTable` |
-| Max range airspeed, every altitude row, 0 ft included | the pack author's speed at 0 ft (`maxRange`), times each row's share from the aircraft's data (`maxRangeShare`); the rig's is where level flight takes the least torque per knot | fuselage front, shared with the top's and side's drag | front `dragCoefTable[]`; the top's and side's CD |
+| Torque at max range speed, every altitude row, 0 ft included | max range is the speed of the most distance per unit of fuel: the pack author's at 0 ft (`maxRange`), its torque the curve's there; each row above, both times its share from the aircraft's data (`maxRangeShare`, `maxRangeTorqueShare`) | fuselage front, shared with the top's and side's drag | front `dragCoefTable[]`; the top's and side's CD |
 | `ratePitch`, `rateRoll`; the autorotation check read | the targets file | cyclic | `pitchLiftCoefTable`, `rollLiftCoefTable` |
 | Hover bank | the targets file | rotor side force | `sideForceCorrection[]` at 0 kt |
 | Sideslip at speed | the targets file | rotor side force and fuselage side, shared | `sideForceCorrection[]`; the side's CL |
@@ -68,7 +70,7 @@ is shared, and the correction is split between them by sensitivity (section 4).
   at different flight speeds" (Taghizad, Tischler et al., VFS 2021, p. 13).
 
 **What changes from the guide:** the front drag's 0 ft row was solved for the nose attitude at a cruise speed (`rotortables.py
---cruise-pitch`, the guide's B6). It is now fitted to the max range airspeed like the rows above it. The nose attitude goes to
+--cruise-pitch`, the guide's B6). It is now fitted to the torque at max range speed like the rows above it (`drag_trim.py`). The nose attitude goes to
 the fuselage top, stabilator and wings.
 
 ## 4. Splitting a shared axis by sensitivity
@@ -104,7 +106,7 @@ The order is the guide's ("Why this order", table D), with the surfaces put wher
 1. **Diagnosis** (section 6).
 2. **Cyclic** - `ratefit.py`. The cyclic sets the trim stick, the stick the attitude.
 3. **Pitch axis** - fuselage top, stabilator, wings, to the nose attitude. The attitude sets the drag.
-4. **Main rotor and front drag** - `rotortables.py` to the torque, the front, top and side drag to the max range airspeed.
+4. **Main rotor and front drag** - `rotortables.py` to the torque, the front, top and side drag to the torque at max range speed.
    The drag sets the torque.
 5. **Side axis** - rotor side force and fuselage side, to the hover bank and the sideslip. The tail's thrust depends on the
    sideslip (`tailfit.py`: "Run sidefit.py first").
@@ -124,8 +126,9 @@ send each other back twice: it stops and prints both, with their numbers. Neithe
 
 **Tolerances**, the guide's as they stand: a table "Nothing moves past the third decimal" (D5); a rate within 5% of the target
 either way (`ratefit.py`, `tailfit.py`); a trim closes under 1e-5 of the weight with every control inside its travel (`trim6.py`);
-torque within 0.005 (`rotortables.py`). Set by the pack author, 2026-12-19: nose attitude, hover bank and sideslip within 0.5 deg,
-the pedal within 0.05 of the expected pedal, max range within 5 kt.
+torque within 0.005 (`rotortables.py`, `drag_trim.py`), at max range speed too. Set by the pack author, 2026-12-19: nose attitude,
+hover bank and sideslip within 0.5 deg, the pedal within 0.05 of the expected pedal. (Their 5 kt on max range was for a searched
+speed; max range is now given, and its torque is what is checked.)
 
 ## 6. The diagnosis and the report
 
@@ -166,7 +169,7 @@ All of it is the rig, in `python/dev`. No SQF, so nothing in the DLL.
 |---|---|---|
 | The table writer | One function every tool writes tables with, in the leading-comma layout, editing the pack's hpp in place. Every pack's tables reformatted to it, values checked unchanged by `parse_hpp` | Pinned 2026-12-10: `hpp_table()` beside `parse_hpp` in `engine.py`, replacing `fm_generateAeroSurfacePoints.fmt_rows` and the printers in `rotortables.py`, `tailfit.py`, `sidefit.py`, `drag_trim.py`, `forces.py`, `tools/compressor_map.py` |
 | The diagnosis | Section 6 | `trim6.py`, `windtunnel.py`, `ratefit.py`, `tailfit.py`, `airframe.py` |
-| Existing solvers made to write | `ratefit.py`, `rotortables.py`, `drag_trim.py`, `sidefit.py`, `tailfit.py` write their tables and return their result to the loop; `rotortables.py`'s 0 ft front row to the max range airspeed | As they are |
+| Existing solvers made to write | `ratefit.py`, `rotortables.py`, `drag_trim.py`, `sidefit.py`, `tailfit.py` write their tables through `hpp.write_table` (every changed cell logged) and return their result to the loop; every input from the targets file; `drag_trim.py` fits every front drag row, 0 ft included, to the torque at max range speed. BUILT 2026-12-19 | As they are |
 | Shared-axis solve | Section 4: sensitivities, the split, one step for every setting on the axis | New |
 | Fuselage top and side scales; airfoil lift scales; the no tail rotor trim | The settings of section 3. The no tail rotor trim is `trim6.py` with the tail rotor's thrust off and the sideslip free | New, on `trim6.py` |
 | The loop | Section 5, with its log | New |

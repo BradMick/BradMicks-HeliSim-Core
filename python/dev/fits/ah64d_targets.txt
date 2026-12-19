@@ -1,5 +1,5 @@
 # AH-64D - the real aircraft's numbers the pack is fitted to.
-# Read by trim6.py, windtunnel.py, ratefit.py, sidefit.py, tailfit.py and stability.py (--targets).
+# Read by trim6.py, windtunnel.py, rotortables.py, ratefit.py, sidefit.py, tailfit.py, drag_trim.py, diagnose.py and stability.py (--targets).
 # A "-" is a number the aircraft's data does not give; nothing is solved against it.
 # Sources: a number with none beside it has no report or page on file (looked for 2026-12-16). Fig 3 is NASA TM 108863's
 # (p. 52), AH-64A flight data read off the page. The report gives no weight for its points; its maneuver flights were at
@@ -33,13 +33,25 @@ ratePitch = 60              # deg/s
 rateRoll  = 60
 rateStick = 1.0             # the pilot's input, the share of the travel from the trim to the stop
 
-# Max range: the true airspeed where level flight goes furthest on its torque (diagnose.py: the most speed over torque),
-# at each altitude row of the fuselage front's dragCoefTable, in the file's air temperature, at gwt. maxRange is 0 ft's, the
-# user's, 2026-12-19 ("124 @ 15"). Each row above it is maxRange times its share: the RNG column of the pack's TASTable0-4
-# (helisim_misc.hpp, 18,000 lb), 15 C on the line between 0 and 20 C, over 0 ft's (Claude's arithmetic, 2026-12-19).
-maxRange      = 124                             # kt
-maxRangeAlt   = 0 2000 4000 6000 8000           # ft
-maxRangeShare = 1 0.986 0.978 0.946 0.907
+# Max range: the true airspeed that covers the most distance per unit of fuel, at each altitude row of the fuselage front's
+# dragCoefTable, in the file's air temperature, at gwt. drag_trim.py fits each row's front drag to the torque level flight
+# takes there. maxRange is 0 ft's, the user's, 2026-12-19 ("124 @ 15"); its torque is the curve's at that speed. Each row
+# above it is 0 ft's times its share, from the pack's TASTable0-4 (helisim_misc.hpp, 18,000 lb), 15 C on the line between
+# 0 and 20 C, over 0 ft's (Claude's arithmetic, 2026-12-19): the speed from the RNG column, the torque from RNGQ
+# (0.8275 / 0.81 / 0.79 / 0.78 / 0.7925).
+maxRange            = 124                       # kt
+maxRangeAlt         = 0 2000 4000 6000 8000     # ft
+maxRangeShare       = 1 0.986 0.978 0.946 0.907
+maxRangeTorqueShare = 1 0.979 0.955 0.943 0.958
+
+# The main rotor's tables (rotortables.py), carried over from its command line in ah64d.txt (line 9), unchanged.
+#   hover  the OGE hover at sea level, 15 C: weight:torque% per engine, lightest first
+#   curve  the power curve at gwt, kt:torque% per engine: the performance chart's. Each row's torque below is read off it.
+#          The chart ends at 140 kt; 150 and 160 extend it.
+#   peak   the collective at which the blade's lift peaks
+hover = 18000lb:94 19200lb:100 20260lb:112 21000lb:125
+curve = 0:94 10:89.4 20:82 30:72 40:62 50:54 60:50 70:48 80:49 90:52 100:56 110:63 120:72 130:85 140:101 150:117 160:133
+peak  = 0.766
 
 # By airspeed.
 #   sideslip  deg, + = the air from the right (flight path marker right of the nose), ball centered
@@ -54,20 +66,20 @@ maxRangeShare = 1 0.986 0.978 0.946 0.907
 #             2026-12-16, which had been written -0.33, the margin misread. Fig 3(f) reads about 0.2 left, its weight not stated;
 #             no report on file for the hover pedal. Fig 3(f),
 #             turned from % of travel: 0.30 / 0.28 / 0.18 / 0.13 at 80 / 100 / 120 / 129 kt
-#   torque    % per engine - the performance chart's power curve
+#   torque    % per engine: not a column, read off curve above
 #   pitch     deg, - = nose low. Fig 3(a) less 5: about -5 at 90 kt, -7.6 at 120, -9.1 at 129
 #   cycFwd    longitudinal cyclic, + = forward, 1 = full throw. Not fitted to. Fig 3(c) is 0.25 to 0.33 further aft, 0.10 at 40 kt
 #   cycLeft   lateral cyclic, + = left. Not fitted to. Fig 3(e): about 0.05 right of center in the hover, 0.10 left at 20 kt, 0.04
 #             left from 60 kt up
 # 20 and 40 kt pedal: the measured values were nose-to-tail trim, not aerodynamic trim; these two sit
 # on the curve through the rest, 20 kt where the torque's share of its fall to 70 kt puts it.
-kt    sideslip  bank   pedal    torque  pitch  cycFwd  cycLeft
-0     0         -3     -0.600   94    -      -0.07   0.06
-20    20        0      -0.18   82      -      0.00    0.24
-40    15.5      0      0.10    62      -      0.02    0.23
-70    2.5       0      0.225    48      -      0.15    0.15
-90    2.7       0      0.275    52      -5     0.26    0.11
-100   -         0      0.27     56      -      0.33    0.11
-120   3.1       0      0.18     72      -8     0.50    0.12
-130   -         0      0.12     85      -      0.59    0.13
-140   3.3       0      0.05     101     -      0.68    0.15
+kt    sideslip  bank   pedal    pitch  cycFwd  cycLeft
+0     0         -3     -0.600   -      -0.07   0.06
+20    20        0      -0.18    -      0.00    0.24
+40    15.5      0      0.10     -      0.02    0.23
+70    2.5       0      0.225    -      0.15    0.15
+90    2.7       0      0.275    -5     0.26    0.11
+100   -         0      0.27     -      0.33    0.11
+120   3.1       0      0.18     -8     0.50    0.12
+130   -         0      0.12     -      0.59    0.13
+140   3.3       0      0.05     -      0.68    0.15

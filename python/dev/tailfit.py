@@ -5,7 +5,7 @@ fights the pedal, so the same push turns the aircraft less and less: each stop i
 rigid body, the torque in it. Zero pedal puts level flight at the pedal a pilot expects.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
-         python python/dev/tailfit.py --targets python/dev/fits/<pack>_targets.txt
+         python python/dev/tailfit.py --targets python/dev/fits/<pack>_targets.txt --log <file>
          python python/dev/tailfit.py --targets <file> --check    nothing fitted: the check on the pack as written
 
 From the targets file:
@@ -37,8 +37,9 @@ How:
 The rows are keyed on the pedal with the aircraft's mixing added, and carry the whole shape: the tail rotor takes no
 controlMap[].
 
-Printed: the hot hover, the fit per column, the rows to paste into the tail rotor, then the check with those rows in
-place - zero pedal on the ground, where every trim's pedal lands, the hover each way by pilot input, full pedal
+Printed: the hot hover, the fit per column, the rows - written into the tail rotor's class in helisim_simpleRotor.hpp
+on every run, logged cell by cell (hpp.write_table), the best pass when the rates are not reached - then the check with
+those rows in place - zero pedal on the ground, where every trim's pedal lands, the hover each way by pilot input, full pedal
 hot and heavy, and the most yaw rate each way at every airspeed by pilot input. Rates that are not reached
 print every speed and pedal still off and the best pass. A yawPowerPerInch with pedalInchesLeft and pedalInchesRight
 in the targets file is the real aircraft's, from flight data: nothing is fitted to it, the rig's is printed beside it.
@@ -269,8 +270,9 @@ def solve_one(f, x, what):
 
 
 def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
-    """(keys, columns, hot): the rows' keys; per airspeed column its kt, trim, and lift and drag by row; and the
-    heaviest hot hover. The tail's controlMap is taken out of the rig."""
+    """(keys, columns, hot, stopped): the rows' keys; per airspeed column its kt, trim, and lift and drag by row; the
+    heaviest hot hover; and the NotSolved when the rates were not reached (the columns are then its best pass), else
+    None. The tail's controlMap is taken out of the rig."""
     want, side, tail = targets['cond']['yawRate'], T.torque_side(af), tail_rotor(af)
     lift0, drag0 = tail['liftCoefTable'], tail['dragCoefTable']
     was = dict(tail)
@@ -353,7 +355,7 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
         return k[1] * yaw_most(af, trims[k[0]], k[1], gwt, rho, pa)
 
     #The hover, then every other airspeed both ways, until the hover stays where it was
-    full, ends = {}, hover_ends({}, None)
+    full, ends, stopped = {}, hover_ends({}, None), None
     for again in range(10):
         if not full:
             #From the pack's own stops, or the hover's moment where the pack's push the wrong way
@@ -361,9 +363,14 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
                     for kt in fly for s in (-1.0, 1.0)}
             full = {k: v if v > 0.0 else moment(hover, ends[k[1]], k[1]) for k, v in pack.items()}
         print('The other airspeeds, round %d:' % (again + 1))
-        full = solve_rates(full, lambda k: want, lambda f: apply(af, keys, table(ends, f)), reached,
-                           lambda k: '%.0f kt, full %s pedal' % (k[0], 'right' if k[1] > 0.0 else 'left'),
-                           low=lambda k: LEAST_PUSH, unit='%.0f Nm')
+        try:
+            full = solve_rates(full, lambda k: want, lambda f: apply(af, keys, table(ends, f)), reached,
+                               lambda k: '%.0f kt, full %s pedal' % (k[0], 'right' if k[1] > 0.0 else 'left'),
+                               low=lambda k: LEAST_PUSH, unit='%.0f Nm')
+        except NotSolved as e:
+            #The best pass, on this round's hover
+            full, stopped = e.best, e
+            break
         last, ends = ends, hover_ends(full, ends)
         moved = {s: abs(ends[s] - last[s]) for s in ends}
         if max(moved.values()) < 1e-4:
@@ -376,7 +383,7 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
            for c in columns if c['trim']['ok'] and (c['lift'][1] - c['lift'][0]) * (c['lift'][2] - c['lift'][1]) <= 0.0]
     if off:
         raise SystemExit('Zero pedal does not fall between the stops, so part of the pedal would turn the aircraft the wrong way. The expected pedal is too close to a stop for the rate there:\n' + '\n'.join(off))
-    return keys, columns, hot
+    return keys, columns, hot, stopped
 
 
 def apply(af, keys, columns):
@@ -405,11 +412,22 @@ def report_fit(af, keys, columns, hot, gwt, pa, hadMap):
         print('  %3.0f |  %+.4f   |     %6.1f     |  %+.4f    %+.4f   | %.2f / %.2f' % ((c['kt'], t['cl'], t['perCL'] / 1e3, c['lift'][0], c['lift'][-1])
               + tuple(abs((c['lift'][n] - t['cl']) * t['perCL']) / 1e3 for n in (0, -1))))
     if hadMap:
-        print('\nThese rows take no controlMap[]: take it out of the tail rotor when they go in.')
-    hdr = ['A/S'] + [H.Raw(A.kt_key(v)) for v in tail_rotor(af)['liftCoefTable'][0][1:]]
+        print('\nThese rows take no controlMap[]: take it out of the tail rotor.')
     for name, idx in (('liftCoefTable', 'lift'), ('dragCoefTable', 'drag')):
-        rows = [hdr] + [[key] + [c[idx][n] for c in columns] for n, key in enumerate(keys)]
-        print('\n' + H.paste(name, rows, ('%.2f', '%.4f')))
+        print('\n' + H.paste(name, rows_of(af, keys, columns, idx), ('%.2f', '%.4f')))
+
+
+def rows_of(af, keys, columns, idx):
+    """The tail's table, 'lift' or 'drag', as written: the pack's own column keys, then a row per key."""
+    hdr = ['A/S'] + [H.Raw(A.kt_key(v)) for v in tail_rotor(af)['liftCoefTable'][0][1:]]
+    return [hdr] + [[key] + [c[idx][n] for c in columns] for n, key in enumerate(keys)]
+
+
+def write(af, keys, columns, log):
+    """Both tables into the tail rotor's class in the pack, logged. {table: cells changed}."""
+    path = os.path.join(E.AH64_CONFIG, 'helisim_simpleRotor.hpp')
+    return {name: H.write_table(path, name, rows_of(af, keys, columns, idx), log, ('%.2f', '%.4f'), where=('type', 'tail'))
+            for name, idx in (('liftCoefTable', 'lift'), ('dragCoefTable', 'drag'))}
 
 
 def report_flat_pitch(af, gwt, rho, pa):
@@ -476,9 +494,12 @@ def report_speeds(af, trims, targets, gwt, rho, pa):
 if __name__ == '__main__':
     ap = T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0]))
     ap.add_argument('--check', action='store_true', help='fit nothing: the check on the pack\'s tail rows as written')
+    ap.add_argument('--log', help='the file every write to the pack is logged to; needed unless --check')
     a = ap.parse_args()
     if not a.targets:
         raise SystemExit('tailfit needs --targets: the yaw rate, and the torque by airspeed')
+    if not a.check and not a.log:
+        raise SystemExit('tailfit writes the pack: give --log, the file every write is logged to')
     af, targets, gwt, pa, rho = T.setup(a)
     if 'yawRate' not in targets['cond']:
         raise SystemExit('The targets file gives no yawRate')
@@ -488,8 +509,12 @@ if __name__ == '__main__':
         hot = dict(trim=t, gwt=w, rho=rhoHot, tqMax=tqMax, tgt=tgt, why=why)
     else:
         hadMap = bool(tail_rotor(af).get('controlMap'))
-        keys, columns, hot = fit(af, targets, gwt, rho, pa, a.wings_level_from)
+        keys, columns, hot, stopped = fit(af, targets, gwt, rho, pa, a.wings_level_from)
+        if stopped:
+            print('\n%s\n\nNOT SETTLED: the best pass\'s rows.' % stopped)
         report_fit(af, keys, columns, hot, gwt, pa, hadMap)
+        for name, n in write(af, keys, columns, a.log).items():
+            print('helisim_simpleRotor.hpp: %s[] (type tail) written, %d cell%s changed, logged to %s' % (name, n, '' if n == 1 else 's', a.log))
         apply(af, keys, columns)
     kts = sorted({round(v * A.MPS_TO_KNOTS, 1) for v in tail_rotor(af)['liftCoefTable'][0][1:]} | set(targets['rows']))
     trims = T.sweep(af, kts, gwt, rho, pa, a.wings_level_from)
@@ -504,3 +529,10 @@ if __name__ == '__main__':
         report_hover(af, trims[0.0], targets, gwt, rho, pa)
     report_hot(af, hot, targets)
     report_speeds(af, {kt: trims[kt] for kt in kts}, targets, gwt, rho, pa)
+    if not a.check and (stopped or hadMap):
+        print('\nPROBLEMS - written as they are:')
+        if stopped:
+            print('  - the rates are not reached: the best pass is written (above)')
+        if hadMap:
+            print('  - the tail rotor has a controlMap[] these rows do not take: take it out')
+        sys.exit(1)

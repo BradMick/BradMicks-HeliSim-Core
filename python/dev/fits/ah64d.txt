@@ -6414,3 +6414,19 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
    THE USER, to the options: "okay, just run the whole guide, you keep telling me [things], and it's wrong because the process
      isn't complete, the entire aircraft *hasn't* been tuned". Ruling for this pass: every step in order, D3 to D12 and E, each
      pasted as the guide says; a step's miss is a report line, not a stop. Enforcer before each step and paste as before.
+28. THE TUNING LOOP'S TOOLS, RUN ON THE PACK, 2026-12-19. NOT FLOWN. The guide run of item 27 stopped for the tuning loop
+   (docs/TUNING_LOOP_PLAN.md). Stage 3, the fitting tools made to write the pack, each run once on it as a test, the pack as left
+   by item 27 (helisim_simpleRotor.hpp at 3fabbac95, held keys {15, 45}), --targets ah64d_targets.txt --wings-level-from 20, every
+   write logged. The pack holds these writes, uncommitted:
+   rotortables.py, 29 s, exit 1: the hover and every column to 160 kt within 0.5%; 20 kt does not trim (the known fault). Inputs
+     from the targets file, the same as line 9's command but maxRange 124 (was --mr 120). Main lift and drag, 85 and 131 cells.
+   sidefit.py, 3 s, exit 0: sideForceCorrection 0.0184 / 0.0720 / 0.0531 / 0.0493 / 0.0551 / 0.0796 / 0.1087 at 0 / 20 / 40 /
+     70 / 90 / 120 / 140 kt (a 20 kt row added).
+   tailfit.py, 17 s, exit 0, settled; hot and heavy 7,664 kg, full pedal against the torque 40.0 deg/s.
+   ratefit.py, 19 s, exit 1: 20 kt lost its trim on pass 2; nothing written.
+   drag_trim.py, 110 s, exit 0: front drag 1.309 / 1.414 / 1.484 / 1.700 / 1.904 at 0 / 2,000 / 4,000 / 6,000 / 8,000 ft, torque
+     at max range 77.0 / 75.6 / 73.6 / 72.8 / 74.0% for 77.2 / 75.6 / 73.7 / 72.8 / 74.0 at 124.0 / 122.3 / 121.3 / 117.3 / 112.5 kt.
+     A first version searched for the speed of the most knots per torque and moved the front drag to 0.732: wrong. The user:
+     max range is the speed of the most distance per unit of fuel, it is given, and it lies on the curve. Fitted to its torque now.
+   diagnose.py after them, 33 s: every speed trims; RUN NEXT step 2, cyclic: roll 80 to 89 deg/s for 60, aft 83 at 140 kt;
+     20 kt sideslip +16.5 for +20; 20 kt torque 84.7 for 82.

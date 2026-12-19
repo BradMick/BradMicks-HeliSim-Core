@@ -2,32 +2,30 @@
 docs/AIRCRAFT_GUIDE.md, "Fitting the main rotor tables", steps 4 to 6.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
-         python python/dev/rotortables.py --cg 0.028 1.787 0.300
-                --hover 18000lb:81 22000lb:105 23500lb:115 --me 68:44 --mr 140 [--peak 0.85] [--bc 0 0 0]
+         python python/dev/rotortables.py --targets python/dev/fits/<pack>_targets.txt --log <file>
 
---hover  the OGE hover points at sea level, 15 C: weight:torque%, lightest (the mid gross weight)
-         first, heaviest last. A weight is kg, or lb with an lb suffix.
---me     max endurance at the mid gross weight: kt:torque%.
---mr     max range at the mid gross weight, kt, from the performance data. With --me it also
-         places the standard curve, whose max range is where torque is back to the OGE hover
-         torque.
---curve  the aircraft's own power curve at the mid gross weight, kt:torque% from 0 kt up, in
-         place of --me: every column is fitted to it as written. Give --mr with it; without,
-         max range is read off the curve where it climbs back to the hover torque, which is
-         the standard's definition and not the aircraft's (AH-64D: 135.6 kt read, 120 kt real).
-         A chart that stops short of 160 kt is extended along its last slope.
---peak   the collective at which the blade's lift peaks (default 0.85).
+Everything it fits to is in the targets file (trim6.py, "The targets file"):
+  bc, cg   the two model points
+  hover    the OGE hover points at sea level, 15 C: weight:torque%, lightest (the mid gross weight)
+           first, heaviest last. A weight is kg, or lb with an lb suffix.
+  curve    the aircraft's own power curve at the mid gross weight, kt:torque% from 0 kt up: every
+           column is fitted to it as written. A chart that stops short of 160 kt is extended
+           along its last slope.
+  maxEndurance  kt:torque%, in place of curve when the aircraft has none: places the standard
+           curve with maxRange, whose max range is where torque is back to the OGE hover torque.
+  maxRange max range at 0 ft, kt. Without it, it is read off the curve where it climbs back to
+           the hover torque, which is the standard's definition and not the aircraft's
+           (AH-64D: 135.6 kt read, 124 kt real).
+  peak     the collective at which the blade's lift peaks (default 0.85).
+  hoverColl  the collective the mid gross weight should hover at: the peak is solved to land
+           it, and peak is only the first guess.
+
 --peak-margin  thrust at the peak over the heaviest hover weight (default 1.001). Above 1.0 the
          heaviest hover sits below the peak - a tandem needs that room to trim pitch with
          differential collective.
---hover-coll  the collective the mid gross weight should hover at: the peak is solved to land
-         it, and --peak is only the first guess.
---cruise-pitch  deg, nose up positive: the 0 ft row of the front fuselage drag is solved so level
-         flight at --cruise-kt trims at this attitude. The rows above 0 ft are the pack's altitude
-         fit (guide step 7) and are left as the pack has them.
---cruise-kt   the speed --cruise-pitch is flown at (default max range).
 --extra-cols  kt, columns past the curve's last point, extrapolated along the last two columns'
          lift rather than fitted (default 180).
+--log    the file every write is logged to (hpp.write_table).
 
 The stall caps every column's torque at what its drag gives at the peak collective, so past max
 range the drag climbs to put the top of the curve just below it - see drag_scales. A torque
@@ -46,8 +44,9 @@ The pack's own config supplies everything else,
 including the hover's drag at collective 0, which is kept so the idle torque does not move; across
 the airspeeds it falls in CD_ZERO_SHAPE.
 
-Prints both tables as helisim_simpleRotor.hpp blocks for the main rotor, then a sweep of the
-written (rounded) tables against the power curve. It does not edit the pack.
+Writes both tables into the main rotor's class in the pack's helisim_simpleRotor.hpp on every run,
+logged cell by cell, then sweeps the written tables against the power curve. A fit with problems
+is written too, its problems listed after, and it exits 1.
 """
 import argparse
 import os
@@ -60,8 +59,9 @@ import trim6 as T  # noqa: E402
 import hpp as H  # noqa: E402
 E = A.E
 
-LB_TO_KG = 1.0 / 2.20462
+LB_TO_KG = T.LB_TO_KG
 RHO = A.density(0.0, 15.0)
+ROTOR_FILE = 'helisim_simpleRotor.hpp'
 
 #The standard power curve: torque / OGE hover torque against airspeed / max-range speed - the mid
 #gross weight line (guide step 5). Held as the reference it was drawn from - UH-60, 18,000 lb,
@@ -125,10 +125,6 @@ def drag_scales(curve, vmr, drop, top):
     return out
 
 
-def _weight(s):
-    return float(s[:-2]) * LB_TO_KG if s.lower().endswith('lb') else float(s)
-
-
 def power_curve(tqh, vme, tqme, vmr):
     """[[kt, torque]] - the standard placed by the three set points (guide step 5)."""
     r = tqme / tqh
@@ -148,11 +144,6 @@ def power_curve(tqh, vme, tqme, vmr):
     return out
 
 
-def parse_curve(points):
-    """--curve: [[kt, torque]] from 'kt:torque%' strings, by speed."""
-    return sorted([float(k), float(t) / 100.0] for k, t in (p.split(':') for p in points))
-
-
 def max_range(curve):
     """Where the curve climbs back to its hover torque, past its bucket."""
     tqh = curve[0][1]
@@ -160,7 +151,7 @@ def max_range(curve):
     for (k0, t0), (k1, t1) in zip(curve[ib:], curve[ib + 1:]):
         if t0 < tqh <= t1:
             return k0 + (k1 - k0) * (tqh - t0) / (t1 - t0)
-    raise SystemExit('--curve never climbs back to its hover torque: extend it past max range')
+    raise SystemExit('the curve never climbs back to its hover torque: extend it past max range')
 
 
 class Fit:
@@ -270,75 +261,69 @@ class Fit:
         return t
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--cg', nargs=3, type=float, required=True)
-    ap.add_argument('--bc', nargs=3, type=float, default=(0.0, 0.0, 0.0))
-    ap.add_argument('--hover', nargs='+', required=True)
-    ap.add_argument('--me')
-    ap.add_argument('--mr', type=float)
-    ap.add_argument('--curve', nargs='+', help='kt:torque%% from 0 kt up, in place of --me and --mr')
-    ap.add_argument('--peak', type=float, default=0.85)
-    ap.add_argument('--peak-margin', type=float, default=PEAK_MARGIN)
-    ap.add_argument('--hover-coll', type=float, default=None,
-                    help='solve the peak so the mid gross weight hovers at this collective')
-    ap.add_argument('--etl-drop', type=float, default=0.05)
-    ap.add_argument('--cruise-pitch', type=float, default=None,
-                    help='deg, nose up positive: solve the front fuselage drag\'s 0 ft row so --cruise-kt trims here')
-    ap.add_argument('--cruise-kt', type=float, default=None, help='kt, the --cruise-pitch speed (default max range)')
-    ap.add_argument('--extra-cols', nargs='+', type=float, default=[180.0],
-                    help='kt, columns past the curve, extrapolated rather than fitted (default 180)')
-    ap.add_argument('--wings-level-from', type=float, default=40.0, help='kt: below it the trim holds no sideslip, from it wings level')
-    a = ap.parse_args()
-
-    hover = sorted(((_weight(w), float(t) / 100.0) for w, t in (h.split(':') for h in a.hover)), key=lambda p: p[0])
-    wmid, tqh = hover[0]
-    if a.curve:
-        curve = parse_curve(a.curve)
+def inputs(targets):
+    """(hover [(kg, torque)], curve [[kt, torque]], max range kt, peak, hoverColl or None) from the targets file,
+    torques as fractions."""
+    c = targets['cond']
+    if 'hover' not in c:
+        raise SystemExit('The targets file gives no hover = weight:torque% ...')
+    hover = sorted(((w, t / 100.0) for w, t in c['hover']), key=lambda p: p[0])
+    tqh = hover[0][1]
+    mr = c.get('maxRange')
+    if 'curve' in c:
+        curve = [[k, t / 100.0] for k, t in c['curve']]
         if curve[0][0] != 0.0 or abs(curve[0][1] - tqh) > 1e-9:
-            raise SystemExit('--curve must start at 0 kt on the mid gross weight\'s hover torque')
-        if a.mr is None:
-            a.mr = max_range(curve)
-            print('No --mr: max range read off the curve, where it climbs back to the hover torque')
-    elif a.me and a.mr:
-        vme, tqme = (float(v) for v in a.me.split(':'))
-        curve = power_curve(tqh, vme, tqme / 100.0, a.mr)
+            raise SystemExit('the curve must start at 0 kt on the mid gross weight\'s hover torque')
+        if mr is None:
+            mr = max_range(curve)
+            print('No maxRange: max range read off the curve, where it climbs back to the hover torque')
+    elif 'maxEndurance' in c and mr is not None:
+        vme, tqme = c['maxEndurance']
+        curve = power_curve(tqh, vme, tqme / 100.0, mr)
     else:
-        raise SystemExit('give --curve, or --me and --mr')
-    print('Max range %.1f kt' % a.mr)
+        raise SystemExit('The targets file needs curve, or maxEndurance and maxRange')
+    return hover, curve, mr, c.get('peak', 0.85), c.get('hoverColl')
 
-    af = A.Airframe(a.bc, a.cg)
-    if a.hover_coll is None:
-        fit = Fit(af, hover, a.peak, a.peak_margin, a.wings_level_from)
+
+def run(af, targets, peakMargin=PEAK_MARGIN, etlDrop=0.05, extraCols=(180.0,), wingsLevelFrom=40.0):
+    """Fits both tables and leaves them on af's main rotors. {'lift': table, 'drag': table, 'problems': [...]},
+    the tables as written to the pack (header row first)."""
+    del PROBLEMS[:]
+    hover, curve, mr, peak, hoverColl = inputs(targets)
+    wmid, tqh = hover[0]
+    print('Max range %.1f kt' % mr)
+
+    if hoverColl is None:
+        fit = Fit(af, hover, peak, peakMargin, wingsLevelFrom)
         lrows, lift, drows, drag, colls = fit.solve_hover_column()
     else:
         #The peak sets the slope of the lift line, so it decides where the mid gross weight lands:
-        #a secant on the peak until it lands on --hover-coll.
-        def landing(peak):
-            f = Fit(af, hover, peak, a.peak_margin, a.wings_level_from)
+        #a secant on the peak until it lands on hoverColl.
+        def landing(p):
+            f = Fit(af, hover, p, peakMargin, wingsLevelFrom)
             r = f.solve_hover_column()
-            print('  peak %.4f: mid gross weight hovers at %.4f' % (peak, r[4][0]), flush=True)
+            print('  peak %.4f: mid gross weight hovers at %.4f' % (p, r[4][0]), flush=True)
             return f, r
         if len(hover) < 2:
-            raise SystemExit('--hover-coll needs a heavier hover to set the peak')
-        p0, p1 = a.peak, a.peak - 0.05
+            raise SystemExit('hoverColl needs a heavier hover to set the peak')
+        p0, p1 = peak, peak - 0.05
         c0 = landing(p0)[1][4][0]
         for _ in range(20):
             c1 = landing(p1)[1][4][0]
-            if abs(c1 - a.hover_coll) < 0.0005:
+            if abs(c1 - hoverColl) < 0.0005:
                 break
-            p0, p1, c0 = p1, p1 + (a.hover_coll - c1) * (p1 - p0) / (c1 - c0), c1
+            p0, p1, c0 = p1, p1 + (hoverColl - c1) * (p1 - p0) / (c1 - c0), c1
         else:
-            problem('--hover-coll %.3f not reached in 20 peaks - closest %.4f at peak %.4f' % (a.hover_coll, c1, p1))
-        a.peak = round(p1, 3)
-        fit, (lrows, lift, drows, drag, colls) = landing(a.peak)
-    if min(a.extra_cols) <= curve[-1][0]:
+            problem('hoverColl %.3f not reached in 20 peaks - closest %.4f at peak %.4f' % (hoverColl, c1, p1))
+        peak = round(p1, 3)
+        fit, (lrows, lift, drows, drag, colls) = landing(peak)
+    if min(extraCols) <= curve[-1][0]:
         raise SystemExit('--extra-cols must lie past the curve\'s last speed, %.0f kt' % curve[-1][0])
     #Columns as Core reads the pack's kt: unrounded, so they print back as written
-    fit.extra = [kt * A.KNOTS_TO_MPS for kt in sorted(a.extra_cols)]
-    ch = colls[0] if colls else a.peak
-    print('Hover column (sea level, 15 C, OGE), peak %.3f:' % a.peak)
-    for (w, t), c in zip(hover, colls + [a.peak]):
+    fit.extra = [kt * A.KNOTS_TO_MPS for kt in sorted(extraCols)]
+    ch = colls[0] if colls else peak
+    print('Hover column (sea level, 15 C, OGE), peak %.3f:' % peak)
+    for (w, t), c in zip(hover, colls + [peak]):
         print('  %7.0f kg (%6.0f lb)  %.0f%% at collective %.3f' % (w, w / LB_TO_KG, t * 100, c))
 
     #Guide step 6: the airspeed columns. Drag is fixed per column by drag_scales, so torque fixes the
@@ -347,7 +332,7 @@ def main():
     cols = [kt * A.KNOTS_TO_MPS for kt, _ in curve]
     n = len(cols)
     top = top_scale(curve, hover[-1][1])
-    sd = drag_scales(curve, a.mr, a.etl_drop, top)
+    sd = drag_scales(curve, mr, etlDrop, top)
     G = [(3.0, ch, 0.0)] * n
 
     #One column at a time, bracketed: more lift needs less collective, so less torque. A trim that
@@ -461,61 +446,14 @@ def main():
             problem('%.0f kt column, target %.0f%%: %s' % (curve[i][0], curve[i][1] * 100, why))
         return x
 
-    #Guide step 3: with --cruise-pitch, the front fuselage drag's 0 ft row is solved with the
-    #columns so --cruise-kt (max range by default) trims at that attitude. Each drag value gets
-    #its own column solve; a secant on the drag closes the attitude.
-    front = fit.af.fus['fuselageFront']
-    ckt = a.mr if a.cruise_kt is None else a.cruise_kt
-    ic = min(range(n), key=lambda i: abs(curve[i][0] - ckt))
-
-    def set_front(cd):
-        #The 0 ft row only: the fit is flown at sea level. The rows above it are the pack's
-        #altitude fit (guide step 7) and stay as the pack has them.
-        rows = front['dragCoefTable']
-        front['dragCoefTable'] = [[rows[0][0], cd]] + [list(r) for r in rows[1:]]
-
-    def cruise_pitch(cd, x):
-        set_front(cd)
-        x, bad = solve_columns(x)
-        if ic in bad:
-            raise SystemExit('front drag %.4f: the %.0f kt cruise column cannot reach its torque - '
-                             '%s; --cruise-pitch %+.1f is out of reach' % (cd, ckt, bad[ic][0], a.cruise_pitch))
-        fit.set_tables(lrows, lift, drows, drag, cols, x, sd)
-        t = fit.level(ckt, wmid, G[ic])
-        print('front drag %.4f: %.1f kt trims at %+.2f deg' % (cd, ckt, t['pitch']), flush=True)
-        return t['pitch'], x
-
-    x = [1.0] * n
-    if a.cruise_pitch is None:
-        x = solve_all(x)
-        cd = None
-    else:
-        #Starts from the pack's own drag, and steps only a little from it: the pack is usually
-        #near, and every guess costs a whole column solve.
-        c0 = E.math_linear_interp(front['dragCoefTable'], 0.0)[1]
-        c1 = c0 * 1.1
-        p0, x = cruise_pitch(c0, x)
-        for _ in range(20):
-            p1, x = cruise_pitch(c1, x)
-            if abs(p1 - a.cruise_pitch) < 0.01:
-                break
-            c0, c1, p0 = c1, max(0.01, c1 + (a.cruise_pitch - p1) * (c1 - c0) / (p1 - p0)), p1
-        else:
-            problem('--cruise-pitch %+.1f not reached in 20 drags - closest %+.2f at %.4f' % (a.cruise_pitch, p1, c1))
-        cd = round(c1, 3)
-        set_front(cd)
-        x = solve_all(x)
-
+    x = solve_all([1.0] * n)
     lt, dt = fit.set_tables(lrows, lift, drows, drag, cols, x, sd, nd=4)
-    for name, t in (('liftCoefTable', lt), ('dragCoefTable', dt)):
-        rows = [['A/S'] + [H.Raw(A.kt_key(c)) for c in t[0][1:]]] + [list(row) for row in t[1:]]
-        print('\n' + H.paste(name, rows, ('%.3f', '%.4f')))
-    if cd is not None:
-        print('\nFront fuselage drag (helisim_fuselage.hpp, fuselageFront dragCoefTable), the 0 ft row: %.3f' % cd)
-        print('The rows above 0 ft are not changed. They were solved on the old sea level fit: solve them again (guide step 7).')
+    out = {}
+    for name, t in (('lift', lt), ('drag', dt)):
+        out[name] = [['A/S'] + [H.Raw(A.kt_key(c)) for c in t[0][1:]]] + [list(row) for row in t[1:]]
 
-    print('\nWritten tables, %.0f kg (%.0f lb), sea level, 15 C, trim6 (no sideslip below %.0f kt, wings level from it):' % (
-        wmid, wmid / LB_TO_KG, a.wings_level_from))
+    print('\nThe tables as written, %.0f kg (%.0f lb), sea level, 15 C, trim6 (no sideslip below %.0f kt, wings level from it):' % (
+        wmid, wmid / LB_TO_KG, wingsLevelFrom))
     print('    kt   target   rig   coll   pitch')
     g = (3.0, ch, 0.0)
     for kt, tq in curve:
@@ -527,7 +465,7 @@ def main():
             problem('the written tables do not trim at %.0f kt: %s' % (kt, t['why']))
         elif abs(t['tq'] - tq) > TQ_TOL:
             problem('the written tables take %.1f%% at %.0f kt, target %.1f%%' % (t['tq'] * 100, kt, tq * 100))
-    for kt in sorted(a.extra_cols):
+    for kt in sorted(extraCols):
         t = fit.level(kt, wmid, g)
         if t['ok']:
             g = t['x']
@@ -536,7 +474,7 @@ def main():
             problem('the extrapolated %.0f kt column does not trim: %s' % (kt, t['why']))
     print('Hovers:')
     #Started where the solve started them: the heaviest also trims stalled, just past the peak
-    for (w, tq), c in zip(hover, colls + [a.peak - 0.02]):
+    for (w, tq), c in zip(hover, colls + [peak - 0.02]):
         t = fit.hover_trim(w, (3.0, c, 0.0))
         print('  %7.0f kg (%6.0f lb)  target %5.1f%%  rig %5.1f%% at %.3f %s' % (
             w, w / LB_TO_KG, tq * 100, t['tq'] * 100, t['coll'], '' if t['ok'] else 'NO TRIM'))
@@ -544,10 +482,37 @@ def main():
             problem('%.0f lb does not trim in the hover: %s' % (w / LB_TO_KG, t['why']))
         elif abs(t['tq'] - tq) > TQ_TOL * 2:
             problem('%.0f lb hovers at %.1f%%, target %.1f%%' % (w / LB_TO_KG, t['tq'] * 100, tq * 100))
+    out['problems'] = list(PROBLEMS)
+    return out
 
-    if PROBLEMS:
-        print('\n%d PROBLEM%s - these tables are not a good fit:' % (len(PROBLEMS), '' if len(PROBLEMS) == 1 else 'S'))
-        for p in PROBLEMS:
+
+def write(result, log):
+    """Both tables into the main rotor's class in the pack, logged. {table: cells changed}."""
+    path = os.path.join(E.AH64_CONFIG, ROTOR_FILE)
+    return {key: H.write_table(path, key, result[name], log, ('%.3f', '%.4f'), where=('type', 'main'))
+            for key, name in (('liftCoefTable', 'lift'), ('dragCoefTable', 'drag'))}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--targets', required=True, help='the aircraft\'s targets file')
+    ap.add_argument('--log', required=True, help='the file every write to the pack is logged to')
+    ap.add_argument('--peak-margin', type=float, default=PEAK_MARGIN)
+    ap.add_argument('--etl-drop', type=float, default=0.05)
+    ap.add_argument('--extra-cols', nargs='+', type=float, default=[180.0],
+                    help='kt, columns past the curve, extrapolated rather than fitted (default 180)')
+    ap.add_argument('--wings-level-from', type=float, default=40.0, help='kt: below it the trim holds no sideslip, from it wings level')
+    a = ap.parse_args()
+    targets = T.load_targets(a.targets)
+    c = targets['cond']
+    if 'bc' not in c or 'cg' not in c:
+        raise SystemExit('The targets file needs bc and cg')
+    r = run(A.Airframe(c['bc'], c['cg']), targets, a.peak_margin, a.etl_drop, a.extra_cols, a.wings_level_from)
+    for key, n in write(r, a.log).items():
+        print('%s: %s[] (type main) written, %d cell%s changed, logged to %s' % (ROTOR_FILE, key, n, '' if n == 1 else 's', a.log))
+    if r['problems']:
+        print('\n%d PROBLEM%s - these tables are not a good fit:' % (len(r['problems']), '' if len(r['problems']) == 1 else 'S'))
+        for p in r['problems']:
             print('  - ' + p)
         sys.exit(1)
     print('\nFit OK: every point within %.1f%%.' % (TQ_TOL * 100))

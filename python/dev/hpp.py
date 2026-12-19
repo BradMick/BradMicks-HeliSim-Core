@@ -11,6 +11,8 @@ are right-aligned to their widest cell. A table is an array of rows; an array of
 (pivot[] = {0, 2.06, 0}) is not one and is left as it is.
 
 set_table() writes one table in place: only that table changes, everything else in the file stays.
+write_table() does it to a pack's file and logs every cell that changed, old and new: the fitting tools write
+through it.
 Full-line comments above a table's first row stay above it, and a comment at the end of a row stays
 with that row. A comment line between rows has no row to go with, so such a table is refused.
 
@@ -24,6 +26,7 @@ import copy
 import os
 import re
 import sys
+import time
 
 # ---------------------------------------------------------------------------------------------
 # Reading
@@ -263,9 +266,8 @@ def _write(text, m, span, key, lines):
     return text[:m.start()] + m.group(1) + key + '[] =\n' + '\n'.join(lines) + text[end:]
 
 
-def set_table(text, key, rows, fmts=('%g',), head='%g', where=None):
-    """text with key[]'s value replaced by rows in the layout. where: (field, value) naming the class that
-    holds it (('type', 'main'), ('name', 'fuselageTop')); None for the file's top level."""
+def _find(text, key, where):
+    """(the match of key[] =, its value's span) in the class where names, at that class's own level."""
     start, end = class_span(text, *where) if where else (0, len(text))
     for m in re.finditer(r'^([ \t]*)%s\[\]\s*=' % re.escape(key), text[start:end], re.M):
         at = start + m.start()
@@ -275,22 +277,71 @@ def set_table(text, key, rows, fmts=('%g',), head='%g', where=None):
         span = _value_span(text, m.end())
         if not span:
             raise TableError('%s[] is not a braced table' % key)
-        legend, notes, other = _inside(text, span[0], span[1])
-        if other:
-            raise TableError('%s[] holds comments between its rows a rewrite would lose: %s' % (key, ' | '.join(other)))
-        if any(notes) and len(notes) != len(rows):
-            raise TableError('%s[] has a comment on its rows and %d of them, the new one %d: the comments would not '
-                             'fit' % (key, len(notes), len(rows)))
-        return _write(text, m, span, key, table(rows, m.group(1), fmts, head, legend, notes if any(notes) else ()))
+        return m, span
     raise TableError('no %s[]%s' % (key, ' in the class with %s = "%s"' % where if where else ''))
 
 
-def set_table_file(path, key, rows, fmts=('%g',), head='%g', where=None):
-    """set_table on a file, written back LF."""
+def get_table(text, key, where=None):
+    """key[]'s value as read, in the class where names."""
+    _, span = _find(text, key, where)
+    return _parse_value(_TOK.findall(re.sub(r'//[^\n]*', '', text[span[0]:span[1] + 1])), 0)[0]
+
+
+def set_table(text, key, rows, fmts=('%g',), head='%g', where=None):
+    """text with key[]'s value replaced by rows in the layout. where: (field, value) naming the class that
+    holds it (('type', 'main'), ('name', 'fuselageTop')); None for the file's top level."""
+    m, span = _find(text, key, where)
+    legend, notes, other = _inside(text, span[0], span[1])
+    if other:
+        raise TableError('%s[] holds comments between its rows a rewrite would lose: %s' % (key, ' | '.join(other)))
+    if any(notes) and len(notes) != len(rows):
+        raise TableError('%s[] has a comment on its rows and %d of them, the new one %d: the comments would not '
+                         'fit' % (key, len(notes), len(rows)))
+    return _write(text, m, span, key, table(rows, m.group(1), fmts, head, legend, notes if any(notes) else ()))
+
+
+def _cells(rows):
+    """{(row key, column key): value}: a row by its first cell, a column by its header cell where the table has a
+    header row (first cell a string), else by its place. The header row itself is keyed by place."""
+    head = rows[0] if rows and isinstance(rows[0], list) and rows[0] and isinstance(rows[0][0], str) else None
+    out = {}
+    for i, r in enumerate(rows):
+        if not isinstance(r, list) or not r:
+            out[(i, 0)] = r
+            continue
+        key = r[0] if r is not head else head[0]
+        for j, v in enumerate(r[1:], 1):
+            out[(key, j if r is head or not head or j >= len(head) else head[j])] = v
+    return out
+
+
+def _changes(old, new):
+    """[(row, column, old, new)] for every cell that differs, rows matched by their first cell and columns by the
+    header's, so a row or column added or taken away is that and nothing else. None is a cell that is not there."""
+    a, b = _cells(old), _cells(new)
+    label = lambda k: '%g' % k if isinstance(k, float) else k
+    keys = list(b) + [k for k in a if k not in b]
+    return [(label(r), label(c), a.get((r, c)), b.get((r, c))) for r, c in keys if a.get((r, c)) != b.get((r, c))]
+
+
+def write_table(path, key, rows, log, fmts=('%g',), head='%g', where=None):
+    """key[] written into the pack's file at path, LF, and every cell that changed appended to the log file: when,
+    file, class, table, row, column, old and new as written. Returns how many cells changed."""
     text = read_text(path)
     if text is None:
         raise TableError('%s is not there' % path)
-    write_text(path, set_table(text, key, rows, fmts, head, where))
+    old = get_table(text, key, where)
+    text = set_table(text, key, rows, fmts, head, where)
+    changed = _changes(old, get_table(text, key, where))
+    write_text(path, text)
+    stamp = time.strftime('%Y-%m-%d %H:%M:%S')
+    place = '%s=%s' % where if where else '-'
+    with open(log, 'a', encoding='utf-8', newline='\n') as f:
+        f.write('%s  %s  %s  %s[]  %d cell%s changed\n' % (stamp, os.path.basename(path), place, key, len(changed), '' if len(changed) == 1 else 's'))
+        for row, col, u, v in changed:
+            f.write('    row %s, column %s: %s -> %s\n' % (row, col, 'none' if u is None else '%g' % u if isinstance(u, float) else u,
+                                                          'none' if v is None else '%g' % v if isinstance(v, float) else v))
+    return len(changed)
 
 
 # ---------------------------------------------------------------------------------------------

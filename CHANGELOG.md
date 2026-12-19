@@ -186,11 +186,27 @@
   loop (`docs/TUNING_LOOP_PLAN.md`), which writes the pack itself.
 - **`diagnose.py`: every target read at once.** New `python/dev/diagnose.py` reads the pack against its whole targets file:
   every trim, torque, nose attitude, hover bank, sideslip, pedal, the cyclic and pedal rates, hot and heavy, the max range
-  speed at each altitude, and what `windtunnel.py` says the tables need. Each miss is printed largest first with the step
-  of the tuning loop that owns it, a speed that does not trim with what is left over and each part's share of it, and the
-  last line names the step to run next. Every number goes to `--out`. Writes nothing to the pack. Targets files take
-  `maxRange` (0 ft, kt), `maxRangeAlt` and `maxRangeShare` (guide, "Fitting the whole aircraft"). The second piece of the
-  tuning loop.
+  torque at max range speed at each altitude, and what `windtunnel.py` says the tables need. Each miss is printed largest
+  first with the step of the tuning loop that owns it, a speed that does not trim with what is left over and each part's
+  share of it, and the last line names the step to run next. Every number goes to `--out`. Writes nothing to the pack.
+  The second piece of the tuning loop.
+- **The fitting tools write the pack.** `rotortables.py`, `ratefit.py`, `sidefit.py`, `tailfit.py` and `drag_trim.py` write
+  their tables into the pack on every run through `hpp.write_table`, and log every cell that changed, old and new, to
+  `--log`. A fit with problems is written as reached, its problems listed after, exit 1; `ratefit.py` and `tailfit.py` write
+  their best pass when the rates do not settle, and `ratefit.py` writes nothing when a speed loses its trim. `--check` writes
+  nothing. The third piece of the tuning loop. NOT FLOWN.
+- **The targets file holds every input.** Torque is no longer a column: `curve = kt:torque% ...` is the power curve and each
+  row's torque is read off it. `hover`, `peak`, and the optional `maxEndurance` and `hoverColl`, are the main rotor's.
+  `rotortables.py` takes them from `--targets` in place of its command line; `--cruise-pitch` and `--cruise-kt` are gone.
+  A targets file that still has a torque column is refused (the OH-6A's, UH-60's and EC665's, converted when each is next
+  fitted).
+- **`drag_trim.py` fits every front drag row to the torque at max range speed.** Max range is the speed of the most distance
+  per unit of fuel, given by the pack author at 0 ft (`maxRange`); its torque is the curve's there. Each row above is both
+  times its share of 0 ft's (`maxRangeAlt`, `maxRangeShare`, `maxRangeTorqueShare`; the AH-64D's from `TASTable`'s RNG and
+  RNGQ at 15 C). Each row, 0 ft included, is solved by a secant on its coefficient to within 0.005 of its torque. It reads the
+  targets file in place of a chart file. AH-64D, 2026-12-19: 1.309 / 1.414 / 1.484 / 1.700 / 1.904 at 0 to 8,000 ft. NOT FLOWN.
+- **`hpp.write_table`.** Writes one table into a pack's file in place, LF, and appends to a log the time, file, class and
+  table, then each changed cell by its row key and column header, old and new. An added or removed row is logged as that.
 - **`rotortables.py` trims at the solved pedal.** Its trims balanced pitch, collective and fore-aft stick with the pedal at 0,
   so the tail took zero pedal's power and the fit's torque was not the one `trim6.py` shows: the AH-64D's new tail hovered at
   94% in rotortables and 101.5% in `trim6.py`. Every trim is now `trim6.py`'s six-axis one, pedal, both cyclics and bank or

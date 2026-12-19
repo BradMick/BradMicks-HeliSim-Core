@@ -7,7 +7,7 @@ cannot make all of that last one, so the pack declares it: sideForceCorrection[]
 the rotor's thrust applied sideways, by airspeed. This solves the rows.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
-         python python/dev/sidefit.py --targets python/dev/fits/<pack>_targets.txt
+         python python/dev/sidefit.py --targets python/dev/fits/<pack>_targets.txt --log <file>
 
 Every airspeed in the targets file that gives BOTH a sideslip and a bank gets a row: the hover at
 no sideslip and the bank it hangs at, forward flight wings level at the sideslip the flight path
@@ -16,7 +16,9 @@ for pitch, collective, both cyclics, the pedal - and the side force fraction tha
 
 Printed: the row for each speed beside the pack's value there now, and the pedal and lateral
 cyclic the aircraft then trims at. The pedal will not be the real pedal yet: that is the tail
-rotor's rows, tailfit.py, the next step. Paste the rows into the main rotor (airspeed in kt).
+rotor's rows, tailfit.py, the next step. The rows are written into the main rotor's class in
+helisim_simpleRotor.hpp on every run, logged cell by cell (hpp.write_table); a speed that does
+not solve is written as reached, listed after, and it exits 1.
 
 The fraction is small - a few hundredths, around a tenth at high speed. A row far outside that,
 or one that swings sign between speeds, means something else is carrying a side force it should
@@ -68,8 +70,15 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
     return out
 
 
+def write(out, log):
+    """sideForceCorrection[] into the main rotor's class in the pack, logged. Cells changed."""
+    return H.write_table(os.path.join(E.AH64_CONFIG, 'helisim_simpleRotor.hpp'), 'sideForceCorrection',
+                         [[H.Raw(A.kt_key(V)), sf] for _, V, sf, _, _, _ in out], log, ('%g', '%.4f'), where=('type', 'main'))
+
+
 if __name__ == '__main__':
     ap = T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0]))
+    ap.add_argument('--log', required=True, help='the file every write to the pack is logged to')
     a = ap.parse_args()
     if not a.targets:
         raise SystemExit('sidefit needs --targets: the sideslip and bank by airspeed')
@@ -82,4 +91,12 @@ if __name__ == '__main__':
         print('  %3.0f |  %+5.1f   %+5.1f |  %+.4f  (%+.4f)  |                %+.3f (%s)   %+.3f (%s)   %+6.2f  %.3f  %5.1f%% %s' % (
             kt, r['sideslip'], r['bank'], sf, was, t['pedal'], T._real(r, 'pedal', '%+.3f'), t['cycLR'], T._real(r, 'cycLeft', '%+.2f'),
             t['pitch'], t['coll'], t['tq'] * 100, '' if ok else 'NO: ' + t['why']))
-    print('\n' + H.paste('sideForceCorrection', [[H.Raw(A.kt_key(V)), sf] for _, V, sf, _, _, _ in out], ('%g', '%.4f')))
+    n = write(out, a.log)
+    print('\nhelisim_simpleRotor.hpp: sideForceCorrection[] (type main) written, %d cell%s changed, logged to %s' % (
+        n, '' if n == 1 else 's', a.log))
+    bad = [(kt, t['why']) for kt, _, _, t, ok, _ in out if not ok]
+    if bad:
+        print('\n%d PROBLEM%s - written as reached:' % (len(bad), '' if len(bad) == 1 else 'S'))
+        for kt, why in bad:
+            print('  - %.0f kt does not solve: %s' % (kt, why))
+        sys.exit(1)

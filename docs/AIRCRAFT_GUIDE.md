@@ -1444,34 +1444,38 @@ The UH-60 lands every power-curve point within 0.2%, and holding 0.58 collective
 from 40 to 140 kt. `rotortables.py --etl-drop` sets the drop. The table's columns are the rotor's
 disc-plane speed, not the airspeed - the rig reads the trimmed velocity in the disc's own plane.
 
-**Running steps 3 to 6 - `rotortables.py`.** One command does the cruise-attitude drag (step 3),
-the hover column (step 4), the power curve (step 5) and every airspeed column (step 6), through
-the rig, with the pack's own config:
+**Running steps 4 to 6 - `rotortables.py`.** One command does the hover column (step 4), the power
+curve (step 5) and every airspeed column (step 6), through the rig, with the pack's own config.
+Everything it fits to is in the targets file ("The targets file", below):
 
 ```
 set BMKHS_CONFIG=<pack>\config\bmkhs_config
-python python/dev/rotortables.py --bc <boundingCenter> --cg <CoM> --hover <points> <curve> [options]
+python python/dev/rotortables.py --targets python/dev/fits/<pack>_targets.txt --wings-level-from <kt> --log <file>
 ```
 
 Every aircraft's fit is kept in `python/dev/fits/<aircraft>.txt`: where its pack lives, the exact
 command, and everything the run printed. When you fit or refit an aircraft, write its record there
 in the same commit as the pack's tables, so a fit can always be rerun and its targets are never lost.
 
+| From the targets file | What it takes | Default |
+|---|---|---|
+| `bc`, `cg` | `boundingCenter vehicle player` and the fitting CoM (step 2), model space. | - |
+| `hover = W:TQ ...` | OGE hover points, sea level, 15 C: weight (kg, or lb with an `lb` suffix) and torque %. The lightest is the mid gross weight, the heaviest the peak. | - |
+| `curve = KT:TQ ...` | The aircraft's own power curve at the mid gross weight (step 5). | - |
+| `maxRange` | Max range at 0 ft. Without it, it is read off the curve (step 5). | - |
+| `maxEndurance = KT:TQ` | Max endurance, with `maxRange`, to place the standard curve when there is no `curve`. | - |
+| `peak` | The peak collective `cp`. With `hoverColl`, only the first guess. | 0.85 |
+| `hoverColl` | The mid gross weight's hover collective: solves `cp` to land it (step 4). | - |
+
 | Option | What it takes | Default |
 |---|---|---|
-| `--cg X Y Z` | The fitting CoM (step 2), model space. Required. | - |
-| `--bc X Y Z` | `boundingCenter vehicle player`. | 0 0 0 |
-| `--hover W:TQ ...` | OGE hover points, sea level, 15 C: weight (kg, or lb with an `lb` suffix) and torque %. The lightest is the mid gross weight, the heaviest the peak. | - |
-| `--curve KT:TQ ...` | The aircraft's own power curve at the mid gross weight (step 5). Replaces `--me`. | - |
-| `--mr KT` | Max range from the data. With `--curve`, give it; without, it is read off the curve (step 5). | - |
-| `--me KT:TQ` | Max endurance, with `--mr` to place the standard curve instead of `--curve`. | - |
-| `--peak C` | The peak collective `cp`. With `--hover-coll`, only the first guess. | 0.85 |
-| `--hover-coll C` | The mid gross weight's hover collective: solves `cp` to land it (step 4). | - |
+| `--log FILE` | The file every write to the pack is logged to. Required. | - |
 | `--etl-drop F` | How far torque at a held collective falls through ETL (step 6.3). | 0.05 |
-| `--cruise-pitch DEG` | Cruise attitude, nose up positive: solves the 0 ft row of the front fuselage drag (step 3). | not solved |
-| `--cruise-kt KT` | The speed `--cruise-pitch` is flown at, when the data gives the attitude near max range rather than at it. | max range |
+| `--peak-margin F` | Thrust at the peak over the heaviest hover weight. | 1.001 |
 | `--extra-cols KT ...` | Columns past the curve's last point, extrapolated rather than fitted (step 6.5). | 180 |
 | `--wings-level-from KT` | Below it the trims hold no sideslip, from it wings level, as `trim6.py`. | 40 |
+
+It does not touch the front fuselage drag: `drag_trim.py` fits every row of it (step 7).
 
 Every trim is `trim6.py`'s six-axis one: the pedal, both cyclics and the bank or sideslip are
 solved. On the AH-64D, 2026-12-18, its torque and `trim6.py`'s agreed within 0.1% at the eight other
@@ -1480,48 +1484,37 @@ pitch, collective and fore-aft stick with the pedal at 0, so the tail's power wa
 not the solved pedal's. The AH-64D's new tail showed it: rotortables 94% in the hover, `trim6.py`
 101.5% (fits/ah64d.txt 27).
 
-It prints, in order: max range; each peak tried, with `--hover-coll`; the hover collectives;
-each front drag tried, with `--cruise-pitch`; both tables as `helisim_simpleRotor.hpp` blocks; the
-front drag; then the written (rounded) tables flown against every curve point, every extra
-column and every hover. It does not edit the pack - paste the blocks in, and write the front
-drag into the 0 ft row of `fuselageFront`'s `dragCoefTable[]` in `helisim_fuselage.hpp`. Leave
-the rows above 0 ft as they are, then solve them again (step 7): they were solved on the old
-sea level fit.
+It prints, in order: max range; each peak tried, with `hoverColl`; the hover collectives; every
+column as it is solved; then the written (rounded) tables flown against every curve point, every
+extra column and every hover. It writes both tables into the main rotor's class of
+`helisim_simpleRotor.hpp` on every run, through `hpp.write_table`, and logs every cell that changed,
+old and new, to `--log`. A fit with problems is written too, its problems listed after, exit 1.
 
 **When it fails, it says so.** Every column prints a line with its torque and time as it is
 solved, so a slow one shows. Anything that misses or does not converge - a column that cannot
 reach its torque, a secant out of steps, a written point or hover off by more than 0.5% (1% for
 a hover) - prints `FAILED:` at once with what it got. The run ends with either `Fit OK` or a list
-of every problem and exit code 1; do not paste tables from a run that ends in problems. Every
-loop is bounded, so it cannot sit there indefinitely.
+of every problem and exit code 1. Every loop is bounded, so it cannot sit there indefinitely.
 
 A column that falls short of its torque at the stall edge has its drag raised, with every column
 above it, by its shortfall and the top margin, then solved again (at most 4 times). A column
-proven out of reach is not solved again until its drag scale changes, not even when `--cruise-pitch` moves on
-to another front drag: the AH-64D lost 110 kt on a try at 1.99, settled at 1.273, and still printed 110 kt as
-missed (2026-12-16). Write the drag it settled on into the pack and run again without the cruise options. With `--cruise-pitch`, if the
-cruise column itself cannot reach its torque the run stops there and says the attitude is out of
-reach. "At the stall edge" means the trim stopped converging - check the collective before
-reading it as blade stall.
+proven out of reach is not solved again until its drag scale changes. "At the stall edge" means
+the trim stopped converging - check the collective before reading it as blade stall.
 
-A plain fit takes under a minute (the AH-64D's, 58 s, including one raise of `top`).
-`--hover-coll` reruns the hover column for each peak it tries, and `--cruise-pitch` reruns the
-whole column solve for each drag it tries - starting from the pack's own drag and stepping 10%
-from it - so with both expect a few minutes. Once they have answered, rerun with `--peak` and the
-drag written into the pack. A failing trim costs about 50 times a good one, so a column that
-takes many seconds is fighting the stall.
+A plain fit takes under a minute (the AH-64D's, 29 s on 2026-12-19). `hoverColl` reruns the hover
+column for each peak it tries, so expect a few minutes; once it has answered, put the peak in
+`peak`. A failing trim costs about 50 times a good one, so a column that takes many seconds is
+fighting the stall.
 
-The AH-64D (the game's CoM at 18,000 lb; front drag 1.046 already in the pack, which trims
-130 kt at 9.9 deg nose low and 90 kt at 5.1):
+The AH-64D's inputs are in `python/dev/fits/ah64d_targets.txt`:
 
 ```
-python python/dev/rotortables.py --bc -0.00205 -0.7246 1.39499 --cg 0.002 1.976 -0.895 ^
-    --hover 18000lb:94 19200lb:100 20260lb:112 21000lb:125 --peak 0.766 ^
-    --curve 0:94 10:89.4 20:82 30:72 40:62 50:54 60:50 70:48 80:49 90:52 100:56 110:63 ^
-            120:72 130:85 140:101 150:117 160:133 --mr 120
+hover = 18000lb:94 19200lb:100 20260lb:112 21000lb:125
+curve = 0:94 10:89.4 20:82 30:72 40:62 50:54 60:50 70:48 80:49 90:52 100:56 110:63 120:72 130:85 140:101 150:117 160:133
+peak  = 0.766
 ```
 
-Its first fit found the peak and the drag with `--hover-coll 0.64 --cruise-pitch -10 --cruise-kt 130`.
+Its first fit found the peak with `hoverColl` 0.64.
 
 **7. Altitude - the front drag rows above 0 ft.** Steps 3 to 6 are the sea level fit. It is the
 baseline, and nothing in this step moves it. `fuselageFront`'s `dragCoefTable[]` is read by
@@ -1543,26 +1536,25 @@ and 1.912 at 2,000, 4,000, 6,000 and 8,000 ft. From 2,000 to 8,000 ft max range 
 out within 9 kt. Away from `fitGrossMass` the rows cost: at 15,000 lb torque runs out 6 to 25 kt
 early.
 
-`python/dev/drag_trim.py` does it. Write the chart as a file: one FAT per row, a column per
-pressure altitude, each cell max range as `kt:torque%`, true airspeed. The first line names the
-altitude columns, ft.
-
-    #FAT_C  0       2000    4000    6000    8000
-    -40     111:83  110:81  111:80  111:80  111:79
-    -20     116:81  116:80  116:79  116:78  115:78
+`python/dev/drag_trim.py` does it, every row, 0 ft included, from the targets file's max range lines
+("The targets file", below): at each `maxRangeAlt`, the front drag coefficient at which level flight
+at that altitude's max range speed takes that altitude's max range torque, within 0.005.
 
 ```
 set BMKHS_CONFIG=<pack>\config\bmkhs_config
-python python/dev/drag_trim.py solve --chart chart.txt --bc <boundingCenter> --cg <CoM>
-python python/dev/drag_trim.py check --chart chart.txt --bc <boundingCenter> --cg <CoM>
+python python/dev/drag_trim.py --targets python/dev/fits/<pack>_targets.txt --wings-level-from <kt> --log <file>
 ```
 
-`solve` prints the 0 ft row back as the pack has it and solves a row for every chart altitude
-above it. It then prints the `dragCoefTable[]` block for `fuselageFront` and flies the written
-(rounded) table: each cell's torque at the chart's speed, its speed at the chart's torque, and
-each altitude's mean. `check` flies the pack as it is declared. Neither edits the pack. Use the
-rotor fit's `--bc` and `--cg`; `--gwt` gives a chart weight other than `fitGrossMass`. Add the run
-- its chart, command and output - to the aircraft's record in `python/dev/fits/`.
+Each altitude is flown only at itself, so each row is solved by itself: a secant on its coefficient
+from the pack's own, three decimals as the pack holds it, a status line for every try. It writes
+`fuselageFront`'s `dragCoefTable[]` in `helisim_fuselage.hpp` on every run, logged cell by cell to
+`--log`, and prints the table as written beside each target. A row that misses is written as
+reached, listed after, exit 1. Add the run - its command and output - to the aircraft's record in
+`python/dev/fits/`.
+
+The AH-64D, 2026-12-19 (18,000 lb, 15 C, 110 s): 1.309, 1.414, 1.484, 1.700 and 1.904 at 0, 2,000,
+4,000, 6,000 and 8,000 ft, every row within 0.2 torque points of its target (0 ft: 77.2% at 124 kt;
+each row above, its shares of both). NOT FLOWN.
 
 For the speed where torque runs out, sweep that altitude and temperature (`airframe.py sweep
 --pa --fat --gwt`, step 9) and read where torque crosses the limit.
@@ -2047,44 +2039,58 @@ as `name = value` lines, then one table, a row per airspeed. A `-` is a number t
 give; nothing is solved against it. Every tool below reads it with `--targets`.
 
 ```
-gwt = 998                   # kg
+gwt = 8165                  # kg
 pa  = 0                     # pressure altitude, ft
 fat = 15                    # C
-bc  = 0.003 -0.074 2.365    # boundingCenter vehicle player
-cg  = 0.054 0.837 -0.555    # getCenterOfMass vehicle player, at this weight
-yawRate     = 60            # deg/s 1 s after full pedal, hot and heavy; the most it reaches at every airspeed
-ratePitch = 80              # deg/s, full stick either way from level flight, at every airspeed
-rateRoll  = 100
+bc  = -0.002 -0.725 1.395   # boundingCenter vehicle player
+cg  = 0.002 1.952 -0.895    # getCenterOfMass vehicle player, at this weight
+yawRate   = 40              # deg/s 1 s after full pedal, hot and heavy; the most it reaches at every airspeed
+ratePitch = 60              # deg/s, full stick either way from level flight, at every airspeed
+rateRoll  = 60
 rateStick = 1.0             # the pilot's stick that reaches them, 0 to 1
+hover = 18000lb:94 19200lb:100 20260lb:112 21000lb:125
+curve = 0:94 10:89.4 20:82 30:72 40:62 50:54 60:50 70:48 80:49 90:52 100:56 110:63 120:72 130:85 140:101 150:117 160:133
+peak  = 0.766
 
-kt    sideslip  bank    pedal    torque  pitch   cycFwd   cycLeft
-0     0         -3.01   -0.600   62      1.77    -0.126   0.038
-40    -         -       0.367    35      -       -        -
-100   0.10      -2.06   0.367    44      -2.86   0.387    0.168
-130   0.31      -2.98   0.182    71      -6.01   0.722    0.344
+kt    sideslip  bank   pedal    pitch  cycFwd  cycLeft
+0     0         -3     -0.600   -      -0.07   0.06
+90    2.7       0      0.275    -5     0.26    0.11
+120   3.1       0      0.18     -8     0.50    0.12
+140   3.3       0      0.05     -      0.68    0.15
 ```
 
-Those are some of the OH-6A's rows (`oh6a_targets.txt`). `tailfit.py` fits zero pedal to the pedal column, on the straight line between
+Those are some of the AH-64D's rows (`ah64d_targets.txt`). `tailfit.py` fits zero pedal to the pedal column, on the straight line between
 the speeds given.
 
 Sideslip is + with the air from the right (flight path marker right of the nose). Bank is +
-right. Torque is % per engine. Pitch is - nose low. `cycFwd` is + forward and `cycLeft` + left,
+right. Pitch is - nose low. `cycFwd` is + forward and `cycLeft` + left,
 1 = full throw: nothing is fitted to them, every tool prints the rig's stick beside them. Put the rows on the airspeeds the rotor tables have columns for.
 
-Max range is a speed the pack author gives at 0 ft, with how it changes with altitude:
+Torque is not a column: it is `curve`, the power curve as `kt:torque%` per engine, and each row's torque is read off it. A row
+past the curve's last speed has none. `hover` (weight:torque%, lightest first, a weight in kg or with an `lb` suffix) and `peak`
+are the main rotor's, for `rotortables.py`; so are the optional `maxEndurance = kt:torque%` (the standard curve, when there is
+no `curve`) and `hoverColl`.
+
+Max range is the speed that covers the most distance per unit of fuel. The pack author gives it at 0 ft; its torque is the
+curve's there. How both change with altitude are shares of 0 ft's:
 
 ```
-maxRange      = 124                     # kt at 0 ft, in the file's air temperature, at gwt
-maxRangeAlt   = 0 2000 4000 6000 8000   # ft, the fuselage front's dragCoefTable rows
-maxRangeShare = 1 0.986 0.978 0.946 0.907
+maxRange            = 124                       # kt at 0 ft, in the file's air temperature, at gwt
+maxRangeAlt         = 0 2000 4000 6000 8000     # ft, the fuselage front's dragCoefTable rows
+maxRangeShare       = 1 0.986 0.978 0.946 0.907
+maxRangeTorqueShare = 1 0.979 0.955 0.943 0.958
 ```
 
-Each row's target is `maxRange` times its share. The AH-64D's shares are its own `TASTable0`-`4` RNG column at 15 C over 0 ft's.
-`diagnose.py` reads the rig's max range as the speed level flight takes the least torque per knot.
+Each row's speed is `maxRange` times its share, its torque the curve's at `maxRange` times its torque share. The AH-64D's shares
+are its own `TASTable0`-`4`, at 15 C, over 0 ft's: the RNG column for the speed, RNGQ for the torque. `drag_trim.py` fits the
+front drag to them and `diagnose.py` checks them.
 
 **The tools.** All in `python/dev`, all run with `BMKHS_CONFIG` set to the pack's
-`config\bmkhs_config`, all reading the pack as it is written and printing rows to paste. None
-writes to the pack. They fly the airframe with the pack's `ControlMixing` applied as Core applies
+`config\bmkhs_config`, all reading the pack as it is written. The fitting tools (`rotortables.py`,
+`ratefit.py`, `sidefit.py`, `tailfit.py`, `drag_trim.py`) write their tables into the pack on every
+run through `hpp.write_table`, each changed cell logged old and new to `--log`, then list any
+problem and exit 1; `--check` on `ratefit.py` and `tailfit.py` writes nothing. The rest write
+nothing. They fly the airframe with the pack's `ControlMixing` applied as Core applies
 it (see "Control mixing"), so every stick and pedal they take or print is the pilot's - the same
 thing the real aircraft's numbers are.
 
@@ -2093,7 +2099,8 @@ thing the real aircraft's numbers are.
 | `trim6.py` | six-axis trim at every speed, the rig beside the real numbers | nothing - the check |
 | `windtunnel.py` | imposes the real state at every speed and solves what the aircraft needs to hold it; what-if on the global numbers | nothing - where it stands |
 | `ratefit.py` | the cyclic's lift tables for the same rate either way at a given stick | main `pitchLiftCoefTable`, `rollLiftCoefTable` |
-| `rotortables.py` | the main rotor tables to the power curve (the section above) | main `liftCoefTable`, `dragCoefTable`, front drag |
+| `rotortables.py` | the main rotor tables to the power curve (the section above) | main `liftCoefTable`, `dragCoefTable` |
+| `drag_trim.py` | the front drag, every altitude row, to the torque at max range speed (step 7) | `fuselageFront` `dragCoefTable[]` |
 | `sidefit.py` | the side force rows for the real sideslip and hover bank | `sideForceCorrection[]` |
 | `tailfit.py` | the tail rows for the expected pedal in level flight and the yaw rate at full pedal | tail `liftCoefTable`, `dragCoefTable`; `controlMap` goes |
 | `stability.py` | pitch and yaw stability at every speed, static and flown | nothing - awareness |
@@ -2107,7 +2114,7 @@ thing the real aircraft's numbers are.
 |---|---|---|---|
 | Every speed trims; where one does not, what is left over and each part's share of it | `trim6.py`, every part's forces | 1e-5 of the weight, controls inside their travel | the force or moment most left over |
 | Torque | `trim6.py` | 0.005 | 4, main rotor and front drag |
-| Max range speed, each altitude row | level flight 40 kt under to 60 over the target, the most knots per torque | 5 kt | 4 |
+| Torque at max range speed, each altitude row | `drag_trim.py`'s level flight | 0.005 | 4 |
 | Pitch and roll rate at `rateStick`, each way, under power | `ratefit.py`'s flight | 5% | 2, cyclic |
 | Nose attitude | `trim6.py` | 0.5 deg | 3, pitch axis |
 | Hover bank; sideslip from `--wings-level-from` | `trim6.py` | 0.5 deg | 5, side axis |
@@ -2115,7 +2122,7 @@ thing the real aircraft's numbers are.
 | Full pedal each way past the hover; against the torque hot and heavy | `tailfit.py`'s flights | 5% of `yawRate` | 6 |
 | Main rotor lift factor, side force, tail CL needed against the pack's | `windtunnel.py` | the third decimal | 4, 5, 6 |
 
-The tolerances are the pack author's of 2026-12-19 for the angles, pedal and max range, the tools' own for the rest. Full aft with
+The tolerances are the pack author's of 2026-12-19 for the angles and pedal, the tools' own for the rest. Full aft with
 the collective dropped is read and printed, not judged: it is the autorotation check. A speed that does not trim belongs to the step
 of the force or moment most left over there: side or yaw 5, fore-aft or vertical 4, pitch 3, roll 2; with everything balanced, to the
 control at its stop. RUN NEXT is the earliest step owning a speed that does not trim, else the earliest owning a miss. Past the

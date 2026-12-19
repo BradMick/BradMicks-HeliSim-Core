@@ -9,11 +9,13 @@ back differently nose up and nose down. So each way is solved by itself, on the 
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/ratefit.py --targets python/dev/fits/<pack>_targets.txt --check
-         python python/dev/ratefit.py --targets python/dev/fits/<pack>_targets.txt
-         python python/dev/ratefit.py --targets <file> --pitch 100 --roll 110 --stick 0.8
+         python python/dev/ratefit.py --targets python/dev/fits/<pack>_targets.txt --log <file>
+         python python/dev/ratefit.py --targets <file> --pitch 100 --roll 110 --stick 0.8 --log <file>
 
 It starts from the pack's own tables. Put a number known to fly in every cell first, never a guess. --check prints
-the rates of the pack as written and stops.
+the rates of the pack as written and stops. Otherwise both tables are written into the main rotor's class in
+helisim_simpleRotor.hpp, logged cell by cell (hpp.write_table): the fit, or a fit that runs out of passes its best
+pass. A fit that loses a trim writes nothing.
 
 From the targets file:
   ratePitch, rateRoll   the rate full travel reaches from level flight, deg/s, both ways at every airspeed
@@ -41,7 +43,7 @@ The SAS flies with it, pushing the other way inside its authority. An aircraft w
 pushing back.
 
 Printed: the pack as written; which speeds are solved and why any is left out; every pass, with each stop's cell, the rate
-it reached and the trim; the rows to paste into the main rotor; then the same check with them in place - the trim
+it reached and the trim; the rows written into the main rotor; then the same check with them in place - the trim
 stick at every speed beside the real one, and the most the aircraft reaches each way at every speed by pilot input,
 under power and with the collective dropped.
 A speed the trim search misses is walked from the last pass's trim and cells to this one's. If it trims there the fit goes
@@ -223,6 +225,7 @@ def fit(af, targets, rates, stick, gwt, rho, pa, wingsLevelFrom):
             print('\nSTOPPED, the rates are not reached:')
             for kt, why in zip(lost, whys):
                 print('   %.0f kt, lost on pass %d: %s.' % (kt, done['n'], why))
+            print('Nothing written to the pack: no pass is the fit.')
             raise SystemExit(1)
 
     def reached(k):
@@ -274,10 +277,21 @@ def flown(af, t, ax, u, gwt, rho, pa, dropped=False):
     return max((o[('pitchRate', 'rollRate')[ax]] for o in out), key=lambda v: -v if u > 0.0 else v)
 
 
+def rows_of(cols):
+    """A fitted axis as its table's rows, header first."""
+    return [['A/S'] + [c['kt'] for c in cols]] + [[key] + [c['coef'][n] for c in cols] for n, key in enumerate(KEYS)]
+
+
 def report_fit(fitted):
     for ax, cols in zip(AXES, fitted):
-        rows = [['A/S'] + [c['kt'] for c in cols]] + [[key] + [c['coef'][n] for c in cols] for n, key in enumerate(KEYS)]
-        print('\n' + H.paste(ax[1], rows, ('%.2f', '%.4f')))
+        print('\n' + H.paste(ax[1], rows_of(cols), ('%.2f', '%.4f')))
+
+
+def write(fitted, log):
+    """Both tables into the main rotor's class in the pack, logged. {table: cells changed}."""
+    path = os.path.join(E.AH64_CONFIG, 'helisim_simpleRotor.hpp')
+    return {ax[1]: H.write_table(path, ax[1], rows_of(cols), log, ('%.2f', '%.4f'), where=('type', 'main'))
+            for ax, cols in zip(AXES, fitted)}
 
 
 def report_check(af, targets, kts, stick, gwt, rho, pa, wingsLevelFrom):
@@ -343,9 +357,12 @@ def what_if(a, af, targets, gwt, rho, pa):
 if __name__ == '__main__':
     ap = args(T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0])))
     ap.add_argument('--check', action='store_true', help='the rates of the pack as written, and stop')
+    ap.add_argument('--log', help='the file every write to the pack is logged to; needed unless --check')
     a = ap.parse_args()
     if not a.targets:
         raise SystemExit('ratefit needs --targets: the rates and the stick that reaches them')
+    if not a.check and not a.log:
+        raise SystemExit('ratefit writes the pack: give --log, the file every write is logged to')
     af, targets, gwt, pa, rho = T.setup(a)
     want, stick = wanted(a, targets)
     print('%.0f kg, %.0f ft. %.0f deg/s pitch and %.0f deg/s roll at %.2f stick, SAS authority pitch %.2f, roll %.2f.' % (
@@ -362,6 +379,8 @@ if __name__ == '__main__':
         fitted, stopped = e.fitted, e
         print('\n%s\n\nNOT SETTLED: the best pass\'s rows.' % stopped)
     report_fit(fitted)
+    for key, n in write(fitted, a.log).items():
+        print('helisim_simpleRotor.hpp: %s[] (type main) written, %d cell%s changed, logged to %s' % (key, n, '' if n == 1 else 's', a.log))
     apply(af, fitted)
     print('\nCheck, %s in place:' % ('the best pass\'s rows' if stopped else 'the new rows'))
     report_aft(was, report_check(af, targets, kts, stick, gwt, rho, pa, a.wings_level_from))
