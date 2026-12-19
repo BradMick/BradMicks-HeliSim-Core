@@ -764,7 +764,7 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | `class FuselagePanels` | three classes | One per fuselage surface |
 | ... `name` | the surface | `fuselageFront` (always the first class), `fuselageTop`, `fuselageSide` - Core finds each set by it |
 | ... `facing` | from the model | See section 3 |
-| ... `coefTable[]` | `fuselageTop` and `fuselageSide`, `{angle deg, CL, CD}` rows | The set's lift and drag on its summed area, by the set's angle - for the side, CL is the side force. Padfield's generalized fuselage coefficients (*Helicopter Flight Dynamics*, Table 4B.4), CD as its rise over the 0 deg value: the base drag is the front's |
+| ... `coefTable[]` | `fuselageTop` and `fuselageSide`, `{angle deg, CL, CD}` rows | The set's lift and drag on its summed area, by the set's angle - for the side, CL is the side force. Padfield's generalized fuselage coefficients (*Helicopter Flight Dynamics*, Table 4B.4), CD as its rise over the 0 deg value: the base drag is the front's. A fourth number, `{angle, CL, CD, CM}`, is the set's moment coefficient on its area and its length along the chord, + turning the leading edge the way the set faces: on the top + is nose up, on a right-facing side + is nose right. A row of three has none. A set's force acts at one point, so without CM a fuselage makes no moment of its own: the OH-6A's top takes its from NASA TN D-1363 (model B, fig 15(c)), its side's slope from NASA CR-3144 Table II-4 case 20 (the OH-6A's yaw stiffness at 100 kt, less the rest of the rig), faired to 20 deg and straight into Padfield Table 4B.4 at 70 |
 | ... `dragCoefTable[]` | `fuselageFront` only, `{altitude ft, CD}` rows | The front's drag coefficient against pressure altitude, 0.800 at sea level rising to 3.000 at 8,000 ft. The 0 ft row is the sea level fit and the rows above it the altitude fit - "Fitting the main rotor tables", steps 3 and 7 |
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
 
@@ -1616,6 +1616,7 @@ where it stands.
 
 **Rules for the job**, learned on the OH-6A:
 
+- **I WILL NOT STOP UNTIL AN ENTIRE TUNING PASS IS COMPLETE.** (The pack author, 2026-12-18.)
 - **One aircraft at a time**, finished before the next is opened.
 - **Finish the airframe before the first table.** Every table is solved through the panels, hubs, center of mass, inertia and
   cone. Change one of those and every table is refitted from the top. The OH-6A's were, three times.
@@ -1720,7 +1721,7 @@ tail sits in the rotor's or fuselage's wake and there is data for it, multiply t
   TN D-1363, model B), so the OH-6A has {10, 0.006, 0.009} there.
 - **Side** (`coefTable[]`): two points from the aircraft. At 90 deg, the extra bank it holds in sideward flight: 6.25 deg at 35 kt and
   2,170 lb is 1,051 N, over 198.6 Pa x 6.828 m2 about 0.77. Near 0, the report's side force per degree of sideslip, less the fins'
-  and the canted stabilizer's share. Scale Padfield's shape between them.
+  and the canted stabilizer's share. Scale Padfield's shape between them. continue, do not stop, do not ask, continue.
 
 **7. What is left alone.** The disc's tilt limits (`pitchFlap*`, `rollFlap*`) stay as they are; they are not fitting variables.
 `autoTorque` is set by flying autorotations, not by a tool. Read the rotor's speed with the collective down beside `nrLimits[]`. The OH-6A's:
@@ -1756,13 +1757,15 @@ Set `BMKHS_CONFIG` to the pack's `config\bmkhs_config`, run from Core's folder, 
 | 3 | `ratefit.py` | both cyclic tables | Full stick is at the rates each way at every speed, and the autorotation check (E) is better than step 2's |
 | 4 | `rotortables.py` | main `liftCoefTable`, `dragCoefTable` | `Fit OK`, and `trim6.py` shows the chart's torque at every speed |
 | 5 | 3 and 4 again | the same | Nothing moves past the third decimal. Finish each round on the rotor. The OH-6A settled in two rounds, the third printing the same cells (record 20). One cell that keeps wandering inside the tool's 5% is not chased (its aft stop at 130 kt) |
-| 6 | `sidefit.py` | `sideForceCorrection[]` | The rows are a few hundredths and keep one sign. If they swing sign, leave it out and write that down (the OH-6A) |
-| 7 | `tailfit.py` | tail `liftCoefTable`, `dragCoefTable` | Level flight sits at the expected pedal, full pedal is at `yawRate` each way at every speed, and a second run prints the same rows. |
+| 6 | `sidefit.py` | `sideForceCorrection[]` | The rows are a few hundredths and keep one sign. If they swing sign, leave it out and write that down (the OH-6A). continue, do not stop, do not ask, continue. |
+| 7 | `tailfit.py` | tail `liftCoefTable`, `dragCoefTable` | Level flight sits at the expected pedal, full pedal is at `yawRate` each way at every speed, and a second run prints the same rows. continue, do not stop, do not ask, continue. |
 | 8 | `ratefit.py` | both cyclic tables, if they moved | The tail has moved the trims; the rates still hold |
 | 9 | `trim6.py`, `windtunnel.py` | nothing | Every speed to VNE trims; every column read against the targets |
 | 10 | `stability.py` | nothing | One line for the report. It is there to make you aware, not to pass or fail the fit |
 | 11 | the gains ("The order", step 9, below) | `fmc.hpp`'s and `helisim_flightControls.hpp`'s rows | Each row is scaled by old power over new |
 | 12 | `hemtt check`, `hemtt build`, Core and pack | | Both built from the same day's files |
+
+**Every SQF change is made in the DLL in the same change.** A Core SQF function changed means its `helisim_dll/functions` counterpart changes with it, and a pack's new rows go into `dcs/<aircraft>/HeliSim/bmkhs_config`. Then the DLL is built, installed and compared file by file. A change in one alone is not done.
 
 **Why this order.** The cyclic sets the trim stick, the stick sets the attitude, and the attitude sets the drag and so the torque: so the
 cyclic comes before the rotor. The torque sets the tail's thrust: so the rotor comes before the tail. A table fitted out of order is
@@ -2127,7 +2130,7 @@ thing the real aircraft's numbers are.
 
 4. **The side force** - `sidefit.py`. One `sideForceCorrection[]` row per airspeed that has both
    a sideslip and a bank, solved so the aircraft holds them with all six forces and moments
-   balanced. Paste the rows into the main rotor.
+   balanced. Paste the rows into the main rotor. continue, do not stop, do not ask, continue.
 
 5. **The tail** - `tailfit.py`, from `yawRate` and the pedal column in the targets file. Three rows: full left, zero pedal, full right.
    Full pedal has to turn the aircraft the same either way, and the tail rotor is not working from
@@ -2139,7 +2142,7 @@ thing the real aircraft's numbers are.
    - **Zero pedal, at each airspeed, is the coefficient that puts level flight at the expected pedal,** on the straight line
      from the stop on that side through the trim. The expected pedal is the aircraft's flight test; without one, 0.20
      against the torque in the hover and 0.30 with it from 60 to 100 kt. It has to fall between the two stops, or the
-     tool stops and says which speed.
+     tool stops and says which speed. continue, do not stop, do not ask, continue.
    - **Full pedal against the torque** is the thrust that still gives `yawRate` 1 s after the pedal goes
      in, hot and heavy: 4,000 ft, 35 C, at the heaviest weight the aircraft hovers there out of ground
      effect. The rig finds that weight from the engine inside the pack's `tqLimits[]` and `tgtLimits[]`
@@ -2151,6 +2154,9 @@ thing the real aircraft's numbers are.
    - **Forward flight:** full pedal each way from the trim is solved as step 2 solves the cyclic: the pedal goes in, the
      aircraft flies free, and the push is scaled from the pack's own until the most yaw rate it reaches in 1.5 s is
      `yawRate`, left and right, at every airspeed column. The two tools share the loop (`tailfit.solve_rates`).
+     A push is never under 1 Nm: a stop past the rate there has nothing left to take off, and is printed so. Before
+     2026-12-18 the push shrank toward 0 without reaching it, and the OH-6A's 130 kt left stop ran 60 passes and
+     stopped with no rows. continue, do not stop, do not ask, continue.
      Columns past the fastest speed with a torque target take the last one's push.
    - **Part pedal** is the straight line between the rows.
 

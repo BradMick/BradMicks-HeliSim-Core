@@ -903,6 +903,8 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
        0.0080 over 6.828 = 0.0012 per deg. Limit: the rotors' share held at the hover's is an assumption, also the high end.
      Not changed: TN D-1363 (printed p6) measures model B's fuselage turning the nose away, 2.9 cu ft per deg, about +133 Nm per
        deg at 100 kt. Core's top set acts at its area center and makes none. It may be part of the stiffness gap, untested.
+       CORRECTED 2026-12-18 (44): printed p6's 2.9 is the PITCHING moment against angle of attack. The yawing moment is printed
+       p7's table: model B's fuselage -7.8 cu ft per deg of sideslip, unstable, calculated (its ref 25), about 358 Nm per deg at 100 kt.
   10. THE REFIT ON THE NEW AIRFRAME, the pack's files, 2026-12-15, NOT FLOWN. All with --targets
      python/dev/fits/oh6a_targets.txt --wings-level-from 200 unless given. stability.py runs on the pack once every table is
      in: the user has ruled out what-ifs and copies, the only ways to fly a table before it is written.
@@ -1739,6 +1741,10 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
        rig      -0.305  +0.004  +0.290  +0.359  +0.363  +0.350  +0.247  +0.149
        So from 70 kt up it is within 0.033, and at 40 kt and below 0.08 to 0.19 too far left. The targets put the Army's figures at 2,200 lb,
        and the hover's 0.20 is the user's, over the Army's 0.16. Not changed.
+  43. THE FUSELAGE CM COLUMN ON THE TABLE ROTOR, 2026-12-17 evening, branch surface-moment (3d06af5, pack 2a4763c): a fourth
+     number on a coefTable[] row is CM, in the SQF, the rig and the DLL; the fuselage top's column from NASA TN D-1363 fig 15(c).
+     NOT FLOWN on the OH-6A. Its full entry, with the fit D 1 to 12 on it, is on that branch. Brought onto release/1.6.2 2026-12-18
+     (44), the code only; its refitted tables were not, the retune fits them again. Entries 28 to 42 are on branch dynamic-flapping.
   44. THE HOVER PEDAL IS -0.600: THE 40% MARGIN READ RIGHT, 2026-12-18. FLOWN IN ARMA 15:46, GOOD. Core release/1.6.2, pack release/0.1.2.
      THE USER: 40% margin is 0.4 of the torque side's travel left to its stop, so the hover trims at -0.6: 1 - 0.6 = 0.4 and
        -1 - -0.6 = -0.4, either rotor direction. "fix the tail rotor on the oh-6a since that's what we're working on right now".
@@ -1771,6 +1777,100 @@ python/dev/fits/oh6a_targets.txt --wings-level-from 200 and no what-if options u
        Hover 12 ft: trim -0.41, pilot -0.19 on it, about -0.52 at the rotor. Full left from -0.58: 96 deg/s; 0.16 right of it 138.
        Steady, wings level, climbing 160 to 440 fpm: sideslip 7.5 / 7.4 / 7.1 deg at 50-70 / 70-90 / 90-110 kt, ball 0.02 g,
        pedal about +0.04 at the rotor, auto pedal on aero most of it. The rig holds no sideslip at +0.37 with CR-3144's -2 deg bank.
+       Rig, wings level and ball centered, 1,089 kg: +13.2 / +12.0 / +12.3 / +12.5 deg at 60 / 70-90 / 100 / 130 kt, the pedal past
+       its stop from 110 kt. Committed a5086e4, pack 94f231f.
+  45. THE RETUNE: THE FUSELAGE'S MOMENTS, TOP AND SIDE, THEN D 1 TO 12, 2026-12-18. FLOWN 18:31. The user: "now you have to retune the
+     fm, and we need to get the aircraft sideslip fixed"; "we're missing the fuselage moment code"; "it was supposed to be both top
+     and side"; "start the retune". Known to unknown, each step D1 (--targets oh6a_targets.txt --wings-level-from 200):
+     CORE: 43's CM code (3d06af5's SQF, DLL, rig), the code only.
+     BASE, the 15:46 pack on it: trim6.py the flown trims to the last digit (100 kt +0.367 pedal, 43.9%; 130 kt 70.8%). ratefit.py
+       --check, full aft with the collective dropped, 70 / 90 / 100 / 120 / 130 / 140 kt: 83 / 75 / 66 / 51 / 43 / 43, as 27's.
+     + THE TOP'S CM (2a4763c's column, fig 15(c)): 43's numbers again. Nose -2.62 -> -3.35 at 100 kt (-2.9), -4.32 -> -5.60 at 130
+       (-6.0); torque 43.9 -> 45.9 and 70.8 -> 77.8 (44 / 71); forward stick 0.108 -> 0.075 and 0.315 -> 0.264 (0.39 / 0.72).
+     THE SIDE'S CM: TN D-1363 printed p7, model B's fuselage alone -7.8 cu ft per deg of sideslip, unstable, calculated (its ref 25);
+       the vertical tail +10.0, calculated (ref 27). Measured, fig 20(b) (printed p39, PDF p40), has the tails on. Not used: the
+       user chose Padfield ("padfield is more consistent"), then the larger of the two Padfield columns offered ("start with a big
+       bold number, and then... the guide steps will dial it in"). Offered and not taken: Table 4B.4 alone, +0.005 at 25 deg, about
+       15 Nm per deg at 100 kt. Padfield gives no Bo105 side area or length, so 4B.10 cannot be made a Bo105 coefficient.
+     + THE SIDE'S CM, WRITTEN: Padfield eqn 4B.10 (printed p268), Bo105 Nf100 = -10028 beta at 30.48 m/s; 1.227 kg/m3 from printed
+       p269, 4B.2, his sea level (4B.10 gives only the speed). q100 570.0 Pa, 0.3071 m3 per deg, on the side set's 6.828 m2 x 6.58 m
+       = 44.93 m3: 0.006835 per deg, + in Core's sign (+ air from the left, + nose right). About 498 Nm per deg at 100 kt: the Bo105's
+       fuselage, unscaled, 39% over TN D-1363's OH-6A 358. Rows 0 / 10 / 20 / 30 / 60 / 90 / 120 / 160 / 180: 0, +0.0683, +0.1367,
+       +0.0894, -0.0527, -0.100, -0.100, -0.0333, 0, mirrored. 20 to 70 is a straight fairing to Table 4B.4's 70 (the
+       small-angle forms "should be faired into the large angle piecewise forms", p267); no 70 row, so 60 to 90 runs -0.0527 to -0.100.
+       Past 90, Cnfb. In the pack and dcs/AH-6J's fuselage file.
+     D1 ON BOTH COLUMNS (998 kg, the targets' hold, no sideslip below 200 kt, so the side's column adds nothing here): trim6.py
+       every column as the top's run above; pedal on target at every target speed; 150 / 160 kt 134 / 201.5%. windtunnel.py
+       100 kt nose -3.38, stick +0.066, main lift x 1.076, tail CL -0.1080 (pack -0.1178); 130 kt -5.63, +0.235, 1.145, -0.1383
+       (-0.1685). Hover: pitch -94 / +80, roll -100 / +100, yaw -99 / +240. D1 prints no yaw stiffness and, at this hold, no
+       wings-level sideslip: the stiffness is read at D10 (stability.py), the sideslip in the flight.
+     D2, ratefit.py --check, full stick: pitch under power fwd / aft, 80 wanted, 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+       94/80, 81/81, 84/81, 92/83, 93/84, 94/86, 97/88, 99/91, 98/94. Collective dropped (E's baseline): 19/155, 120/96, 150/90,
+       180/87, 218/82, 226/74, 236/59, 235/70, 240/72 (the base before the columns: aft 83 / 75 / 66 / 51 / 43 / 43 from 70 kt).
+       Roll under power left / right, 100 wanted: 100/100, 100/100, 101/100, 110/122, 116/124, 118/123, 121/123, 131/126,
+       111/127. Roll collective dropped 240 / 202 or more everywhere.
+     D3, ratefit.py: solved on pass 5. Pitch 80/80 (+-1) from 20 to 130 kt; roll 100 left, 100 to 105 right. Miss: 0 kt forward
+       94 for 80 on 0.0020, the least a cell may be. The two 0.0020 stops with the collective down: 20 kt aft 95, 0 kt forward 18.
+       E, full aft collective dropped, D2 -> D3, 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt: 155->155, 96->95, 90->88,
+       87->82, 82->75, 74->64, 59->62, 70->70, 72->65. NOT better than D2 at 70, 90, 100 (and 140, past the chart), as guide D3
+       asks: the flown cyclic gave 83 to 91 aft under power from 70 kt up and the fit took it to 80 ("Less aft is less with the
+       collective down too"). Against the base before the CM columns (83 / 75 / 66 / 51 / 43 / 43 at 70 / 90 / 100 / 120 / 130 /
+       140): below at 70 and 100, equal at 90, above at 120, 130, 140. Pasted (pack and dcs/AH-6J), on to D4.
+       pitch -1: 0.0587 0.0020 0.0618 0.0775 0.0893 0.0794 0.0730 0.0653 0.0653; 0: 0.0020 0.0020 0.0427 0.0673 0.0893 0.0794
+       0.0730 0.0653 0.0653; 1: 0.0020 0.0117 0.0427 0.0673 0.0995 0.1141 0.1443 0.1563 0.1563. roll -1 and 0: 0.0261 0.0247
+       0.0258 0.0239 0.0232 0.0240 0.0240 0.0235 0.0235; 1: 0.0489 0.0484 0.0498 0.0549 0.0595 0.0610 0.0650 0.0711 0.0711.
+     D4, rotortables.py, 10b's command as recorded: "Fit OK: every point within 0.5%"; hovers 61.9 / 75.9 / 79.9 for 62 / 76 /
+       80; collective 0.689 / 0.316 / 0.475 / 0.725 at 0 / 60 / 100 / 130 kt. Pasted, whole-knot header. trim6.py on it: torque
+       63.1 / 48.0 / 34.7 / 30.5 / 37.4 / 43.4 / 59.7 / 70.9 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 kt (62 / 48 / 35 / 31 /
+       38 / 44 / 60 / 71), 0 kt the one more than 0.6 off (+1.1); 140 / 150 / 160 at 81.9 / 92.9 / 104.0 on the curve. Pedal 100 kt +0.377 (0.367), 130 +0.198 (0.182).
+       Nose -3.27 (-2.9) and -5.09 (-6.0).
+     D5, round 2: ratefit.py solved on pass 1, every cell as D3's (0 kt forward 94 on 0.0020; pitch 79 to 81 from 20 to 130 kt,
+       roll 96 to 103; E 155 / 96 / 88 / 82 / 74 / 63 / 61 / 71 / 66). rotortables.py the same command: Fit OK, all 12 rows as D4's.
+       Settled.
+     D6, sidefit.py: -0.0124 / -0.0194 / -0.0147 at 0 / 100 / 130 kt. A few hundredths and one sign, but negative: Core pushes
+       them right, the advancing side, where the guide's correction pushes to the retreating side (left on this rotor). Not
+       written; put to the user with OPEN 5. The user: "then why did you stop?", the guide's D6 condition being met. Pasted in
+       SimpleRotor01, pack and dcs/AH-6J: the OH-6A's first side force, pushing right (fn_simpleRotor.sqf:355-359).
+     D7, tailfit.py: "THE RATES ARE NOT SOLVED in 60 passes". 130 kt full left pedal 101 deg/s for 60, +41, on 0 Nm, the four
+       passes before it 101; every other stop solved (pass 60: 42 in all, 41 of it this one). Nothing pasted. The tool shrinks
+       the push toward 0 by e^-0.4 a pass and never says 0 still overshoots (rule 48), and on NOT SOLVED it prints no rows.
+       Changed since the 15:46 build: Core's CM code; the top's CM column; the side's CM column; D3's cyclic; D4's rotor;
+       D6's side force. None ruled out. Reading, untested: the side's CM, growing with q, turns the nose left by itself at
+       130 kt. Put to the user.
+     D7 AGAIN, the floor in (LEAST_PUSH 1 Nm, the user's go): 130 kt left solved at the floor, 102 for 60; then "Zero pedal does
+       not fall between the stops" at 70 to 140 kt (100 kt: full left -0.1163, zero -0.1367, full right -0.0574, trim -0.1076 at
+       +0.367). Nothing pasted.
+     The user, in plain words: follow the guide and stop stopping; if the tools must be made to dial the model in, use the
+       references to do it. The guide's way is B6: the side set tuned to the aircraft's report near 0.
+     B6, THE SIDE'S CM FROM CR-3144: stability.py --kt 100 130 on the Bo105 column: static yaw +0.11 / +0.18 kNm per deg,
+       unstable, sideslip off to +33 / +31 deg. CR-3144 Table II-4 (PDF p55, printed p41), cases 20 and 21: N'v 0.0922 / 0.1106,
+       L'v -0.0596 / -0.0775 per ft/s; primes PDF p19. Iz r' - Ixz p' per deg: 276.0 Nm at 100 kt, 433.3 at 130. Without the
+       column the rig is -0.388 / -0.661 kNm per deg; the column takes it to CR-3144's with 0.001535 per deg at 100 kt
+       (0.001852 at 130). The user was asked "which one goes in, 100 or 130?" and answered "why. did. you. stop."; Claude
+       took 100 kt, the cruise case of the sideslip complaint and the speed the record measures stiffness at. 130 kt
+       (0.001852, 433 Nm per deg) is the other; the user can override. Rows 0 / 10 / 20 / 30 / 60 / 90 / 120 / 160 / 180: 0,
+       +0.0154, +0.0307, +0.0046, -0.0739, -0.100, -0.100, -0.0333, 0, mirrored; written in the pack and dcs/AH-6J.
+     D FROM 1 ON IT. D1: bank -3.01 / -2.13 / -3.37 at 0 / 100 / 130 kt (-3.0 / -2.1 / -3.0); torque 63.0 / 43.3 / 70.8; every
+       speed trims. D2: pitch 79 to 81 from 20 to 130 kt; roll falls to 90/83, 81/74, 78/74, 74/75, 73/73 at 70 / 90 / 100 / 120 /
+       130 kt; E full aft collective dropped 154 / 88 / 84 / 82 / 74 / 64 / 52 / 32 / 29 at 0 to 140 kt.
+       D3 was started before the guide enforcer's PASS on it (rule 27); the command was the one passed before, and it writes nothing.
+     D3: solved on pass 4; pitch 80 / 80 and roll 100 / 98-100 from 20 to 130 kt; 0 kt forward 94 on 0.0020; E 154 / 88 / 84 /
+       82 / 76 / 65 / 53 / 33 / 30, equal or better than D2's. D4 Fit OK, five lift rows moved in the third and fourth decimal.
+       D5 round 2: both tools printed the pack's rows. D6: -0.0124 / -0.0113 / -0.0008. D7 solved: trim pedal on the expected at
+       every target speed; full pedal 60 each way from 20 to 130 kt but 30 kt right 43; hover left 98.9, right 240 (reverse
+       thrust); hot and heavy 60.0 left at 1 s, 35.4 deg turned. Step 6 second pass: side force the same, one tail cell -0.3896
+       -> -0.3897. D8 the same cyclic. D9 every speed trims; 100 kt bank -2.08 (-2.1), pedal +0.367, torque 43.3 (44), nose -3.29
+       (-2.9); 130 kt bank -3.12 (-3.0), 70.8 (71), -5.12 (-6.0).
+     D10, stability.py: yaw per deg -0.27 kNm at 100 kt (CR-3144 276 Nm), -0.46 at 130 (433); stable at every speed. Pitch -0.10
+       at 100 kt. UNSTABLE flown: pitch 0, 10, 20, 90, 130 kt; sideslip 20 kt.
+     D11, the gains: old (15:46, 94f231f) over new, from the stop cells and the pedals' push, 0 to 130 kt: pitch 1.00 to 1.32,
+       roll 0.93 to 1.01, pedals 0.99 to 1.24, every axis 1.00 in the hover; no one factor. The user: "leave them". Unchanged.
+     D12: HEMTT check and build, Core and pack, exit 0. MSBuild Rebuild exit 0, DLLs 18:22. DCS install: the two DLLs and the two
+       config files copied; all 24 repo files of dcs/AH-6J (EFM and README.md left out) hash the same as the install.
+     FLOWN, Arma 2026-12-18 18:31, Arma3_x64_2026-12-18_18-31-34.rpt: local Core 1.6.2.0 and pack 0.1.2.0 (built 18:20), no Workshop
+       copy of either, 1,272 kg, to 108 kt. DCS 18:26 local (dcs.log 00:26 UTC), AH6J_LittleBird.dll from the install. The user: "okay,
+       finally, we're good to go". Steady, wings level, auto pedal on aero, ball 0.03 to 0.04 g: sideslip 5.0 / 7.1 / 7.2 deg at
+       50-70 / 70-90 / 90-110 kt, climbing 440 / 190 / -35 fpm. Before (44): 7.5 / 7.4 / 7.1. The cruise sideslip is about where it was.
 
 OPEN
   1. EVERY TABLE IS REFITTED ON THE NEW AIRFRAME (AFTER THE FLIGHT 10): the fuselage top and side, the cyclic and the main rotor
@@ -1794,7 +1894,9 @@ OPEN
   5. Side force: none, or 0 / 0.0196 / 0.0502 with the center of mass on the centerline. The user's call. Fig 150
      gives a hover bank of roughly 2 deg left, read once by the reviewer; the target is 3.01 (CR-3144) and the rig
      has 2.58 with no side force. Those rows are from the old airframe. On the new one they swing sign, -0.0075 /
-     -0.0069 / +0.0066 (AFTER THE FLIGHT 14) and -0.0130 / -0.0094 / +0.0026 (20), so none is written.
+     -0.0069 / +0.0066 (AFTER THE FLIGHT 14) and -0.0130 / -0.0094 / +0.0026 (20), so none is written. 2026-12-18 (45): with
+     the fuselage CM columns they keep one sign: -0.0124 / -0.0194 / -0.0147 on the first side column, -0.0124 / -0.0113 / -0.0008
+     on CR-3144's, which are in the pack, pushing right. FLOWN 18:31 (45).
   6. Settled 2026-12-15 (AFTER THE FLIGHT 7): the inertia has no turn.
   Core, not this aircraft:
   7. The AH-64D draws its pedals with the old sum: fn_rotorAnim.sqf's _effPedal should call

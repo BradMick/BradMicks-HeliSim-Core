@@ -3,6 +3,13 @@
 ## 1.6.2.0
 
 ### Flight model
+- **A surface's table may carry a moment coefficient.** A fourth number on a `coefTable[]` row is CM, on the surface's area and its
+  length along the chord, + turning the leading edge the way the surface faces. A row with three numbers has none, so no pack moves
+  until it adds one. In the SQF, the rig and the DLL alike (`aeroSurface`, `aeroSurfaceGroup`, `aeroSurfaceAddForce`; the airfoil
+  and fuselage tables are four numbers a row in the DLL). The OH-6A's fuselage top and side have it: the top from NASA
+  TN D-1363, the side's slope from the OH-6A's yaw stiffness in NASA CR-3144 (Table II-4, 100 kt) into Padfield's Table 4B.4
+  past 70 deg. Every OH-6A table is refitted on it, 2026-12-18. Flown on the OH-6A 2026-12-18 18:31; its cruise sideslip is about what
+  it was, 7 deg from 70 to 110 kt.
 - **Full stick and full pedal reach the stop either way, from any trim.** The pilot's input is the share
   of the travel left from the trim to the stop on its side, the same law for pitch, roll and pedals
   (`bmkhs_fnc_inputGetInterp`, as it was before 1.6.0). 1.6.0 and 1.6.1 added the input to the trim one
@@ -212,6 +219,11 @@
   against the torque through the hover's trim, carried to the other stop, and turns faster than `yawRate`. Solved for the
   same rate as the other side, it kept the hover from sitting further than 0.395 from center on the OH-6A, and zero fell
   past the stop. Forward flight is unchanged. The OH-6A flew it in Arma 2026-12-18: "responds exactly as expected".
+- **`tailfit.py`: a forward flight stop's push over the trim is never less than 1 Nm** (`LEAST_PUSH`). Past the rate with
+  nothing left to take off, the push shrank by a share each pass and never reached its floor, so the OH-6A's 130 kt left
+  stop ran all 60 passes and stopped NOT SOLVED. It now settles there and the rate is a report line.
+- **The aircraft guide: a tuning pass runs to the end.** Its first rule is "I WILL NOT STOP UNTIL AN ENTIRE TUNING PASS IS
+  COMPLETE", the author's own, and each place in the steps where the work had stopped to ask now says to carry on.
 - **`windtunnel.py` runs a speed whose targets give no pedal**, on the pack's own trim pedal.
 - **`windtunnel.py` takes a tail rotor table with any number of rows**, and prints the most pitch and roll
   rate the hover reaches each way at `rateStick` and at full stick, and the yaw rate each way with its ratio.

@@ -40,7 +40,7 @@ void fuselageVariables(Heli& heli, const Config& config) {
         set.facing = getText(*p, "facing");
         std::transform(set.facing.begin(), set.facing.end(), set.facing.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        set.coefTable     = configRows<3>(getArray(*p, "coefTable"));
+        set.coefTable     = configRows<4>(getArray(*p, "coefTable"));
         set.dragCoefTable = configRows<2>(getArray(*p, "dragCoefTable"));
         set.numElements   = numElements;
         set.chordLinePos  = chordLinePos;

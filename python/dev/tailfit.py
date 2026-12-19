@@ -66,6 +66,7 @@ CRUISE_PEDAL = 0.30  # and with it at CRUISE_KTS
 CRUISE_KTS = (60.0, 100.0)
 RATE_TOL = 0.05  # how far off its rate counts as solved, a share of that rate: the cyclic's and the pedals'
 PASSES = 60  # the most solve_rates goes over the table
+LEAST_PUSH = 1.0  # Nm, the least a stop's push over the trim may be: past the rate there, nothing is left to take off
 LB_TO_KG = 0.45359237
 
 
@@ -360,7 +361,8 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
             full = {k: v if v > 0.0 else moment(hover, ends[k[1]], k[1]) for k, v in pack.items()}
         print('The other airspeeds, round %d:' % (again + 1))
         full = solve_rates(full, lambda k: want, lambda f: apply(af, keys, table(ends, f)), reached,
-                           lambda k: '%.0f kt, full %s pedal' % (k[0], 'right' if k[1] > 0.0 else 'left'), unit='%.0f Nm')
+                           lambda k: '%.0f kt, full %s pedal' % (k[0], 'right' if k[1] > 0.0 else 'left'),
+                           low=lambda k: LEAST_PUSH, unit='%.0f Nm')
         last, ends = ends, hover_ends(full, ends)
         moved = {s: abs(ends[s] - last[s]) for s in ends}
         if max(moved.values()) < 1e-4:

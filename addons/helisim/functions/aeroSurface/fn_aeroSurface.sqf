@@ -1,4 +1,4 @@
-//Quads cut into elements {point, area, chord, normal, debug lines} for bmkhs_fnc_aeroSurfaceGroup.
+//Quads cut into elements {point, area, chord, normal, debug lines, chord length, chord line position} for bmkhs_fnc_aeroSurfaceGroup.
 params ["_surface", "_facing", "_numElements", "_chordLinePos"];
 
 //Always at least one element
@@ -36,7 +36,8 @@ private _elements = [];
         private _g = _c vectorAdd ((_b vectorDiff _c) vectorMultiply (1.0 - _chordLinePos));
         private _e = _f vectorAdd ((_g vectorDiff _f) vectorMultiply 0.5);
 
-        private _chordLine = vectorNormalized ((_a vectorAdd ((_b vectorDiff _a) vectorMultiply 0.5)) vectorDiff (_d vectorAdd ((_c vectorDiff _d) vectorMultiply 0.5)));
+        private _chordVec  = (_a vectorAdd ((_b vectorDiff _a) vectorMultiply 0.5)) vectorDiff (_d vectorAdd ((_c vectorDiff _d) vectorMultiply 0.5));
+        private _chordLine = vectorNormalized _chordVec;
 
         private _up = vectorNormalized ((vectorNormalized (_g vectorDiff _f)) vectorCrossProduct _chordLine);
         if ((_up vectorDotProduct _facing) < 0.0) then {
@@ -46,7 +47,7 @@ private _elements = [];
         private _lines = [[_b, _c, "white"], [_d, _a, "white"], [_f, _g, "green"]];
         if (_j == 0) then { _lines append _outline; };
 
-        _elements pushBack [_e, [_a, _b, _c, _d] call bmkhs_fnc_mathGetArea, _chordLine, _up, _lines];
+        _elements pushBack [_e, [_a, _b, _c, _d] call bmkhs_fnc_mathGetArea, _chordLine, _up, _lines, vectorMagnitude _chordVec, _chordLinePos];
     };
 } forEach _surface;
 

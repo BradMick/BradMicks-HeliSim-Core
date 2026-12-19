@@ -278,7 +278,7 @@ _FACINGS = {'right': [1.0, 0.0, 0.0], 'left': [-1.0, 0.0, 0.0], 'forward': [0.0,
 
 
 def aero_surface(surface, facing, n, cp):
-    """Quads cut into elements (point, area, chord, normal) - always at least one per quad."""
+    """Quads cut into elements (point, area, chord, normal, chord length) - always at least one per quad."""
     facing = _FACINGS[facing]
     n = max(int(n), 1)
     out = []
@@ -291,32 +291,37 @@ def aero_surface(surface, facing, n, cp):
             f = _add(d, _mul(_sub(a, d), 1.0 - cp))
             g = _add(c, _mul(_sub(b, c), 1.0 - cp))
             e = _add(f, _mul(_sub(g, f), 0.5))
-            chordLine = _norm(_sub(_add(a, _mul(_sub(b, a), 0.5)), _add(d, _mul(_sub(c, d), 0.5))))
+            chordVec = _sub(_add(a, _mul(_sub(b, a), 0.5)), _add(d, _mul(_sub(c, d), 0.5)))
+            chordLine = _norm(chordVec)
             up = _norm(_cross(_norm(_sub(g, f)), chordLine))
             if _dot(up, facing) < 0.0:
                 up = _mul(up, -1.0)
-            out.append((e, get_area(a, b, c, d), chordLine, up))
+            out.append((e, get_area(a, b, c, d), chordLine, up, _mag(chordVec), cp))
     return out
 
 
 def aero_surface_group(elements):
-    """fn_aeroSurfaceGroup - one element: summed area at the area-weighted point, chord and normal."""
+    """fn_aeroSurfaceGroup - one element: summed area at the area-weighted point, chord and normal, and the set's
+    length along that chord, leading edge to trailing edge."""
     area = sum(el[1] for el in elements)
     point, chord, up = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
-    for e, a, c, u in elements:
+    for e, a, c, u, _, _ in elements:
         point, chord, up = _add(point, _mul(e, a)), _add(chord, _mul(c, a)), _add(up, _mul(u, a))
     up = _norm(up)
     chord = _norm(_sub(chord, _mul(up, _dot(chord, up))))
-    return (_mul(point, 1.0 / area), area, chord, up)
+    along = [_dot(chord, _add(e, _mul(c, n * k))) for e, _, c, _, n, cp in elements for k in (cp, cp - 1.0)]
+    return (_mul(point, 1.0 / area), area, chord, up, max(along) - min(along))
 
 
 def aero_surface_add_force(elements, coefTable, vel, rho, com, angVel=(0.0, 0.0, 0.0), downwash=(0.0, 0.0, 0.0),
                            dynPressureRatio=1.0):
     """fn_aeroSurfaceAddForce - force and moment about com. angVel is bmkhs_angVelModelSpace (left-handed).
-    downwash is air added to what each element meets, dynPressureRatio scales its dynamic pressure."""
+    downwash is air added to what each element meets, dynPressureRatio scales its dynamic pressure. A coefTable row may
+    carry a fourth number, the moment coefficient CM on the element's area and length, + turning the leading edge the
+    way the surface faces."""
     F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
     rho = rho * dynPressureRatio
-    for e, area, chordLine, up in elements:
+    for e, area, chordLine, up, length in elements:
         relWind = _add(_add(_mul(vel, -1.0), _cross(angVel, _sub(e, com))), downwash)
         relWind = _add(_mul(chordLine, _dot(chordLine, relWind)), _mul(up, _dot(up, relWind)))
         rwN = _norm(relWind)
@@ -333,6 +338,8 @@ def aero_surface_add_force(elements, coefTable, vel, rho, com, angVel=(0.0, 0.0,
         for v in (liftVec, dragVec):
             F = _add(F, v)
             M = _add(M, _cross(arm, v))
+        if len(row) > 3:
+            M = _add(M, _mul(_cross(chordLine, up), row[3] * 0.5 * rho * area * (vv * vv) * length))
     return F, M
 
 
