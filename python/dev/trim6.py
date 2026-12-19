@@ -30,6 +30,7 @@ which force or moment is left over. The aircraft cannot hold level flight there 
 Out of ground effect only, as the rig is. If this file and the SQF ever disagree, the SQF is right.
 """
 import argparse
+import contextlib
 import math
 import os
 import sys
@@ -237,6 +238,29 @@ def at(af, kt, gwt, rho, pa, hold, wingsLevelFrom=40.0):
     return solve(af, kt, gwt, rho, pa, hold, base['x'])
 
 
+@contextlib.contextmanager
+def tail_off(af):
+    """The tail rotor out of the airframe while inside: no thrust and no power, a tail rotor drive failure."""
+    keep = af.rotors
+    af.rotors = [r for r in keep if r['type'].lower() != 'tail']
+    try:
+        yield af
+    finally:
+        af.rotors = keep
+
+
+def no_tail(af, kts, gwt, rho, pa, wingsLevelFrom=40.0):
+    """{kt: (trim with the tail, trim without it)}: each speed's standard trim, then the tail taken off and the trim solved
+    again from it with the pilot's pedal where it was - pitch, bank, sideslip, collective and both cyclics free."""
+    base = sweep(af, kts, gwt, rho, pa, wingsLevelFrom)
+    out = {}
+    with tail_off(af):
+        for kt in kts:
+            t = base[kt]
+            out[kt] = (t, solve(af, kt, gwt, rho, pa, {'pedal': t['pedal']}, t['x']) if t['ok'] else t)
+    return out
+
+
 # ---------------------------------------------------------------------------------------------
 # Reports
 # ---------------------------------------------------------------------------------------------
@@ -298,9 +322,18 @@ if __name__ == '__main__':
     ap = args(argparse.ArgumentParser(description=__doc__.split('\n')[0]))
     ap.add_argument('--kt', type=float, nargs='*', default=None, help='airspeeds; default: the targets file\'s')
     ap.add_argument('--hold', default=None, help='name=value, one of ' + ' '.join(NAMES))
+    ap.add_argument('--no-tail-rotor', action='store_true', help='each speed\'s trim, then the tail rotor taken off and the trim solved again')
     a = ap.parse_args()
     af, targets, gwt, pa, rho = setup(a)
     kts = a.kt or (sorted(targets['rows']) if targets else [0, 40, 70, 90, 120, 140])
+    if a.no_tail_rotor:
+        print('%.0f kg (%.0f lb), %.0f ft. No tail rotor: each speed\'s trim with the tail, then without it, the pedal held' % (
+            gwt, gwt / LB_TO_KG, pa))
+        print('   kt | with the tail: sideslip  bank | without: sideslip   bank   pitch   coll  cyc fwd  cyc left  torque')
+        for kt, (w, t) in sorted(no_tail(af, [k for k in kts if k > 0.0], gwt, rho, pa, a.wings_level_from).items()):
+            print('  %3.0f |              %+6.2f  %+5.2f | %s' % (kt, w['beta'], w['bank'], '         %+6.2f  %+6.2f  %+6.2f  %.3f  %+.3f   %+.3f   %5.1f%%' % (
+                t['beta'], t['bank'], t['pitch'], t['coll'], t['cyc'], t['cycLR'], t['tq'] * 100) if t['ok'] else 'NO: ' + t['why']))
+        raise SystemExit(0)
     if a.hold:
         k, v = a.hold.split('=')
         trims = {kt: at(af, kt, gwt, rho, pa, {k: float(v)}, a.wings_level_from) for kt in kts}

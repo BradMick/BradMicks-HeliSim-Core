@@ -19,6 +19,9 @@ It writes nothing to the pack. Read, at the targets file's conditions:
                     (tailfit.py)                                                            RATE_TOL of the rate
     max range       at each maxRangeAlt, the torque level flight takes at its max range speed against the
                     target (drag_trim.py)                                                   TORQUE_TOL
+    no tail rotor   from --wings-level-from, the tail rotor off and the pedal held (trim6.no_tail): the heading holds
+                    where it trims and is stable in yaw. The lowest speed from which every faster one holds, against
+                    noTailRotorFrom                                                         ranked in NO_TAIL_TOL
     tables          windtunnel.py with the real state imposed: the main rotor's lift factor, the side force and the
                     tail's lift coefficient it needs, against the pack's                    TABLE_TOL
 
@@ -47,12 +50,14 @@ import ratefit as R  # noqa: E402
 import tailfit as TF  # noqa: E402
 import windtunnel as WT  # noqa: E402
 import drag_trim as DT  # noqa: E402
+import stability as ST  # noqa: E402
 
 ANGLE_TOL = 0.5  # deg: nose attitude, hover bank, sideslip - the user, 2026-12-19
 PEDAL_TOL = 0.05  # -1 to 1: the trim's pedal off the expected pedal - the user, 2026-12-19
 TORQUE_TOL = DT.TQ_TOL  # rotortables.py's and drag_trim.py's
 TABLE_TOL = 0.0005  # nothing past the third decimal (the guide, table D step 5)
 RATE_TOL = TF.RATE_TOL
+NO_TAIL_TOL = 10.0  # kt, the unit a no tail rotor miss is ranked in: the targets' row spacing about 100 kt (Claude's, 2026-12-19)
 STEPS = {2: 'cyclic', 3: 'pitch axis', 4: 'main rotor and front drag', 5: 'side axis', 6: 'yaw axis'}
 AXIS = ('side', 'fore-aft', 'vertical', 'pitch', 'roll', 'yaw')  # airframe.LEFT_OVER's order
 LEFT_OWNER = (5, 4, 4, 3, 2, 5)  # the step that owns a force or moment left over, by AXIS
@@ -226,6 +231,34 @@ def read_max_range(af, targets, gwt, wlf):
     return rows, [m for m in out if m]
 
 
+def read_no_tail(af, targets, gwt, rho, pa, wlf):
+    """With the tail rotor off, at every targets speed from wlf: whether the heading holds - a trim, and the weathercock
+    stable there (stability.py). {kt: dict}, and the miss: the lowest speed from which every faster one holds, against
+    noTailRotorFrom."""
+    c = targets['cond']
+    if 'noTailRotorFrom' not in c:
+        return {}, []
+    kts = [kt for kt in sorted(targets['rows']) if kt >= wlf and kt > 0.0]
+    say('no tail rotor: %d speeds' % len(kts))
+    rows = {}
+    for kt, (w, t) in sorted(T.no_tail(af, kts, gwt, rho, pa, wlf).items()):
+        yaw = None
+        if t['ok']:
+            with T.tail_off(af):
+                yaw = ST.static(af, t, gwt, rho, pa)['yawPerDeg']
+        rows[kt] = dict(trim=t, yawPerDeg=yaw, holds=t['ok'] and yaw < 0.0)
+        say('no tail rotor %3.0f kt: %s' % (kt, 'holds, %+.2f kNm per deg of sideslip' % yaw if rows[kt]['holds'] else
+                                             'no trim' if not t['ok'] else 'trims, not stable: %+.2f kNm per deg' % yaw))
+    want = next((kt for kt in kts if kt >= c['noTailRotorFrom']), None)
+    held = [kt for kt in kts if all(rows[k]['holds'] for k in kts if k >= kt)]
+    got = held[0] if held else None
+    if want is None or got == want:
+        return rows, []
+    err = (got if got is not None else kts[-1] + NO_TAIL_TOL) - want
+    return rows, [dict(where='no tail', kt=None, what='heading holds from, kt', want='%.0f' % want, got='%.0f' % got if got is not None else 'never',
+                       err='%+.0f' % err if got is not None else '-', tol=NO_TAIL_TOL, step=6, fmt='%s', score=abs(err) / NO_TAIL_TOL)]
+
+
 def diagnose(af, targets, gwt, rho, pa, wlf):
     """Everything read, every miss, and what runs next."""
     chartTop = max(TF.powered(targets))
@@ -236,6 +269,8 @@ def diagnose(af, targets, gwt, rho, pa, wlf):
     yaw, hot, m = read_yaw(af, targets, gwt, rho, pa, wlf)
     misses += m
     maxRange, m = read_max_range(af, targets, gwt, wlf)
+    misses += m
+    noTail, m = read_no_tail(af, targets, gwt, rho, pa, wlf)
     misses += m
     past = lambda kt: kt is not None and kt > chartTop + 1e-6
     open_ = {kt: no_trim(af, t, gwt, rho, pa) for kt, t in trims.items() if not t['ok']}
@@ -258,7 +293,7 @@ def diagnose(af, targets, gwt, rho, pa, wlf):
             why = 'its tables are off what windtunnel.py needs at %s' % ', '.join(sorted({m['where'].strip() for m in table}))
     else:
         step, why = None, ''
-    return dict(chartTop=chartTop, trims=trims, open=open_, tunnel=tunnel, tables=tables, rates=rates, yaw=yaw, hot=hot, maxRange=maxRange,
+    return dict(chartTop=chartTop, trims=trims, open=open_, tunnel=tunnel, tables=tables, rates=rates, yaw=yaw, hot=hot, maxRange=maxRange, noTail=noTail,
                 misses=sorted(held, key=lambda m: -m['score']), past=[m for m in misses if past(m['kt'])], step=step, why=why)
 
 
@@ -381,6 +416,11 @@ def detail(d, af, targets, gwt, rho, pa, wlf, screen):
         for r in d['maxRange']:
             print('  %5.0f ft  %5.1f kt  target %.1f%%, rig %s' % (r['alt'], r['kt'], r['want'] * 100,
                                                                '%.1f%%' % (r['got'] * 100) if r['got'] is not None else 'no trim: ' + r['why']))
+        print('\nNO TAIL ROTOR, the pilot\'s pedal held (trim6.no_tail); holds = a trim, and stable in yaw (stability.py, negative)')
+        for kt, r in sorted(d['noTail'].items()):
+            t = r['trim']
+            print('  %3.0f kt  %s' % (kt, 'sideslip %+.2f  bank %+.2f  yaw per deg %+.2f kNm  %s' % (
+                t['beta'], t['bank'], r['yawPerDeg'], 'holds' if r['holds'] else 'NOT STABLE') if t['ok'] else 'no trim: ' + t['why']))
         print('\nEVERY MISS, inside the chart, past it, then the tables windtunnel.py needs')
         for n, m in enumerate(d['misses'] + d['past'] + d['tables']):
             print(miss_line(n + 1, m))

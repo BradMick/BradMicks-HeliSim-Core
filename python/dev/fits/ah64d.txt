@@ -6430,3 +6430,9 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
      max range is the speed of the most distance per unit of fuel, it is given, and it lies on the curve. Fitted to its torque now.
    diagnose.py after them, 33 s: every speed trims; RUN NEXT step 2, cyclic: roll 80 to 89 deg/s for 60, aft 83 at 140 kt;
      20 kt sideslip +16.5 for +20; 20 kt torque 84.7 for 82.
+   NO TAIL ROTOR. The user: "in the apache, you have to stay above 100kts if you have no tail rotor or you lose directional
+     control and violently spin". No document on file. ah64d_targets.txt: noTailRotorFrom = 100. trim6.py --no-tail-rotor (tail
+     rotor out, no thrust and no power, the pedal held): no trim at any speed, 20 to 140 kt. Nose right moment left over, Nm:
+     52,341 / 35,223 / 18,100 / 12,374 / 10,376 / 9,353 / 11,085 / 13,855 at 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt, with
+     5,867 to 1,091 N to the left. The fin and the fuselage side do not hold the heading at any speed. diagnose.py: heading holds
+     from never, for 100, owner step 6. The miss is the pack's, as written; nothing changed for it.

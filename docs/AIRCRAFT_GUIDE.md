@@ -2085,6 +2085,9 @@ Each row's speed is `maxRange` times its share, its torque the curve's at `maxRa
 are its own `TASTable0`-`4`, at 15 C, over 0 ft's: the RNG column for the speed, RNGQ for the torque. `drag_trim.py` fits the
 front drag to them and `diagnose.py` checks them.
 
+`noTailRotorFrom = 100` (kt) is the speed from which the heading holds with no tail rotor, and below which it does not. The
+AH-64D's is the pack author's, 2026-12-19; no document on file. `diagnose.py` checks it; left out, it is not read.
+
 **The tools.** All in `python/dev`, all run with `BMKHS_CONFIG` set to the pack's
 `config\bmkhs_config`, all reading the pack as it is written. The fitting tools (`rotortables.py`,
 `ratefit.py`, `sidefit.py`, `tailfit.py`, `drag_trim.py`) write their tables into the pack on every
@@ -2096,7 +2099,7 @@ thing the real aircraft's numbers are.
 
 | Tool | Does | Changes |
 |---|---|---|
-| `trim6.py` | six-axis trim at every speed, the rig beside the real numbers | nothing - the check |
+| `trim6.py` | six-axis trim at every speed, the rig beside the real numbers; `--no-tail-rotor` trims each speed again with the tail rotor out (no thrust, no power) and the pedal held | nothing - the check |
 | `windtunnel.py` | imposes the real state at every speed and solves what the aircraft needs to hold it; what-if on the global numbers | nothing - where it stands |
 | `ratefit.py` | the cyclic's lift tables for the same rate either way at a given stick | main `pitchLiftCoefTable`, `rollLiftCoefTable` |
 | `rotortables.py` | the main rotor tables to the power curve (the section above) | main `liftCoefTable`, `dragCoefTable` |
@@ -2120,9 +2123,11 @@ thing the real aircraft's numbers are.
 | Hover bank; sideslip from `--wings-level-from` | `trim6.py` | 0.5 deg | 5, side axis |
 | Pedal against the expected pedal | `trim6.py`, `tailfit.py` | 0.05 | 6, yaw axis |
 | Full pedal each way past the hover; against the torque hot and heavy | `tailfit.py`'s flights | 5% of `yawRate` | 6 |
+| No tail rotor: the lowest speed from which every faster one holds, against `noTailRotorFrom`. Holds = trims with the tail rotor out, and stable in yaw there (`stability.py`) | `trim6.py --no-tail-rotor`, from `--wings-level-from` | ranked in 10 kt | 6 |
 | Main rotor lift factor, side force, tail CL needed against the pack's | `windtunnel.py` | the third decimal | 4, 5, 6 |
 
-The tolerances are the pack author's of 2026-12-19 for the angles and pedal, the tools' own for the rest. Full aft with
+The tolerances are the pack author's of 2026-12-19 for the angles and pedal, the tools' own for the rest; the no tail rotor's
+10 kt is only the unit it is ranked in, Claude's, not yet the pack author's. Full aft with
 the collective dropped is read and printed, not judged: it is the autorotation check. A speed that does not trim belongs to the step
 of the force or moment most left over there: side or yaw 5, fore-aft or vertical 4, pitch 3, roll 2; with everything balanced, to the
 control at its stop. RUN NEXT is the earliest step owning a speed that does not trim, else the earliest owning a miss. Past the

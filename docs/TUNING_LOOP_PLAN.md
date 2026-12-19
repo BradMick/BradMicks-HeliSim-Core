@@ -2,8 +2,8 @@
 
 Status: BUILDING, 2026-12-19. Agreed with the pack author point by point in the AH-64D session of 2026-12-19. Built, not yet
 tested by the author: the table writer (`python/dev/hpp.py`, with `write_table` and its log), the diagnosis
-(`python/dev/diagnose.py`), and the fitting tools made to write (section 7, row 3; each run on the AH-64D pack 2026-12-19).
-Next: the shared-axis solve.
+(`python/dev/diagnose.py`), and the fitting tools made to write (section 7, row 3; each run on the AH-64D pack 2026-12-19), and the no tail rotor trim (section 7, row 5).
+Next: the fuselage and airfoil scales, then the shared-axis solve.
 
 One loop tunes every force generator on the aircraft against the targets file, writing each setting into the pack and running
 the next step on what it wrote, until a full pass changes nothing. It replaces running the guide's table D by hand.
@@ -171,7 +171,7 @@ All of it is the rig, in `python/dev`. No SQF, so nothing in the DLL.
 | The diagnosis | Section 6 | `trim6.py`, `windtunnel.py`, `ratefit.py`, `tailfit.py`, `airframe.py` |
 | Existing solvers made to write | `ratefit.py`, `rotortables.py`, `drag_trim.py`, `sidefit.py`, `tailfit.py` write their tables through `hpp.write_table` (every changed cell logged) and return their result to the loop; every input from the targets file; `drag_trim.py` fits every front drag row, 0 ft included, to the torque at max range speed. BUILT 2026-12-19 | As they are |
 | Shared-axis solve | Section 4: sensitivities, the split, one step for every setting on the axis | New |
-| Fuselage top and side scales; airfoil lift scales; the no tail rotor trim | The settings of section 3. The no tail rotor trim is `trim6.py` with the tail rotor's thrust off and the sideslip free | New, on `trim6.py` |
+| Fuselage top and side scales; airfoil lift scales; the no tail rotor trim | The settings of section 3. The no tail rotor trim is `trim6.py` with the tail rotor out (no thrust, no power), the pedal held and the sideslip free. The no tail rotor trim BUILT 2026-12-19: `trim6.tail_off`, `trim6.no_tail`, `trim6.py --no-tail-rotor`, read by `diagnose.py` against `noTailRotorFrom` | New, on `trim6.py` |
 | The loop | Section 5, with its log | New |
 
 ## 8. What changes in the guide and the rules

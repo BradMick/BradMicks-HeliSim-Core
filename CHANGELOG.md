@@ -190,6 +190,10 @@
   first with the step of the tuning loop that owns it, a speed that does not trim with what is left over and each part's
   share of it, and the last line names the step to run next. Every number goes to `--out`. Writes nothing to the pack.
   The second piece of the tuning loop.
+- **No tail rotor.** `trim6.py --no-tail-rotor` trims each speed again with the tail rotor out (no thrust, no power, a tail
+  rotor drive failure) and the pilot's pedal held, beside the trim with it. `diagnose.py` reads, from `--wings-level-from`,
+  the lowest speed from which every faster one holds (trims, and stable in yaw by `stability.py`), against the targets file's
+  new `noTailRotorFrom`, owned by the yaw axis step.
 - **The fitting tools write the pack.** `rotortables.py`, `ratefit.py`, `sidefit.py`, `tailfit.py` and `drag_trim.py` write
   their tables into the pack on every run through `hpp.write_table`, and log every cell that changed, old and new, to
   `--log`. A fit with problems is written as reached, its problems listed after, exit 1; `ratefit.py` and `tailfit.py` write

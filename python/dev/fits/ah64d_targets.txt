@@ -44,6 +44,10 @@ maxRangeAlt         = 0 2000 4000 6000 8000     # ft
 maxRangeShare       = 1 0.986 0.978 0.946 0.907
 maxRangeTorqueShare = 1 0.979 0.955 0.943 0.958
 
+# No tail rotor: the heading holds from this speed up, and not below. The user, 2026-12-19: "in the apache, you have to stay
+# above 100kts if you have no tail rotor or you lose directional control and violently spin". No document on file.
+noTailRotorFrom = 100       # kt
+
 # The main rotor's tables (rotortables.py), carried over from its command line in ah64d.txt (line 9), unchanged.
 #   hover  the OGE hover at sea level, 15 C: weight:torque% per engine, lightest first
 #   curve  the power curve at gwt, kt:torque% per engine: the performance chart's. Each row's torque below is read off it.
