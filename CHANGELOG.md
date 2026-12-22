@@ -207,6 +207,14 @@
   each step: CONTINUE, GO BACK to the step owning a check that broke, or STOPPED with every miss left and what the tools
   said; DONE after a full pass that goes back nowhere, STUCK when one step sends it back to the same step twice. Every
   write and every step's end in `--log`.
+- **`limits.py`: how far each scale may go, worked out from published data for any aircraft.** A section's lift slope at zero
+  lift between 0.074 per deg, NACA Report 824's lowest rough section, and 2π per rad. The whole fuselage (front, top and side
+  sets about the CG) measured as wind tunnels measured real ones, over q R² or q R³, each measure inside the span of Padfield's
+  Lynx, Bo105 and Puma and the aircraft's own from its targets file (`fuselageLiftPerQ`, `fuselagePitchPerQ`,
+  `fuselageSidePerQ`, `fuselageYawPerQ`). The side's CD has none published and is held. `axisfit.py` keeps every scale inside,
+  holds one at its limit and solves the rest, and names each limit with its source where it stops. NOT FLOWN.
+- **`scales.py` works on any pack.** The wings, stabilator and fin are found by how each surface faces, not by the AH-64D's
+  names; a group the aircraft does not have, or a CM column a pack does not have, is left as it is.
 - **`hpp.py`: one value written.** `get_field`, `set_field` and `write_field` read and write a single value
   (`airfoil = "NACA 4418";`), logged like a table; `get_table(..., raw=True)` gives the cells as written.
 - **The fitting tools write the pack.** `rotortables.py`, `ratefit.py`, `sidefit.py`, `tailfit.py` and `drag_trim.py` write

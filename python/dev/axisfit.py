@@ -19,6 +19,10 @@ trim, or a scale would reach 0, which turns its source's shape over). Step 6 mov
 heading holds at the first targets speed from noTailRotorFrom, then halves back to where it just holds; the speed below
 is checked not to hold.
 
+Every scale stays inside its limits (limits.py: published section and fuselage data). A scale at a limit that the step
+would push past is held there and the rest solved again without it; a step that puts a fuselage measure outside its span
+is halved. Where it stops, each scale at its limit is named with the limit and its source.
+
 The scales reached are written into the pack (scales.write), every change logged to --log, then the setting by airspeed is
 fitted and written on top (steps 4 and 5). There the scales' best fit over every speed is where they stop, and the step is
 judged after the setting by airspeed; only a scale turning over, or nothing trimming, stops it before. --check solves and
@@ -37,8 +41,10 @@ import drag_trim as DT  # noqa: E402
 import sidefit as SF  # noqa: E402
 import diagnose as D  # noqa: E402
 import scales as S  # noqa: E402
+import limits as L  # noqa: E402
 
 SENS_STEP = 0.05  # a scale's fractional move to read its sensitivity
+EDGE = 1e-9  # a scale this close to its limit is at it
 PASS_MAX = 10
 HALVINGS = 5
 RIDGE = 1e-9  # of the largest diagonal: the step stays solvable when a scale moves nothing (then it does not move)
@@ -99,6 +105,40 @@ def fmt_scales(s):
     return '  '.join('%s x%.4f' % (n, v) for n, v in s.items())
 
 
+def at_limit(n, v, b):
+    """How a scale sits on its limit (limits.bounds' entry b), '' when it does not."""
+    lo, hi, why = b
+    if v >= hi - EDGE:
+        return '%s x%.4f, its highest: %s' % (n, v, why)
+    if v <= lo + EDGE:
+        return '%s x%.4f, its lowest: %s' % (n, v, why)
+    return ''
+
+
+def limit_note(s, B):
+    lines = [x for x in (at_limit(n, v, B[n]) for n, v in s.items()) if x]
+    return '; at its limit: %s' % '; '.join(lines) if lines else ''
+
+
+def bounded_step(J, r, names, s, B):
+    """The least-squares step with each scale at a limit that it would push past held where it is, the rest solved again
+    without it. ({name: fractional move}, [the held scales' limits]); None for the move when nothing is left free."""
+    free, held = list(names), []
+    while free:
+        cols = [names.index(n) for n in free]
+        dx = lsq([[row[j] for j in cols] for row in J], r)
+        if dx is None:
+            return None, held
+        d = dict.fromkeys(names, 0.0)
+        d.update(zip(free, dx))
+        out = [n for n in free if (d[n] > 0.0 and s[n] >= B[n][1] - EDGE) or (d[n] < 0.0 and s[n] <= B[n][0] + EDGE)]
+        if not out:
+            return d, held
+        held += [at_limit(n, s[n], B[n]) for n in out]
+        free = [n for n in free if n not in out]
+    return None, held
+
+
 def settle(step, c):
     """(scales, the numbers on them, 'SETTLED' or 'STOPPED', why)."""
     names = STEPS[step][1]
@@ -124,16 +164,22 @@ def settle(step, c):
         used = [k for k in live if None not in J[k]]
         if not used:
             return s, base, 'STOPPED', 'every number loses its trim when a scale moves'
-        dx = lsq([J[k] for k in used], [(base[k][2] - base[k][1]) / base[k][3] for k in used])
-        if dx is None:
-            return s, base, 'STOPPED', 'the sensitivities give no step'
+        B = L.bounds(c.af, s, c.targets)
+        d, held = bounded_step([J[k] for k in used], [(base[k][2] - base[k][1]) / base[k][3] for k in used], names, s, B)
+        if d is None:
+            return s, base, 'STOPPED', ('every scale that moves a miss is at its limit: %s' % '; '.join(held)
+                                        if held else 'the sensitivities give no step')
         was, why = cost(base, live), 'the misses stop shrinking'
         for h in range(HALVINGS + 1):
             t = 0.5 ** h
-            new = {n: s[n] * (1.0 + t * d) for n, d in zip(names, dx)}
+            new = {n: min(max(s[n] * (1.0 + t * d[n]), B[n][0]), B[n][1]) for n in names}
             flat = [n for n in names if new[n] <= 0.0]
             if flat:
                 why = '%s would go to %.4f, turning its source\'s shape over' % (flat[0], new[flat[0]])
+                continue
+            bad = L.outside(c.af, new, s, c.targets)
+            if bad:
+                why = 'the step puts the fuselage outside its published span: %s' % '; '.join(bad)
                 continue
             nums = read(step, c, new)
             lost = [nums[k][0].strip() for k in live if nums[k][1] is None]
@@ -146,8 +192,8 @@ def settle(step, c):
                     '%+.3f' % (g - w) if g is not None else 'no trim' for _, g, w, _ in base)))
                 break
         else:
-            return s, base, 'STOPPED', why
-    return s, base, 'STOPPED', 'not settled in %d passes' % PASS_MAX
+            return s, base, 'STOPPED', why + limit_note(s, B)
+    return s, base, 'STOPPED', 'not settled in %d passes' % PASS_MAX + limit_note(s, L.bounds(c.af, s, c.targets))
 
 
 def onset(c):
@@ -177,29 +223,46 @@ def onset(c):
         return s, rows, 'SETTLED', ''
     if rows[at]['trim']['ok']:
         return s, rows, 'STOPPED', '%.0f kt trims with no tail rotor and is not stable in yaw' % at
-    left = rows[at]['leftYaw']
-    J = []
-    for n in names:
-        moved = look(dict(s, **{n: 1.0 + SENS_STEP}))[at]
-        J.append(((moved['leftYaw'] or 0.0) - left) / SENS_STEP)
-        D.say('%s moved %+.0f%%: the yaw left over at %.0f kt %+.0f Nm per unit' % (n, SENS_STEP * 100, at, J[-1]))
-    dx = lsq([J], [-left])
-    if dx is None or not any(dx):
-        return s, rows, 'STOPPED', 'neither %s moves the yaw left over at %.0f kt' % (' nor '.join(names), at)
-    ray = lambda t: {n: 1.0 + t * d for n, d in zip(names, dx)}
-    lo, hi = 0.0, None
-    t = 1.0
-    for _ in range(ONSET_DOUBLINGS + 1):
-        if any(v <= 0.0 for v in ray(t).values()):
-            return s, rows, 'STOPPED', 'a scale reaches 0 before %.0f kt holds: %s' % (at, fmt_scales(ray(t)))
-        r = look(ray(t))
-        D.say('along the step x%.0f: %s; %.0f kt %s' % (t, fmt_scales(ray(t)), at, 'holds' if r[at]['holds'] else 'does not hold'))
-        if r[at]['holds']:
-            hi, rows = t, r
+    held = []
+    #Each round goes along the step until it holds or a scale reaches its limit; that scale is held there and the
+    #rest go on in the next round
+    for _ in range(len(names) + 1):
+        left = rows[at]['leftYaw']
+        if left is None:
+            return s, rows, 'STOPPED', '%.0f kt does not trim with the tail rotor either at %s' % (at, fmt_scales(s))
+        B = L.bounds(c.af, s, c.targets)
+        J = []
+        for n in names:
+            moved = look(dict(s, **{n: s[n] * (1.0 + SENS_STEP)}))[at]
+            J.append(((moved['leftYaw'] or 0.0) - left) / SENS_STEP)
+            D.say('%s moved %+.0f%%: the yaw left over at %.0f kt %+.0f Nm per unit' % (n, SENS_STEP * 100, at, J[-1]))
+        d, h = bounded_step([J], [-left], names, s, B)
+        held += [x for x in h if x not in held]
+        if d is None or not any(d.values()):
+            return s, rows, 'STOPPED', '%.0f kt does not hold: %s' % (at, '; '.join(held) if held else
+                                                                     'neither %s moves the yaw left over' % ' nor '.join(names))
+        ray = lambda t, s=s, d=d: {n: s[n] * (1.0 + t * d[n]) for n in names}
+        #The farthest along the step every scale stays inside its limits
+        tmax = min(((B[n][1] if d[n] > 0.0 else B[n][0]) / s[n] - 1.0) / d[n] for n in names if d[n])
+        lo, hi, t = 0.0, None, min(1.0, tmax)
+        for _ in range(ONSET_DOUBLINGS + 1):
+            if any(v <= 0.0 for v in ray(t).values()):
+                return s, rows, 'STOPPED', 'a scale reaches 0 before %.0f kt holds: %s' % (at, fmt_scales(ray(t)))
+            r = look(ray(t))
+            D.say('along the step x%.3g: %s; %.0f kt %s' % (t, fmt_scales(ray(t)), at, 'holds' if r[at]['holds'] else 'does not hold'))
+            if r[at]['holds']:
+                hi, rows = t, r
+                break
+            if t >= tmax:
+                break
+            lo, t = t, min(t * 2.0, tmax)
+        if hi is not None:
             break
-        lo, t = t, t * 2.0
-    if hi is None:
-        return ray(lo), r, 'STOPPED', '%.0f kt does not hold at %s' % (at, fmt_scales(ray(lo)))
+        if t < tmax:
+            return ray(lo), r, 'STOPPED', '%.0f kt does not hold at %s' % (at, fmt_scales(ray(lo)))
+        s, rows = ray(tmax), r
+    else:
+        return s, rows, 'STOPPED', '%.0f kt does not hold%s' % (at, limit_note(s, L.bounds(c.af, s, c.targets)))
     for _ in range(ONSET_HALVINGS):
         mid = 0.5 * (lo + hi)
         r = look(ray(mid))
@@ -229,6 +292,9 @@ def main():
     c = Ctx(af, targets, gwt, rho, pa, fat, a.wings_level_from)
     name, names = STEPS[a.step]
     D.say('step %d, %s: %s; %.0f kg, %.0f ft, %.0f C, wings level from %.0f kt' % (a.step, name, ', '.join(names), gwt, pa, fat, c.wlf))
+    print('Limits (limits.py), as a factor on the pack as it is:')
+    for n, (lo, hi, why) in L.bounds(af, {n: 1.0 for n in names}, targets).items():
+        print('  %-16s x%.4f to x%.4f   %s' % (n, lo, hi, why))
     byAirspeed = a.step in (4, 5)
     if a.step == 6:
         s, rows, state, why = onset(c)

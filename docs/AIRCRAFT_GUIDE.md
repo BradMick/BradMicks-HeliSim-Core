@@ -2110,7 +2110,8 @@ thing the real aircraft's numbers are.
 | `sixdof.py` | Core's rigid body on the rig: fly a trim after a disturbance | nothing |
 | `loopbench.py` | a window of a logged flight re-flown with a control law in the pilot's place, or with `--stick` on the pilot's own logged cyclic, to see whether a change cures an upset; with `--hover`, auto pedal whole, the hover and the pedal keys in it | nothing - see "Tuning auto pedal from a flight" |
 | `diagnose.py` | every number in the targets file read at once: what misses, by how much, which step of the tuning loop owns it, which to run next | nothing - the first piece of the tuning loop (`docs/TUNING_LOOP_PLAN.md`); not yet in table D |
-| `scales.py` | the settings with no airspeed in them: a column of the fuselage top's or side's `coefTable[]` scaled whole (CL, CD, CM), and the lift of the wings', stabilator's and fin's airfoil sections between their ±90 rows; run alone it lists each and where it lives | the column or section's CL; a section that is not the surface's own is copied first ("A section of your own") - the tuning loop's, not yet in table D |
+| `scales.py` | the settings with no airspeed in them: a column of the fuselage top's or side's `coefTable[]` scaled whole (CL, CD, CM), and the lift of the wings', stabilator's and fin's airfoil sections between their ±90 rows; the groups by how each surface faces; run alone it lists each and where it lives | the column or section's CL; a section that is not the surface's own is copied first ("A section of your own") - the tuning loop's, not yet in table D |
+| `limits.py` | how far each of `scales.py`'s settings may go, from published data: section lift slope, and the whole fuselage measured as wind tunnels measured real ones; run alone it prints the published measures, the pack's, and each range | nothing - read by `axisfit.py` |
 | `tuneloop.py` | the tuning loop: steps 2 to 6 in turn, each step's tools as their own processes, `diagnose.py` after each; CONTINUE, GO BACK, STOPPED, DONE or STUCK | what its steps' tools write - not yet in table D |
 | `axisfit.py` | the shared-axis solve: one step's scales moved together, the miss split by sensitivity, then the setting by airspeed on top (step 3 nose attitude; 4 torque at max range, then `drag_trim.py`; 5 sideslip, then `sidefit.py`; 6 no tail rotor) | the scales, and the step's table by airspeed - the tuning loop's, not yet in table D |
 
@@ -2161,7 +2162,41 @@ the table by airspeed takes the rest; a step is judged after it. A scale that wo
 the step. The scales reached are written through `scales.write`, the table by airspeed after them, every change logged. Exit 1 when a
 number misses at the end.
 
-No limit on how far a scale may go is set yet: the pack author's (docs/TUNING_LOOP_PLAN.md, section 10).
+Every scale stays inside the limits `limits.py` works out, printed at the start of each run. A scale at its limit that the step would
+push past is held there and the rest are solved again without it; a step that puts a fuselage measure outside its span is halved.
+Where the step stops, each scale at its limit is named with the limit and its source. A miss left with the scales at their limits
+is the finding: the shape the published data allows does not give that number, and something outside the scales is the cause.
+
+**`limits.py`.** `--targets` (or `--gwt`, `--bc`, `--cg`). The limits are worked out for any aircraft from published data; one
+aircraft's own numbers go only in its targets file.
+
+| Setting | Measure | Held between |
+|---|---|---|
+| wings, stabilator, fin lift | the section's lift slope at zero lift | 0.074 per deg, the lowest of NACA Report 824's sections, rough (fig. 38(e), p. 32, read off the graph), and 2π per rad, thin airfoil theory, which the sections come very close to (p. 30) |
+| top CL | the whole fuselage's lift slope, over q R² | the published fuselages' lowest and highest |
+| top CM | its pitch moment slope about the CG, over q R³ | the same |
+| top CD | its body-axis drag at ±10 deg incidence over that at 0, over q R² | the same |
+| side CL | its side force slope, over q R² | the same |
+| side CM | its yaw moment slope about the CG, over q R³ | the same |
+| side CD | none published | held where it is |
+
+The whole fuselage is the front, top and side sets together, at 30.48 m/s and sea level; R is the main rotor's radius, so fuselages of
+any size compare. The published fuselages are Padfield's wind tunnel fits for the Lynx, Bo105 and Puma (*Helicopter Flight Dynamics*,
+eqns 4B.1 to 4B.15, pp. 267-268; their radii pp. 261, 263, 265). The book gives no density for them: sea level is assumed. Eqn 4B.2 is
+printed X; it is in sideslip alone, the side force. Adding another published fuselage to `limits.FUSELAGES`, with its source, widens
+the spans for every aircraft. An aircraft's own published fuselage goes in its targets file, each derivative over q in m² or m³ per
+rad, and widens its own spans only:
+
+| Targets key | Sign |
+|---|---|
+| `fuselageLiftPerQ` | + up |
+| `fuselagePitchPerQ` | + nose up |
+| `fuselageSidePerQ` | + right |
+| `fuselageYawPerQ` | + nose right |
+
+A setting the pack already has outside its span may move only back toward it. A group with no surfaces, or a CM column the pack does
+not have, is held. The groups come from how each surface faces: horizontal and named for a wing, the wings; any other horizontal one,
+the stabilator; vertical, the fin. A group's surfaces must name one section.
 
 **`tuneloop.py`.** `--targets`, `--wings-level-from` and `--log <file>`. The steps, each tool run as its own process so it reads
 the pack as the last one wrote it:

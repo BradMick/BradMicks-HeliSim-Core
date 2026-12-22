@@ -63,6 +63,10 @@ is shared, and the correction is split between them by sensitivity (section 4).
 - **Lift of the fin, stabilator and wings**: a section of the pack's own in `helisim_airfoils.hpp` with its lift column scaled, the
   way "AH-64D Vertical Fin" already is. The ±90, ±135 and ±180 rows stay as they are; only the 11 rows between them change
   (the guide, "A section of your own"). The wings share one section, the stabilator gets its own. No Core field is added.
+- **How far**: each scale inside the limits `limits.py` works out from published data, for any aircraft (the guide, `limits.py`):
+  a section's lift slope at zero lift between Report 824's lowest rough section and 2π per rad; the whole fuselage's lift, pitch
+  moment, drag change, side force and yaw moment, over q R² or q R³, inside the span of the published wind tunnel fuselages and the
+  aircraft's own from its targets file. The side's CD has none published and is held.
 - **Not touched**: the surfaces' geometry (`fm.p3d`), `dynPressureRatio`, the stabilator's area and its schedule
   (`heliSimStabTable[]`), and everything rule 31 of the author's rules leaves alone.
 - **A setting with no airspeed in it** (the fuselage scales, the airfoil lift scales) is one value for every speed, tuned against
@@ -172,6 +176,7 @@ All of it is the rig, in `python/dev`. No SQF, so nothing in the DLL.
 | Existing solvers made to write | `ratefit.py`, `rotortables.py`, `drag_trim.py`, `sidefit.py`, `tailfit.py` write their tables through `hpp.write_table` (every changed cell logged) and return their result to the loop; every input from the targets file; `drag_trim.py` fits every front drag row, 0 ft included, to the torque at max range speed. BUILT 2026-12-19 | As they are |
 | Shared-axis solve | Section 4: sensitivities, the split, one step for every setting on the axis. BUILT 2026-12-19: `axisfit.py`, steps 3 to 6 | New |
 | Fuselage top and side scales; airfoil lift scales; the no tail rotor trim | The settings of section 3. The no tail rotor trim is `trim6.py` with the tail rotor out (no thrust, no power), the pedal held and the sideslip free. BUILT 2026-12-19: the no tail rotor trim (`trim6.tail_off`, `trim6.no_tail`, `trim6.py --no-tail-rotor`, read by `diagnose.py` against `noTailRotorFrom`) and the scales (`scales.py`) | New, on `trim6.py` |
+| The limits | Section 3, "How far". BUILT 2026-12-22: `limits.py`, read by `axisfit.py` | New |
 | The loop | Section 5, with its log. BUILT 2026-12-19: `tuneloop.py`; `diagnose.py --json` for it. Not settled: where its log is kept, and whether the tools rewrite the comments above the tables they write (they leave them as they were) | New |
 
 ## 8. What changes in the guide and the rules
@@ -193,5 +198,7 @@ the flown rotor file `3fabbac95` with the held keys and the targets of 2026-12-1
 
 ## 10. Open
 
-- **How far each setting may go.** A scale needs a limit for STOPPED to mean anything. On record: "A factor of two on a wing's
-  lift is not a fit" (`windtunnel.py`), and the side force "a few hundredths, around a tenth at high speed" (`sidefit.py`).
+- **How far each setting may go.** Settled 2026-12-22: the tools work it out from published data, for any aircraft
+  (`limits.py`); the pack author has no number to give and the tools are to calculate one. Still open in it: the density Padfield's
+  fuselage data were taken at (sea level assumed); a published measure for the side's CD; groups whose surfaces name more than one
+  section (the EC665's fins).

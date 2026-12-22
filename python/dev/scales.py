@@ -5,6 +5,9 @@
     wings lift                    the CL of the wings' airfoil section, the rows between its +-90 anchors scaled
     stabilator lift, fin lift     the same on the stabilator's and the fin's
 
+The groups come from how each surface faces (surfaces()): horizontal and named for a wing, the wings; any other
+horizontal one, the stabilator; vertical, the fin. A group's surfaces must name one section.
+
 A scale is a factor on the pack as it is now: 1 changes nothing. tried() puts scales on the rig's airframe and takes them
 off after; write() writes one into the pack, every change logged. A surface whose section is not its own (another surface
 or a rotor names it too, or its name does not end in the surface's label) first gets a copy of it, the next AirfoilNN with
@@ -16,6 +19,7 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          every setting, where it lives in the pack and its values. Writes nothing.
 """
 import contextlib
+import functools
 import glob
 import os
 import re
@@ -33,13 +37,30 @@ ANCHOR = 90.0  # deg: a section's rows at or past it are its anchors
 
 COLUMNS = {'CL': 1, 'CD': 2, 'CM': 3}
 SETS = {'top': 'fuselageTop', 'side': 'fuselageSide'}
-SURFACES = {'wings': ('leftWing', 'rightWing'), 'stabilator': ('stabilator',), 'fin': ('verticalFin',)}
 LABEL = {'wings': 'Wing', 'stabilator': 'Stabilator', 'fin': 'Vertical Fin'}
 SETTINGS = ['top CL', 'top CD', 'top CM', 'side CL', 'side CD', 'side CM', 'wings lift', 'stabilator lift', 'fin lift']
 
 
 def _path(f):
     return os.path.join(E.AH64_CONFIG, f)
+
+
+@functools.lru_cache(maxsize=None)
+def surfaces(group):
+    """The pack's surfaces in a group, by how each faces: a horizontal one named for a wing is in the wings, any other
+    horizontal one in the stabilator, a vertical one in the fin. A group may have none."""
+    out = []
+    for w in E.parse_hpp(_path(WINGS_FILE))['Wings'].values():
+        facing, name = w['facing'].lower(), w.get('name', '')
+        if facing in ('up', 'down'):
+            g = 'wings' if 'wing' in name.lower() else 'stabilator'
+        elif facing in ('left', 'right'):
+            g = 'fin'
+        else:
+            continue
+        if g == group:
+            out.append(name)
+    return tuple(out)
 
 
 def _split(name):
@@ -51,8 +72,8 @@ def _split(name):
 
 
 def scale_column(rows, j, s):
-    """rows with column j times s."""
-    return [r[:j] + [r[j] * s] + r[j + 1:] for r in rows]
+    """rows with column j times s. A row without column j (no CM: Core takes it as 0) is as it was."""
+    return [r[:j] + [r[j] * s] + r[j + 1:] if len(r) > j else list(r) for r in rows]
 
 
 def scale_lift(rows, s):
@@ -75,7 +96,7 @@ def apply(af, scales):
             f['coefTable'] = scale_column(f['coefTable'], j, s)
         else:
             for w in af.wings:
-                if w['name'] in SURFACES[what]:
+                if w['name'] in surfaces(what):
                     keep.append((w, 'airfoilTable', w['airfoilTable']))
                     w['airfoilTable'] = scale_lift(w['airfoilTable'], s)
     return keep
@@ -107,8 +128,10 @@ def _cells(raw, new, keep):
 
 def section_of(group):
     """The airfoil section the group's surfaces name; they must name one."""
+    if not surfaces(group):
+        raise H.TableError('this aircraft has no %s' % group)
     text = H.read_text(_path(WINGS_FILE))
-    names = {H.get_field(text, 'airfoil', ('name', w)) for w in SURFACES[group]}
+    names = {H.get_field(text, 'airfoil', ('name', w)) for w in surfaces(group)}
     if len(names) != 1:
         raise H.TableError('the %s name %d sections, %s: they must share one' % (group, len(names), ', '.join(sorted(names))))
     return names.pop()
@@ -126,7 +149,7 @@ def users(section):
 
 def own(group, section):
     """True when the section is the group's alone, and named for it."""
-    return section.endswith(LABEL[group]) and users(section) == len(SURFACES[group])
+    return section.endswith(LABEL[group]) and users(section) == len(surfaces(group))
 
 
 def _class_of(text, section):
@@ -158,7 +181,7 @@ def make_own(group, log):
     text = H.set_field(text[:last] + '\n' + body + text[last:], 'numAirfoils', n)
     H.write_text(path, text)
     H._log(log, path, None, 'class Airfoil%02d added', ['name "%s", copied from "%s"' % (name, src), 'numAirfoils %d -> %d' % (n - 1, n)])
-    for w in SURFACES[group]:
+    for w in surfaces(group):
         H.write_field(_path(WINGS_FILE), 'airfoil', name, log, ('name', w))
     return name
 
@@ -199,8 +222,11 @@ def main():
         kind, what, j = _split(name)
         if kind == 'fuselage':
             rows = H.get_table(fus, 'coefTable', ('name', what))
-            print('%-16s %s coefTable[] column %d: %s' % (name, what, j, ' '.join('%g' % r[j] for r in rows)))
+            print('%-16s %s coefTable[] column %d: %s' % (name, what, j, ' '.join('%g' % r[j] if len(r) > j else '-' for r in rows)))
         else:
+            if not surfaces(what):
+                print('%-16s this aircraft has no %s' % (name, what))
+                continue
             section = section_of(what)
             rows = H.get_table(air, 'table', ('name', section))
             print('%-16s "%s"%s, CL between the anchors: %s' % (

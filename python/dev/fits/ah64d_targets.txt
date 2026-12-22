@@ -48,6 +48,15 @@ maxRangeTorqueShare = 1 0.979 0.955 0.943 0.958
 # above 100kts if you have no tail rotor or you lose directional control and violently spin". No document on file.
 noTailRotorFrom = 100       # kt
 
+# The fuselage's own derivatives over the dynamic pressure, which limits.py adds to the published fuselages' spans for this
+# aircraft: "Comprehensive Modeling of the Apache with CAMRAD II", Table 3, p. 4, from ADS10. The table prints ft2 and ft3
+# with no angle unit; per deg is read, the only reading that gives an Apache-sized fuselage. Claude's arithmetic, 2026-12-22:
+# 3 ft2/deg x 0.09290 x 57.30, 17 and -20 ft3/deg x 0.02832 x 57.30. Its side force slope is left out: printed "3., ft3",
+# a force in a moment's unit, + where every published fuselage's is -.
+fuselageLiftPerQ  = 15.969    # m2 per rad, + up
+fuselagePitchPerQ = 27.581    # m3 per rad, + nose up
+fuselageYawPerQ   = -32.449   # m3 per rad, + nose right
+
 # The main rotor's tables (rotortables.py), carried over from its command line in ah64d.txt (line 9), unchanged.
 #   hover  the OGE hover at sea level, 15 C: weight:torque% per engine, lightest first
 #   curve  the power curve at gwt, kt:torque% per engine: the performance chart's. Each row's torque below is read off it.

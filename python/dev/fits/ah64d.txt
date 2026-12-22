@@ -6465,3 +6465,27 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
        moves a degree on the fourth decimal.
      Not tested: the copy of a shared section (scales.make_own). No tool writes a wing or stabilator scale unless step 3
        moves one, and step 3 settles here with no move.
+   PUT BACK, 2026-12-19. The user: no made-up sections, every setting constrained; the fin "is approved, it's not unrealistic"
+     as it was. The two test writes above went back to their old values from the log: "AH-64D Vertical Fin" CL, fuselageSide
+     CL and CM, sideForceCorrection. helisim_airfoils.hpp matches git; the stage 3 writes stay.
+   THE LIMITS, 2026-12-22. NOT FLOWN. The user: the tools work out how far a setting may go, for any aircraft, from real data.
+     limits.py, read by axisfit.py (the guide, limits.py). A section's lift slope at zero lift between 0.074 per deg (NACA Report
+     824 fig. 38(e), p. 32, its lowest, rough) and 2 pi per rad (p. 30). The whole fuselage, over q R^2 or q R^3, inside the
+     span of Padfield's Lynx, Bo105 and Puma (eqns 4B.1-4B.15; sea level density assumed, the book gives none) and the
+     AH-64D's own: ah64d_targets.txt fuselageLiftPerQ, fuselagePitchPerQ, fuselageYawPerQ from the CAMRAD II paper's Table 3
+     (ADS10), per deg read (the table gives no angle unit). Its side force slope is left out: printed "3., ft3", + where every
+     published one is -.
+     limits.py on the pack, measure here against the span: lift slope 0.2858 per rad, 0.0890 (Bo105) to 0.2984 (its own);
+       pitch moment slope 0.0607, 0.0352 (Puma) to 0.1867 (Bo105); drag change -0.00256, -0.00407 (Lynx) to -0.00001 (Bo105);
+       side force slope -0.1324, outside -0.1748 (Bo105) to -0.3817 (Lynx), weaker than all; yaw moment slope -0.0613,
+       outside -0.0682 (Lynx) to -0.1489 (Bo105), less unstable than all. Sections: wings and fin 0.1095 per deg (x1.0011
+       reaches 2 pi), stabilator 0.1114 (over 2 pi: it may only come down).
+     axisfit.py --check with the limits, nothing written:
+       Step 3: settled with no move, as before.
+       Step 4: settled with no move, as before.
+       Step 5: side CL x1.0857 and held there: the side is outside its span and may only move toward it, and the step wanted
+         it lower. sidefit.py after it: 16.24 for 20 at 20 kt, 3.89 for 3.3 at 140, the open fault above.
+       Step 6: fin lift x1.0011 (2 pi), side CM x1.0000 (outside its span, and the step wanted it less unstable still).
+         100 kt does not hold: 8,599 Nm nose right left over. The fit without limits got there only with the fin's slope at
+         0.142 per deg, past 2 pi. With the published limits, the fin and fuselage side do not hold the heading at 100 kt
+         with the tail rotor out; something outside these scales is the cause, not found.
