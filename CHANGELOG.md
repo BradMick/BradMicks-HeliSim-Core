@@ -213,6 +213,13 @@
   Lynx, Bo105 and Puma and the aircraft's own from its targets file (`fuselageLiftPerQ`, `fuselagePitchPerQ`,
   `fuselageSidePerQ`, `fuselageYawPerQ`). The side's CD has none published and is held. `axisfit.py` keeps every scale inside,
   holds one at its limit and solves the rest, and names each limit with its source where it stops. NOT FLOWN.
+- **`sidefit.py` fits the sideslip the free trim flies.** It solved each speed with one fraction at every airspeed, but the
+  trim reads the table at the speed in the rotor disc's plane, a little under the airspeed, so the free trim landed elsewhere:
+  3.89 for 3.3 deg at 140 kt on the AH-64D. Each speed is now solved with the whole table in place and every speed again until
+  no cell moves, written to five decimals: 40 to 140 kt land on their targets. 20 kt is 19.24 for 20.
+- **`tuneloop.py` finishes the pass.** A step that ends STOPPED is logged with its misses and the loop goes on to the next
+  step; the misses are listed at the end of the pass. It ended the run there before.
+- **`drag_trim.py`'s status lines keep the stall watch quiet** under `axisfit.py`, which printed a stack dump mid-run.
 - **`scales.py` works on any pack.** The wings, stabilator and fin are found by how each surface faces, not by the AH-64D's
   names; a group the aircraft does not have, or a CM column a pack does not have, is left as it is.
 - **`hpp.py`: one value written.** `get_field`, `set_field` and `write_field` read and write a single value
@@ -220,7 +227,8 @@
 - **The fitting tools write the pack.** `rotortables.py`, `ratefit.py`, `sidefit.py`, `tailfit.py` and `drag_trim.py` write
   their tables into the pack on every run through `hpp.write_table`, and log every cell that changed, old and new, to
   `--log`. A fit with problems is written as reached, its problems listed after, exit 1; `ratefit.py` and `tailfit.py` write
-  their best pass when the rates do not settle, and `ratefit.py` writes nothing when a speed loses its trim. `--check` writes
+  their best pass when the rates do not settle, and `ratefit.py` holds a speed that loses its trim at the lowest it trims at,
+  fits the rest and writes them, the held speed listed as a problem (2026-12-22; it wrote nothing before). `--check` writes
   nothing. The third piece of the tuning loop. NOT FLOWN.
 - **The targets file holds every input.** Torque is no longer a column: `curve = kt:torque% ...` is the power curve and each
   row's torque is read off it. `hover`, `peak`, and the optional `maxEndurance` and `hoverColl`, are the main rotor's.

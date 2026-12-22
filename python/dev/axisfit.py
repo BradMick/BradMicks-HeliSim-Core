@@ -324,7 +324,7 @@ def main():
         table(nums, 'on the scales')
     S.apply(af, s)
     if a.step == 4 and not stop:
-        r = DT.fit(af, targets, gwt, fat, c.wlf)
+        r = DT.fit(af, targets, gwt, fat, c.wlf, D.say)
         problems += r['problems']
     elif a.step == 5 and not stop:
         out = SF.fit(af, targets, gwt, rho, pa, c.wlf)

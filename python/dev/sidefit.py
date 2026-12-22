@@ -13,6 +13,9 @@ Every airspeed in the targets file that gives BOTH a sideslip and a bank gets a 
 no sideslip and the bank it hangs at, forward flight wings level at the sideslip the flight path
 marker shows. At each, sideslip and bank are imposed and all six forces and moments are balanced
 for pitch, collective, both cyclics, the pedal - and the side force fraction that makes it hold.
+Each speed is solved with the whole table in place, the others' cells as they stand: the trim reads the table at the speed in
+the rotor disc's plane, a little under the airspeed, so a speed's cell and the one below both count. Every speed is solved
+again until no cell moves. Written to five decimals: at 20 kt the fourth moves the sideslip a degree.
 
 Printed: the row for each speed beside the pack's value there now, and the pedal and lateral
 cyclic the aircraft then trims at. The pedal will not be the real pedal yet: that is the tail
@@ -36,14 +39,25 @@ import trim6 as T  # noqa: E402
 import hpp as H  # noqa: E402
 
 
-def solve(af, main, kt, beta, bank, gwt, rho, pa, guess, sf0):
-    """Sideslip and bank imposed at kt: (trim dict with the side force fraction 'sf', ok)."""
+SWEEPS_MAX = 20  # every speed solved again this often at most, until no cell moves
+SF_MOVE = 1e-7  # a cell moving less than this has stopped
+
+
+def table(cells):
+    """sideForceCorrection[] as the rig holds it, from {kt: fraction}."""
+    return [[kt * A.KNOTS_TO_MPS, sf] for kt, sf in sorted(cells.items())]
+
+
+def solve(af, main, kt, beta, bank, gwt, rho, pa, guess, cells):
+    """Sideslip and bank imposed at kt, the whole table in place with kt's own cell the one solved: (trim dict with the side
+    force fraction 'sf', ok). The trim reads the table at the speed in the rotor disc's plane, a little under the airspeed
+    (fn_simpleRotor's _velXY), so the cell below kt counts too."""
     V = kt * A.KNOTS_TO_MPS
 
     def res(y):
-        main['sideForceCorrection'] = [[0.0, y[5]], [1000.0, y[5]]]
+        main['sideForceCorrection'] = table({**cells, kt: y[5]})
         return T.residual(af, [y[0], bank, beta, y[1], y[2], y[3], y[4]], V, gwt, rho, pa)
-    y0 = [guess['pitch'], guess['coll'], guess['cyc'], guess['cycLR'], guess['pedal'], sf0]
+    y0 = [guess['pitch'], guess['coll'], guess['cyc'], guess['cycLR'], guess['pedal'], cells[kt]]
     y, r0 = T.newton(res, y0, [1e-3, 1e-5, 1e-5, 1e-5, 1e-5, 1e-5], [4.0, 0.15, 0.15, 0.15, 0.25, 0.05])
     res(y)
     ok = max(abs(v) for v in r0) < 1e-5 and 0.0 <= y[1] <= 1.0 and all(abs(v) <= 1.0 for v in y[2:5])
@@ -53,27 +67,37 @@ def solve(af, main, kt, beta, bank, gwt, rho, pa, guess, sf0):
 
 
 def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
-    """[(kt, m/s, fraction, trim, ok)] for every targets row with a sideslip and a bank. The rig is left
-    with the new rows set."""
+    """[(kt, m/s, fraction, trim, ok, the pack's fraction there before)] for every targets row with a sideslip and a bank.
+    Each speed is solved with the others' cells in place, then every speed again until no cell moves more than SF_MOVE.
+    The rig is left with the new rows set."""
     main = [r for r in af.rotors if r['type'].lower() == 'main'][0]
     old = main.get('sideForceCorrection') or [[0.0, 0.0], [1000.0, 0.0]]
     rows = [r for _, r in sorted(targets['rows'].items()) if r.get('sideslip') is not None and r.get('bank') is not None]
-    base = T.sweep(af, [r['kt'] for r in rows], gwt, rho, pa, wingsLevelFrom)
-    out = []
-    for r in rows:
-        kt = r['kt']
-        V = kt * A.KNOTS_TO_MPS
-        main['sideForceCorrection'] = old
-        t, ok = solve(af, main, kt, r['sideslip'], r['bank'], gwt, rho, pa, base[kt], E.math_linear_interp(old, V)[1])
-        out.append((kt, V, t['sf'], t, ok, E.math_linear_interp(old, V)[1]))
-    main['sideForceCorrection'] = [[v, sf] for _, v, sf, _, _, _ in out]
+    guess = T.sweep(af, [r['kt'] for r in rows], gwt, rho, pa, wingsLevelFrom)
+    was = {r['kt']: E.math_linear_interp(old, r['kt'] * A.KNOTS_TO_MPS)[1] for r in rows}
+    cells = dict(was)
+    for n in range(1, SWEEPS_MAX + 1):
+        out, moved = [], 0.0
+        for r in rows:
+            kt = r['kt']
+            t, ok = solve(af, main, kt, r['sideslip'], r['bank'], gwt, rho, pa, guess[kt], cells)
+            moved, cells[kt] = max(moved, abs(t['sf'] - cells[kt])), t['sf']
+            if ok:
+                guess[kt] = t
+            out.append((kt, kt * A.KNOTS_TO_MPS, t['sf'], t, ok, was[kt]))
+        if moved < SF_MOVE:
+            break
+    else:
+        out = [(kt, V, sf, dict(t, why=t['why'] or 'the cells still move after %d sweeps' % SWEEPS_MAX), False, w)
+               for kt, V, sf, t, ok, w in out]
+    main['sideForceCorrection'] = table(cells)
     return out
 
 
 def write(out, log):
     """sideForceCorrection[] into the main rotor's class in the pack, logged. Cells changed."""
     return H.write_table(os.path.join(E.AH64_CONFIG, 'helisim_simpleRotor.hpp'), 'sideForceCorrection',
-                         [[H.Raw(A.kt_key(V)), sf] for _, V, sf, _, _, _ in out], log, ('%g', '%.4f'), where=('type', 'main'))
+                         [[H.Raw(A.kt_key(V)), sf] for _, V, sf, _, _, _ in out], log, ('%g', '%.5f'), where=('type', 'main'))
 
 
 if __name__ == '__main__':

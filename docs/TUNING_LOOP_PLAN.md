@@ -123,9 +123,11 @@ and runs the diagnosis again. It ends on one of:
 - **GO BACK to step n** - a check that passed has moved past its tolerance. Named: the check, from what to what, and the step
   that owns it. The loop goes back to the earliest such step.
 - **STOPPED** - a setting reached its limit and the number still misses. Named: the speed, the setting, its value and limit, and
-  what is left of the miss.
+  what is left of the miss. The miss goes in the report and the loop goes on to the next step; the step is not run again for
+  it (the pack author, 2026-12-22).
 
-**It is done** when a full pass from step 2 to step 6 moves nothing past its tolerance. **It is stuck** when the same two steps
+**It is done** when a full pass from step 2 to step 6 goes back nowhere. The misses its STOPPED steps left are listed at its end,
+and it exits 1 if there are any. **It is stuck** when the same two steps
 send each other back twice: it stops and prints both, with their numbers. Neither is ever run again hoping for another result.
 
 **Tolerances**, the guide's as they stand: a table "Nothing moves past the third decimal" (D5); a rate within 5% of the target

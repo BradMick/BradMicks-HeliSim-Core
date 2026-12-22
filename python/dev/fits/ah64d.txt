@@ -6489,3 +6489,19 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
          100 kt does not hold: 8,599 Nm nose right left over. The fit without limits got there only with the fin's slope at
          0.142 per deg, past 2 pi. With the published limits, the fin and fuselage side do not hold the heading at 100 kt
          with the tail rotor out; something outside these scales is the cause, not found.
+   THE TOOLS FIXED FOR A RUN, 2026-12-22, the user's go on four fixes and "start from the flown state". NOT FLOWN.
+     The pack put back: helisim_simpleRotor.hpp and helisim_fuselage.hpp to 8ca9034cc (the flown 3fabbac95, reformatted),
+       dropping the stage 3 test writes. helisim_flightControls.hpp keeps the held keys {15, 45}, the plan's section 9 start.
+     1. sidefit.py solved each speed with one fraction at every airspeed; the trim reads the table at the speed in the disc's
+       plane (fn_simpleRotor's _velXY), a little under the airspeed, so the free trim landed elsewhere. Now each speed is
+       solved with the whole table in place, every speed again until no cell moves, written to five decimals. axisfit.py
+       --step 5 --check on the flown pack: 15.50 / 2.50 / 2.70 / 3.10 / 3.30 for 15.5 / 2.5 / 2.7 / 3.1 / 3.3 at 40 to 140 kt;
+       20 kt 19.24 for 20 (was 16.24). Not checked: whether the free trim's own tolerance sets the 20 kt sideslip.
+     2. ratefit.py holds a speed that loses its trim at the lowest it trims at, fits the rest, writes, and lists it. Run on the
+       flown pack (written, then the rotor file put back to 8ca9034cc): 20 kt has no trim on the flown pack (9,587 Nm nose
+       left, no 20 kt side force row yet), so it is left out and the hold did not run; solved on pass 7, 130 and 140 kt aft
+       70 and 78 deg/s for 60 on the least cell. The hold first acts when step 2 runs again after step 5 adds the row.
+     3. tuneloop.py: a STOPPED step is logged and the loop goes on; the misses listed at the end of the pass.
+     4. drag_trim.py's status lines go through diagnose.say under axisfit.py: no stall dump. Step 4 --check on the flown
+       pack: top CD to its lower limit x0.5915 (the Lynx's drag change), then the front drag 1.300 / 1.405 / 1.497 / 1.691 /
+       2.058 at 0 to 8,000 ft, every altitude within 0.005.

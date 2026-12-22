@@ -2092,7 +2092,9 @@ AH-64D's is the pack author's, 2026-12-19; no document on file. `diagnose.py` ch
 `config\bmkhs_config`, all reading the pack as it is written. The fitting tools (`rotortables.py`,
 `ratefit.py`, `sidefit.py`, `tailfit.py`, `drag_trim.py`) write their tables into the pack on every
 run through `hpp.write_table`, each changed cell logged old and new to `--log`, then list any
-problem and exit 1; `--check` on `ratefit.py` and `tailfit.py` writes nothing. The rest write
+problem and exit 1; `--check` on `ratefit.py` and `tailfit.py` writes nothing. `ratefit.py` holds a speed that
+loses its trim at the lowest it trims at, fits the rest and lists it as a problem; only the pack as written losing a trim
+stops it with nothing written. The rest write
 nothing. They fly the airframe with the pack's `ControlMixing` applied as Core applies
 it (see "Control mixing"), so every stick and pedal they take or print is the pilot's - the same
 thing the real aircraft's numbers are.
@@ -2104,7 +2106,7 @@ thing the real aircraft's numbers are.
 | `ratefit.py` | the cyclic's lift tables for the same rate either way at a given stick | main `pitchLiftCoefTable`, `rollLiftCoefTable` |
 | `rotortables.py` | the main rotor tables to the power curve (the section above) | main `liftCoefTable`, `dragCoefTable` |
 | `drag_trim.py` | the front drag, every altitude row, to the torque at max range speed (step 7) | `fuselageFront` `dragCoefTable[]` |
-| `sidefit.py` | the side force rows for the real sideslip and hover bank | `sideForceCorrection[]` |
+| `sidefit.py` | the side force rows for the real sideslip and hover bank; each speed solved with the whole table in place and every speed again until no cell moves, since the trim reads the table at the speed in the disc's plane; five decimals | `sideForceCorrection[]` |
 | `tailfit.py` | the tail rows for the expected pedal in level flight and the yaw rate at full pedal | tail `liftCoefTable`, `dragCoefTable`; `controlMap` goes |
 | `stability.py` | pitch and yaw stability at every speed, static and flown | nothing - awareness |
 | `sixdof.py` | Core's rigid body on the rig: fly a trim after a disturbance | nothing |
@@ -2212,9 +2214,10 @@ the pack as the last one wrote it:
 `diagnose.py` reads every target before the first step and after each (`--json`; its report and detail beside the log as
 `<log>.step<n>.<run>.txt`). A step ends CONTINUE when every check that passed before still passes and none of its own misses is
 left; GO BACK to the earliest step owning a check that passed and has moved past its tolerance, or a speed that no longer trims;
-STOPPED when its own numbers still miss after it, with every one named and what its tools said was wrong. It is DONE when a full
-pass from step 2 to step 6 goes back nowhere, STUCK when one step sends it back to the same step twice. Every tool's writes and
-every step's end go to the log. Exit 0 only when DONE.
+STOPPED when its own numbers still miss after it, with every one named and what its tools said was wrong, and the loop goes on to
+the next step. It is DONE when a full pass from step 2 to step 6 goes back nowhere, the misses its STOPPED steps left listed at
+the end; STUCK when one step sends it back to the same step twice. Every tool's writes and every step's end go to the log. Exit 0
+only when DONE with nothing STOPPED.
 
 **The order.**
 

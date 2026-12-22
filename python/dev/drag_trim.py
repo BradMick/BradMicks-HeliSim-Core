@@ -59,9 +59,9 @@ def front(af):
     return af.fus['fuselageFront']
 
 
-def fit(af, targets, gwt, fat, wlf):
+def fit(af, targets, gwt, fat, wlf, say=print):
     """Every maxRangeAlt row solved. {'table': [[ft, cd]], 'rows': [(ft, kt, target, trim as written)], 'problems': [...]}.
-    The rig is left with the table as written."""
+    The rig is left with the table as written. say prints each status line (diagnose.say keeps its stall watch quiet)."""
     want = targets_by_alt(targets)
     if not want:
         raise SystemExit('The targets file gives no maxRange')
@@ -74,8 +74,8 @@ def fit(af, targets, gwt, fat, wlf):
         front(af)['dragCoefTable'] = [list(r) for r in table]
         alt, kt, tq = want[i]
         t = torque_at(af, alt, kt, gwt, fat, wlf)
-        print('  %5.0f ft, %.1f kt: front drag %.3f, torque %s, target %.1f%%' % (
-            alt, kt, cd, '%.1f%%' % (t['tq'] * 100) if t['ok'] else 'no trim: ' + t['why'], tq * 100), flush=True)
+        say('  %5.0f ft, %.1f kt: front drag %.3f, torque %s, target %.1f%%' % (
+            alt, kt, cd, '%.1f%%' % (t['tq'] * 100) if t['ok'] else 'no trim: ' + t['why'], tq * 100))
         return t['tq'] if t['ok'] else None
 
     for i, (alt, kt, tq) in enumerate(want):

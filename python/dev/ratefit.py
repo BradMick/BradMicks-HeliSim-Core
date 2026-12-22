@@ -15,7 +15,7 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
 It starts from the pack's own tables. Put a number known to fly in every cell first, never a guess. --check prints
 the rates of the pack as written and stops. Otherwise both tables are written into the main rotor's class in
 helisim_simpleRotor.hpp, logged cell by cell (hpp.write_table): the fit, or a fit that runs out of passes its best
-pass. A fit that loses a trim writes nothing.
+pass. A speed that loses its trim is held at the lowest it trims at and the rest are fitted and written, exit 1.
 
 From the targets file:
   ratePitch, rateRoll   the rate full travel reaches from level flight, deg/s, both ways at every airspeed
@@ -47,10 +47,12 @@ it reached and the trim; the rows written into the main rotor; then the same che
 stick at every speed beside the real one, and the most the aircraft reaches each way at every speed by pilot input,
 under power and with the collective dropped.
 A speed the trim search misses is walked from the last pass's trim and cells to this one's. If it trims there the fit goes
-on from that, and says so. If not, the aircraft has lost its trim and the fit stops. It then gives the rates at every step
-of that walk, the lowest the speed trims at, which control is past its travel or which force or moment is left over, and
-what more collective would add there. Those rates are the least for the tables in the rig: a new rotor, side force or tail
-moves them. It prints the last pass on which every speed trims. That is not the fit.
+on from that, and says so. If not, the aircraft has lost its trim there. It gives the rates at every step of that walk,
+the lowest the speed trims at, which control is past its travel or which force or moment is left over, and what more
+collective would add there. Those rates are the least for the tables in the rig: a new rotor, side force or tail moves
+them. That speed's cells are then held where the walk last trimmed, never lower, and the other speeds go on fitting; the
+held speed is listed as a problem after the write, past its rates. Only the pack as written losing a trim stops the fit
+with nothing written.
 A fit that runs out of passes prints every stop still off, with its rate, target and cell, and the best pass's rows
 (the smallest worst miss, every stop counted) and their check. It is marked NOT SETTLED.
 The stops the target takes away from are named on the first pass. The check ends on full aft with the collective dropped,
@@ -172,11 +174,14 @@ def report_stop(af, kt, n, now, before, steps, start, trims, put, rates, stick, 
         start['cyc'], last['cyc'], start['pitch'], last['pitch'], start['coll'], last['coll'], peak, start['tq'] * 100, last['tq'] * 100, start['pedal'], last['pedal'], why)
 
 
-def fit(af, targets, rates, stick, gwt, rho, pa, wingsLevelFrom):
-    """Per axis, its coefficients by row and airspeed: [{kt, coef}]. rates is (pitch, roll) deg/s at `stick`."""
+def fit(af, targets, rates, stick, gwt, rho, pa, wingsLevelFrom, held=None):
+    """Per axis, its coefficients by row and airspeed: [{kt, coef}]. rates is (pitch, roll) deg/s at `stick`. held, a dict,
+    gets {kt: why} for each speed held at the lowest it trims at."""
     main, air = main_rotor(af), (gwt, rho, pa)
     was = {ax[1]: main.get(ax[1]) for ax in AXES}
     kts, cells = stops(main)
+    held = {} if held is None else held
+    floor = {k: LEAST for k in cells}  # the least each stop's cell may be; a speed that loses its trim raises its own
     if kts[0] != 0.0:
         raise SystemExit('ratefit needs a 0 kt column')
     top = max(TF.powered(targets))
@@ -215,18 +220,27 @@ def fit(af, targets, rates, stick, gwt, rho, pa, wingsLevelFrom):
             rig(full)
         if lost:
             whys = [report_stop(af, kt, done['n'], done['full'], done['before'], steps.get(kt), start[kt], trims, rig, rates, stick, *air) for kt in lost]
-            if done['before']:
-                least = [k for k, v in done['before'][0].items() if v <= LEAST]
-                if least:
-                    print('\nOn the least a cell may be on pass %d, so this is the least the stop gives at that trim: %s.' % (
-                        done['n'] - 1, '; '.join('%s %.0f deg/s for %.0f' % (name(k), done['before'][2][k], rates[k[1]]) for k in least)))
-                print('\nNOT THE FIT: pass %d, the last on which every speed trims.' % (done['n'] - 1))
-                report_fit(table(done['before'][0]))
-            print('\nSTOPPED, the rates are not reached:')
+            if not done['before']:
+                print('\nSTOPPED, the pack as written loses its trim:')
+                for kt, why in zip(lost, whys):
+                    print('   %.0f kt: %s.' % (kt, why))
+                print('Nothing written to the pack.')
+                raise SystemExit(1)
+            #Each lost speed is held where the walk last trimmed, its cells no lower from here on; the rest go on fitting
             for kt, why in zip(lost, whys):
-                print('   %.0f kt, lost on pass %d: %s.' % (kt, done['n'], why))
-            print('Nothing written to the pack: no pass is the fit.')
-            raise SystemExit(1)
+                cells_at = steps[kt][max(i for i, (_, t) in enumerate(steps[kt]) if t['ok'])][0]
+                for ax, s in WAYS:
+                    full[kt, ax, s] = floor[kt, ax, s] = cells_at[kt, ax, s]
+                held[kt] = why
+                print('\n%.0f kt HELD at the lowest it trims at, its cells %s; the other speeds go on.' % (
+                    kt, ', '.join('%s %.4f' % (AXES[ax][3 if s > 0 else 4], full[kt, ax, s]) for ax, s in WAYS)))
+            done['full'] = dict(full)
+            rig(full)
+            trims.update(T.sweep(af, fly, *air, wingsLevelFrom))
+            still = [kt for kt in fly if not trims[kt]['ok']]
+            if still:
+                print('\nSTOPPED: held at the lowest it trims at, %s kt still has no trim. Nothing written to the pack.' % ', '.join('%.0f' % kt for kt in still))
+                raise SystemExit(1)
 
     def reached(k):
         """The most rate the stick reaches at (kt, axis, way), that way."""
@@ -247,7 +261,7 @@ def fit(af, targets, rates, stick, gwt, rho, pa, wingsLevelFrom):
         return [[dict(c, coef=[round(v, 4) for v in c['coef']]) for c in cols] for cols in table(full)]
 
     try:
-        return rounded(TF.solve_rates({k: v for k, v in cells.items() if k[0] in fly}, lambda k: rates[k[1]], put, reached, name, low=lambda k: LEAST))
+        return rounded(TF.solve_rates({k: v for k, v in cells.items() if k[0] in fly}, lambda k: rates[k[1]], put, reached, name, low=lambda k: floor[k]))
     except TF.NotSolved as e:
         e.fitted = rounded(e.best)
         raise
@@ -372,9 +386,9 @@ if __name__ == '__main__':
     was = report_check(af, targets, kts, stick, gwt, rho, pa, a.wings_level_from)
     if a.check:
         raise SystemExit(0)
-    stopped = None
+    stopped, held = None, {}
     try:
-        fitted = fit(af, targets, want, stick, gwt, rho, pa, a.wings_level_from)
+        fitted = fit(af, targets, want, stick, gwt, rho, pa, a.wings_level_from, held)
     except TF.NotSolved as e:
         fitted, stopped = e.fitted, e
         print('\n%s\n\nNOT SETTLED: the best pass\'s rows.' % stopped)
@@ -384,5 +398,9 @@ if __name__ == '__main__':
     apply(af, fitted)
     print('\nCheck, %s in place:' % ('the best pass\'s rows' if stopped else 'the new rows'))
     report_aft(was, report_check(af, targets, kts, stick, gwt, rho, pa, a.wings_level_from))
-    if stopped:
+    if held:
+        print('\n%d PROBLEM%s - written as reached:' % (len(held), '' if len(held) == 1 else 'S'))
+        for kt, why in sorted(held.items()):
+            print('  - %.0f kt held at the lowest it trims at, past the rates: %s' % (kt, why))
+    if stopped or held:
         raise SystemExit(1)

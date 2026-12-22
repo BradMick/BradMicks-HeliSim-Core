@@ -16,10 +16,12 @@ and the step ends on one of:
 
     CONTINUE        every check that passed before still passes, and none of the step's own misses is left
     GO BACK to n    a check that passed has moved past its tolerance: back to the earliest step owning one
-    STOPPED         the step's own numbers still miss after it: named, with what its tools said
+    STOPPED         the step's own numbers still miss after it: named, with what its tools said, and the loop goes on to the
+                    next step
 
-It is DONE when a full pass from step 2 to step 6 goes back nowhere. It is STUCK when the same step sends the loop back to
-the same step twice: it stops and prints both. Nothing is run again hoping for another result. Exit 0 only when DONE.
+It is DONE when a full pass from step 2 to step 6 goes back nowhere; the misses its STOPPED steps left are listed at the end.
+It is STUCK when the same step sends the loop back to the same step twice: it stops and prints both. Nothing is run again
+hoping for another result. Exit 0 only when DONE with nothing STOPPED.
 """
 import argparse
 import json
@@ -108,7 +110,7 @@ def judge(before, after, n):
         return 'GO BACK', min(back), why
     left, open_ = mine(after, n)
     if left or open_:
-        return 'STOPPED', n, why + ['%s %s: %s for %s' % (m['where'].strip(), m['what'], value(m, 'got'), value(m, 'want')) for m in left] + \
+        return 'STOPPED', n + 1, why + ['%s %s: %s for %s' % (m['where'].strip(), m['what'], value(m, 'got'), value(m, 'want')) for m in left] + \
             ['%s kt does not trim' % kt for kt in open_]
     return 'CONTINUE', n + 1, why
 
@@ -124,14 +126,19 @@ def main():
     a.log = os.path.abspath(a.log)
     say(a.log, 'start, pack %s, targets %s' % (os.environ['BMKHS_CONFIG'], a.targets))
     d = diagnose(a, 'start')
-    n, runs, clean, sent = 2, 0, True, {}
+    n, runs, clean, sent, stopped = 2, 0, True, {}, {}
     while True:
         if n > 6:
             if clean:
                 say(a.log, 'DONE: a full pass from step 2 to step 6 went back nowhere')
-                return 0
+                if not stopped:
+                    return 0
+                say(a.log, 'the misses its STOPPED steps left:')
+                for s, lines in sorted(stopped.items()):
+                    say(a.log, '  step %d, %s:%s' % (s, STEPS[s], ''.join('\n      ' + w for w in lines)))
+                return 1
             say(a.log, 'the pass went back: another full pass from step 2')
-            n, clean = 2, True
+            n, clean, stopped = 2, True, {}
         runs += 1
         if runs > RUNS_MAX:
             say(a.log, 'STOPPED: %d steps run and not done' % RUNS_MAX)
@@ -143,11 +150,11 @@ def main():
         for w in why:
             say(a.log, '  ' + w)
         if state == 'STOPPED':
-            say(a.log, 'step %d STOPPED. Its tools:' % n)
+            say(a.log, 'step %d STOPPED, on to the next step. Its tools:' % n)
             for name, code, said in ran:
                 say(a.log, '  %s exit %d%s' % (name, code, ''.join('\n      ' + s for s in said)))
-            return 1
-        if state == 'GO BACK':
+            stopped[n] = why
+        elif state == 'GO BACK':
             sent[(n, to)] = sent.get((n, to), 0) + 1
             if sent[(n, to)] >= 2:
                 say(a.log, 'STUCK: step %d has sent the loop back to step %d twice' % (n, to))
