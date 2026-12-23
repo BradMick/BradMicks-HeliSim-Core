@@ -14,7 +14,8 @@ How, for a counter-clockwise main rotor; a clockwise one is mirrored:
    0 kt is solved for yawRate. The other airspeeds' full left keep the pack's own, times what the 0 kt one changed by.
 2. Zero pedal, 0 kt, cancels the main rotor's torque on the ground: the collective full down, the rotor at operating speed.
 3. The two make a line. Where it meets the thrust the hover needs is the hover's pedal, a result.
-4. Over the speed range level flight's pedal follows the main rotor's power curve:
+4. Over the speed range level flight's pedal follows the main rotor's power curve, from the OGE hover, where the most is
+   required, to neutral by pedalNeutral, then progressively more left:
        pedal = hover pedal x (torque - torque at pedalNeutral) / (hover torque - torque at pedalNeutral)
    Zero pedal is solved at each airspeed to put level flight there.
 5. Full right is on the line through full left and zero at every airspeed. It is not fitted.

@@ -2317,9 +2317,10 @@ exclude = [
    2. **Zero pedal cancels the main rotor's torque.** Rotor at full operating speed, collective fully down, on the ground. Zero is
       adjusted until the nose holds straight.
    3. **Full right follows the line** through those two points. It is not tuned.
-   4. **Over the speed range, the pedal follows the main rotor's power curve.** The most left pedal is in the hover. Less and less is
-      needed as the aircraft accelerates, it is neutral at the airspeed the tool is given, and then it takes progressively more left.
-      Full left stays where step 1 put it; zero is adjusted at each speed so level flight lands on that curve, and full right follows.
+   4. **Over the speed range, the pedal follows the main rotor's power curve.** The starting point is an OGE hover, where the most pedal
+      is required. From there it follows the power curve to neutral by the airspeed the tool is given (the AH-64D's is 90 kt). Past
+      that point, progressively more left pedal is required. Full left stays where step 1 put it; zero is adjusted at each speed so
+      level flight lands on that curve, and full right follows.
    5. **Fly it.** The pack author judges it. With the ball centered at 90 kt, 2 to 3 deg of right sideslip is correct on the AH-64D.
    6. **Then tune auto pedal,** so a held pedal turns the nose at the same rate in both directions ("Tuning auto pedal from a flight").
 
