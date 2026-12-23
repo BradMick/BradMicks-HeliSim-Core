@@ -7,13 +7,14 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
 The parameters are the pack author's, given on the command line or in the targets file:
   yawRate       --yaw-rate   deg/s, the most full pedal against the torque reaches held HELD_SECS from the hover trim
   pedalNeutral  --neutral    kt, the airspeed level flight has the pedals at zero
-The weight, the air and the power curve (curve) are the targets file's.
+The fit is at the pack's fitGrossMass on a standard day, sea level and 15 C, out of ground effect: it stops if the targets file
+is at another weight or in other air. The power curve (curve) is the targets file's.
 
 How, for a counter-clockwise main rotor; a clockwise one is mirrored:
 1. Full left pedal sets the yaw rate. It needs the most pedal of the two directions, so it is the anchor: its thrust at
    0 kt is solved for yawRate. The other airspeeds' full left keep the pack's own, times what the 0 kt one changed by.
 2. Zero pedal, 0 kt, cancels the main rotor's torque on the ground: the collective full down, the rotor at operating speed.
-3. The two make a line. Where it meets the thrust the hover needs is the hover's pedal, a result.
+3. The two make a line. Where it meets the thrust the OGE hover needs is the hover's pedal, a result.
 4. Over the speed range level flight's pedal follows the main rotor's power curve, from the OGE hover, where the most is
    required, to neutral by pedalNeutral, then progressively more left:
        pedal = hover pedal x (torque - torque at pedalNeutral) / (hover torque - torque at pedalNeutral)
@@ -195,6 +196,16 @@ def parameters(targets, yawRate=None, neutral=None):
     if not targets['cond'].get('curve'):
         raise SystemExit('The targets file gives no curve, the power curve the pedal follows')
     return tuple(got)
+
+
+def standard_day(af, gwt, rho):
+    """Stops unless the fit is at the pack's fitGrossMass in sea level, 15 C air."""
+    if not af.fitGwt:
+        raise SystemExit('The pack declares no fitGrossMass: the hover pedal is worked out at it')
+    if abs(gwt - af.fitGwt) > 1.0:
+        raise SystemExit('The tail is fitted at the pack\'s fitGrossMass, %.0f kg. This is %.0f kg' % (af.fitGwt, gwt))
+    if abs(rho / A.density(0.0, 15.0) - 1.0) > 1e-3:
+        raise SystemExit('The tail is fitted on a standard day, sea level and 15 C. This air is %.4f kg/m3 for %.4f' % (rho, A.density(0.0, 15.0)))
 
 
 def pedal_curve(targets, neutral, hoverPedal, kt):
@@ -384,6 +395,7 @@ if __name__ == '__main__':
     yawRate, neutral = parameters(targets, a.yaw_rate, a.neutral)
     problems = []
     if not a.check:
+        standard_day(af, gwt, rho)
         hadMap = bool(tail_rotor(af).get('controlMap'))
         keys, columns, hover, problems = fit(af, targets, yawRate, neutral, gwt, rho, pa, a.wings_level_from)
         report_fit(af, keys, columns, hover, yawRate, neutral, gwt, pa, hadMap)

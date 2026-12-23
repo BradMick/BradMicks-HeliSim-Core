@@ -2326,9 +2326,10 @@ exclude = [
 
    What the tool does with it:
 
-   - **The rate** is the most full pedal reaches held 2.5 s from the hover trim, at the targets' weight, the SAS in the loop. It is
+   - **The rate** is the most full pedal reaches held 2.5 s from the hover trim, the SAS in the loop. It is
      solved at 0 kt. Every other speed's full left keeps the pack's own, times what the 0 kt one changed by.
-   - **The hover's pedal is a result:** where the line meets the thrust the hover needs. A faster yaw rate brings it toward center (the
+   - **The hover's pedal is calculated** at the pack's `fitGrossMass`, in an OGE hover, on a standard day (sea level, 15 C): where the line
+     meets the thrust that hover needs. The tool stops if the targets file is at another weight or in other air. A faster yaw rate brings it toward center (the
      AH-64D of 2026-12-23: 0.61 left on the full left it flew, 0.41 left if that gave 60 deg/s).
    - **The curve:** pedal = hover pedal x (torque - torque at neutral) / (hover torque - torque at neutral), the torques off `curve`.
    - **Mixing** is added to the pedal before the table is read, so each point is placed where it puts it. Full collective to yaw mixing
