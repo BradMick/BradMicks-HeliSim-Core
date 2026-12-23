@@ -2806,3 +2806,21 @@ The printed block pasted into helisim_engine.hpp, 65 rows.
   890 -> 909; 0.84 0.9667 -> 0.9702 / 916 -> 930. Fuel per engine -2.7 to +3.7 kg/h.
 - fuelIdle: the tool reports 0.544 against the pack's 0.542. Idle sits below the smoothed rows, so
   the difference is not this change's; left at 0.542.
+
+=================== The pedals from the power curve, 1.6.1 hotfix (2026-12-23). FLOWN, ACCEPTED.
+Pack hotfix/pedal-tables, off master c29e001, on the released Core 1.6.1. tailfit.py as validated on the AH-64D and UH-60 (76212ba),
+yawRate 60, neutral 90, on Core 1.6.1's own rig, which read back every recorded trim pedal. The power curve is this file's torque.
+- The rows, 4,923 kg, sea level, 15 C, controlMap[] out:
+            liftCoefTable[] = {
+                         {"A/S",      0,   20.6,   41.2,     70,     88,   96.2,  120.8,    129,  138.2}
+                        ,{-1.00,-0.6121,-0.3352,-0.7239,-0.8606,-0.8222,-1.0484,-2.5471,-4.6466,-15.1503}
+                        ,{ 0.00, 0.0746, 0.1951, 0.2949, 0.1819, 0.1183, 0.0867,-0.3504,-1.1615,-6.1151}
+                        ,{ 1.00, 0.7613, 0.7254, 1.3137, 1.2244, 1.0588, 1.2217, 1.8463, 2.3237, 2.9201}
+                        };
+- Rig pedal, + right: +0.46 / +0.21 / +0.01 / -0.04 / -0.01 / +0.04 / +0.31 / +0.46 / +0.75, on the curve. Ground, zero pedal: 2 Nm left
+  over, from 6,070. Full pedal held in the hover: right 60 deg/s, left 222. Torque at 138 kt 80.7 -> 88.8%.
+- Full right at 138 kt keeps the old row's shape, 3.8 times the hover's, so full left there is -15.15: up to 121 deg/s left in the rig.
+- Neutral is for level flight. The first flight (Arma3_x64_2026-12-23_14-51-35.rpt) accelerated through 90 kt at 72% torque with 0.51
+  right; the rig takes 0.66 at that power and 0 in level flight, 45%. At 110 and 120 kt, 73%: flown 0.50 and 0.50, rig 0.49 and 0.46.
+- Second flight, Arma3_x64_2026-12-23_14-59-45.rpt, near level: 60 kt 44% 0.05 left, 126 kt 62% 0.41 right. No level stretch at 90 kt.
+- Auto pedal and the held key rows are unchanged: pidAutoPedalAero's limit is still 0.50, and it sat there in both flights under power.
