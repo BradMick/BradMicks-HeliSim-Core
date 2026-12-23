@@ -23,8 +23,8 @@ moments plus the torque are balanced for seven unknowns:
     tail CL         the tail's thrust coefficient at that pedal, the aircraft's mixing added
 
 Printed: each beside the real number or the pack's value now, the most pitch and roll rate the hover reaches
-each way at the targets' rateStick and at full stick, and the hover's yaw rate 1 s after full pedal each way,
-which should be the same (tailfit.py; the targets' yawRate is what is left of it hot and heavy). So one
+each way at the targets' rateStick and at full stick, and the hover's yaw rate with full pedal held each way:
+against the torque it should be the targets' yawRate, the other way is a result (tailfit.py). So one
 run shows where the aircraft stands on every target, and what-if arguments show where a change would put
 it BEFORE anything is refitted:
 
@@ -158,7 +158,7 @@ if __name__ == '__main__':
             p, q, l, r = (R.flown(af, hover, ax, s * u, gwt, rho, pa) for ax in (0, 1) for s in (1.0, -1.0))
             print('Hover at %.2f stick, the most reached, SAS in the loop: pitch %+.0f forward / %+.0f aft deg/s, roll %+.0f left / %+.0f right%s' % (
                 u, p, q, l, r, ' (targets %.0f, %.0f)' % want if u == stick else ''))
-        left, right = (TF.yaw_flown(af, hover, p, gwt, rho, pa)[0] for p in (-1.0, 1.0))
-        print('Hover 1 s after full pedal, SAS in the loop: yaw %+.1f / %+.1f deg/s, right %.3f times left' % (left, right, abs(right / left)))
+        left, right = (TF.yaw_held(af, hover, p, gwt, rho, pa) for p in (-1.0, 1.0))
+        print('Hover, full pedal held %.1f s, SAS in the loop: yaw %+.1f / %+.1f deg/s' % (TF.HELD_SECS, left, right))
     else:
         print('No hover rates: the hover does not trim, ' + hover['why'])

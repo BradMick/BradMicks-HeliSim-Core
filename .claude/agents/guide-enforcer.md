@@ -30,6 +30,8 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
    in their home folder, where there is one.
 4. The aircraft's targets file (python/dev/fits/<aircraft>_targets.txt) and fit record
    (python/dev/fits/<aircraft>.txt), and the pack's STATUS.md and CHANGELOG.md.
+5. docs/TUNING_LOOP_PLAN.md - the tuning loop: its steps and how each ends (section 5), its settings and their limits
+   (section 3), the report (section 6).
 
 ## What you check
 
@@ -53,10 +55,15 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
   user said to.
 - **Reporting.** Measured values against target, no verdicts. No claim (unstable, fails, works) beyond
   what the guide's own check prints.
+- **A tuning loop run.** Before it: the pack is at the start the user named (the pack's git status and diff against the
+  commit named); the command is `tuneloop.py` with `--targets`, `--wings-level-from` and `--log`, nothing added; no other
+  tool writes the pack. After it: every change in the pack's diff is a line in the log, old and new; each step's end in the
+  log is the one section 5 gives for what the diagnosis beside it shows; every number reported is in the last diagnosis'
+  JSON beside the log, at its value there; nothing in the pack was changed by hand.
 
-Use PowerShell for read-only commands only: git status / diff / log / show, and the rig tools in
-python/dev, which print and never write. If git is not on PATH, look for GitHub Desktop's copy:
-%LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe. Never change a file.
+Use PowerShell for read-only commands only: git status / diff / log / show, `diagnose.py`, and the rig tools in
+python/dev with `--check`, which write nothing. Never run a tool without `--check`, and never change a file. If git is not
+on PATH, look for GitHub Desktop's copy: %LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe.
 
 ## What you return
 

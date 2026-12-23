@@ -17,12 +17,12 @@ fat = 15                    # C
 bc  = 0.003 -0.074 2.365    # read in game
 cg  = 0.054 0.837 -0.555    # worked out, not read in game: y 0.763 (FS 99.1) and z 1.810 (WL 49.6) less bc
 
-# The tail rotor's input (the user, 2026-12-15): what full pedal against the torque still gives 1 s
-# after it goes in, hot and heavy, and the most full pedal reaches either way at every airspeed past the hover
-# ("at every airspeed 60 deg/s"). The user also wants 30 at half pedal (2026-12-15). Not solved: read it off tailfit.py's last block.
+# The tail rotor's parameters, the pack author's (tailfit.py). yawRate: the most full left pedal reaches held in the hover, the user's
+# 60 of 2026-12-15, set then for hot and heavy and every airspeed. pedalNeutral, the airspeed level flight has the pedals at zero, is
+# not given yet: tailfit.py and diagnose.py stop without it.
 yawRate     = 60            # deg/s
 
-# A check tailfit.py prints, not fitted to. Travel from the report's neutral: AD0855043, the notes on its
+# Kept for the record, read by no tool since 2026-12-23. Travel from the report's neutral: AD0855043, the notes on its
 # pedal figures. Yaw power: para 53, 62 deg/s2 per inch right and 60 left in a hover "at light weight",
 # the mean 61 x the yaw inertia, 934 kg m2 at 998 kg - a rough number, the test weight not given.
 pedalInchesLeft  = 3.65
@@ -39,7 +39,7 @@ rateStick = 1.0             # the pilot's input, the share of the travel from th
 # By airspeed: CR-3144's cases at 0 / 100 / 130 kt; torque at every speed the chart gives.
 #   sideslip  deg, + = the air from the right: CR-3144's beta, read as the file's sign. Hover: none.
 #   bank      deg, + = right: CR-3144's phi.
-#   pedal     -1 = full left, +1 = full right: the expected pedal, which tailfit.py fits zero pedal to (the user, 2026-12-17).
+#   pedal     -1 = full left, +1 = full right: the flight test's, not fitted to since 2026-12-23: the pedal follows the power curve and pedalNeutral.
 #             Hover: 0.6 left, the user's 40% margin: 0.4 of the left side's travel left to the stop (2026-12-18; it was
 #             -0.2 from 2026-12-15, 40% taken of the whole travel). AD0855043 fig 150 (PDF p197) reads about 0.6 in left over 3.65, 0.16.
 #             20 to 130 kt: AD0855043 fig 68 (PDF p113), level flight, sea level, 2,390 lb (190 lb over this file's weight), inches

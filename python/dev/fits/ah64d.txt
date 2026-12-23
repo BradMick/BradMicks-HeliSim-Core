@@ -6505,3 +6505,98 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
      4. drag_trim.py's status lines go through diagnose.say under axisfit.py: no stall dump. Step 4 --check on the flown
        pack: top CD to its lower limit x0.5915 (the Lynx's drag change), then the front drag 1.300 / 1.405 / 1.497 / 1.691 /
        2.058 at 0 to 8,000 ft, every altitude within 0.005.
+29. THE FIRST TUNING LOOP PASS, 2026-12-22. NOT FLOWN. Start: the pack at 8ca9034cc (the flown 3fabbac95), the held keys
+   {15, 45}. The loop's logs in the pack's addons\fza_ah64_helisim\logs ("each pack should keep its own log in its helisim
+   folder", the user), kept out of the build by .hemtt/project.toml's "**/logs/**", the same line in every pack (the user:
+   "it stays identical in every pack, so its useful and predictable").
+   D11's gain factor, the user before the run: "use the gain factor process that worked": item 23's, flown 2026-12-17 19:34.
+     The flown build's rate over the new rate at a quarter input, under power, both ways at every speed, the mean per axis;
+     pitch, roll and yaw (item 23, line "GAINS, the flown build's rate over the new at a quarter input").
+   D1, --targets --wings-level-from 20, exit 0 each.
+     trim6.py: 20 kt does not trim (3,256 N right, 1,824 N up, 2,947 Nm nose up, 9,587 Nm nose left over); the pack has no 20 kt
+       sideForceCorrection row. Sideslip free 40 / 70 / 90 / 120 / 140 kt +6.00 / +2.01 / +2.54 / +4.15 / +5.43 for 15.5 / 2.5 /
+       2.7 / 3.1 / 3.3. Nose -4.88 at 90 kt (-5.0), -8.17 at 120 (-8.0). Torque 101.5 / 61.8 / 47.7 / 51.5 / 55.6 / 72.3 / 86.1 /
+       102.3% at 0 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt against 94 / 62 / 48 / 52 / 56 / 72 / 85 / 101. Hover bank -3.00 (-3.0).
+     windtunnel.py: main lift x 1.092 / 1.019 / 1.007 / 0.995 / 0.986 / 0.996 / 1.027 at 0 / 20 / 40 / 70 / 90 / 120 / 140 kt; side
+       force needed +0.0186 / +0.0692 / +0.0517 / +0.0483 / +0.0537 / +0.0775 / +0.1065 (pack +0.0247 / +0.0401 / +0.0556 /
+       +0.0488 / +0.0537 / +0.0730 / +0.0964). Hover full stick pitch 70 / 70, roll 80 / 80 for 60 / 60; full pedal at 1 s left
+       54.7, right 162.6.
+   D2, the flown build before the loop, exit 0 each; printouts kept in the pack's logs folder
+     (ah64d_2026-12-22_D2_ratefit_check.txt, ah64d_2026-12-22_D2_tailfit_check.txt). 20 kt does not trim, as D1.
+     D11's old rates, at a quarter input, under power, deg/s, 0 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+       pitch fwd 12 / 15 / 13 / 14 / 13 / 14 / 17 / 18, aft 14 / 20 / 18 / 19 / 19 / 28 / 37 / 49
+       roll left 13 / 13 / 13 / 13 / 13 / 14 / 14 / 13, right 14 at every speed
+       yaw (40 to 140 kt) left 10 / 8 / 10 / 10 / 9 / 11 / 13, right 6 / 6 / 7 / 7 / 6 / 5 / 4; hover 0.25 pedal left 9.7,
+       right 83.2 deg/s at 1 s
+     E's step 2 block, full aft with the collective dropped: 92 / 67 / 69 / 66 / 62 / 56 / 44 / 14 deg/s.
+     Full stick under power: pitch fwd 70 to 73, aft 70 to 82; roll 79 to 82; full pedal 40 / 40 to 41 from 40 kt, hot and
+     heavy left 40.1.
+   THE LOOP, 10:22:47 to 10:40:49, exit 1: STUCK, step 4 sent it back to step 2 twice. Steps 5 and 6 never ran; D10 to D12,
+     E and the build not done. Log D:\AH-64D\addons\fza_ah64_helisim\logs\ah64d_loop_2026-12-22.log, diagnoses beside it
+     (.start, .step2.1, .step3.2, .step4.3, .step2.4, .step3.5, .step4.6). The enforcer: every pack change is in the log.
+     1. Step 2, ratefit, exit 0: pitch / roll lift tables 23 / 27 cells. Diagnosis step2.1, full stick under power fwd / aft /
+        left / right: 0 kt 60 / 60 / 60 / 60, 70 kt 60 / 59 / 60 / 60, 90 kt 61 / 62 / 60 / 61, 100 kt 59 / 60 / 60 / 60,
+        120 kt 60 / 62 / 60 / 60, 130 kt 61 / 70 / 60 / 60, 140 kt 59 / 78 / 60 / 60; 20 and 40 kt no rate, they do not trim.
+        130 and 140 kt aft on the cell floor 0.0020. STOPPED.
+     2. Step 3, axisfit, exit 1, nothing written. It printed: "STOPPED: the step puts the fuselage outside its published
+        span: pitch moment slope 0.034, outside 0.03516 to 0.1867; at its limit: stabilator lift x1.0000, its highest".
+        Nose 90 kt -3.84 for -5.00, 120 kt -7.38 for -8.00.
+     3. Step 4: rotortables exit 1, lift 85 cells, drag 182; the 20 and 30 kt columns missed, the written tables do not trim
+        at 20 or 30 kt. axisfit exit 1: fuselageTop drag column 14 cells (+-90 1.22 to 0.7216, x0.5915, its lowest, the
+        Lynx); fuselageFront drag 4 cells (0 to 6000 ft 1.3 / 1.743 / 1.896 / 2.13 to 1.314 / 1.409 / 1.47 / 1.673); 8000 ft
+        no trim (pedal -1.179). Diagnosis step4.3: rates past tolerance (roll left 67.6 at 130 kt), hover bank -2.44. GO BACK.
+     4. Step 2 again, exit 0, 23 / 27 cells: aft 130 kt 71, 140 kt 77 on the floor. STOPPED.
+     5. Step 3 again, exit 1, nothing written, the same STOPPED, pitch moment slope 0.03387.
+     6. Step 4 again: rotortables exit 1. It printed "20 kt is past the stall: raising its drag scale and above by 1.5936
+        and solving again". Lift 81 cells (140 kt: row 0 0.0899 to 0.265, row 1 0.6498 to 1.9152; 150 to 180 kt the same as
+        140), drag 112 cells (x1.59 from 20 kt up). Its own table check, first run to second: collective at 140 kt 0.702
+        to 0.446; 20 kt 92.4% for 82 and 30 kt 70.4% for 72, neither trims; 150 / 160 kt 123.5 / 148.7% for 117 / 133 (past
+        the chart). axisfit exit 0, SETTLED: top CD read -0.004091 against the Lynx's -0.00407, outside, so it could only
+        rise; x2.8477, its highest (the Bo105); +-90 0.7216 to 2.0549 (x1.684 on 8ca9034cc). Front drag 5 cells, 1.314 /
+        1.409 / 1.47 / 1.673 / 2.388 to 1.301 / 1.448 / 1.582 / 1.84 / 2.149. Max range torque 77.2 / 75.6 / 73.8 / 73.1 /
+        73.5% for 77.2 / 75.6 / 73.7 / 72.8 / 74.0.
+     7. Diagnosis step4.6 against step3.5, the writes between them those of 6: full stick under power, roll left / right
+        140 kt 27.9 / 30.5 (were 60 / 60), 130 kt 33.9 / 36.3 (60 / 60), 120 kt 37.7 / 39.7 (60 / 61); pitch fwd 140 kt 42.4
+        (59), 130 kt 48.7 (60). 40 kt sideslip -12.42 for +15.50 (was -3.65). GO BACK to step 2 again: STUCK.
+     Which write made the rates fall is not proven.
+     20 kt did not trim at any point, from the flown pack on (owner step 5, which never ran).
+     THE MISSES IT LEAVES, diagnosis step4.6, want / got, owner step:
+       sideslip: 40 kt +15.50 / -12.42, 70 kt +2.50 / -1.45, 90 kt +2.70 / +0.23, 120 kt +3.10 / +2.16 (5); hover bank
+         -3.00 / -2.44 (5); 20 kt no trim (5)
+       roll, full stick: 70 kt left 60 / 55.8; 90 kt left 60 / 51.7, right 60 / 53.7; 100 kt left 60 / 48.9, right
+         60 / 50.7; 120 kt left 60 / 37.7, right 60 / 39.7; 130 kt left 60 / 33.9, right 60 / 36.3; 140 kt left 60 / 27.9,
+         right 60 / 30.5 (2)
+       pitch, full stick: fwd 120 kt 53.7, 130 kt 48.7, 140 kt 42.4; aft 70 kt 56.0, 100 kt 55.7, 120 kt 55.4, 130 kt 63.7,
+         140 kt 71.2; all for 60 (2)
+       full pedal, for 40: left 70 / 90 / 100 / 120 / 130 / 140 kt 44.8 / 44.2 / 44.6 / 45.6 / 46.4 / 47.2; 40 kt left 57.6,
+         right 27.2 (6)
+       pedal: 40 kt +0.100 / +0.368, 70 kt +0.225 / +0.313, 90 kt +0.275 / +0.327, 100 kt +0.270 / +0.323, 120 kt +0.180 /
+         +0.264, 130 kt +0.120 / +0.244, 140 kt +0.050 / +0.220 (6)
+       no tail rotor: heading holds from 100 kt / never (6)
+       nose: 90 kt -5.00 / -3.86, 120 kt -8.00 / -7.40 (3)
+       torque: 130 kt 0.850 / 0.859, 140 kt 1.010 / 1.030 (4)
+     After STUCK, whether D10 to D12, E and the build run is the user's to say: the guide and plan do not say.
+
+30. THE PEDALS FROM THE POWER CURVE, 1.6.1 HOTFIX, 2026-12-23. FLOWN, ACCEPTED. Pack hotfix/pedal-tables 973e269a4, off master ff8ab5ff0
+   (V3.0-RC5), on the released Core 1.6.1. NOT on helisim-core-1.6.2.
+   The user: full left keeps its yaw rate and is the anchor; zero cancels the main rotor's torque, collective full down, 101% rotor; full
+   right follows their line; the pedal over the speed range follows the power curve, 0.6 left in the OGE hover, neutral at 90 kt.
+   FIRST TRY, flown 12:06 and 12:31, wrong: the thrust scaled by the power curve in place of the pedal. The need falls with it, so the pedal
+     stayed left: 0.47 at 16 ft, 0.48 at 66 kt.
+   THE ROWS, 18,000 lb, sea level, 15 C, controlMap[] out:
+            liftCoefTable[] = {
+                         {"A/S",    0,     20,     40,     70,     90,    100,    120,    130,    140}
+                        ,{-1.00, 0.5149, 0.5911, 0.5653, 0.4902, 0.6189, 0.6082, 0.6017, 0.6256, 0.7446}
+                        ,{ 0.00, 0.0609, 0.0554, 0.1786, 0.1466, 0.1240, 0.0887, 0.0536,-0.0755,-0.4875}
+                        ,{ 1.00,-0.3931,-0.4803,-0.2080,-0.1971,-0.3708,-0.4308,-0.4946,-0.7767,-1.7196}
+     Rig pedal: -0.61 / -0.43 / -0.15 / +0.06 / 0 / -0.06 / -0.29 / -0.47 / -0.70. Ground, zero pedal: 0 Nm left over, 31,017 before.
+   FLOWN 12:50, Arma3_x64_2026-12-23_12-50-45.rpt: hover 0.61 left, +0.09 at 86 kt, 0.18 left at 103, 0.48 left at 128. "much better".
+     Full left held 2.4 s: 38 deg/s. Not 60, the number the user gives.
+   AUTO PEDAL. pidAutoPedalNtt {0.12, 0.032, 0.04} -> {0.03, 0.008, 0.06}: slowing through 40 kt it went stop to stop, 70 deg/s (12:31:28.rpt,
+     t 161). pidAutoPedalAero limit 0.50 -> 0.75. pidRateCommandYaw {0.08, 0.2, 0.0008} -> {0.03, 0, 0.035}, a held key the same rate each
+     way: bench hover 29 / 66 -> 28 / 29. No ki: left is on its stop, so it only builds on the right. Not held in the air on this aircraft.
+   LEFT, the user: above 50 ft and 50 kt it works the ball, which read 0.001 g with 12 deg of sideslip on (13:15:34.rpt, t 107), so it is slow.
+     Bench: gains five times up do not cure it; steering on sideslip does (12 deg to under 1 in 4 s). A Core change, not made. Ball centered at
+     90 kt with 2 to 3 deg of right sideslip is correct, the user.
+   This is now tailfit.py's procedure (CHANGELOG 1.6.2.0). Given the old rows and 29.4 deg/s, what they hold for 2.5 s in the rig, it writes these
+     within 0.006 to 130 kt and 0.065 at 140.

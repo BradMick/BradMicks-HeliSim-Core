@@ -51,7 +51,7 @@ is shared, and the correction is split between them by sensitivity (section 4).
 | `ratePitch`, `rateRoll`; the autorotation check read | the targets file | cyclic | `pitchLiftCoefTable`, `rollLiftCoefTable` |
 | Hover bank | the targets file | rotor side force | `sideForceCorrection[]` at 0 kt |
 | Sideslip at speed | the targets file | rotor side force and fuselage side, shared | `sideForceCorrection[]`; the side's CL |
-| Expected pedal, `yawRate` | the targets file | tail rotor | tail `liftCoefTable`, `dragCoefTable` |
+| `yawRate`, `pedalNeutral` | the targets file | tail rotor | tail `liftCoefTable`, `dragCoefTable` |
 | Nose attitude at speed | the targets file | fuselage top, stabilator, wings, shared | the top's CL and CM; the stabilator's and wings' lift |
 | No tail rotor: the heading holds from 100 kt up, and not below | the pack author, 2026-12-19 ("in the apache, you have to stay above 100kts if you have no tail rotor or you lose directional control and violently spin"); no document on file | fin and fuselage side, shared | the fin's lift; the side's CM |
 
@@ -114,7 +114,7 @@ The order is the guide's ("Why this order", table D), with the surfaces put wher
    The drag sets the torque.
 5. **Side axis** - rotor side force and fuselage side, to the hover bank and the sideslip. The tail's thrust depends on the
    sideslip (`tailfit.py`: "Run sidefit.py first").
-6. **Yaw axis** - `tailfit.py` to the expected pedal and `yawRate`; then the fin and the side's moment, to the no tail rotor speed.
+6. **Yaw axis** - `tailfit.py` to `yawRate`, the torque on the ground and the power curve's pedal, neutral at `pedalNeutral`; then the fin and the side's moment, to the no tail rotor speed.
 
 Each step solves on the pack's own files, writes its settings into the pack, logs every write (file, table, old value, new value)
 and runs the diagnosis again. It ends on one of:
@@ -179,7 +179,7 @@ All of it is the rig, in `python/dev`. No SQF, so nothing in the DLL.
 | Shared-axis solve | Section 4: sensitivities, the split, one step for every setting on the axis. BUILT 2026-12-19: `axisfit.py`, steps 3 to 6 | New |
 | Fuselage top and side scales; airfoil lift scales; the no tail rotor trim | The settings of section 3. The no tail rotor trim is `trim6.py` with the tail rotor out (no thrust, no power), the pedal held and the sideslip free. BUILT 2026-12-19: the no tail rotor trim (`trim6.tail_off`, `trim6.no_tail`, `trim6.py --no-tail-rotor`, read by `diagnose.py` against `noTailRotorFrom`) and the scales (`scales.py`) | New, on `trim6.py` |
 | The limits | Section 3, "How far". BUILT 2026-12-22: `limits.py`, read by `axisfit.py` | New |
-| The loop | Section 5, with its log. BUILT 2026-12-19: `tuneloop.py`; `diagnose.py --json` for it. Not settled: where its log is kept, and whether the tools rewrite the comments above the tables they write (they leave them as they were) | New |
+| The loop | Section 5, with its log. BUILT 2026-12-19: `tuneloop.py`; `diagnose.py --json` for it. Its log is kept in the pack's own helisim folder, `logs/`, kept out of the build by the pack's `.hemtt/project.toml` (the pack author, 2026-12-22). Not settled: whether the tools rewrite the comments above the tables they write (they leave them as they were) | New |
 
 ## 8. What changes in the guide and the rules
 
@@ -192,6 +192,10 @@ Wording for the pack author's go on each, before it is written:
   "airframe" mean the geometry, mast, mass, inertia and cone, not the surfaces' coefficients, which the loop tunes.
 - **`.claude/agents/guide-enforcer.md`**: checks a run before it starts and its log and report after; checks once that the loop's
   pass conditions match the guide's wording.
+
+Written 2026-12-22 with the pack author's go on the exact wording: the guide's "The tuning loop in place of steps 2 to 9" after
+table D, and the enforcer's rule 5, its "A tuning loop run" check and its read-only line. B5, B6, table D's rewrite and the
+author's rules 29 and 45 are not changed.
 
 ## 9. Shipping
 

@@ -585,3 +585,19 @@ Flight 15:27, run 0: rolled over on a slow takeoff. Arma's contact held it "on t
 kept the pitch key with aft held to the weight share (-0.06 against a full aft key) while CollectiveToPitch put in
 +0.15; nose -14 deg, 42 kt along the ground. Core a59390f: on Arma's wheels the ground is Core's squat switch.
 Flight 16:59: pitch went to the rate command 1.5 ft above rest, 3.7 s before Arma's contact let go; nose -2 to -4 deg.
+
+The pedals from the power curve, 1.6.1 hotfix - 2026-12-23. FLOWN, ACCEPTED. Pack hotfix/pedal-tables 69d32b95, off Main 22146a58, on the
+released Core 1.6.1. The AH-64D's method the same day (ah64d.txt 30), solved on Core 1.6.1's own rig, which read every step 7 trim back.
+- On the full mixing unit the hover's pedal came out 0.19 left and full right on the ground 9 kNm. The user: cut the mixing by 50%. CollectiveToYaw
+  {0, 0.844}, {1, -0.156} -> {0, 0.422}, {1, -0.078}; PedalToYaw and the pitch and roll mixes as they were.
+- The rows, 18,000 lb, controlMap[] out, keyed on the pedal with the mixing added:
+            liftCoefTable[] = {
+                         {"A/S",      0,     20,     40,     70,     90,    100,    120,    130,    140}
+                        ,{-1.00, 0.5179, 0.4564, 0.6252, 0.5406, 0.7139, 0.4433, 0.4157, 0.3939, 0.3827}
+                        ,{ 0.00, 0.1971, 0.2046, 0.3315, 0.1972, 0.1620, 0.0814, 0.0007,-0.0557,-0.1354}
+                        ,{ 1.00,-0.1237,-0.0472, 0.0378,-0.1461,-0.3899,-0.2805,-0.4143,-0.5054,-0.6536}
+- Rig pedal -0.35 / -0.17 / 0 / +0.02 / 0 / -0.04 / -0.16 / -0.24 / -0.35, torque and sideslip as before. Ground, zero pedal: 5 Nm left over; full
+  left 68, full right 42 kNm.
+- pidRateCommandYaw the AH-64D's {0.03, 0, 0.035, 1}. Flown 13:51, Arma3_x64_2026-12-23_13-51-39.rpt: a held key 31 deg/s left, 30 right.
+- Auto pedal on the ball holds too much left, as the AH-64D's: 0.49 left and 3.3 deg of sideslip at 104 kt. Left as it is, the user.
+- tailfit.py on that rig gives the rows back within 0.001 but at 40 kt, 0.034: the trim there is 0.04 of pedal off the curve. Not looked into.

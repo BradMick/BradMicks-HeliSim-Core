@@ -12,18 +12,19 @@ It writes nothing to the pack. Read, at the targets file's conditions:
     nose attitude   the trim's against the targets' pitch                                   ANGLE_TOL
     hover bank      the hover's bank against the targets' (the hover holds no sideslip)     ANGLE_TOL
     sideslip        from --wings-level-from, the trim's against the targets'                ANGLE_TOL
-    pedal           the trim's against the expected pedal (tailfit.py)                      PEDAL_TOL
+    pedal           the trim's against the power curve's, neutral at pedalNeutral (tailfit.py) PEDAL_TOL
     rates           ratePitch and rateRoll at rateStick each way, at every cyclic column, under power (ratefit.py).
                     With the collective dropped they are read, not judged: the autorotation check
-    yaw             full pedal each way past the hover, and against the torque hot and heavy, against yawRate
-                    (tailfit.py)                                                            RATE_TOL of the rate
+    yaw             full pedal against the torque held in the hover, against yawRate        RATE_TOL of the rate
+                    zero pedal on the ground, what it leaves of the main rotor's torque     GROUND_TOL of the torque
+                    (tailfit.py). Full pedal each way at speed is read, not judged
     max range       at each maxRangeAlt, the torque level flight takes at its max range speed against the
                     target (drag_trim.py)                                                   TORQUE_TOL
     no tail rotor   from --wings-level-from, the tail rotor off and the pedal held (trim6.no_tail): the heading holds
                     where it trims and is stable in yaw. The lowest speed from which every faster one holds, against
                     noTailRotorFrom                                                         ranked in NO_TAIL_TOL
-    tables          windtunnel.py with the real state imposed: the main rotor's lift factor, the side force and the
-                    tail's lift coefficient it needs, against the pack's                    TABLE_TOL
+    tables          windtunnel.py with the real state imposed: the main rotor's lift factor and the side force it
+                    needs, against the pack's. The tail's is shown, not judged              TABLE_TOL
 
 Each miss is owned by one step of the loop: 2 cyclic, 3 pitch axis, 4 main rotor and front drag, 5 side axis, 6 yaw
 axis. A speed that does not trim is owned by the step of the force or moment most left over there (LEFT_OWNER), or of
@@ -55,7 +56,8 @@ import drag_trim as DT  # noqa: E402
 import stability as ST  # noqa: E402
 
 ANGLE_TOL = 0.5  # deg: nose attitude, hover bank, sideslip - the user, 2026-12-19
-PEDAL_TOL = 0.05  # -1 to 1: the trim's pedal off the expected pedal - the user, 2026-12-19
+PEDAL_TOL = 0.05  # -1 to 1: the trim's pedal off the power curve's - the user, 2026-12-19
+GROUND_TOL = 0.01  # a share of the main rotor's torque zero pedal may leave on the ground (Claude's, 2026-12-23)
 TORQUE_TOL = DT.TQ_TOL  # rotortables.py's and drag_trim.py's
 TABLE_TOL = 0.0005  # nothing past the third decimal (the guide, table D step 5)
 RATE_TOL = TF.RATE_TOL
@@ -112,14 +114,14 @@ def no_trim(af, t, gwt, rho, pa):
     return dict(step=step, axis=i, left=[v * W for v in left], parts=sorted(parts, key=lambda p: -abs(p[1])))
 
 
-def read_trims(af, targets, gwt, rho, pa, wlf, side):
+def read_trims(af, targets, gwt, rho, pa, wlf):
     """{kt: trim} at every targets speed, and the misses of torque, attitude, bank, sideslip and pedal."""
     say('trims at the %d targets speeds' % len(targets['rows']))
     trims = T.sweep(af, sorted(targets['rows']), gwt, rho, pa, wlf)
     say('trims done: %s kt close%s' % (' '.join('%.0f' % k for k, t in sorted(trims.items()) if t['ok']) or 'none',
                                         ', %s kt do not' % ' '.join('%.0f' % k for k, t in sorted(trims.items()) if not t['ok'])
                                         if not all(t['ok'] for t in trims.values()) else ''))
-    expected = TF.expected_pedal(targets, side)
+    neutral, hover = TF.parameters(targets)[1], trims.get(0.0)
     out = []
     for kt, t in sorted(trims.items()):
         if not t['ok']:
@@ -133,7 +135,8 @@ def read_trims(af, targets, gwt, rho, pa, wlf, side):
             out.append(miss(where, kt, 'hover bank, deg', r['bank'], t['bank'], ANGLE_TOL, 5, '%+.2f'))
         if kt >= wlf and r.get('sideslip') is not None:
             out.append(miss(where, kt, 'sideslip, deg', r['sideslip'], t['beta'], ANGLE_TOL, 5, '%+.2f'))
-        out.append(miss(where, kt, 'pedal', E.math_linear_interp(expected, kt)[1], t['pedal'], PEDAL_TOL, 6, '%+.3f'))
+        if hover and hover['ok'] and kt > 0.0 and r.get('torque') is not None:
+            out.append(miss(where, kt, 'pedal', TF.pedal_curve(targets, neutral, hover['pedal'], kt), t['pedal'], PEDAL_TOL, 6, '%+.3f'))
     return trims, [m for m in out if m]
 
 
@@ -148,8 +151,7 @@ def read_tables(af, targets, gwt, rho, pa, wlf):
             continue
         where = '%3.0f kt' % kt
         out += [miss(where, kt, 'main rotor lift factor', p['liftScale'], 1.0, TABLE_TOL, 4, '%.4f'),
-                miss(where, kt, 'rotor side force', p['sf'], p['sfNow'], TABLE_TOL, 5, '%+.4f'),
-                miss(where, kt, 'tail rotor CL', p['tailCL'], p['tailNow'], TABLE_TOL, 6, '%+.4f')]
+                miss(where, kt, 'rotor side force', p['sf'], p['sfNow'], TABLE_TOL, 5, '%+.4f')]
     return tunnel, [m for m in out if m]
 
 
@@ -179,40 +181,30 @@ def read_rates(af, targets, gwt, rho, pa, wlf):
 
 
 def read_yaw(af, targets, gwt, rho, pa, wlf):
-    """Full pedal each way past the hover at every tail column and targets speed: {kt: (trim, {way: deg/s})}; the hot
-    hover: dict or the reason it is not read; and the misses against yawRate."""
-    want = targets['cond']['yawRate']
-    tail = TF.tail_rotor(af)
-    kts = sorted({round(v * A.MPS_TO_KNOTS, 1) for v in tail['liftCoefTable'][0][1:]} | set(targets['rows']))
+    """Full pedal each way at every tail column and targets speed: {kt: (trim, {way: deg/s})}, held in the hover, the most
+    reached past it; what zero pedal leaves on the ground; and the misses: the hover's against yawRate, the ground's."""
+    want, side = TF.parameters(targets)[0], T.torque_side(af)
+    kts = sorted({round(v * A.MPS_TO_KNOTS, 1) for v in TF.tail_rotor(af)['liftCoefTable'][0][1:]} | set(targets['rows']))
     say('yaw: %d speeds, 2 flights each' % len(kts))
     trims = T.sweep(af, kts, gwt, rho, pa, wlf)
     yaw, out = {}, []
     for kt in kts:
         t, got = trims[kt], {}
-        if t['ok'] and kt > 0.0:
+        if t['ok']:
+            fly = TF.yaw_held if kt == 0.0 else TF.yaw_most
             for s, way in ((-1.0, 'left'), (1.0, 'right')):
-                got[way] = abs(TF.yaw_most(af, t, A.input_interp(s, t['pedal']), gwt, rho, pa))
-                out.append(miss('%3.0f kt' % kt, kt, 'full pedal %s, deg/s' % way, want, got[way], RATE_TOL * want, 6, '%.1f'))
+                got[way] = abs(fly(af, t, A.input_interp(s, t['pedal']), gwt, rho, pa))
+                if kt == 0.0 and s == side:
+                    out.append(miss('  0 kt', kt, 'full pedal %s held, deg/s' % way, want, got[way], RATE_TOL * want, 6, '%.1f'))
             say('yaw %3.0f kt: left %.0f right %.0f' % (kt, got['left'], got['right']))
-        elif not t['ok']:
+        else:
             say('yaw %3.0f kt: does not trim' % kt)
         yaw[kt] = (t, got)
-    say('the heaviest hover at %.0f ft, %.0f C' % (TF.HOT_PA, TF.HOT_FAT))
-    rhoHot = A.density(TF.HOT_PA, TF.HOT_FAT)
-    try:
-        tqMax, tgt = TF.hot_torque()
-        t, w, why = TF.heaviest_hover(af, tqMax, rhoHot, TF.HOT_PA)
-    except SystemExit as e:
-        return yaw, str(e), [m for m in out if m]
-    side = T.torque_side(af)
-    t = T.solve(af, 0.0, w, rhoHot, TF.HOT_PA, {'beta': 0.0}, t['x'][:6] + [t['pedal']])
-    if not t['ok']:
-        return yaw, '%.0f kg does not trim there: %s' % (w, t['why']), [m for m in out if m]
-    rate = abs(TF.yaw_flown(af, t, side, w, rhoHot, TF.HOT_PA)[0])
-    say('hot hover: %.0f kg, full pedal against the torque %.1f deg/s' % (w, rate))
-    out.append(miss('hot hover', None, 'full pedal against the torque, deg/s', want, rate, RATE_TOL * want, 6, '%.1f'))
-    hot = dict(gwt=w, why=why, tqMax=tqMax, tgt=tgt, pedal=t['pedal'], rate=rate)
-    return yaw, hot, [m for m in out if m]
+    left, tail = TF.flat_pitch(af, 0.0, gwt, rho, pa)
+    ground = dict(left=left, main=left - tail, tail=tail)
+    out.append(miss('ground', None, 'zero pedal, left over, kNm', 0.0, left / 1e3, GROUND_TOL * abs(ground['main']) / 1e3, 6, '%+.2f'))
+    say('zero pedal on the ground: %+.2f kNm left over of %.2f' % (left / 1e3, abs(ground['main']) / 1e3))
+    return yaw, ground, [m for m in out if m]
 
 
 def read_max_range(af, targets, gwt, wlf):
@@ -276,11 +268,11 @@ def read_no_tail(af, targets, gwt, rho, pa, wlf):
 def diagnose(af, targets, gwt, rho, pa, wlf):
     """Everything read, every miss, and what runs next."""
     chartTop = max(TF.powered(targets))
-    trims, misses = read_trims(af, targets, gwt, rho, pa, wlf, T.torque_side(af))
+    trims, misses = read_trims(af, targets, gwt, rho, pa, wlf)
     tunnel, tables = read_tables(af, targets, gwt, rho, pa, wlf)
     rates, m = read_rates(af, targets, gwt, rho, pa, wlf)
     misses += m
-    yaw, hot, m = read_yaw(af, targets, gwt, rho, pa, wlf)
+    yaw, ground, m = read_yaw(af, targets, gwt, rho, pa, wlf)
     misses += m
     maxRange, m = read_max_range(af, targets, gwt, wlf)
     misses += m
@@ -307,7 +299,7 @@ def diagnose(af, targets, gwt, rho, pa, wlf):
             why = 'its tables are off what windtunnel.py needs at %s' % ', '.join(sorted({m['where'].strip() for m in table}))
     else:
         step, why = None, ''
-    return dict(chartTop=chartTop, trims=trims, open=open_, tunnel=tunnel, tables=tables, rates=rates, yaw=yaw, hot=hot, maxRange=maxRange, noTail=noTail,
+    return dict(chartTop=chartTop, trims=trims, open=open_, tunnel=tunnel, tables=tables, rates=rates, yaw=yaw, ground=ground, maxRange=maxRange, noTail=noTail,
                 misses=sorted(held, key=lambda m: -m['score']), past=[m for m in misses if past(m['kt'])], step=step, why=why)
 
 
@@ -378,8 +370,6 @@ def report(d, a, targets, gwt, pa):
     out += tables_block(d)
     aft = [(kt, g[0, -1.0, True]) for kt, (t, g) in sorted(d['rates'].items()) if g]
     out.append('FULL AFT, THE COLLECTIVE DROPPED   ' + '   '.join('%.0f kt %.0f' % kv for kv in aft) + ' deg/s (read, not judged)')
-    if isinstance(d['hot'], str):
-        out.append('HOT HOVER   not read: ' + d['hot'])
     for r in d['maxRange']:
         if r['got'] is None:
             out.append('MAX RANGE %s ft   no trim at %.1f kt: %s' % (_n(r['alt']), r['kt'], r['why']))
@@ -417,15 +407,12 @@ def detail(d, af, targets, gwt, rho, pa, wlf, screen):
                 continue
             print('  %3.0f |             %4.0f %4.0f %4.0f %4.0f  |                     %4.0f %4.0f %4.0f %4.0f' % ((kt,) + tuple(
                 g[ax, s, dr] for dr in (False, True) for ax, s in R.WAYS)))
-        print('\nYAW, full pedal, the most reached in %.1f s from the trim, deg/s (tailfit.py); target %.0f' % (TF.FLOWN_SECS, c['yawRate']))
+        print('\nYAW, full pedal, deg/s (tailfit.py): held %.1f s in the hover, %.0f against the torque asked; past it the most reached in %.1f s, not judged' % (
+            TF.HELD_SECS, TF.parameters(targets)[0], TF.FLOWN_SECS))
         for kt, (t, g) in sorted(d['yaw'].items()):
-            if kt > 0.0:
-                print('  %3.0f | %s' % (kt, 'left %.1f  right %.1f' % (g['left'], g['right']) if g else 'does not trim: ' + t['why']))
-        h = d['hot']
-        print('  hot hover: ' + (h if isinstance(h, str) else '%.0f ft %.0f C, %s kg (%s lb), stopped by %s; torque held %.1f%%, TGT %.0f C; '
-                                 'trim pedal %+.3f; full pedal against the torque 1 s after: %.1f deg/s' % (
-                                     TF.HOT_PA, TF.HOT_FAT, _n(h['gwt']), _n(h['gwt'] / LB_TO_KG), h['why'], h['tqMax'] * 100, h['tgt'],
-                                     h['pedal'], h['rate'])))
+            print('  %3.0f | %s' % (kt, 'left %.1f  right %.1f' % (g['left'], g['right']) if g else 'does not trim: ' + t['why']))
+        h = d['ground']
+        print('  zero pedal on the ground: the main rotor %.2f kNm, the tail %.2f, %+.3f left over' % (h['main'] / 1e3, h['tail'] / 1e3, h['left'] / 1e3))
         print('\nMAX RANGE, level flight at %.0f C: the torque at max range speed (drag_trim.py)' % c.get('fat', 15.0))
         for r in d['maxRange']:
             print('  %5.0f ft  %5.1f kt  target %.1f%%, rig %s' % (r['alt'], r['kt'], r['want'] * 100,
@@ -449,7 +436,7 @@ if __name__ == '__main__':
     if not a.targets:
         raise SystemExit('diagnose needs --targets')
     af, targets, gwt, pa, rho = T.setup(a)
-    for k in ('ratePitch', 'rateRoll', 'rateStick', 'yawRate'):
+    for k in ('ratePitch', 'rateRoll', 'rateStick', 'yawRate', 'pedalNeutral'):
         if k not in targets['cond']:
             raise SystemExit('The targets file gives no ' + k)
     say('reading %s' % os.path.basename(a.targets))

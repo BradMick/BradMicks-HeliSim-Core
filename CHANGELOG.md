@@ -217,6 +217,10 @@
   trim reads the table at the speed in the rotor disc's plane, a little under the airspeed, so the free trim landed elsewhere:
   3.89 for 3.3 deg at 140 kt on the AH-64D. Each speed is now solved with the whole table in place and every speed again until
   no cell moves, written to five decimals: 40 to 140 kt land on their targets. 20 kt is 19.24 for 20.
+- **The guide runs the tuning loop in place of steps 2 to 9** of "D. The fit, in order", with the pack author's go for the
+  aircraft; steps 1 and 10 to 12, and E to I, stay. Each pack keeps the loop's logs in its own helisim folder, `logs/`, kept
+  out of every build by the same `.hemtt/project.toml` line in every pack, `**/logs/**`. The guide enforcer checks a loop
+  run before it starts and its log after. NOT FLOWN.
 - **`tuneloop.py` finishes the pass.** A step that ends STOPPED is logged with its misses and the loop goes on to the next
   step; the misses are listed at the end of the pass. It ended the run there before.
 - **`drag_trim.py`'s status lines keep the stall watch quiet** under `axisfit.py`, which printed a stack dump mid-run.
@@ -288,17 +292,17 @@
   would have fitted against a SAS the aircraft does not have. No `Sas` class now means no gain and no
   authority. `stability.py`, `sixdof.py` and `loopbench.py` are unchanged for such a pack - their SAS
   gain was already 0. A pack with a `Sas` class is unchanged.
-- **`tailfit.py` fits the tail rotor in three rows: full left, zero pedal, full right.** It set one yaw moment for an inch
-  of pedal either side of the trim, so a hovering aircraft - already holding left pedal against the torque - turned far
-  faster one way than the other. Now zero pedal, at each airspeed, puts level flight at the expected pedal: the pedal column
-  of the targets file, or 0.20 against the torque in the hover and 0.30 with it from 60 to 100 kt. Full pedal is solved on Core's rigid body for
-  `yawRate` in the targets file: what it still does 1 s after it goes in, hot and heavy (4,000 ft, 35 C, at the heaviest
-  weight that hovers there), the same the other way, and the most it reaches at every airspeed past the hover
-  (`tailfit.solve_rates`, the loop `ratefit.py` solves the cyclic with). A pedal margin is no longer asked for. The tail rotor takes no `controlMap[]`. `--check` fits
-  nothing and prints the pack's own rows' trims and yaw rates. Zero pedal on the expected pedal is
-  in the OH-6A's and the AH-64D's packs, flown on both 2026-12-17.
-  `yawPowerPerInch` is no longer fitted to: with the pedal's inches it is printed beside the rig's. The
-  EC665 and UH-60 targets files need `yawRate` and `rateStick` before those aircraft are fitted again.
+- **`tailfit.py` fits the tail rotor from two parameters: the yaw rate and the airspeed the pedals are neutral at.** The pack
+  author gives both, `--yaw-rate` and `--neutral`, or `yawRate` and `pedalNeutral` in the targets file; it solves and writes the
+  tables. Full pedal against the torque is the anchor, solved for the yaw rate held in the hover. Zero pedal cancels the main
+  rotor's torque on the ground, the collective full down. The other stop is on the line through the two. Over the speed range level
+  flight's pedal follows the power curve, neutral at the airspeed given. Three rows, no `controlMap[]`, `--check` fits nothing. It is
+  the procedure for every aircraft, the author's, 2026-12-23, first flown that day on the AH-64D and the UH-60 (Core 1.6.1). It
+  replaces the fit to an expected pedal and to one yaw rate each way at every speed, which made the pedals too sensitive at speed.
+  Given the AH-64D's tables from before it, it writes the ones that flew within 0.006 to 130 kt; at 140, where the curve is steep, within 0.065.
+  `diagnose.py` judges the pedal against the curve, the held yaw rate and what zero pedal leaves on the ground; yaw rates at speed
+  are read, not judged. `windtunnel.py` holds full pedal as the fit does. A targets file needs `yawRate`, `pedalNeutral` and `curve`:
+  the OH-6A's has no `pedalNeutral` yet, the EC665's and UH-60's still have torque as a column.
 - **A pedal margin is the share of the torque side's travel left to its stop.** 40% puts the hover at 0.6 against
   the torque, 0.4 from the stop. `trim6.py`'s `hover_pedal` took it of the whole travel and gave 0.2; `tailfit.py`
   printed the travel left the same way. Both fixed; the OH-6A's targets hover pedal is -0.600 (was -0.200). The AH-64D's is

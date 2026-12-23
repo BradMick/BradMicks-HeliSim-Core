@@ -13,12 +13,13 @@ fat = 15                    # C
 bc  = -0.002 -0.725 1.395   # boundingCenter vehicle player
 cg  = 0.002 1.952 -0.895    # getCenterOfMass vehicle player, at this weight
 
-# The tail rotor's input. yawRate: what full pedal against the torque still gives 1 s after it goes in, hot and heavy, and
-# the most it reaches either way at every airspeed past the hover; the user, 2026-12-16, after flying 60.
-# ADS-33E-PRF Table VI (p. 68) has 60. The user also wants half of it at half pedal, 20. Not solved: read it off tailfit.py's last block.
+# The tail rotor's two parameters, the pack author's (tailfit.py). yawRate: the most full left pedal reaches held in the hover, the
+# user's 40 of 2026-12-16, set then for 1 s after full pedal, hot and heavy. pedalNeutral: the airspeed level flight has the pedals
+# at zero, the user, 2026-12-23.
 yawRate     = 40            # deg/s
+pedalNeutral = 90           # kt
 
-# A check tailfit.py prints, not fitted to: the travel either side of center, and the yaw moment an inch of it makes in the hover
+# Kept for the record, read by no tool since 2026-12-23: the travel either side of center, and the yaw moment an inch of it makes in the hover
 # (NASA TM 108863 table 5(b), p. 44, flight-identified: 0.4943 rad/s2 per in x the yaw inertia of 51,873 kg m2).
 # The two travels add up to 5.87 in and have no source; USAAEFA 84-10 (p. 55) gives 6.06 in stop to stop.
 pedalInchesLeft  = 3.032
@@ -74,8 +75,8 @@ peak  = 0.766
 #             (pdf p. 177): 2.3 to 3.5 deg right from 60 to 152 KTAS at CT 0.0072 and 0.0089, 14,940 to 15,460 lb, faired flat at
 #             about 3 there. This aircraft's CT is about 0.0079 (Claude's arithmetic, 24 ft radius, 289 rpm). Right sideslip at
 #             every speed: the tail rotor pushes right. Nothing on file below 58 KTAS.
-#   pedal     -1 = full left (3.032 in), +1 = full right (2.84 in): the expected pedal, which tailfit.py fits zero pedal to (the user,
-#             2026-12-17). Hover: 0.60 left, the user, 2026-12-18 ("just make it 60%"), in place of 0.665 from the 33.5% margin of
+#   pedal     -1 = full left (3.032 in), +1 = full right (2.84 in): not fitted to since 2026-12-23, the pedal follows curve and
+#             pedalNeutral; windtunnel.py imposes it. Hover: 0.60 left, the user, 2026-12-18 ("just make it 60%"), in place of 0.665 from the 33.5% margin of
 #             2026-12-16, which had been written -0.33, the margin misread. Fig 3(f) reads about 0.2 left, its weight not stated;
 #             no report on file for the hover pedal. Fig 3(f),
 #             turned from % of travel: 0.30 / 0.28 / 0.18 / 0.13 at 80 / 100 / 120 / 129 kt
