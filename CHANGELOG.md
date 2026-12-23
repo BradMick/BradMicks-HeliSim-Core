@@ -299,7 +299,8 @@
   flight's pedal follows the power curve, neutral at the airspeed given. Three rows, no `controlMap[]`, `--check` fits nothing. It is
   the procedure for every aircraft, the author's, 2026-12-23, first flown that day on the AH-64D and the UH-60 (Core 1.6.1). It
   replaces the fit to an expected pedal and to one yaw rate each way at every speed, which made the pedals too sensitive at speed.
-  Given the AH-64D's tables from before it, it writes the ones that flew within 0.006 to 130 kt; at 140, where the curve is steep, within 0.065.
+  Validated 2026-12-23 on Core 1.6.1's rig from the AH-64D's and UH-60's tables of before it, as they were and with their lift cut to 0.7:
+  every trim within 0.002 of the curve, and level flight's pedal within 0.03 of the tables that flew.
   `diagnose.py` judges the pedal against the curve, the held yaw rate and what zero pedal leaves on the ground; yaw rates at speed
   are read, not judged. `windtunnel.py` holds full pedal as the fit does. A targets file needs `yawRate`, `pedalNeutral` and `curve`:
   the OH-6A's has no `pedalNeutral` yet, the EC665's and UH-60's still have torque as a column.

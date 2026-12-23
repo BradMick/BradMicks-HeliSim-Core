@@ -6598,5 +6598,6 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
    LEFT, the user: above 50 ft and 50 kt it works the ball, which read 0.001 g with 12 deg of sideslip on (13:15:34.rpt, t 107), so it is slow.
      Bench: gains five times up do not cure it; steering on sideslip does (12 deg to under 1 in 4 s). A Core change, not made. Ball centered at
      90 kt with 2 to 3 deg of right sideslip is correct, the user.
-   This is now tailfit.py's procedure (CHANGELOG 1.6.2.0). Given the old rows and 29.4 deg/s, what they hold for 2.5 s in the rig, it writes these
-     within 0.006 to 130 kt and 0.065 at 140.
+   This is now tailfit.py's procedure (CHANGELOG 1.6.2.0). VALIDATED 2026-12-23 on Core 1.6.1's rig, from the old rows and from the same at 0.7 of their
+     lift, yawRate the 29.4 deg/s these hold for 2.5 s in the rig: every trim within 0.001 of the curve, the pedal within 0.03 of these rows'.
+     The rig's 29.4 is 38 in flight: the rate it solves is the rig's until flown.

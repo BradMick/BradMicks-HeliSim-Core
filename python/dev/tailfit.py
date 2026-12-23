@@ -18,7 +18,7 @@ How, for a counter-clockwise main rotor; a clockwise one is mirrored:
 4. Over the speed range level flight's pedal follows the main rotor's power curve, from the OGE hover, where the most is
    required, to neutral by pedalNeutral, then progressively more left:
        pedal = hover pedal x (torque - torque at pedalNeutral) / (hover torque - torque at pedalNeutral)
-   Zero pedal is solved at each airspeed to put level flight there.
+   Zero pedal is solved at each airspeed to put level flight there, every trim flown with the whole table in place.
 5. Full right is on the line through full left and zero at every airspeed. It is not fitted.
 6. Drag follows lift along the column's existing lift-to-drag line, carried on past its ends and never under its
    lowest, so the power the tail takes at a given thrust is what it was.
@@ -50,6 +50,8 @@ HELD_SECS = 2.5  # how long full pedal is held in the hover for yawRate
 FLOWN_SECS = 1.5  # how long an input is held for the most rate it reaches at speed
 RATE_TOL = 0.05  # how far off its rate counts as solved, a share of that rate: the cyclic's and the pedals'
 PASSES = 60  # the most solve_rates goes over the table
+ON_CURVE = 0.002  # how far off the curve a trim's pedal may be left
+ROUNDS = 12  # the most goes at putting every trim on it
 SOLVED = 1e-3  # how close full left and zero are solved, a share: the tables are written to four decimals
 LB_TO_KG = 0.45359237
 
@@ -302,10 +304,21 @@ def fit(af, targets, yawRate, neutral, gwt, rho, pa, wingsLevelFrom):
             apply(af, keys, got)
             return side * yaw_held(af, dict(hover, pedal=got[0]['want']), side, gwt, rho, pa) / yawRate - 1.0
         full = solve_one(short, pack[0], 'Full pedal against the torque')
-        out = columns(full)
+        #Core reads the table at the speed in the disc's own plane, so a column's trim can read its neighbor too: each is flown
+        #with the whole table in place, and the lift asked at its pedal moved by what the trim is off, until all are on the curve
+        for go in range(ROUNDS):
+            out = columns(full)
+            apply(af, keys, out)
+            real = T.sweep(af, kts, gwt, rho, pa, wingsLevelFrom)
+            off = {c['kt']: real[c['kt']]['pedal'] - c['want'] for c in out[1:] if c['trim']['ok'] and real[c['kt']]['ok'] and abs(c['want']) < 1.0}
+            if not off or max(abs(v) for v in off.values()) < ON_CURVE:
+                break
+            for c in out[1:]:
+                if c['kt'] in off:
+                    need[c['kt']] += 0.5 * (c['lift'][2] - c['lift'][0]) * off[c['kt']]
         curve = lambda kt, p0=out[0]['want']: pedal_curve(targets, neutral, p0, kt)
         tail['liftCoefTable'], tail['dragCoefTable'] = lift0, drag0
-    problems = []
+    problems = ['%.0f kt trims %+.3f of pedal off the curve' % kv for kv in sorted(off.items()) if abs(kv[1]) >= ON_CURVE]
     way = out[0]['lift'][2] - out[0]['lift'][0]
     for c in out:
         if not c['trim']['ok']:

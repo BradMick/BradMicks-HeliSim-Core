@@ -2326,7 +2326,8 @@ exclude = [
 
    What the tool does with it:
 
-   - **The rate** is the most full pedal reaches held 2.5 s from the hover trim, the SAS in the loop. It is
+   - **The rate** is the most full pedal reaches held 2.5 s from the hover trim, the SAS in the loop. It is the rig's until flown: the
+     AH-64D's 29 there was 38 in flight, the UH-60's 43 was 31 on a held key. It is
      solved at 0 kt. Every other speed's full left keeps the pack's own, times what the 0 kt one changed by.
    - **The hover's pedal is calculated** at the pack's `fitGrossMass`, in an OGE hover, on a standard day (sea level, 15 C): where the line
      meets the thrust that hover needs. The tool stops if the targets file is at another weight or in other air. A faster yaw rate brings it toward center (the

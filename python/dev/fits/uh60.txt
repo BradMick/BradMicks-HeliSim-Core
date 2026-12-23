@@ -600,4 +600,8 @@ released Core 1.6.1. The AH-64D's method the same day (ah64d.txt 30), solved on 
   left 68, full right 42 kNm.
 - pidRateCommandYaw the AH-64D's {0.03, 0, 0.035, 1}. Flown 13:51, Arma3_x64_2026-12-23_13-51-39.rpt: a held key 31 deg/s left, 30 right.
 - Auto pedal on the ball holds too much left, as the AH-64D's: 0.49 left and 3.3 deg of sideslip at 104 kt. Left as it is, the user.
-- tailfit.py on that rig gives the rows back within 0.001 but at 40 kt, 0.034: the trim there is 0.04 of pedal off the curve. Not looked into.
+- TAILFIT.PY VALIDATED, 2026-12-23, on Core 1.6.1's rig, from the released rows and from the same at 0.7 of their lift, yawRate the 43.2 deg/s full
+  left holds in the rig: every trim within 0.001 of the curve, the pedal within 0.019 of the rows that flew. It first left 40 kt 0.04 off. Core
+  reads the table at the speed in the disc's own plane, and 21 deg of sideslip on the canted disc puts that under 40 kt, into the 20 kt
+  column. Each trim is now flown with the whole table in place, as sidefit.py's are.
+- The rig's held rate is not the flight's: 43.2 here for 31 flown on a held key, and 29.4 for 38 on the AH-64D (ah64d.txt 30). Not looked into.
