@@ -46,8 +46,7 @@ if (_name in _binds) exitWith {
     private _out = if (_devices isEqualTo []) then { 1.0; } else {1.0 / (count _devices); };
     _out         = linearConversion [0.0, _out, _value, 0.0, 1.0, true];
     _heli setVariable [_name + "Out", _out];
-    //Last used has the axis
-    missionNamespace setVariable ["bmkhs_" + _axis + "Scheme", _scheme];
+    [_heli, _axis, _scheme] call bmkhs_fnc_inputScheme;
 };
 
 private _heliCollectiveRaiseOut = _heli getVariable "bmkhs_heliCollectiveRaiseOut";
@@ -56,8 +55,6 @@ private _heliCollectiveLowerOut = _heli getVariable "bmkhs_heliCollectiveLowerOu
 //When button pressed
 switch (_name) do {
     case "bmkhs_collectiveUp": {
-        bmkhs_keyboardCollective = false;
-
         private _heliCollectiveRaiseDevices = [];
         {
             if ("JOYSTICK_AXIS" in (_x select 0 select 1)) then {
@@ -69,10 +66,9 @@ switch (_name) do {
         _heliCollectiveRaiseOut = linearConversion [0.0, _heliCollectiveRaiseOut, _value, 0.0, 1.0, true];
 
         _heli setVariable ["bmkhs_heliCollectiveRaiseOut", _heliCollectiveRaiseOut];
+        [_heli, "collective", "hotas"] call bmkhs_fnc_inputScheme;
     };
     case "bmkhs_collectiveDn": {
-        bmkhs_keyboardCollective = false;
-
         private _heliCollectiveLowerDevices = [];
         {
             if ("JOYSTICK_AXIS" in (_x select 0 select 1)) then {
@@ -84,5 +80,6 @@ switch (_name) do {
         _heliCollectiveLowerOut = linearConversion [0.0, _heliCollectiveLowerOut, _value, 0.0, 1.0, true];
 
         _heli setVariable ["bmkhs_heliCollectiveLowerOut", _heliCollectiveLowerOut];
+        [_heli, "collective", "hotas"] call bmkhs_fnc_inputScheme;
     };
 };

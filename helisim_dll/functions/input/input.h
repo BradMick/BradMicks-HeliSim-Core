@@ -19,6 +19,32 @@ enum class PedalScheme { kbGamepad, hotas, mouse };
 //A control's axis - the SQF passes it by name
 enum class ControlAxis { pitch, roll, yaw, collective };
 
+//What has an axis: the keys, the sim's analog controls, or the mouse - each control names its own (CyclicScheme, PedalScheme)
+enum class InputSource { keys, hotas, mouse };
+
+//One scheme's binds on an axis, as the handlers keep them: each way's own value, 0..1
+struct AxisBinds {
+    double plus = 0.0;                  //forward, left, right pedal, raise
+    double minus = 0.0;
+    double position() const { return plus - minus; }
+};
+
+//An axis's binds, every scheme's kept apart, and where each that is not keys rested when another last took it (inputScheme)
+struct ControlBinds {
+    AxisBinds keys;
+    AxisBinds hotas;
+    AxisBinds mouse;
+    double hotasRest = 0.0;
+    double mouseRest = 0.0;
+
+    const AxisBinds& of(CyclicScheme scheme) const {
+        return (scheme == CyclicScheme::kb) ? keys : (scheme == CyclicScheme::hotasGamepad) ? hotas : mouse;
+    }
+    const AxisBinds& of(PedalScheme scheme) const {
+        return (scheme == PedalScheme::kbGamepad) ? keys : (scheme == PedalScheme::hotas) ? hotas : mouse;
+    }
+};
+
 //Auto pedal's regime: hdg in the hover, ntt accelerating, aero high and fast, taxi on the wheels
 enum class AutoPedalRegime { hdg, ntt, aero, taxi };
 
@@ -38,18 +64,16 @@ struct RateCommand {
 //The pilot's controls - what the sim's binds give, what the player asks for, and what the rotors get.
 //inputVariables seeds it.
 struct Input {
-    //What the sim's binds give this frame - coreInput sets them. The SQF keeps each scheme's binds apart
-    //and the last used has the axis; the sim gives the axis that has it, with its scheme.
-    double pitchAxis = 0.0;             //+ forward, -1..1
-    double rollAxis = 0.0;              //+ left
-    double pedalAxis = 0.0;             //+ right
+    //The binds, as inputAnalogHandler and inputNonAnalogHandler take them, and the scheme that has each axis - inputScheme's
+    ControlBinds pitchBinds;            //+ forward
+    ControlBinds rollBinds;             //+ left
+    ControlBinds pedalBinds;            //+ right
+    ControlBinds collectiveBinds;       //+ raise
     CyclicScheme pitchScheme = CyclicScheme::kb;
     CyclicScheme rollScheme = CyclicScheme::kb;
     PedalScheme pedalScheme = PedalScheme::kbGamepad;
     bool keyboardCollective = true;     //the keys have the collective; false, the lever
-    bool kbCollectiveUp = false;        //the raise key held
-    bool kbCollectiveDn = false;        //the lower key held
-    double collectiveAxis = 0.5;        //the lever, 0..1 - its binds' raise less lower, taken to 0..1
+
     std::optional<double> collectiveAxisPrev;   //the lever last frame; none until it has been read
 
     double inputLagValue = 0.0;         //the controls' mechanical lag, as the pack declares it
@@ -104,6 +128,9 @@ struct Input {
 
 void inputVariables(Heli& heli, const Config& config);
 void inputUpdate(Heli& heli);
+void inputAnalogHandler(Heli& heli, std::string_view name, double value);
+void inputNonAnalogHandler(Heli& heli, std::string_view name, bool value);
+void inputScheme(Heli& heli, ControlAxis axis, InputSource source);
 bool inputRead(Heli& heli);
 void inputWrite(Heli& heli, bool piloted);
 void inputToRotors(Heli& heli, bool tailFrozen);

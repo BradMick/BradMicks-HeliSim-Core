@@ -134,7 +134,6 @@
     <ClCompile Include="functions\core\coreGetNumber.cpp" />
     <ClCompile Include="functions\core\coreHeli.cpp" />
     <ClCompile Include="functions\core\coreInit.cpp" />
-    <ClCompile Include="functions\core\coreInput.cpp" />
     <ClCompile Include="functions\core\coreLog.cpp" />
     <ClCompile Include="functions\core\coreMission.cpp" />
     <ClCompile Include="functions\core\coreRigidBody.cpp" />
@@ -149,7 +148,6 @@
     <ClCompile Include="functions\dcs\dcsAddLocalMoment.cpp" />
     <ClCompile Include="functions\dcs\dcsEntry.cpp" />
     <ClCompile Include="functions\dcs\dcsGetParam.cpp" />
-    <ClCompile Include="functions\dcs\dcsInput.cpp" />
     <ClCompile Include="functions\dcs\dcsSetAtmosphere.cpp" />
     <ClCompile Include="functions\dcs\dcsSetCommand.cpp" />
     <ClCompile Include="functions\dcs\dcsSetCurrentMassState.cpp" />
@@ -194,10 +192,13 @@
     <ClCompile Include="functions\fuselage\fuselageTop.cpp" />
     <ClCompile Include="functions\fuselage\fuselageUpdate.cpp" />
     <ClCompile Include="functions\fuselage\fuselageVariables.cpp" />
+    <ClCompile Include="functions\input\inputAnalogHandler.cpp" />
     <ClCompile Include="functions\input\inputCenterTrimMode.cpp" />
     <ClCompile Include="functions\input\inputControlHandle.cpp" />
     <ClCompile Include="functions\input\inputGetInterp.cpp" />
+    <ClCompile Include="functions\input\inputNonAnalogHandler.cpp" />
     <ClCompile Include="functions\input\inputRead.cpp" />
+    <ClCompile Include="functions\input\inputScheme.cpp" />
     <ClCompile Include="functions\input\inputToRotors.cpp" />
     <ClCompile Include="functions\input\inputUpdate.cpp" />
     <ClCompile Include="functions\input\inputVariables.cpp" />

@@ -12,12 +12,10 @@
 BMKHS_API void coreInit(int heli);
 BMKHS_API void coreConfig(int heli, const char* config);
 BMKHS_API void coreUpdate(int heli, double deltaTime);
-//The pilot's controls this frame, before coreUpdate, each axis with the scheme that has it: pitch forward less backward
-//and roll left less right, -1..1, "kb", "hotasGamepad" or "mouse"; pedal right less left, -1..1, "kbGamepad", "hotas" or
-//"mouse". keyboardCollective: the raise and lower keys have the collective; false, the lever, 0..1.
-//False, with nothing taken, when a scheme is not one of those.
-BMKHS_API bool coreInput(int heli, double pitch, const char* pitchScheme, double roll, const char* rollScheme, double pedal,
-    const char* pedalScheme, bool keyboardCollective, bool collectiveUp, bool collectiveDn, double collectiveAxis);
+//The pilot's binds as they move, by Core's CfgUserActions names, once Core is initialised: an analog one's value, 0..1, each way
+//its own bind (bmkhs_hotasPedalLeft); a key's, pressed or released (bmkhs_kbGamepadPedalLeft). Core decides which has the axis.
+BMKHS_API void inputAnalogHandler(int heli, const char* name, double value);
+BMKHS_API void inputNonAnalogHandler(int heli, const char* name, bool value);
 //A flight control action pressed or released, by Core's action name: bmkhs_forceTrim, bmkhs_forceTrimPanic,
 //bmkhs_stickyInterrupt
 BMKHS_API void inputControlHandle(int heli, const char* name, bool state);

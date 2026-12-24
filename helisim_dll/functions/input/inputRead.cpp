@@ -55,9 +55,9 @@ bool inputRead(Heli& heli) {
     // Cyclic & Pedal Input /////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////////////////////
     //Each axis reads the control scheme last used on it
-    double cyclicFwdAft    = std::clamp(input.pitchAxis, -1.0, 1.0);
-    double cyclicLeftRight = std::clamp(input.rollAxis, -1.0, 1.0);
-    double pedalLeftRight  = std::clamp(input.pedalAxis, -1.0, 1.0);
+    double cyclicFwdAft    = std::clamp(input.pitchBinds.of(input.pitchScheme).position(), -1.0, 1.0);
+    double cyclicLeftRight = std::clamp(input.rollBinds.of(input.rollScheme).position(), -1.0, 1.0);
+    double pedalLeftRight  = std::clamp(input.pedalBinds.of(input.pedalScheme).position(), -1.0, 1.0);
 
     //Cyclic Pitch
     if (settings.keyboardStickyPitch && input.pitchScheme == CyclicScheme::kb) {
@@ -88,12 +88,13 @@ bool inputRead(Heli& heli) {
     bool collectiveMoved   = false;
     if (input.keyboardCollective) {
         //The keys move the lever from where it is
-        if (input.kbCollectiveUp) collectiveValue += (1.0 / 4.0) * deltaTime;
-        if (input.kbCollectiveDn) collectiveValue -= (1.0 / 4.0) * deltaTime;
+        const AxisBinds& keys = input.collectiveBinds.keys;
+        if (keys.plus > 0.1)  collectiveValue += (1.0 / 4.0) * deltaTime;
+        if (keys.minus > 0.1) collectiveValue -= (1.0 / 4.0) * deltaTime;
         collectiveValue = std::clamp(collectiveValue, 0.0, 1.0);
-        collectiveMoved = input.kbCollectiveUp || input.kbCollectiveDn;
+        collectiveMoved = keys.plus > 0.1 || keys.minus > 0.1;
     } else {
-        const double axis     = std::clamp(input.collectiveAxis, 0.0, 1.0);
+        const double axis     = std::clamp((input.collectiveBinds.hotas.position() + 1.0) / 2.0, 0.0, 1.0);
         const double axisPrev = input.collectiveAxisPrev.value_or(axis);
         input.collectiveAxisPrev = axis;
         collectiveValue = axis;

@@ -2838,6 +2838,13 @@ script errors. The user: "this is overall pretty solid....it's stable, and i'm p
 - Lift-off on the pilot's pedals: 0.58 left, the nose within 5 deg and 4.2 deg/s. autoPedalLiftoff is -0.69 and was not flown.
 - Collective on the floor, 189.6 to 194.5 s, 80 to 62 kt, to 3,400 fpm down: 0.79 aft at the most, 40 deg/s nose up at the most, no snap, the
   rotor 99 to 104.5%. The collective pull at 195 s: 2.87 g, the nose to +31.
+- AFTER IT, the user's go: autoPedalLiftoff -0.69 -> -0.58, the pedal of that lift-off, as the guide takes it.
+  FLOWN 09:16, Arma3_x64_2026-12-24_09-16-53.rpt, 218 s, 1,088 kg, to 35 kt, auto pedal on throughout; DCS the same morning, its flight log off.
+  Lift-off on 0.60 left: the nose 18 to 22 to 17 deg over 4 s. The user: "both definitely lag behind with pedal input as the helicopter
+  approaches to a hover". In the Arma log it is nose-to-tail's row, 35 to 10 kt: at 211.5 to 213.7 s the torque goes 45 to 54%, the foot is
+  at 0.33 left as the yaw starts, the nose goes right at up to 9.3 deg/s, 14 deg in all, and the foot gets to 0.58 as the yaw is already
+  stopping. loopbench.py --hover pack from 196, 203 and 210 s shows the same: 10 to 13 deg/s. The row, {0.015, 0.004, 0.0025, 18.75}, is the
+  Bo 105's: its damping is an eighth of the hover row's 0.02. NEXT: size it.
 - NOT FLOWN: auto pedal in the air (it went off at 89 s, on the skids), the keys, full stick or pedal held, past 114 kt, an autorotation from
   100 kt. So the auto pedal row is still to be sized.
 

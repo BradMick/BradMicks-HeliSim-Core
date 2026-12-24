@@ -15,20 +15,19 @@ private _binds = createHashMapFromArray [
 if (_name in _binds) exitWith {
     (_binds get _name) params ["_scheme", "_axis"];
     _heli setVariable [_name + "Out", [0.0, 1.0] select _value];
-    //Last used has the axis
-    missionNamespace setVariable ["bmkhs_" + _axis + "Scheme", _scheme];
+    [_heli, _axis, _scheme] call bmkhs_fnc_inputScheme;
 };
 
 if (_value) then {
     //When button pressed
     switch (_name) do {
         case "bmkhs_kbCollectiveUp": {
-            bmkhs_keyboardCollective = true;
+            [_heli, "collective", "kb"] call bmkhs_fnc_inputScheme;
             _heli setVariable ["bmkhs_kbHeliCollectiveRaiseOut", 1.0];
             //systemChat format ["increasing collective!"];
         };
         case "bmkhs_kbCollectiveDn": {
-            bmkhs_keyboardCollective = true;
+            [_heli, "collective", "kb"] call bmkhs_fnc_inputScheme;
             _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 1.0];
             //systemChat format ["decreasing collective!"];
         };
@@ -39,12 +38,12 @@ if !(_value) then {
     //When button releassed
     switch (_name) do {
         case "bmkhs_kbCollectiveUp": {
-            bmkhs_keyboardCollective = true;
+            [_heli, "collective", "kb"] call bmkhs_fnc_inputScheme;
             _heli setVariable ["bmkhs_kbHeliCollectiveRaiseOut", 0.0];
             //systemChat format ["no longer increasing collective!"];
         };
         case "bmkhs_kbCollectiveDn": {
-            bmkhs_keyboardCollective = true;
+            [_heli, "collective", "kb"] call bmkhs_fnc_inputScheme;
             _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 0.0];
             //systemChat format ["no longer decreasing collective!"];
         };

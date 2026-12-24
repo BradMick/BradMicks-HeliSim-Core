@@ -31,6 +31,10 @@ params ["_heli", "_config"];
 //Collective input
 _heli setVariable ["bmkhs_heliCollectiveRaiseOut", 0.0];
 _heli setVariable ["bmkhs_heliCollectiveLowerOut", 0.0];
+//Where each axis that is not keys rested when another scheme last took it - inputScheme
+{
+    _heli setVariable ["bmkhs_" + _x + "Rest", 0.0];
+} forEach ["hotasGamepadPitch", "mousePitch", "hotasGamepadRoll", "mouseRoll", "hotasPedal", "mousePedal", "hotasCollective"];
 
 //What the player is asking for
 _heli setVariable ["bmkhs_inputPitch",            0.0];

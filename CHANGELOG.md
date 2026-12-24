@@ -119,6 +119,9 @@
   missing row is a config error, and the keys and mouse do nothing on that axis.
 - **So is the rate a held pedal turns at on the wheels**, 20 deg/s before: `autoPedalTaxiRate`. **Required in every
   pack with wheels.**
+- **A stick, pedal, lever or mouse has to move to take its control.** It takes an axis from the keys or auto pedal once it has moved 0.01
+  of its -1 to 1 from where it rested; a key takes it at once, as before. One function decides it, the same in Arma and DCS
+  (`fn_inputScheme`). In DCS any change took it, and rudder pedals jittering by 0.004 kept auto pedal off. Flown in both 2026-12-24; a real pedal taking over was not logged.
 - **Auto pedal: a pedal turn in the hover eases in, and holds the heading it stops on.** An OH-6A's held key asking 45
   deg/s reached 98 on the second of two quick turns, and the nose swung after the release. This is the DLL branch's auto
   pedal, flown on the AH-6J in DCS. Every aircraft's hover changes; forward flight's keys and the wheels do not. Flown on

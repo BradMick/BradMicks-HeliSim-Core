@@ -22,12 +22,11 @@ namespace bmkhs {
 void inputVariables(Heli& heli, const Config& config) {
     Input& input = heli.input;
 
-    //Cyclic and pedal input - the SQF seeds each scheme's binds; the sim gives the axis that has it
-    input.pitchAxis = 0.0;
-    input.rollAxis  = 0.0;
-    input.pedalAxis = 0.0;
-    //Collective input - its binds at rest are the lever's middle
-    input.collectiveAxis = 0.5;
+    //Cyclic, pedal and collective input, per control scheme. The lever's binds at rest are its middle.
+    input.pitchBinds      = ControlBinds{};
+    input.rollBinds       = ControlBinds{};
+    input.pedalBinds      = ControlBinds{};
+    input.collectiveBinds = ControlBinds{};
 
     //Read here, where the SQF reads it in inputWrite each frame: the DLL keeps no config after coreConfig
     input.inputLagValue = getNumber(config, "inputLagValue");
@@ -62,8 +61,7 @@ void inputVariables(Heli& heli, const Config& config) {
     //Input state
     input.kbStickyInterupt     = false;
     input.flightControlLockOut = false;
-    input.kbCollectiveUp       = false;
-    input.kbCollectiveDn       = false;
+
 
     //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the rates a tap
     //and a hold ask, the gains.

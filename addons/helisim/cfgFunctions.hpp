@@ -196,6 +196,7 @@ class CfgFunctions
             class inputWrite {R;};
             class inputToRotors {R;};
             class inputRead {R;};
+            class inputScheme {R;};
             class inputUpdate {R;};
             class inputGetInterp {R;};
             class inputVariables {R;};

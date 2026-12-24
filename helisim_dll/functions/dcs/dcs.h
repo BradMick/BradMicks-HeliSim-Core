@@ -5,6 +5,7 @@
 #include "functions/math/math.h"
 
 #include <string>
+#include <vector>
 
 namespace bmkhs {
 
@@ -53,24 +54,10 @@ constexpr unsigned DCS_PARAM_GEAR_POST_STATE     = 2002;    //ED_FM_SUSPENSION_0
 constexpr unsigned DCS_PARAM_SUSPENSION_STRIDE   = 10;      //a gear's block
 constexpr unsigned DCS_PARAM_SUSPENSION_COUNT    = 11;      //ED_FM_SUSPENSION_0 to _10
 
-//Each scheme's binds, as Core's handlers keep them - the last used has the axis
-struct DcsBinds {
-    double kbCyclicForward = 0.0;
-    double kbCyclicBackward = 0.0;
-    double kbCyclicLeft = 0.0;
-    double kbCyclicRight = 0.0;
-    double kbPedalLeft = 0.0;
-    double kbPedalRight = 0.0;
-    bool kbCollectiveUp = false;
-    bool kbCollectiveDn = false;
-    double hotasPitch = 0.0;            //Core's senses: + forward
-    double hotasRoll = 0.0;             //+ left
-    double hotasPedal = 0.0;            //+ right
-    double hotasCollective = 0.5;       //the lever, 0..1
-    CyclicScheme pitchScheme = CyclicScheme::kb;
-    CyclicScheme rollScheme = CyclicScheme::kb;
-    PedalScheme pedalScheme = PedalScheme::kbGamepad;
-    bool keyboardCollective = true;
+//A control's command that came before Core was up
+struct DcsPending {
+    int command = 0;
+    double value = 0.0;
 };
 
 //What DCS has given, in its own axes and units
@@ -105,7 +92,7 @@ struct Dcs {
     //ed_fm_suspension_feedback
     bool contact = false;               //a gear carried force since the last frame
 
-    DcsBinds binds;
+    std::vector<DcsPending> pending;    //the controls' commands since a start, given to Core once it is up
 
     //The frame's force at the center of mass and its moment, body axes - ed_fm_add_local_force and _moment
     Vec3 force;
@@ -115,7 +102,6 @@ struct Dcs {
 Dcs& dcsEntry();
 void dcsStart(const char* config, bool engineOn, bool inAir);
 void dcsSim(Heli& heli);
-void dcsInput(Heli& heli);
 void dcsSetCommand(Heli& heli, int command, double value);
 
 }

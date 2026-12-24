@@ -145,10 +145,10 @@ void debugFlightLog(Heli& heli) {
         return fixed(e ? (torque ? e->engPctTq : e->engPctNp) : 0.0, 3);
     };
 
-    //Each scheme's own input: Core's for the axis that scheme has, blank for the others
-    const auto pitchIn = [&input](CyclicScheme scheme) { return (input.pitchScheme == scheme) ? fixed(input.pitchAxis, 3) : std::string(); };
-    const auto rollIn  = [&input](CyclicScheme scheme) { return (input.rollScheme == scheme) ? fixed(input.rollAxis, 3) : std::string(); };
-    const auto pedalIn = [&input](PedalScheme scheme) { return (input.pedalScheme == scheme) ? fixed(input.pedalAxis, 3) : std::string(); };
+    //Every control scheme's own cyclic and pedal, whichever scheme has the axis: + forward, + left, + right pedal
+    const auto pitchIn = [&input](CyclicScheme scheme) { return fixed(input.pitchBinds.of(scheme).position(), 3); };
+    const auto rollIn  = [&input](CyclicScheme scheme) { return fixed(input.rollBinds.of(scheme).position(), 3); };
+    const auto pedalIn = [&input](PedalScheme scheme) { return fixed(input.pedalBinds.of(scheme).position(), 3); };
 
     std::vector<std::string> engStates, overspeeds, lcts;
     for (const EngineRuntime& e : heli.engineRuntime) {
@@ -204,8 +204,8 @@ void debugFlightLog(Heli& heli) {
         engPct(0, true), engPct(1, true), engPct(0, false), engPct(1, false), fixed(state.rtrRpm, 3),
         fixed(input.cyclicFwdAft, 3), fixed(input.cyclicLeftRight, 3), fixed(input.pedalLeftRight, 3), fixed(input.collectiveOutput, 3),
         fixed(fmc.forceTrimPosPitch, 3), fixed(fmc.forceTrimPosRoll, 3), fixed(fmc.forceTrimPosYaw, 3),
-        //The pedal scheme's left and right: Core's pedal, split by its sense
-        fixed(std::max(-input.pedalAxis, 0.0), 3), fixed(std::max(input.pedalAxis, 0.0), 3),
+        //The left and right of the scheme that has the pedals
+        fixed(input.pedalBinds.of(input.pedalScheme).minus, 3), fixed(input.pedalBinds.of(input.pedalScheme).plus, 3),
         //The control scheme that has each axis: kb / hotasGamepad / mouse - the pedal's, kbGamepad / hotas / mouse
         cyclicSchemeName(input.pitchScheme), cyclicSchemeName(input.rollScheme), pedalSchemeName(input.pedalScheme),
         pitchIn(CyclicScheme::kb), rollIn(CyclicScheme::kb), pedalIn(PedalScheme::kbGamepad),

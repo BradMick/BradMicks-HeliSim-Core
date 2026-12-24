@@ -237,9 +237,6 @@
     <ClCompile Include="functions\core\coreInit.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
-    <ClCompile Include="functions\core\coreInput.cpp">
-      <Filter>functions\core</Filter>
-    </ClCompile>
     <ClCompile Include="functions\core\coreLog.cpp">
       <Filter>functions\core</Filter>
     </ClCompile>
@@ -280,9 +277,6 @@
       <Filter>functions\dcs</Filter>
     </ClCompile>
     <ClCompile Include="functions\dcs\dcsGetParam.cpp">
-      <Filter>functions\dcs</Filter>
-    </ClCompile>
-    <ClCompile Include="functions\dcs\dcsInput.cpp">
       <Filter>functions\dcs</Filter>
     </ClCompile>
     <ClCompile Include="functions\dcs\dcsSetAtmosphere.cpp">
@@ -417,6 +411,9 @@
     <ClCompile Include="functions\fuselage\fuselageVariables.cpp">
       <Filter>functions\fuselage</Filter>
     </ClCompile>
+    <ClCompile Include="functions\input\inputAnalogHandler.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
     <ClCompile Include="functions\input\inputCenterTrimMode.cpp">
       <Filter>functions\input</Filter>
     </ClCompile>
@@ -426,7 +423,13 @@
     <ClCompile Include="functions\input\inputGetInterp.cpp">
       <Filter>functions\input</Filter>
     </ClCompile>
+    <ClCompile Include="functions\input\inputNonAnalogHandler.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
     <ClCompile Include="functions\input\inputRead.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\input\inputScheme.cpp">
       <Filter>functions\input</Filter>
     </ClCompile>
     <ClCompile Include="functions\input\inputToRotors.cpp">

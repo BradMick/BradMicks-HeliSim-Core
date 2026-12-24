@@ -32,7 +32,7 @@ void dcsStart(const char* config, bool engineOn, bool inAir) {
     dcs.startPending = true;
     dcs.engineOn     = engineOn;
     dcs.placedInAir  = inAir;
-    dcs.binds        = DcsBinds{};
+    dcs.pending.clear();
     coreSettings().flightLog = false;
 }
 

@@ -155,7 +155,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     const double footGain = 1.0;
 
     //On the pedals - unless the pedal is springing back faster than a foot moves
-    const double raw        = std::abs(input.pedalAxis);
+    const double raw        = std::abs(input.pedalBinds.of(input.pedalScheme).position());
     const double rawPrev    = input.autoPedalRawPrev;
     const bool sprungPrev   = input.autoPedalSprung;
     const bool onPedals     = raw > 0.01;

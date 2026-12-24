@@ -30,8 +30,10 @@ void dcsSimulate(double dt) {
         dcs.startPending = false;
         coreInit(bmkhs::DCS_HELI);
         coreConfig(bmkhs::DCS_HELI, dcs.config.c_str());
+        //The controls DCS gave before Core was up
+        for (const bmkhs::DcsPending& pending : dcs.pending) bmkhs::dcsSetCommand(heli, pending.command, pending.value);
+        dcs.pending.clear();
     }
-    bmkhs::dcsInput(heli);
     coreUpdate(bmkhs::DCS_HELI, dt);
 
     double force[3];

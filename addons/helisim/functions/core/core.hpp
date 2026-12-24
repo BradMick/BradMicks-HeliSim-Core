@@ -365,6 +365,9 @@
 #define RIGID_BODY_RATE_MAX_ROLL      240.0   //deg/s
 #define RIGID_BODY_RATE_MAX_YAW       240.0    //deg/s
 #define RIGID_BODY_SPEED_MAX          128.6   //m/s, 250 kt - the rotor and drag tables stop at 180 kt
+//A control's hand-off (inputScheme): the travel, of -1..1, a stick, pedal, lever or mouse has to move from where it rested to take
+//its axis from the keys or auto pedal
+#define INPUT_TAKE_TRAVEL             0.01
 //RATE COMMAND, keyboard and mouse cyclic, and the pedal under auto pedal. The control commands a rate and
 //releasing it holds the attitude. It is driven from the error between the commanded rate and the measured body rate.
 //The rates are the pack's rateCommandPitch[] / Roll[] / Yaw[].

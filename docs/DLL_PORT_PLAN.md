@@ -534,9 +534,8 @@ Core's rigid body wrote to the aircraft this frame, to place it by (3.13).
 `coreLog(heli)` hands the caller the lines written with `diagLog` since its last call, for its own
 log. It stands in for the RPT lines the SQF writes with `diag_log`.
 
-`coreInput(heli, pitch, pitchScheme, roll, rollScheme, pedal, pedalScheme, keyboardCollective,
-collectiveUp, collectiveDn, collectiveAxis)` gives the pilot's controls for the frame (3.14). A
-scheme it does not know is refused, and nothing is taken.
+`inputAnalogHandler(heli, name, value)` and `inputNonAnalogHandler(heli, name, value)` take the
+pilot's binds as they move, by the names Core's `CfgUserActions` gives them (3.14).
 
 `inputControlHandle(heli, name, state)` gives a control action, pressed or released, by the name
 Core's `CfgUserActions` gives it (3.14).
@@ -839,15 +838,17 @@ Ported as far as the AH-6 needs them. `Input`, `Fmc`, `Trim` and `Actuator` on `
 SQF's variables of those groups, under the same names; `inputVariables`, `fmcVariables`,
 `trimVariables` and `actuatorVariables` seed them, in `fn_coreConfig`'s order.
 
-- What the sim gives, through `coreInput`, before the frame:
-  - Each axis as its binds combine it - pitch forward less backward, roll left less right, pedal
-    right less left, each -1..1 - with the scheme that has it: `kb`, `hotasGamepad` or `mouse` for
-    the cyclic, `kbGamepad`, `hotas` or `mouse` for the pedals. The SQF keeps every scheme's binds
-    on the aircraft and reads the one last used; the sim gives that one.
-  - The collective: the raise and lower keys held, while `keyboardCollective`; otherwise the
-    lever, 0..1, as `fn_inputRead` takes its binds to it.
-  - An aircraft not yet through `coreInit` takes nothing, as the SQF's handlers gate on HeliSim
-    being initialised.
+- What the sim gives, as it moves: each bind by its `CfgUserActions` name, an analog one 0..1 each way
+  to `inputAnalogHandler`, a key's to `inputNonAnalogHandler`. Core keeps every scheme's binds apart
+  (`ControlBinds`) and `inputRead` reads the scheme that has the axis, as the SQF. An aircraft not yet
+  through `coreInit` takes nothing.
+- **The hand-off is Core's, the same in both sims** (`fn_inputScheme`, `inputScheme`; the user,
+  2026-12-24). The keys take an axis on a press or a release. A stick, pedal, lever or mouse takes it
+  once it has moved `INPUT_TAKE_TRAVEL`, 0.01 of -1..1, from where it rested when another
+  scheme last took the axis. The one that has it keeps it. Until then the entry decided it here, on any
+  change at all: rudder pedals jittering by 0.004 took the pedals back from the keys and auto pedal
+  within half a second (DCS flight log, 2026-12-24). Arma's binds only report a change of 0.01
+  (`analogChangeThreshold`), so it did not show there.
 - `inputControlHandle` takes `bmkhs_forceTrim` (pressed holds, released releases),
   `bmkhs_forceTrimPanic` (released, the trim back to centre) and `bmkhs_stickyInterrupt`, as
   `fn_inputControlHandle`. Any other name does nothing yet.
@@ -925,7 +926,7 @@ A start, then one frame:
 | Between frames | `ed_fm_set_command` | `dcsSetCommand`: a bind, the engine switch, or a flight control action (below) |
 | | `ed_fm_suspension_feedback` | `dcsSuspensionFeedback`: a gear carrying force puts the aircraft on the ground for the next frame |
 | Before the frame | `ed_fm_set_surface`, `_set_atmosphere`, `_set_current_mass_state`, `_set_current_state`, `_set_current_state_body_axis` | Kept, in DCS's axes and units |
-| The frame | `ed_fm_simulate(dt)` | `dcsSimulate`: the mission clock on by `dt`; `dcsSim` gives what DCS gave to `Sim`; on a start's first frame, `coreInit` and `coreConfig`; `dcsInput` gives the binds to `coreInput`; `coreUpdate`; `coreForces`, plain, turned into DCS's body axes; the contact cleared |
+| The frame | `ed_fm_simulate(dt)` | `dcsSimulate`: the mission clock on by `dt`; `dcsSim` gives what DCS gave to `Sim`; on a start's first frame, `coreInit` and `coreConfig`, then the controls DCS gave before them; `coreUpdate`; `coreForces`, plain, turned into DCS's body axes; the contact cleared |
 | After the frame | `ed_fm_add_local_force`, `_add_local_moment` | The frame's force, at the center of mass DCS gave, and its moment |
 | | `ed_fm_get_param` | `dcsGetParam`: each rotor's rpm and integrity, and the gear down |
 
@@ -953,16 +954,16 @@ A start, then one frame:
   solves the air there, and `inputVariables` takes the heading. So `coreInit` and `coreConfig` run
   on the first `ed_fm_simulate` after a start, with DCS's state in. The pack's config errors are
   `coreConfigErrors(0)`.
-- The controls come through `ed_fm_set_command` (`DcsCommand`, `dcs.h`). The entry keeps each
-  scheme's binds, as Core's handlers keep them on the aircraft in Arma, and gives `coreInput` the
-  one last used (3.14).
+- The controls come through `ed_fm_set_command` (`DcsCommand`, `dcs.h`). The entry passes each to
+  Core's handler by its bind's name and decides nothing (3.14). What comes between a start and its
+  first frame is kept and given to Core once it is up.
 
 | Command | Number | What it does |
 |---|---|---|
-| DCS's pitch axis | 2001 | + aft; Core's pitch is minus it. Moved, the HOTAS has the pitch |
-| DCS's roll axis | 2002 | + right; Core's roll is minus it. Moved, the HOTAS has the roll |
-| DCS's rudder axis | 2003 | + right pedal, as Core's. Moved, `hotas` has the pedals |
-| DCS's collective axis | 2004 | -1 full up; the lever is (1 - value) / 2. Moved, the lever has the collective |
+| DCS's pitch axis | 2001 | + aft; Core's pitch is minus it: `bmkhs_hotasGamepadPitchBackward`, `Forward` |
+| DCS's roll axis | 2002 | + right; Core's roll is minus it: `bmkhs_hotasGamepadRollRight`, `Left` |
+| DCS's rudder axis | 2003 | + right pedal, as Core's: `bmkhs_hotasPedalRight`, `Left` |
+| DCS's collective axis | 2004 | -1 full up; the lever is (1 - value) / 2: `bmkhs_collectiveDn`, `Up` |
 | Cyclic forward, backward, left, right | 20000-20003 | A key: 1 pressed, 0 released. The keys have that axis |
 | Pedal left, right | 20004, 20005 | The same, for `kbGamepad` |
 | Collective up, down | 20006, 20007 | Held; the keys have the collective |
@@ -970,8 +971,7 @@ A start, then one frame:
 | Engines Start, Engines Stop | 20011, 20012 | Pressed: `isEngineOn` on, or off |
 | Flight Log | 20013 | Pressed: Core's Enable Flight Log on, or off (3.17) |
 
-  An axis takes its control when it is moved, meaning its value differs from the last; an axis that
-  sends the value it had does not. A value that is not finite, or a command not listed, is ignored.
+  A value that is not finite, or a command not listed, is ignored.
   The senses are the old AH-6J EFM's (`FlightControls.h`). 2001-2004 are DCS's own axis commands;
   20000 and up are Core's, for the pack's input Lua to bind - the AH-6J's keyboard and joystick files do
   (3.16). Until 2026-12-16 they were 10000 and up, the numbers the AH-6J's cockpit Lua gives its own.
@@ -1181,7 +1181,7 @@ The declarations, `HeliSim/`, are the OH-6A pack's flight model whole - `BradMic
 0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). Its
 `autoPedalLiftoff` -0.17 is `88f653b`'s, flown in DCS 2026-12-17. Its tail rows are the power curve's, neutral at 80 kt, copied and
 installed 2026-12-23, flown the same day. The pack's retune of 2026-12-24, rotor tables on the user's pedal curve and
-`autoPedalLiftoff` -0.69, is copied and installed; flown in Arma 2026-12-24, not logged in DCS. The AH-6J keeps
+`autoPedalLiftoff` -0.58, is copied and installed; flown in Arma 2026-12-24, not logged in DCS. The AH-6J keeps
 no tuning of its own. Changed only:
 
 - The panels and the rotors' pivots, moved onto the DCS model (below), with a line saying so.
@@ -1531,7 +1531,7 @@ The controls (2026-12-12) - what is the sim's, the entries', or waits on a group
   declare hydraulic boost, which is ported.
 - While the player is not at the controls, 1.6 reads the cyclic as 0, the pedal as its binds have
   it - 0 under Zeus, and on the mouse under freelook - and holds the collective where its actuator
-  has it. The Arma entry gives that through `coreInput`, but for two things it cannot: under Zeus
+  has it. The Arma entry gives that through the bind handlers, but for two things it cannot: under Zeus
   1.6 zeroes the controls after keyboard sticky, so a control sticky holds is 0 in 1.6 and held in
   the DLL; and under the mechanical lag, a collective given as it was goes on to that value, where
   1.6 stops it where the lag has it.
