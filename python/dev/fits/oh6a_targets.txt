@@ -18,9 +18,13 @@ bc  = 0.003 -0.074 2.365    # read in game
 cg  = 0.054 0.837 -0.555    # worked out, not read in game: y 0.763 (FS 99.1) and z 1.810 (WL 49.6) less bc
 
 # The tail rotor's parameters, the pack author's (tailfit.py). yawRate: the most full left pedal reaches held in the hover, the user's
-# 60 of 2026-12-15, set then for hot and heavy and every airspeed. pedalNeutral, the airspeed level flight has the pedals at zero, is
-# not given yet: tailfit.py and diagnose.py stop without it.
+# 60 of 2026-12-15, set then for hot and heavy and every airspeed. pedalNeutral: the airspeed level flight has the pedals at zero, the
+# user's, 2026-12-23.
 yawRate     = 60            # deg/s
+pedalNeutral = 65           # kt
+
+# The power curve, kt:torque %: the -10 cruise chart at 2,200 lb. It gives nothing past 130 kt.
+curve = 0:62 10:56 20:48 30:40 40:35 50:32 60:31 70:31 80:34 90:38 100:44 110:50 120:60 130:71
 
 # Kept for the record, read by no tool since 2026-12-23. Travel from the report's neutral: AD0855043, the notes on its
 # pedal figures. Yaw power: para 53, 62 deg/s2 per inch right and 60 left in a hover "at light weight",
@@ -36,7 +40,7 @@ ratePitch = 80
 rateRoll  = 100
 rateStick = 1.0             # the pilot's input, the share of the travel from the trim to the stop
 
-# By airspeed: CR-3144's cases at 0 / 100 / 130 kt; torque at every speed the chart gives.
+# By airspeed: CR-3144's cases at 0 / 100 / 130 kt. Torque is curve's, above.
 #   sideslip  deg, + = the air from the right: CR-3144's beta, read as the file's sign. Hover: none.
 #   bank      deg, + = right: CR-3144's phi.
 #   pedal     -1 = full left, +1 = full right: the flight test's, not fitted to since 2026-12-23: the pedal follows the power curve and pedalNeutral.
@@ -45,28 +49,27 @@ rateStick = 1.0             # the pilot's input, the share of the travel from th
 #             20 to 130 kt: AD0855043 fig 68 (PDF p113), level flight, sea level, 2,390 lb (190 lb over this file's weight), inches
 #             right of neutral over 3.95: 0.77 / 1.45 / 1.50 / 1.50 / 1.45 / 1.08 / 0.72 in at 20 / 40 / 70 / 90 / 100 / 120 / 130 kt,
 #             read off the drawn line to about 0.1 in (0.025).
-#   torque    % - the -10 cruise chart at 2,200 lb, 0-130 kt. The chart gives nothing at 140-160 kt.
 #   pitch     deg, - = nose low: CR-3144's theta (see Frames).
 #   cycFwd    + = forward, 1 = full throw: CR-3144's B1s (-1.13 / 3.48 / 6.50 deg) through Fig. II-2's
 #             0.24 x 0.75 deg per % of 12.5 in, zero blade angle at the stick's center (the report does
 #             not say); + read as forward: B1s rises with speed.
 #   cycLeft   + = left: CR-3144's A1s (-0.19 / -0.85 / -1.74 deg) through Fig. II-2's 0.135 x 0.75 deg
 #             per % of 11.5 in, zero at center, read as left stick (the report states no side).
-kt    sideslip  bank    pedal    torque  pitch   cycFwd   cycLeft
-0     0         -3.01   -0.600   62     1.77    -0.126   0.038
-10    -         -       -        56      -       -        -
-20    -         -       0.195    48      -       -        -
-30    -         -       -        40      -       -        -
-40    -         -       0.367    35      -       -        -
-50    -         -       -        32      -       -        -
-60    -         -       -        31      -       -        -
-70    -         -       0.380    31      -       -        -
-80    -         -       -        34      -       -        -
-90    -         -       0.380    38      -       -        -
-100   0.10      -2.06   0.367    44      -2.86   0.387    0.168
-110   -         -       -        50      -       -        -
-120   -         -       0.273    60      -       -        -
-130   0.31      -2.98   0.182    71      -6.01   0.722    0.344
-140   -         -       -        -       -       -        -
-150   -         -       -        -       -       -        -
-160   -         -       -        -       -       -        -
+kt    sideslip  bank    pedal    pitch   cycFwd   cycLeft
+0     0         -3.01   -0.600   1.77    -0.126   0.038
+10    -         -       -        -       -        -
+20    -         -       0.195    -       -        -
+30    -         -       -        -       -        -
+40    -         -       0.367    -       -        -
+50    -         -       -        -       -        -
+60    -         -       -        -       -        -
+70    -         -       0.380    -       -        -
+80    -         -       -        -       -        -
+90    -         -       0.380    -       -        -
+100   0.10      -2.06   0.367    -2.86   0.387    0.168
+110   -         -       -        -       -        -
+120   -         -       0.273    -       -        -
+130   0.31      -2.98   0.182    -6.01   0.722    0.344
+140   -         -       -        -       -        -
+150   -         -       -        -       -        -
+160   -         -       -        -       -        -

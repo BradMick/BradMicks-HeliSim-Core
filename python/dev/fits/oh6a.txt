@@ -2288,3 +2288,126 @@ Cyclic tables refitted for pitch 120 and roll 120 deg/s at 1.00 stick.
   verticalFinLower             -0 |     -0.0 |    -0.0
   all                          +0 |   -247.6 |   -69.7
 130 kt: does not trim
+
+
+==============================================================================
+The pedals from the power curve on Core 1.6.1 - 2026-12-23. FLOWN, SET ASIDE.
+
+FLOWN 22:04, Arma3_x64_2026-12-23_22-04-51.rpt, Core 1.6.1.0, pack 0.1.1.1, 1,088 kg. The user: "she flies"; "the snap during auto
+rotations, and the loss of pitch authority during autos is bad". t 239.7 to 240.1, 100 kt, collective 0.05, full aft: the nose stays
+about 15 deg low. t 240.6 to 241.4, the collective to 0.63: nose up at 114 deg/s, -15 to +34 deg. The user: the pedals do not go to 0 at 65 kt.
+In the log 65 kt was never level flight: 0.44 torque, 550 fpm up, 2 kt/s, 0.17 left, 2 deg of sideslip. The rig, level: 0.34 and 0.06 left.
+Core 1.6.2's stick tables and damping are what is needed, so the work goes back to release/0.1.2.
+
+Pack hotfix/pedal-tables, off 274c9fe, for the released Core 1.6.1. NOT on 1.6.2, and not the 0.1.2 airframe. Not a whole guide
+fit: the user asked for 274c9fe's items and the new tail pass, so the main rotor, side force and gains were not refitted.
+- On top of 274c9fe: useCoreRigidBody 1; inertia {1186, 422, 927}, products {0, 0, 140} (ca4ca10's, this airframe's 1.5 deg
+  placement); cyclic 0.0429 / 0.0420; reacTqScalar 1.00 both; autoTorque 0.0399, the user's; tail controlMap[] out.
+- Rig: Core 1.6.1's (48317c8), with 1.6.2's tailfit.py, hpp.py, trim6.py and sixdof.py. 1.6.1's sixdof.py gives a pack with no Sas
+  class a SAS of 0.2 / 0.1. why_no_trim copied into its airframe.py, words only.
+- Run: python python/dev/tailfit.py --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200 --cg 0.054 0.983 -0.691
+  --log <file>. yawRate 60, pedalNeutral 65 (the user, 2026-12-23). The cg is this airframe's, not the targets file's.
+- FIRST RUN FAILED: "Full pedal against the torque is not solved: still -100.00% off". It starts from the pack's own full left,
+  -1.6144, which holds 231 deg/s, on Core's 240 cap, where the rate says nothing about the lift. In the 1.6.1 copy only, the
+  start is 1.5 times the lift the hover needs. Method, target and tolerance the same. 1.6.2's tailfit.py still has the old start.
+- The rows, second pass, 998 kg, sea level, 15 C. No cell but the steep 120 to 140 kt ones moved past the third decimal:
+            liftCoefTable[] = {
+             {"A/S",       0,      20,      40,      70,      90,     100,     120,     130,     140}
+            ,{-1.00, -0.2565, -0.2819, -0.3043, -0.3339, -0.3515, -0.3599, -0.3759, -0.3834, -0.3908}
+            ,{ 0.00, -0.0315, -0.0491, -0.0549,  0.0003,  0.1218,  0.2483,  1.0788,  5.9960,  6.5066}
+            ,{ 1.00,  0.1935,  0.1837,  0.1946,  0.3345,  0.5952,  0.8565,  2.5335, 12.3755, 13.4040}
+            };
+- Rig pedal at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt: -0.71 / -0.39 / -0.09 / 0 / -0.16 / -0.30 / -0.67 / -0.92 / -0.92,
+  on the curve. Ground, zero pedal: 0 Nm left over, from 438. Hover, full pedal held 2.5 s: left 60, right 240 deg/s.
+            dragCoefTable[] = {
+             {"A/S",      0,     20,     40,     70,     90,    100,    120,    130,    140}
+            ,{-1.00, 0.0350, 0.0350, 0.0350, 0.0350, 0.0350, 0.0350, 0.0350, 0.0350, 0.0350}
+            ,{ 0.00, 0.0283, 0.0286, 0.0287, 0.0273, 0.0263, 0.0252, 0.0187, 0.0085, 0.0085}
+            ,{ 1.00, 0.0250, 0.0253, 0.0254, 0.0243, 0.0222, 0.0202, 0.0084, 0.0084, 0.0084}
+            };
+- Replaced, same columns. Lift: full left -1.6144 -1.7745 -1.9156 -2.1016 -2.2129 -2.2656 -2.3660 -2.4136 -2.4602, zero 0, full right
+  the same as full left, +. Drag: 0.0760 / 0.0273 / 0.0084 in every column. controlMap[] {-1, -1} {-0.75, -0.8875} {-0.5, -0.625}
+  {-0.25, -0.27} {0, 0} {0.25, 0.39} {0.5, 0.7} {0.75, 0.89} {1, 1}.
+- MISS: the cells at 120 to 140 kt are far past any flown, full right 2.53 / 12.38 / 13.40 (the most before was 2.46). At 130 kt level
+  flight sits at 0.92 left, and the line from full left through it is carried across the whole travel.
+- MISS: uneven at speed. Full pedal, the most in 1.5 s, left / right deg/s: 47 / 204 at 20 kt, 39 / 93 at 40, 34 / 36 at 70, 32 / 43 at 100,
+  31 / 81 at 120, 30 / 161 at 130.
+- The held pedal key and auto pedal rows are still sized for the old tail.
+- Between columns, off the curve by up to 0.12: 110 kt -0.554 for -0.436.
+- Torque, rig / chart: 63.1 / 62 hover, 30.0 / 31 at 70 kt, 37.1 / 44 at 100, 46.5 / 60 at 120, 52.8 / 71 at 130.
+- stability.py --kt 20 40 60 80 100 120 130: UNSTABLE in pitch at 20 kt; the rest did not leave.
+
+
+==============================================================================
+The pedals from the power curve on Core 1.6.2 - 2026-12-23. FLOWN IN DCS: "flies really nice in dcs". Not flown in Arma.
+
+Pack release/0.1.2, 9f32b7c, and dcs/AH-6J, the same rows. The user: "just update the tail rotor in the 1.6.2 verion, which will also let
+me fly it in dcs". Not a whole guide fit: the cyclic, rotor, side force and gains were left alone, and D6 and D8 not run after it.
+- Run twice: python python/dev/tailfit.py --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200 --log <file>. yawRate 60,
+  pedalNeutral 65. Exit 0 both times. The second pass moved 6 cells, all at 120 to 140 kt.
+- Full left 0 kt -0.2812 (was -0.4277), zero on the ground -0.0354, the hover needs -0.2115.
+- Rig pedal at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt: -0.72 / -0.39 / -0.09 / 0 / -0.16 / -0.30 / -0.67 / -0.93 / -0.93, on the
+  curve. Between columns off it by up to 0.13: 110 kt -0.564 for -0.439. Ground, zero pedal: 0 Nm left over.
+- Torque, rig / chart: 63.0 / 62 hover, 30.4 / 31 at 70 kt, 43.4 / 44 at 100, 60.3 / 60 at 120, 72.1 / 71 at 130.
+- MISS: full pedal, left / right deg/s: hover 60 / 240 held 2.5 s; the most in 1.5 s 22 / 136 at 20 kt, 36 / 73 at 40, 38 / 59 at 70,
+  42 / 79 at 100, 42 / 138 at 120, 42 / 197 at 130. The tail before gave about 60 each way from 40 kt.
+- MISS: the cells at 120 to 140 kt, full right 2.50 / 14.37 / 14.26, against 0.50 / 0.54 / 0.53 before.
+- autoPedalLiftoff -0.17 was set on the rows of 2026-12-17; the auto pedal and pedal key rows are for older tails too.
+- stability.py --kt 20 40 60 80 100 120 130: UNSTABLE in pitch at 20, 120 and 130 kt, 8.6 deg off at the most.
+- Every cell written, old and new:
+2026-12-23 22:18:46  helisim_simpleRotor.hpp  type=tail  liftCoefTable[]  27 cells changed
+    row -1, column 0: -0.4277 -> -0.2812
+    row -1, column 20: -0.3156 -> -0.2075
+    row -1, column 40: -0.3638 -> -0.2392
+    row -1, column 70: -0.521 -> -0.3425
+    row -1, column 90: -0.7025 -> -0.4619
+    row -1, column 100: -0.7975 -> -0.5243
+    row -1, column 120: -0.992 -> -0.6522
+    row -1, column 130: -1.0959 -> -0.7205
+    row -1, column 140: -1.1075 -> -0.7281
+    row 0, column 0: 0.1127 -> -0.0354
+    row 0, column 20: -0.1703 -> -0.1264
+    row 0, column 40: -0.1832 -> -0.0978
+    row 0, column 70: -0.2584 -> -0.0887
+    row 0, column 90: -0.3468 -> -0.0274
+    row 0, column 100: -0.3897 -> 0.0716
+    row 0, column 120: -0.3728 -> 0.9224
+    row 0, column 130: -0.3068 -> 6.8304
+    row 0, column 140: -0.3184 -> 6.7696
+    row 1, column 0: 0.6532 -> 0.2104
+    row 1, column 20: -0.1086 -> -0.0453
+    row 1, column 40: 0.0139 -> 0.0436
+    row 1, column 70: 0.1882 -> 0.1651
+    row 1, column 90: 0.3087 -> 0.4071
+    row 1, column 100: 0.3793 -> 0.6676
+    row 1, column 120: 0.5046 -> 2.4969
+    row 1, column 130: 0.5437 -> 14.3813
+    row 1, column 140: 0.5321 -> 14.2674
+2026-12-23 22:18:46  helisim_simpleRotor.hpp  type=tail  dragCoefTable[]  19 cells changed
+    row -1, column 0: 0.0402 -> 0.0373
+    row -1, column 20: 0.0358 -> 0.033
+    row -1, column 40: 0.0365 -> 0.0334
+    row -1, column 70: 0.0396 -> 0.0358
+    row -1, column 90: 0.0421 -> 0.0377
+    row -1, column 100: 0.0448 -> 0.0395
+    row -1, column 120: 0.0479 -> 0.0413
+    row -1, column 130: 0.0486 -> 0.0418
+    row -1, column 140: 0.05 -> 0.0426
+    row 0, column 0: 0.0294 -> 0.0324
+    row 0, column 20: 0.032 -> 0.031
+    row 0, column 40: 0.032 -> 0.0303
+    row 0, column 70: 0.034 -> 0.0318
+    row 0, column 90: 0.0356 -> 0.0323
+    row 0, column 100: 0.0369 -> 0.0324
+    row 0, column 120: 0.0358 -> 0.03
+    row 0, column 130: 0.0343 -> 0.0305
+    row 0, column 140: 0.0347 -> 0.0311
+    row 1, column 70: 0.0283 -> 0.0286
+2026-12-23 22:18:50  helisim_simpleRotor.hpp  type=tail  liftCoefTable[]  6 cells changed
+    row 0, column 120: 0.9224 -> 0.9221
+    row 0, column 130: 6.8304 -> 6.8257
+    row 0, column 140: 6.7696 -> 6.7647
+    row 1, column 120: 2.4969 -> 2.4965
+    row 1, column 130: 14.3813 -> 14.3718
+    row 1, column 140: 14.2674 -> 14.2575
+2026-12-23 22:18:50  helisim_simpleRotor.hpp  type=tail  dragCoefTable[]  0 cells changed
