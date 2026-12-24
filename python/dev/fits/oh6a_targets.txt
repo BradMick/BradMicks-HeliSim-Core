@@ -19,9 +19,9 @@ cg  = 0.054 0.837 -0.555    # worked out, not read in game: y 0.763 (FS 99.1) an
 
 # The tail rotor's parameters, the pack author's (tailfit.py). yawRate: the most full left pedal reaches held in the hover, the user's
 # 60 of 2026-12-15, set then for hot and heavy and every airspeed. pedalNeutral: the airspeed level flight has the pedals at zero, the
-# user's, 2026-12-23.
+# user's, 2026-12-23: 65, flown in DCS, then 80.
 yawRate     = 60            # deg/s
-pedalNeutral = 65           # kt
+pedalNeutral = 80           # kt
 
 # The power curve, kt:torque %: the -10 cruise chart at 2,200 lb. It gives nothing past 130 kt.
 curve = 0:62 10:56 20:48 30:40 40:35 50:32 60:31 70:31 80:34 90:38 100:44 110:50 120:60 130:71

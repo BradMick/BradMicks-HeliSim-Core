@@ -2411,3 +2411,57 @@ me fly it in dcs". Not a whole guide fit: the cyclic, rotor, side force and gain
     row 1, column 130: 14.3813 -> 14.3718
     row 1, column 140: 14.2674 -> 14.2575
 2026-12-23 22:18:50  helisim_simpleRotor.hpp  type=tail  dragCoefTable[]  0 cells changed
+
+
+==============================================================================
+The pedals neutral at 80 kt on Core 1.6.2 - 2026-12-23. FLOWN IN DCS.
+
+FLOWN, the AH-6J's bmkhs_core.log of 22:37, 885 kg, to 128 kt. The user: "the pedal authority is definitely way high, reducing by say 50% might be
+a good start", "quite happy, she flies nice, needs a good tune".
+- 70 to 80 kt, steady, 197 rows: 0.25 left at 0.30 torque, 5.2 deg of sideslip, + the air from the right. The rig, no sideslip: 0.08 right.
+- 120 kt and over, 75 rows: 0.81 left at 0.59 torque, -9.6 deg. Pedal used in the hover -0.99 to +0.07, 57 deg/s left, 47 right.
+- Collective down, 266 to 273 s, 69 to 42 kt, 2,320 fpm at the most: nose +2 to +13 deg on up to 0.52 aft, 13 deg/s nose up at the most, no
+  snap, rotor to 104%. Not from 100 kt, and full aft not used.
+- NEXT: less pedal authority. A lower yawRate moves the hover's pedal, 0.72 left, nearer the stop, and the curve past it at 130 kt.
+
+The user, after flying 65 in DCS: "let's make the pedals neutral by 80 kts". The section above again, pedalNeutral 80, nothing else changed.
+Exit 0 both times; the second pass moved one cell. In the pack and dcs/AH-6J, installed.
+- Rig pedal at 0 / 20 / 40 / 60 / 70 / 80 / 90 / 100 / 120 / 130 kt: -0.72 / -0.36 / -0.03 / +0.07 / +0.08 / -0.03 / -0.10 / -0.26 /
+  -0.67 / -0.95. The curve is lower at 60 and 70 kt than at 80, so the pedal goes right there. 80 kt has no column: -0.035 for 0. 110 kt
+  is the furthest off the curve, -0.552 for -0.409.
+- Torque, rig / chart: 43.4 / 44 at 100 kt, 60.3 / 60 at 120, 72.2 / 71 at 130.
+- MISS: full pedal, left / right deg/s: hover 60 / 240, 36 / 67 at 40 kt, 38 / 54 at 70, 42 / 75 at 100, 42 / 144 at 120, 42 / 172 at 130. A
+  quarter right: 67 at 120, 153 at 130. Cells at 130 and 140 kt to 20.71 (14.37 at 65 kt).
+- stability.py, the same speeds: UNSTABLE in pitch at 20, 120 and 130 kt, 9.5 deg off at the most.
+- Every cell written, old and new:
+2026-12-23 22:30:21  helisim_simpleRotor.hpp  type=tail  liftCoefTable[]  16 cells changed
+    row 0, column 20: -0.1264 -> -0.1308
+    row 0, column 40: -0.0978 -> -0.1075
+    row 0, column 70: -0.0887 -> -0.1068
+    row 0, column 90: -0.0274 -> -0.0562
+    row 0, column 100: 0.0716 -> 0.0359
+    row 0, column 120: 0.9221 -> 0.8988
+    row 0, column 130: 6.8257 -> 9.9968
+    row 0, column 140: 6.7647 -> 9.9134
+    row 1, column 20: -0.0453 -> -0.054
+    row 1, column 40: 0.0436 -> 0.0242
+    row 1, column 70: 0.1651 -> 0.1289
+    row 1, column 90: 0.4071 -> 0.3496
+    row 1, column 100: 0.6676 -> 0.5961
+    row 1, column 120: 2.4965 -> 2.4499
+    row 1, column 130: 14.3718 -> 20.7142
+    row 1, column 140: 14.2575 -> 20.5549
+2026-12-23 22:30:21  helisim_simpleRotor.hpp  type=tail  dragCoefTable[]  10 cells changed
+    row 0, column 20: 0.031 -> 0.0311
+    row 0, column 40: 0.0303 -> 0.0305
+    row 0, column 70: 0.0318 -> 0.0321
+    row 0, column 90: 0.0323 -> 0.0327
+    row 0, column 100: 0.0324 -> 0.0328
+    row 0, column 120: 0.03 -> 0.0302
+    row 1, column 40: 0.0281 -> 0.0284
+    row 1, column 70: 0.0286 -> 0.0291
+    row 1, column 90: 0.0289 -> 0.0293
+    row 1, column 100: 0.0294 -> 0.0298
+2026-12-23 22:30:26  helisim_simpleRotor.hpp  type=tail  liftCoefTable[]  1 cell changed
+    row 1, column 140: 20.5549 -> 20.555
+2026-12-23 22:30:26  helisim_simpleRotor.hpp  type=tail  dragCoefTable[]  0 cells changed
