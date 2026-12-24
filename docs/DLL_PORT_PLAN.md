@@ -1180,7 +1180,8 @@ Core's settings are:
 The declarations, `HeliSim/`, are the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
 0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). Its
 `autoPedalLiftoff` -0.17 is `88f653b`'s, flown in DCS 2026-12-17. Its tail rows are the power curve's, neutral at 80 kt, copied and
-installed 2026-12-23, flown the same day. The AH-6J keeps
+installed 2026-12-23, flown the same day. The pack's retune of 2026-12-24, rotor tables on the user's pedal curve and
+`autoPedalLiftoff` -0.69, is copied and installed; flown in Arma 2026-12-24, not logged in DCS. The AH-6J keeps
 no tuning of its own. Changed only:
 
 - The panels and the rotors' pivots, moved onto the DCS model (below), with a line saying so.

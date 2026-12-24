@@ -1475,7 +1475,8 @@ in the same commit as the pack's tables, so a fit can always be rerun and its ta
 | `--extra-cols KT ...` | Columns past the curve's last point, extrapolated rather than fitted (step 6.5). | 180 |
 | `--wings-level-from KT` | Below it the trims hold no sideslip, from it wings level, as `trim6.py`. | 40 |
 
-It does not touch the front fuselage drag: `drag_trim.py` fits every row of it (step 7).
+It does not touch the front fuselage drag: `drag_trim.py` fits every row of it (step 7). Its hover starts from the pack's own
+`dragCoefTable`, so the pack needs a real one there before the first run: far too much drag runs the tail out of pedal.
 
 Every trim is `trim6.py`'s six-axis one: the pedal, both cyclics and the bank or sideslip are
 solved. On the AH-64D, 2026-12-18, its torque and `trim6.py`'s agreed within 0.1% at the eight other
@@ -2320,7 +2321,8 @@ exclude = [
    4. **Over the speed range, the pedal follows the main rotor's power curve.** The starting point is an OGE hover, where the most pedal
       is required. From there it follows the power curve to neutral by the airspeed the tool is given (the AH-64D's is 90 kt). Past
       that point, progressively more left pedal is required. Full left stays where step 1 put it; zero is adjusted at each speed so
-      level flight lands on that curve, and full right follows.
+      level flight lands on that curve, and full right follows. If the pack author gives `pedalCurve` (kt:pedal), level flight's pedal is a
+      smooth curve from the hover's pedal through those points, in place of the power curve and `pedalNeutral`.
    5. **Fly it.** The pack author judges it. With the ball centered at 90 kt, 2 to 3 deg of right sideslip is correct on the AH-64D.
    6. **Then tune auto pedal,** so a held pedal turns the nose at the same rate in both directions ("Tuning auto pedal from a flight").
 

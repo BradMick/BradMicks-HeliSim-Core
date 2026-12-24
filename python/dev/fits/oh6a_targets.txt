@@ -21,10 +21,25 @@ cg  = 0.054 0.837 -0.555    # worked out, not read in game: y 0.763 (FS 99.1) an
 # 60 of 2026-12-15, set then for hot and heavy and every airspeed. pedalNeutral: the airspeed level flight has the pedals at zero, the
 # user's, 2026-12-23: 65, flown in DCS, then 80.
 yawRate     = 60            # deg/s
-pedalNeutral = 80           # kt
+pedalNeutral = 80           # kt, sets no pedal while pedalCurve is given
+# Level flight's pedal, kt:pedal, + right. The user's, 2026-12-24: the hover to neutral as the power curve has it, 0.25 left at 130 kt in
+# place of 0.95, a line drawn on the graph between, and all of it smooth. The points are Claude's fit to that, shown to the user on a graph
+# and approved the same day: 20 to 80 kt off the power curve's pedal, 100 off the drawn line, 130 the user's number. tailfit.py flies a
+# natural cubic spline from the hover's calculated pedal through them, and holds 0.25 left past 130 kt.
+pedalCurve  = 20:-0.36 40:-0.03 60:0.08 80:0 100:-0.12 130:-0.25
 
-# The power curve, kt:torque %: the -10 cruise chart at 2,200 lb. It gives nothing past 130 kt.
-curve = 0:62 10:56 20:48 30:40 40:35 50:32 60:31 70:31 80:34 90:38 100:44 110:50 120:60 130:71
+# The power curve, kt:torque %: the -10 cruise chart at 2,200 lb. It gives nothing past 130 kt: 140 to 160 are extended
+# along its last slope, 11% per 10 kt, as the main rotor's fits since 2026-12-01 have had them (oh6a.txt).
+curve = 0:62 10:56 20:48 30:40 40:35 50:32 60:31 70:31 80:34 90:38 100:44 110:50 120:60 130:71 140:82 150:93 160:104
+
+# The main rotor's (rotortables.py), as its fits since 2026-12-01 have had them (oh6a.txt, top). Hovers are OGE, sea level,
+# 15 C, weight:torque %; the -10's torquemeter psi read as %. The -10's pages are not recorded.
+#   2,200 lb  62%: the -10 cruise chart's 0 kt point
+#   2,550 lb  76%: the -10; 80% at 3,500 ft, 15 C
+#   2,640 lb  80%: worked out, 2550 x (80/76)^(2/3), at the 80% transmission limit. The heaviest, so the peak
+hover    = 2200lb:62 2550lb:76 2640lb:80
+peak     = 0.85             # collective at the peak: the tool's default, no aircraft source
+maxRange = 115              # kt: the -10 cruise chart, where MAX RANGE crosses the 2,200 lb line; page not recorded
 
 # Kept for the record, read by no tool since 2026-12-23. Travel from the report's neutral: AD0855043, the notes on its
 # pedal figures. Yaw power: para 53, 62 deg/s2 per inch right and 60 left in a hover "at light weight",
@@ -43,7 +58,7 @@ rateStick = 1.0             # the pilot's input, the share of the travel from th
 # By airspeed: CR-3144's cases at 0 / 100 / 130 kt. Torque is curve's, above.
 #   sideslip  deg, + = the air from the right: CR-3144's beta, read as the file's sign. Hover: none.
 #   bank      deg, + = right: CR-3144's phi.
-#   pedal     -1 = full left, +1 = full right: the flight test's, not fitted to since 2026-12-23: the pedal follows the power curve and pedalNeutral.
+#   pedal     -1 = full left, +1 = full right: the flight test's, not fitted to since 2026-12-23: the pedal follows pedalCurve, above.
 #             Hover: 0.6 left, the user's 40% margin: 0.4 of the left side's travel left to the stop (2026-12-18; it was
 #             -0.2 from 2026-12-15, 40% taken of the whole travel). AD0855043 fig 150 (PDF p197) reads about 0.6 in left over 3.65, 0.16.
 #             20 to 130 kt: AD0855043 fig 68 (PDF p113), level flight, sea level, 2,390 lb (190 lb over this file's weight), inches

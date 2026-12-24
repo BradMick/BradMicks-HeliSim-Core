@@ -18,6 +18,8 @@ How, for a counter-clockwise main rotor; a clockwise one is mirrored:
 4. Over the speed range level flight's pedal follows the main rotor's power curve, from the OGE hover, where the most is
    required, to neutral by pedalNeutral, then progressively more left:
        pedal = hover pedal x (torque - torque at pedalNeutral) / (hover torque - torque at pedalNeutral)
+   A targets file with pedalCurve (kt:pedal ...) gives the pedal itself: a smooth curve, a natural cubic spline, from the hover's
+   pedal through those points, held past the last. The power curve and pedalNeutral then set no pedal.
    Zero pedal is solved at each airspeed to put level flight there, every trim flown with the whole table in place.
 5. Full right is on the line through full left and zero at every airspeed. It is not fitted.
 6. Drag follows lift along the column's existing lift-to-drag line, carried on past its ends and never under its
@@ -210,8 +212,31 @@ def standard_day(af, gwt, rho):
         raise SystemExit('The tail is fitted on a standard day, sea level and 15 C. This air is %.4f kg/m3 for %.4f' % (rho, A.density(0.0, 15.0)))
 
 
+def spline(pts, v):
+    """The natural cubic spline through pts ([[x, y]], x rising) at v, held at the end values outside them."""
+    x, y = zip(*pts)
+    v, n = E.clamp(v, x[0], x[-1]), len(x)
+    h = [b - a for a, b in zip(x, x[1:])]
+    if min(h) <= 0.0:
+        raise SystemExit('pedalCurve needs its speeds rising, all past 0 kt')
+    #The second derivative at each point, 0 at both ends: a tridiagonal system, eliminated down and solved back up
+    m, w, r = [0.0] * n, [0.0] * n, [0.0] * n
+    for i in range(1, n - 1):
+        p = 2.0 * (h[i - 1] + h[i]) - h[i - 1] * w[i - 1]
+        w[i] = h[i] / p
+        r[i] = (6.0 * ((y[i + 1] - y[i]) / h[i] - (y[i] - y[i - 1]) / h[i - 1]) - h[i - 1] * r[i - 1]) / p
+    for i in range(n - 2, 0, -1):
+        m[i] = r[i] - w[i] * m[i + 1]
+    i = next(k for k in range(n - 1) if v <= x[k + 1])
+    a, b = (x[i + 1] - v) / h[i], (v - x[i]) / h[i]
+    return a * y[i] + b * y[i + 1] + ((a ** 3 - a) * m[i] + (b ** 3 - b) * m[i + 1]) * h[i] ** 2 / 6.0
+
+
 def pedal_curve(targets, neutral, hoverPedal, kt):
-    """Level flight's pedal at kt: the power curve's shape, hoverPedal in the hover and zero at `neutral` kt."""
+    """Level flight's pedal at kt. With pedalCurve in the targets file, the smooth curve from hoverPedal through its points.
+    Else the power curve's shape, hoverPedal in the hover and zero at `neutral` kt."""
+    if targets['cond'].get('pedalCurve'):
+        return spline([[0.0, hoverPedal]] + targets['cond']['pedalCurve'], kt)
     curve = targets['cond']['curve']
     tq = lambda v: E.math_linear_interp(curve, v)[1]
     if tq(0.0) - tq(neutral) <= 0.0:
@@ -341,11 +366,11 @@ def apply(af, keys, columns):
 # Reports
 # ---------------------------------------------------------------------------------------------
 
-def report_fit(af, keys, columns, hover, yawRate, neutral, gwt, pa, hadMap):
+def report_fit(af, keys, columns, hover, yawRate, targets, neutral, gwt, pa, hadMap):
     way = 'left' if T.torque_side(af) < 0.0 else 'right'
     print('%.0f kg, %.0f ft. Full %s pedal for %.0f deg/s in the hover: lift %.4f, the pack had %.4f. Zero pedal on the ground: %.4f. The hover needs %.4f: pedal %+.3f.' % (
         gwt, pa, way, yawRate, hover['full'], hover['was'], hover['zero'], hover['need'], hover['pedal']))
-    print('Level flight on the power curve, neutral at %.0f kt:' % neutral)
+    print('Level flight on the targets file\'s pedalCurve:' if targets['cond'].get('pedalCurve') else 'Level flight on the power curve, neutral at %.0f kt:' % neutral)
     print('   kt | pedal  | full left  zero       full right')
     for c in columns:
         print('  %3.0f | %+.3f | %+.4f    %+.4f    %+.4f' % ((c['kt'], c['want']) + tuple(c['lift'])))
@@ -411,7 +436,7 @@ if __name__ == '__main__':
         standard_day(af, gwt, rho)
         hadMap = bool(tail_rotor(af).get('controlMap'))
         keys, columns, hover, problems = fit(af, targets, yawRate, neutral, gwt, rho, pa, a.wings_level_from)
-        report_fit(af, keys, columns, hover, yawRate, neutral, gwt, pa, hadMap)
+        report_fit(af, keys, columns, hover, yawRate, targets, neutral, gwt, pa, hadMap)
         for name, n in write(af, keys, columns, a.log).items():
             print('helisim_simpleRotor.hpp: %s[] (type tail) written, %d cell%s changed, logged to %s' % (name, n, '' if n == 1 else 's', a.log))
         apply(af, keys, columns)

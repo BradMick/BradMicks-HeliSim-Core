@@ -51,7 +51,7 @@ TABLE_COLS = ['kt', 'sideslip', 'bank', 'pedal', 'torque', 'pitch', 'cycFwd', 'c
 # ---------------------------------------------------------------------------------------------
 
 LB_TO_KG = 0.45359237
-LISTS = ('hover', 'curve', 'maxRangeAlt', 'maxRangeShare', 'maxRangeTorqueShare')  # conditions that are lists even with one entry
+LISTS = ('hover', 'curve', 'maxRangeAlt', 'maxRangeShare', 'maxRangeTorqueShare', 'pedalCurve')  # conditions that are lists even with one entry
 
 
 def _token(t):

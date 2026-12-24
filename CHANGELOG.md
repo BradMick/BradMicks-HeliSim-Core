@@ -246,6 +246,12 @@
   targets file in place of a chart file. AH-64D, 2026-12-19: 1.309 / 1.414 / 1.484 / 1.700 / 1.904 at 0 to 8,000 ft. NOT FLOWN.
 - **`hpp.write_table`.** Writes one table into a pack's file in place, LF, and appends to a log the time, file, class and
   table, then each changed cell by its row key and column header, old and new. An added or removed row is logged as that.
+- **`tailfit.py` can fly level flight's pedal on a curve of the pack author's own.** `pedalCurve` in the targets file, kt:pedal points: a smooth
+  curve from the hover's pedal through them, in place of the power curve and `pedalNeutral`. On the OH-6A the power curve put 130 kt at 0.95
+  left, next to the stop, and right pedal there was far too quick. A targets file without it is fitted as before. Flown on the OH-6A 2026-12-24.
+- **`rotortables.py` starts its hover from the pack's own drag.** It looked for the hover collectives on a made-up drag, about three times
+  the OH-6A's, and with the pedal solved that ran the tail out of pedal: the OH-6A's fit stopped there on 2026-12-24 with nothing written.
+  Targets, tolerances and method are the same; a pack's hover collectives may come out a little different.
 - **`rotortables.py` trims at the solved pedal.** Its trims balanced pitch, collective and fore-aft stick with the pedal at 0,
   so the tail took zero pedal's power and the fit's torque was not the one `trim6.py` shows: the AH-64D's new tail hovered at
   94% in rotortables and 101.5% in `trim6.py`. Every trim is now `trim6.py`'s six-axis one, pedal, both cyclics and bank or

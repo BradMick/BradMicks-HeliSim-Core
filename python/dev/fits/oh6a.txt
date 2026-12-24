@@ -2465,3 +2465,517 @@ Exit 0 both times; the second pass moved one cell. In the pack and dcs/AH-6J, in
 2026-12-23 22:30:26  helisim_simpleRotor.hpp  type=tail  liftCoefTable[]  1 cell changed
     row 1, column 140: 20.5549 -> 20.555
 2026-12-23 22:30:26  helisim_simpleRotor.hpp  type=tail  dragCoefTable[]  0 cells changed
+
+
+==============================================================================
+The retune on the power curve's tail, table D 1 to 12 - 2026-12-24. NOT FLOWN, replaced the same day by the pedalCurve refit below.
+
+Pack release/0.1.2 on 9efd895, Core release/1.6.2 on a29ef45, dcs/AH-6J the same rows. Built 06:04, Core and pack; DLLs rebuilt and
+installed the same morning. The user: "we're going to leave pedal authority where it's at, and we're going to retune"; "yes, follow the guide".
+yawRate 60, pedalNeutral 80, rates 80 / 100. Table D by hand, not tuneloop.py. The airframe, fuselage and surfaces were not touched.
+Every tool: --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200, and --log on the ones that write.
+- TARGETS FILE: hover, peak and maxRange added, as rotortables.py takes them from there now, and curve extended to 160 kt. Two other readers:
+  ratefit.py fits 140 kt by itself (it was 130's cells), and tailfit.py finds the curve past the stop at 140 kt (-1.23), leaves that column
+  as it was and exits 1.
+- D1, the pack as flown: torque 63.0 / 48.0 / 34.7 / 30.5 / 37.4 / 43.4 / 60.3 / 72.2 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 kt, for 62 / 48 /
+  35 / 31 / 38 / 44 / 60 / 71. Pedal -0.717 / -0.358 / -0.026 / +0.077 / -0.102 / -0.256 / -0.665 / -0.947. Nose +0.42 / -3.29 / -5.11 and bank
+  -3.01 / -2.08 / -3.12 at 0 / 100 / 130. windtunnel.py main lift x 1.019 / 0.988 / 1.030 at 0 / 100 / 130. It prints NO at 130 kt, before and
+  after: it holds the flight test's 0.182 right pedal, which the tail is not fitted to since 2026-12-23. trim6.py trims there.
+- D2: full stick, 20 to 130 kt: pitch fwd 80 to 84, aft 80 to 81; roll left 100 to 101, right 97 to 101; hover fwd 94 / aft 80. 140 kt 76 / 82, 90 / 93.
+  Full aft, collective dropped, 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt: 140 / 89 / 84 / 82 / 76 / 65 / 53 / 32 / 30.
+- D3: solved on pass 2. Hover forward 94 for 80 on 0.0020, the least a cell may be. E: every speed the same as D2. Equal, not better.
+- D4 STOPPED, nothing written: "998 kg does not trim in the hover under a 0.850 peak: the pedal is at -1.002 and stops at -1; it does not balance,
+  with 659 N of force down, 4145 Nm of nose right moment left over". The tool's fault: it looked for the hover collectives on a made-up drag,
+  0.1 at full collective, about 0.070 at the hover's for the pack's 0.0223, and since 2026-12-19 it solves the pedal, so three times the
+  torque ran the tail out. With the user's go rotortables.py starts from the pack's own hover drag, there and in the drag solve (was 0.035).
+  Targets, tolerances and method are the same. Any aircraft's hover collectives may come out a little different for it.
+- D4 again: Fit OK in 6 s. Hovers 62.1 / 75.9 / 80.1% for 62 / 76 / 80 at 0.688 / 0.814 / 0.846 collective.
+- D5, round 2: 0 cells moved in either tool. D6: -0.0135 / -0.0102 / -0.0014 at 0 / 100 / 130 kt, one sign, pushing right. D7: full left -0.2769,
+  zero on the ground -0.0354, the hover needs -0.2081. Second pass of D6 and D7: 0 and 5 cells, 0.013 at the most, on 130 kt's 19.6.
+  D8: 0 cells; E 140 / 88 / 84 / 82 / 76 / 65 / 54 / 33 / 30.
+- D9: torque within 0.1 of the chart, 0 to 160 kt. Full stick 20 to 130 kt: pitch 78 to 82, roll 99 to 102. Nose +0.42 / -3.28 / -5.10, bank
+  -3.01 / -2.08 / -3.09, forward stick -0.256 / +0.072 / +0.267, at 0 / 100 / 130. Main lift x 1.001 / 1.010 / 1.013.
+- D10, stability.py: UNSTABLE in pitch at 0, 10, 20, 110, 120 and 130 kt, 13.2 deg off at the most, at 130.
+- MISS: full right in the hover 240 deg/s for full left's 60. Between columns the pedal is off the curve by up to 0.14 (110 kt).
+- D11, THE GAINS, with the user's go. Two rows changed:
+  pidAutoPedalAero[] limit 0.4 -> 1.0. Level flight needs 0.550 / 0.664 / 0.945 left at 110 / 120 / 130 kt, so at 0.4 the loop took the foot
+    off it. loopbench.py --trim <kt> --hold-ft 500 --secs 60 --step 10 --rows 0.15,0.025,0.015,0.4 0.15,0.025,0.015,1.0, most sideslip, deg:
+      kt          52     100    120    130
+      0.4         0.7    1.7    19.6   20.4
+      1.0         0.7    1.7     4.0   10.4
+    With the pedal only held at the trim 120 kt leaves by itself, 18.9 deg by the end, and 130 9.3. Level trims only: no climb, turn or
+    collective drop was benched. The guide's rule is enough for every level trim and a climb and no more; 1.0 is the whole pedal.
+  autoPedalLiftoff -0.17 -> -0.69: the lift it was set for, -0.2021 (27), on these rows: (0.2021 - 0.0354) / 0.2415. By hand, not from a flight.
+    -0.17 was never flown in Arma; -0.15 was.
+  Left alone, tail lift per unit of pedal at the trim on the tail they were last sized on (23b14de) over this one, by hand: hover 1.12 left /
+    0.63 right, 40 and 70 kt 1.6, 100 kt 1.02, 120 0.67, 130 0.09, so no one factor: pidRateCommandYaw[], pidAutoPedalHdg[] and Aero's kp, ki, kd.
+    Pitch cells 1.00 to 1.32, roll 0.93 to 1.00: left alone as on 2026-12-18. pidAutoPedalNtt[] is still the Bo 105's.
+  Keys held 1.5 s on the bench for 45, --hover pack: hover, right first, 45.9 / 39.3 left; 60 kt, left first, 23.3 / 36.8 right; 120 kt 42.0 /
+    20.2, before the limit was changed. Full left gives 21 to 42 from 10 to 130 kt, so a held left key can sit on the stop there. The user keeps 45.
+- D12: hemtt check and build, Core and pack, exit 0. MSBuild Rebuild exit 0. All 24 files of dcs/AH-6J hash the same as the install.
+- TO FLY: the guide's F. To read first: the nose at lift-off, auto pedal past 110 kt and in a climb, full stick, level flight at 100 to 130 kt.
+- Every cell written, old and new:
+2026-12-24 05:46:27  helisim_simpleRotor.hpp  type=main  pitchLiftCoefTable[]  14 cells changed
+    row -1, column 40: 0.0613 -> 0.0612
+    row -1, column 70: 0.0783 -> 0.0784
+    row -1, column 90: 0.0919 -> 0.092
+    row -1, column 120: 0.0764 -> 0.0767
+    row -1, column 130: 0.0666 -> 0.0667
+    row -1, column 140: 0.0666 -> 0.0653
+    row 0, column 90: 0.0919 -> 0.092
+    row 0, column 120: 0.0764 -> 0.0767
+    row 0, column 130: 0.0666 -> 0.0667
+    row 0, column 140: 0.0666 -> 0.0653
+    row 1, column 90: 0.0994 -> 0.0993
+    row 1, column 100: 0.1147 -> 0.1144
+    row 1, column 120: 0.1462 -> 0.1387
+    row 1, column 140: 0.1569 -> 0.1643
+2026-12-24 05:46:27  helisim_simpleRotor.hpp  type=main  rollLiftCoefTable[]  18 cells changed
+    row -1, column 0: 0.0262 -> 0.0261
+    row -1, column 70: 0.0353 -> 0.0357
+    row -1, column 90: 0.0433 -> 0.0439
+    row -1, column 100: 0.0447 -> 0.0452
+    row -1, column 120: 0.045 -> 0.0447
+    row -1, column 130: 0.0473 -> 0.0486
+    row -1, column 140: 0.0473 -> 0.0507
+    row 0, column 0: 0.0262 -> 0.0261
+    row 0, column 70: 0.0353 -> 0.0357
+    row 0, column 90: 0.0433 -> 0.0439
+    row 0, column 100: 0.0447 -> 0.0452
+    row 0, column 120: 0.045 -> 0.0447
+    row 0, column 130: 0.0473 -> 0.0486
+    row 0, column 140: 0.0473 -> 0.0507
+    row 1, column 0: 0.049 -> 0.0492
+    row 1, column 120: 0.0893 -> 0.0894
+    row 1, column 130: 0.0976 -> 0.0971
+    row 1, column 140: 0.0976 -> 0.1085
+2026-12-24 05:50:21  helisim_simpleRotor.hpp  type=main  liftCoefTable[]  80 cells changed
+    row 0, column 10: 0.0355 -> 0.0352
+    row 0, column 20: 0.0417 -> 0.0409
+    row 0, column 30: 0.0496 -> 0.0486
+    row 0, column 40: 0.0575 -> 0.0561
+    row 0, column 50: 0.0659 -> 0.0639
+    row 0, column 60: 0.0725 -> 0.0701
+    row 0, column 70: 0.0794 -> 0.0763
+    row 0, column 80: 0.0789 -> 0.0757
+    row 0, column 90: 0.0767 -> 0.0733
+    row 0, column 100: 0.0696 -> 0.0665
+    row 0, column 110: 0.0641 -> 0.0622
+    row 0, column 120: 0.0566 -> 0.0554
+    row 0, column 130: 0.056 -> 0.0561
+    row 0, column 160: 0.0694 -> 0.0696
+    row 0, column 180: 0.0829 -> 0.0833
+    row 0.85, column 10: 0.3352 -> 0.3324
+    row 0.85, column 20: 0.3934 -> 0.3859
+    row 0.85, column 30: 0.4684 -> 0.458
+    row 0.85, column 40: 0.5426 -> 0.529
+    row 0.85, column 50: 0.6215 -> 0.6033
+    row 0.85, column 60: 0.6841 -> 0.6611
+    row 0.85, column 70: 0.7488 -> 0.7198
+    row 0.85, column 80: 0.7443 -> 0.7138
+    row 0.85, column 90: 0.7239 -> 0.6911
+    row 0.85, column 100: 0.657 -> 0.6277
+    row 0.85, column 110: 0.6045 -> 0.5868
+    row 0.85, column 120: 0.5344 -> 0.5222
+    row 0.85, column 130: 0.5282 -> 0.5293
+    row 0.85, column 150: 0.5915 -> 0.5918
+    row 0.85, column 160: 0.6551 -> 0.6566
+    row 0.85, column 180: 0.7822 -> 0.7862
+    row 0.9, column 10: 0.3208 -> 0.3181
+    row 0.9, column 20: 0.3765 -> 0.3693
+    row 0.9, column 30: 0.4482 -> 0.4383
+    row 0.9, column 40: 0.5193 -> 0.5063
+    row 0.9, column 50: 0.5948 -> 0.5773
+    row 0.9, column 60: 0.6547 -> 0.6326
+    row 0.9, column 70: 0.7166 -> 0.6889
+    row 0.9, column 80: 0.7123 -> 0.6831
+    row 0.9, column 90: 0.6928 -> 0.6614
+    row 0.9, column 100: 0.6288 -> 0.6007
+    row 0.9, column 110: 0.5785 -> 0.5616
+    row 0.9, column 120: 0.5114 -> 0.4998
+    row 0.9, column 130: 0.5055 -> 0.5065
+    row 0.9, column 140: 0.53 -> 0.5299
+    row 0.9, column 150: 0.5661 -> 0.5664
+    row 0.9, column 160: 0.6269 -> 0.6284
+    row 0.9, column 180: 0.7486 -> 0.7524
+    row 0.95, column 10: 0.296 -> 0.2935
+    row 0.95, column 20: 0.3474 -> 0.3407
+    row 0.95, column 30: 0.4136 -> 0.4044
+    row 0.95, column 40: 0.4791 -> 0.4671
+    row 0.95, column 50: 0.5488 -> 0.5327
+    row 0.95, column 60: 0.6041 -> 0.5837
+    row 0.95, column 70: 0.6612 -> 0.6356
+    row 0.95, column 80: 0.6572 -> 0.6303
+    row 0.95, column 90: 0.6392 -> 0.6102
+    row 0.95, column 100: 0.5801 -> 0.5543
+    row 0.95, column 110: 0.5338 -> 0.5182
+    row 0.95, column 120: 0.4718 -> 0.4611
+    row 0.95, column 130: 0.4664 -> 0.4674
+    row 0.95, column 150: 0.5223 -> 0.5226
+    row 0.95, column 160: 0.5784 -> 0.5798
+    row 0.95, column 180: 0.6907 -> 0.6942
+    row 1, column 10: 0.2568 -> 0.2547
+    row 1, column 20: 0.3014 -> 0.2956
+    row 1, column 30: 0.3588 -> 0.3509
+    row 1, column 40: 0.4157 -> 0.4052
+    row 1, column 50: 0.4761 -> 0.4621
+    row 1, column 60: 0.5241 -> 0.5064
+    row 1, column 70: 0.5736 -> 0.5514
+    row 1, column 80: 0.5701 -> 0.5468
+    row 1, column 90: 0.5545 -> 0.5294
+    row 1, column 100: 0.5033 -> 0.4808
+    row 1, column 110: 0.463 -> 0.4495
+    row 1, column 120: 0.4093 -> 0.4
+    row 1, column 130: 0.4046 -> 0.4054
+    row 1, column 150: 0.4531 -> 0.4533
+    row 1, column 160: 0.5018 -> 0.503
+    row 1, column 180: 0.5992 -> 0.6022
+2026-12-24 05:50:21  helisim_simpleRotor.hpp  type=main  dragCoefTable[]  144 cells changed
+    row 0.688, column 0: none -> 0.0219
+    row 0.688, column 10: none -> 0.0216
+    row 0.688, column 20: none -> 0.0212
+    row 0.688, column 30: none -> 0.0208
+    row 0.688, column 40: none -> 0.0208
+    row 0.688, column 50: none -> 0.0208
+    row 0.688, column 60: none -> 0.0208
+    row 0.688, column 70: none -> 0.0208
+    row 0.688, column 80: none -> 0.0208
+    row 0.688, column 90: none -> 0.0208
+    row 0.688, column 100: none -> 0.0208
+    row 0.688, column 110: none -> 0.0208
+    row 0.688, column 120: none -> 0.0217
+    row 0.688, column 130: none -> 0.0236
+    row 0.688, column 140: none -> 0.0255
+    row 0.688, column 150: none -> 0.0274
+    row 0.688, column 160: none -> 0.0293
+    row 0.688, column 180: none -> 0.0293
+    row 0.814, column 0: none -> 0.0273
+    row 0.814, column 10: none -> 0.027
+    row 0.814, column 20: none -> 0.0265
+    row 0.814, column 30: none -> 0.026
+    row 0.814, column 40: none -> 0.026
+    row 0.814, column 50: none -> 0.026
+    row 0.814, column 60: none -> 0.026
+    row 0.814, column 70: none -> 0.026
+    row 0.814, column 80: none -> 0.026
+    row 0.814, column 90: none -> 0.026
+    row 0.814, column 100: none -> 0.026
+    row 0.814, column 110: none -> 0.026
+    row 0.814, column 120: none -> 0.0271
+    row 0.814, column 130: none -> 0.0295
+    row 0.814, column 140: none -> 0.0319
+    row 0.814, column 150: none -> 0.0342
+    row 0.814, column 160: none -> 0.0366
+    row 0.814, column 180: none -> 0.0366
+    row 0.85, column 0: 0.0295 -> 0.0291
+    row 0.85, column 10: 0.0292 -> 0.0287
+    row 0.85, column 20: 0.0287 -> 0.0282
+    row 0.85, column 30: 0.0282 -> 0.0277
+    row 0.85, column 40: 0.0281 -> 0.0276
+    row 0.85, column 50: 0.0281 -> 0.0276
+    row 0.85, column 60: 0.0281 -> 0.0276
+    row 0.85, column 70: 0.0281 -> 0.0276
+    row 0.85, column 80: 0.0281 -> 0.0276
+    row 0.85, column 90: 0.0281 -> 0.0276
+    row 0.85, column 100: 0.0281 -> 0.0276
+    row 0.85, column 110: 0.0281 -> 0.0276
+    row 0.85, column 120: 0.0293 -> 0.0289
+    row 0.85, column 130: 0.0319 -> 0.0314
+    row 0.85, column 140: 0.0345 -> 0.0339
+    row 0.85, column 150: 0.037 -> 0.0364
+    row 0.85, column 160: 0.0396 -> 0.0389
+    row 0.85, column 180: 0.0396 -> 0.0389
+    row 0.9, column 0: 0.0384 -> 0.0378
+    row 0.9, column 10: 0.0379 -> 0.0373
+    row 0.9, column 20: 0.0373 -> 0.0366
+    row 0.9, column 30: 0.0366 -> 0.036
+    row 0.9, column 40: 0.0365 -> 0.0359
+    row 0.9, column 50: 0.0365 -> 0.0359
+    row 0.9, column 60: 0.0365 -> 0.0359
+    row 0.9, column 70: 0.0365 -> 0.0359
+    row 0.9, column 80: 0.0365 -> 0.0359
+    row 0.9, column 90: 0.0365 -> 0.0359
+    row 0.9, column 100: 0.0365 -> 0.0359
+    row 0.9, column 110: 0.0365 -> 0.0359
+    row 0.9, column 120: 0.0381 -> 0.0375
+    row 0.9, column 130: 0.0415 -> 0.0408
+    row 0.9, column 140: 0.0448 -> 0.044
+    row 0.9, column 150: 0.0481 -> 0.0473
+    row 0.9, column 160: 0.0514 -> 0.0506
+    row 0.9, column 180: 0.0514 -> 0.0506
+    row 0.95, column 0: 0.0532 -> 0.0523
+    row 0.95, column 10: 0.0525 -> 0.0516
+    row 0.95, column 20: 0.0516 -> 0.0507
+    row 0.95, column 30: 0.0507 -> 0.0498
+    row 0.95, column 40: 0.0505 -> 0.0497
+    row 0.95, column 50: 0.0505 -> 0.0497
+    row 0.95, column 60: 0.0505 -> 0.0497
+    row 0.95, column 70: 0.0505 -> 0.0497
+    row 0.95, column 80: 0.0505 -> 0.0497
+    row 0.95, column 90: 0.0505 -> 0.0497
+    row 0.95, column 100: 0.0505 -> 0.0497
+    row 0.95, column 110: 0.0505 -> 0.0497
+    row 0.95, column 120: 0.0528 -> 0.0519
+    row 0.95, column 130: 0.0574 -> 0.0565
+    row 0.95, column 140: 0.062 -> 0.061
+    row 0.95, column 150: 0.0666 -> 0.0655
+    row 0.95, column 160: 0.0712 -> 0.07
+    row 0.95, column 180: 0.0712 -> 0.07
+    row 1, column 0: 0.0768 -> 0.0755
+    row 1, column 10: 0.0758 -> 0.0746
+    row 1, column 20: 0.0745 -> 0.0733
+    row 1, column 30: 0.0732 -> 0.072
+    row 1, column 40: 0.073 -> 0.0718
+    row 1, column 50: 0.073 -> 0.0718
+    row 1, column 60: 0.073 -> 0.0718
+    row 1, column 70: 0.073 -> 0.0718
+    row 1, column 80: 0.073 -> 0.0718
+    row 1, column 90: 0.073 -> 0.0718
+    row 1, column 100: 0.073 -> 0.0718
+    row 1, column 110: 0.073 -> 0.0718
+    row 1, column 120: 0.0763 -> 0.075
+    row 1, column 130: 0.0829 -> 0.0816
+    row 1, column 140: 0.0896 -> 0.0881
+    row 1, column 150: 0.0962 -> 0.0946
+    row 1, column 160: 0.1029 -> 0.1012
+    row 1, column 180: 0.1029 -> 0.1012
+    row 0.689, column 0: 0.0223 -> none
+    row 0.689, column 10: 0.022 -> none
+    row 0.689, column 20: 0.0217 -> none
+    row 0.689, column 30: 0.0213 -> none
+    row 0.689, column 40: 0.0212 -> none
+    row 0.689, column 50: 0.0212 -> none
+    row 0.689, column 60: 0.0212 -> none
+    row 0.689, column 70: 0.0212 -> none
+    row 0.689, column 80: 0.0212 -> none
+    row 0.689, column 90: 0.0212 -> none
+    row 0.689, column 100: 0.0212 -> none
+    row 0.689, column 110: 0.0212 -> none
+    row 0.689, column 120: 0.0222 -> none
+    row 0.689, column 130: 0.0241 -> none
+    row 0.689, column 140: 0.026 -> none
+    row 0.689, column 150: 0.028 -> none
+    row 0.689, column 160: 0.0299 -> none
+    row 0.689, column 180: 0.0299 -> none
+    row 0.815, column 0: 0.0278 -> none
+    row 0.815, column 10: 0.0275 -> none
+    row 0.815, column 20: 0.027 -> none
+    row 0.815, column 30: 0.0265 -> none
+    row 0.815, column 40: 0.0265 -> none
+    row 0.815, column 50: 0.0265 -> none
+    row 0.815, column 60: 0.0265 -> none
+    row 0.815, column 70: 0.0265 -> none
+    row 0.815, column 80: 0.0265 -> none
+    row 0.815, column 90: 0.0265 -> none
+    row 0.815, column 100: 0.0265 -> none
+    row 0.815, column 110: 0.0265 -> none
+    row 0.815, column 120: 0.0277 -> none
+    row 0.815, column 130: 0.0301 -> none
+    row 0.815, column 140: 0.0325 -> none
+    row 0.815, column 150: 0.0349 -> none
+    row 0.815, column 160: 0.0373 -> none
+    row 0.815, column 180: 0.0373 -> none
+2026-12-24 05:50:58  helisim_simpleRotor.hpp  type=main  sideForceCorrection[]  3 cells changed
+    row 0, column 1: -0.0124 -> -0.01348
+    row 100, column 1: -0.0113 -> -0.01019
+    row 130, column 1: -0.0008 -> -0.00138
+2026-12-24 05:51:05  helisim_simpleRotor.hpp  type=tail  liftCoefTable[]  23 cells changed
+    row -1, column 0: -0.2812 -> -0.2769
+    row -1, column 20: -0.2075 -> -0.2043
+    row -1, column 40: -0.2392 -> -0.2356
+    row -1, column 70: -0.3425 -> -0.3373
+    row -1, column 90: -0.4619 -> -0.4549
+    row -1, column 100: -0.5243 -> -0.5163
+    row -1, column 120: -0.6522 -> -0.6422
+    row -1, column 130: -0.7205 -> -0.7095
+    row 0, column 20: -0.1308 -> -0.1324
+    row 0, column 40: -0.1075 -> -0.1089
+    row 0, column 70: -0.1068 -> -0.1083
+    row 0, column 90: -0.0562 -> -0.0597
+    row 0, column 100: 0.0359 -> 0.0294
+    row 0, column 120: 0.8988 -> 0.8742
+    row 0, column 130: 9.9968 -> 9.4409
+    row 1, column 0: 0.2104 -> 0.2061
+    row 1, column 20: -0.054 -> -0.0605
+    row 1, column 40: 0.0242 -> 0.0177
+    row 1, column 70: 0.1289 -> 0.1207
+    row 1, column 90: 0.3496 -> 0.3354
+    row 1, column 100: 0.5961 -> 0.5751
+    row 1, column 120: 2.4499 -> 2.3907
+    row 1, column 130: 20.7142 -> 19.5912
+2026-12-24 05:51:05  helisim_simpleRotor.hpp  type=tail  dragCoefTable[]  15 cells changed
+    row -1, column 0: 0.0373 -> 0.0372
+    row -1, column 20: 0.033 -> 0.0329
+    row -1, column 40: 0.0334 -> 0.0333
+    row -1, column 70: 0.0358 -> 0.0357
+    row -1, column 90: 0.0377 -> 0.0376
+    row -1, column 100: 0.0395 -> 0.0394
+    row -1, column 120: 0.0413 -> 0.0412
+    row 0, column 100: 0.0328 -> 0.0329
+    row 0, column 120: 0.0302 -> 0.0304
+    row 0, column 130: 0.0305 -> 0.0311
+    row 1, column 0: 0.0294 -> 0.0295
+    row 1, column 40: 0.0284 -> 0.0285
+    row 1, column 70: 0.0291 -> 0.0292
+    row 1, column 90: 0.0293 -> 0.0294
+    row 1, column 100: 0.0298 -> 0.0299
+2026-12-24 05:51:17  helisim_simpleRotor.hpp  type=tail  liftCoefTable[]  5 cells changed
+    row 0, column 120: 0.8742 -> 0.8743
+    row 0, column 130: 9.4409 -> 9.4474
+    row 1, column 20: -0.0605 -> -0.0606
+    row 1, column 40: 0.0177 -> 0.0178
+    row 1, column 130: 19.5912 -> 19.6044
+
+
+==============================================================================
+The refit on the user's pedal curve, table D 1 to 12 - 2026-12-24. FLOWN 07:06, GOOD.
+
+FLOWN, Arma3_x64_2026-12-24_07-06-09.rpt, 241 s, local Core 1.6.2.0 and pack 0.1.2.0, no Workshop copy of either, 988 to 1,090 kg, to 114 kt, no
+script errors. The user: "this is overall pretty solid....it's stable, and i'm pretty happy with it". DCS was started too, its flight log off.
+- Pedals, the pilot's own, steady, + the air from the right: 0.24 left and 2.8 deg of sideslip at 80 to 90 kt, 0.15 left and 0.2 at 90 to 100,
+  0.15 left and -0.7 at 100 to 110, at 48 to 58% torque. The rig, level at 44 and 50%: 0.12 and 0.17 left at 100 and 110. From 20 to 80 kt
+  0.64 to 0.36 left with 4 to 6 deg at 49 to 58% torque, climbing 250 to 400 fpm, more power than the curve's level flight.
+- Lift-off on the pilot's pedals: 0.58 left, the nose within 5 deg and 4.2 deg/s. autoPedalLiftoff is -0.69 and was not flown.
+- Collective on the floor, 189.6 to 194.5 s, 80 to 62 kt, to 3,400 fpm down: 0.79 aft at the most, 40 deg/s nose up at the most, no snap, the
+  rotor 99 to 104.5%. The collective pull at 195 s: 2.87 g, the nose to +31.
+- NOT FLOWN: auto pedal in the air (it went off at 89 s, on the skids), the keys, full stick or pedal held, past 114 kt, an autorotation from
+  100 kt. So the auto pedal row is still to be sized.
+
+Built 06:43, Core and pack; DLLs 06:45, installed. Same base commits as the section above, on its tables. dcs/AH-6J has the same rows.
+- WHY. The user, on a graph of the pedal by airspeed: "that explains it"; "from neutral to let's say 130, the pedal should only move 0.25 left,
+  not near full left"; "the whole curve should just be smooth following that general pattern". With level flight at 0.95 left the 0.05 of
+  pedal left over had to carry the rest of full left's push, and the line through it, carried to full right, gave 19.6 of lift at 130 kt.
+- TOOL: tailfit.py takes pedalCurve (kt:pedal) from the targets file: a natural cubic spline from the hover's calculated pedal through the
+  points, held past the last, in place of the power curve and pedalNeutral. The guide's tail step 4 says so, the user's go on the wording. Without
+  it an aircraft is fitted as before. diagnose.py reads the same function.
+- TARGETS: pedalCurve = 20:-0.36 40:-0.03 60:0.08 80:0 100:-0.12 130:-0.25. The user's: 0.25 left at 130, neutral at 80, a drawn line between.
+  The points: Claude's fit to it, approved on the graph. Values at 0 to 130 kt by 10: -0.72 -0.54 -0.36 -0.18 -0.03 +0.06 +0.08 +0.05 0 -0.06
+  -0.12 -0.17 -0.21 -0.25.
+- TAIL COLUMNS at 10, 30, 80 and 110 kt, 9 to 13: put in on the straight lines between the old ones, the trims and rates the same before the fit.
+- D1 to D8: cyclic 0 cells in every round; rotor 39 lift and 4 drag cells in D4, 0 in D5; side force 2, then 0; tail 24 and 18, then 0. 140 kt
+  solves. trim6.py after D4 was skipped; D9's run covers it, the rotor's tables being the same.
+- D9: pedal on the curve at every column, up to 0.03 off at 60 kt, which has none. Torque within 0.1 of the chart, 0 to 160 kt. Full stick 20 to
+  130 kt: pitch 77 to 81, roll 99 to 102; hover forward 94. Nose +0.42 / -3.28 / -5.10 at 0 / 100 / 130.
+- E, full aft, collective dropped, D2 / D8: 82 / 83 at 70 kt, 65 / 66 at 100, 54 / 53 at 120, 33 / 33 at 130.
+- Yaw, before / now: quarter right 65 / 38 at 120 kt, 151 / 41 at 130; full, left / right, 42 / 72 at 130. Hover 60 / 240, the same.
+- D10: UNSTABLE in pitch at 0, 10 and 20 kt. 110, 120 and 130 were on the list before.
+- D11, the user's go on each. pidAutoPedalAero[] limit 1.0 -> 0.4 again: level flight needs 0.25 at most, and the bench is the same at both.
+  Its kp, ki and kd left alone: 1.2 to 1.6 times weaker above 50 kt on this tail than on 23b14de's, but level for 60 s, most sideslip:
+      kt             60    100   120   130
+      as it is       0.6   1.1   1.3   1.5
+      x 1.2          0.7   1.3   1.5   1.7
+      x 1.4          0.8   1.4   1.7   1.9
+    No turn, climb or collective drop benched: the 2026-12-15 15:22 log is gone. Size it on the coming flight's.
+  autoPedalLiftoff stays -0.69, the 0 kt rows not having moved. Held keys stay 45: hover 45.8 right / 39.3 left, 60 kt 23.6 left / 29.0 right,
+  120 kt 20.1 / 20.4. pidRateCommandYaw[], pidAutoPedalHdg[], the pitch and roll rows left alone. pidAutoPedalNtt[] is still the Bo 105's.
+- D12: hemtt check and build, Core and pack, exit 0; MSBuild Rebuild exit 0; 24 files of dcs/AH-6J hash the same as the install.
+- LATER, the user: the UH-60, AH-64D and EC665 are to have the same done, each with its own points from the user.
+- D9 to D11 commands:
+    python python/dev/trim6.py --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+    python python/dev/windtunnel.py --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+    python python/dev/stability.py --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200 --kt 0 10 20 30 40 50 60
+    python python/dev/stability.py --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200 --kt 70 80 90 100 110 120 130
+    python python/dev/loopbench.py --trim 0 --hold-ft 20 --secs 22 --step 1 --keys 0:1 R:1.5 0:6 L:1.5 0:6 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200 --hover pack
+    python python/dev/loopbench.py --trim 52 --hold-ft 500 --secs 60 --step 10 --rows 0.15,0.025,0.015,0.4 0.15,0.025,0.015,1.0 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+    python python/dev/loopbench.py --trim 100 --hold-ft 500 --secs 60 --step 10 --rows 0.15,0.025,0.015,0.4 0.15,0.025,0.015,1.0 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+    python python/dev/loopbench.py --trim 120 --hold-ft 500 --secs 60 --step 10 --rows 0.15,0.025,0.015,0.4 0.15,0.025,0.015,1.0 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+    python python/dev/loopbench.py --trim 130 --hold-ft 500 --secs 60 --step 10 --rows 0.15,0.025,0.015,0.4 0.15,0.025,0.015,1.0 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+    python python/dev/loopbench.py --trim 60 --hold-ft 200 --secs 15 --step 1 --keys 0:1 L:1.5 0:5 R:1.5 0:6 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200 --hover pack
+    python python/dev/loopbench.py --trim 120 --hold-ft 200 --secs 15 --step 1 --keys 0:1 L:1.5 0:5 R:1.5 0:6 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200 --hover pack
+    python python/dev/loopbench.py --trim 60 --hold-ft 500 --secs 60 --step 10 --rows 0.15,0.025,0.015,0.4 0.18,0.03,0.018,0.4 0.21,0.035,0.021,0.4 0.21,0.035,0.021,1.0 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+    python python/dev/loopbench.py --trim 100 --hold-ft 500 --secs 60 --step 10 --rows 0.15,0.025,0.015,0.4 0.18,0.03,0.018,0.4 0.21,0.035,0.021,0.4 0.21,0.035,0.021,1.0 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+    python python/dev/loopbench.py --trim 120 --hold-ft 500 --secs 60 --step 10 --rows 0.15,0.025,0.015,0.4 0.18,0.03,0.018,0.4 0.21,0.035,0.021,0.4 0.21,0.035,0.021,1.0 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+    python python/dev/loopbench.py --trim 130 --hold-ft 500 --secs 60 --step 10 --rows 0.15,0.025,0.015,0.4 0.18,0.03,0.018,0.4 0.21,0.035,0.021,0.4 0.21,0.035,0.021,1.0 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200
+- Every cell written, old and new:
+2026-12-24 06:38:46  helisim_simpleRotor.hpp  type=main  liftCoefTable[]  39 cells changed
+    row 0, column 30: 0.0486 -> 0.0485
+    row 0, column 90: 0.0733 -> 0.0732
+    row 0, column 100: 0.0665 -> 0.0666
+    row 0, column 180: 0.0833 -> 0.0834
+    row 0.85, column 10: 0.3324 -> 0.3325
+    row 0.85, column 90: 0.6911 -> 0.691
+    row 0.85, column 100: 0.6277 -> 0.6279
+    row 0.85, column 110: 0.5868 -> 0.587
+    row 0.85, column 120: 0.5222 -> 0.5223
+    row 0.85, column 130: 0.5293 -> 0.5294
+    row 0.85, column 150: 0.5918 -> 0.5919
+    row 0.85, column 160: 0.6566 -> 0.6568
+    row 0.85, column 180: 0.7862 -> 0.7864
+    row 0.9, column 10: 0.3181 -> 0.3182
+    row 0.9, column 40: 0.5063 -> 0.5062
+    row 0.9, column 90: 0.6614 -> 0.6613
+    row 0.9, column 100: 0.6007 -> 0.6009
+    row 0.9, column 110: 0.5616 -> 0.5618
+    row 0.9, column 130: 0.5065 -> 0.5066
+    row 0.9, column 140: 0.5299 -> 0.53
+    row 0.9, column 150: 0.5664 -> 0.5665
+    row 0.9, column 160: 0.6284 -> 0.6285
+    row 0.9, column 180: 0.7524 -> 0.7526
+    row 0.95, column 10: 0.2935 -> 0.2936
+    row 0.95, column 100: 0.5543 -> 0.5544
+    row 0.95, column 110: 0.5182 -> 0.5183
+    row 0.95, column 120: 0.4611 -> 0.4612
+    row 0.95, column 150: 0.5226 -> 0.5227
+    row 0.95, column 160: 0.5798 -> 0.5799
+    row 0.95, column 180: 0.6942 -> 0.6944
+    row 1, column 30: 0.3509 -> 0.3508
+    row 1, column 90: 0.5294 -> 0.5293
+    row 1, column 100: 0.4808 -> 0.481
+    row 1, column 110: 0.4495 -> 0.4496
+    row 1, column 120: 0.4 -> 0.4001
+    row 1, column 130: 0.4054 -> 0.4055
+    row 1, column 150: 0.4533 -> 0.4534
+    row 1, column 160: 0.503 -> 0.5031
+    row 1, column 180: 0.6022 -> 0.6024
+2026-12-24 06:38:46  helisim_simpleRotor.hpp  type=main  dragCoefTable[]  4 cells changed
+    row 0.9, column 140: 0.044 -> 0.0441
+    row 0.95, column 30: 0.0498 -> 0.0499
+    row 0.95, column 120: 0.0519 -> 0.052
+    row 1, column 0: 0.0755 -> 0.0756
+2026-12-24 06:39:07  helisim_simpleRotor.hpp  type=main  sideForceCorrection[]  2 cells changed
+    row 100, column 1: -0.01019 -> -0.0102
+    row 130, column 1: -0.00138 -> -0.00139
+2026-12-24 06:39:08  helisim_simpleRotor.hpp  type=tail  liftCoefTable[]  24 cells changed
+    row 0, column 10: -0.0839 -> -0.1237
+    row 0, column 20: -0.1324 -> -0.1321
+    row 0, column 30: -0.1207 -> -0.1098
+    row 0, column 40: -0.1089 -> -0.1083
+    row 0, column 70: -0.1083 -> -0.1034
+    row 0, column 80: -0.084 -> -0.095
+    row 0, column 90: -0.0597 -> -0.0769
+    row 0, column 100: 0.0294 -> -0.0544
+    row 0, column 110: 0.4519 -> -0.0212
+    row 0, column 120: 0.8743 -> 0.0044
+    row 0, column 130: 9.4474 -> 0.0397
+    row 0, column 140: 9.9134 -> 0.0312
+    row 1, column 10: 0.0728 -> -0.0069
+    row 1, column 20: -0.0606 -> -0.06
+    row 1, column 30: -0.0214 -> 0.0004
+    row 1, column 40: 0.0178 -> 0.0189
+    row 1, column 70: 0.1207 -> 0.1304
+    row 1, column 80: 0.2281 -> 0.2062
+    row 1, column 90: 0.3354 -> 0.3012
+    row 1, column 100: 0.5751 -> 0.4074
+    row 1, column 110: 1.4829 -> 0.537
+    row 1, column 120: 2.3907 -> 0.651
+    row 1, column 130: 19.6044 -> 0.7888
+    row 1, column 140: 20.555 -> 0.7905
+2026-12-24 06:39:08  helisim_simpleRotor.hpp  type=tail  dragCoefTable[]  18 cells changed
+    row 0, column 10: 0.0318 -> 0.0326
+    row 0, column 30: 0.0308 -> 0.0307
+    row 0, column 70: 0.0321 -> 0.032
+    row 0, column 80: 0.0324 -> 0.0326
+    row 0, column 90: 0.0327 -> 0.0329
+    row 0, column 100: 0.0329 -> 0.0339
+    row 0, column 110: 0.0317 -> 0.0356
+    row 0, column 120: 0.0304 -> 0.0366
+    row 0, column 130: 0.0311 -> 0.041
+    row 0, column 140: 0.0311 -> 0.0418
+    row 1, column 10: 0.0301 -> 0.031
+    row 1, column 80: 0.0293 -> 0.0295
+    row 1, column 90: 0.0294 -> 0.0297
+    row 1, column 100: 0.0299 -> 0.0308
+    row 1, column 110: 0.03 -> 0.0316
+    row 1, column 120: 0.03 -> 0.032
+    row 1, column 130: 0.0305 -> 0.0402
+    row 1, column 140: 0.0311 -> 0.041

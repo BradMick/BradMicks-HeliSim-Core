@@ -165,7 +165,8 @@ class Fit:
         self.hover = hover
         self.peak = peak
         d = self.main['dragCoefTable']
-        self.cd0 = E.math_linear_interp([[r[0], r[1]] for r in d[1:]], 0.0)[1]
+        self.packDrag = [[r[0], r[1]] for r in d[1:]]   #the pack's own hover column, where the drag starts from
+        self.cd0 = E.math_linear_interp(self.packDrag, 0.0)[1]
         step = (1.0 - peak) / 3.0
         self.fall = [peak + step, peak + 2 * step, 1.0]
         self.vel0, _ = A.body_state(0.01, 0.0)
@@ -193,10 +194,11 @@ class Fit:
         lift_of = lambda p: [CL_ZERO * p, p] + [f * p for f in CL_FALL]
         wmax = self.hover[-1][0]
         clp = 0.35
-        drows, drag = [0.0, 1.0], [self.cd0, 0.1]
+        #The pack's own drag until it is solved: far more torque than the real hover's runs the tail out of pedal
+        drows, drag = [list(v) for v in zip(*self.packDrag)]
         for _ in range(100):
             self.set_hover_column(lrows, lift_of(clp), drows, drag)
-            #(drag here is a placeholder - thrust does not read it)
+            #(thrust does not read the drag)
             _, _, _, parts = self.af.forces(self.vel0, 0.0, 0.0, 0.0, self.peak, RHO, 0.0, parts=True)
             thrust = sum(f[2] for k, (f, _) in parts.items() if k.startswith('main rotor'))
             new = clp * wmax * E.GRAVITY * self.margin / thrust
@@ -213,7 +215,7 @@ class Fit:
                 raise SystemExit('%.0f kg does not trim in the hover under a %.3f peak: %s' % (w, self.peak, t['why']))
             colls.append(round(t['coll'], 3))
         drows = [0.0] + colls + [self.peak] + self.fall
-        cds = [0.035] * len(self.hover)
+        cds = [E.math_linear_interp(self.packDrag, c)[1] for c in colls + [self.peak]]
         #The heaviest hover trims twice - just below the peak and just past it, stalled. The real one
         #is below, where collective comes up to it: start its trim there.
         guesses = colls + [self.peak - 0.02]
