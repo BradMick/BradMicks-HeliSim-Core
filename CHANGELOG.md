@@ -135,12 +135,16 @@
   `AUTOPEDAL_TAP_TIME`, 0.25 s, moves the heading held by `AUTOPEDAL_TAP_DEG`; three taps move it three. Held longer it is
   a turn, as before, its rate counted from the press. `rateCommandYaw[]`'s tap rate is now for the keys past the hover.
   The mouse has no tap. Flown on the OH-6A 2026-12-16.
-- **Auto pedal on skids rests at neutral, and feeds in pedal for lift-off.** On the ground the heading hold wound the foot
+- **Auto pedal moves with the collective.** The foot waited for the nose to move, so it was late at the pickup and slowing into the
+  hover. The pack's `autoPedalCollective[]`, {pedal per unit of collective in the hover, kt}, now moves it with the lever, against
+  the main rotor's torque. It fades out as the aircraft accelerates, to nothing at the row's speed, and washes back in as it slows. The
+  loops carry the rest. Nothing changes on the wheels. **Required in every pack with skids**: without it Core logs a config
+  error, the foot does not move with the collective, and it stays at neutral until the aircraft is off the ground. Flown on
+  the OH-6A in Arma and on the AH-6J in DCS 2026-12-24; no pedal key was pressed in the Arma flight.
+- **Auto pedal on skids holds no heading.** On the ground the heading hold wound the foot
   over against a nose the skids hold: the OH-6A sat four minutes, reached full right pedal, and swung right at lift-off.
-  Nothing holds a heading there now. From 75% of the weight on the rotors (`AUTOPEDAL_LIGHT`) the foot feeds in the
-  pack's `autoPedalLiftoff`, all of it by the whole weight, and the hold in the air starts on it. **Required in every pack
-  with skids**: without it Core logs a config error and the foot stays at neutral until the aircraft is off the ground.
-  Flown on the OH-6A 2026-12-16.
+  The foot is on the collective's pedal there, neutral at flat pitch, and the hold in the air starts on it. Holding no heading was
+  flown on the OH-6A 2026-12-16, with a set lift-off pedal in place of the collective's.
 - **Going from the HOTAS to the keys in the hover**, auto pedal takes the pedal and the heading from where they are. It kept
   the ones from before, and the first key press could swing the nose to an old heading. Not flown yet.
 - `bmkhs_rtrThrust` now holds the default rotor model's thrust too, on the machine that flies the aircraft. It stayed 0.
@@ -340,6 +344,8 @@
   or `--keys` from a trim, and rows for `pidRateCommandYaw[]` and `pidAutoPedalHdg[]` can be flown beside the pack's. For
   each press it prints the rate reached, the time to stop, how far the nose came back and how far it had moved by the next
   press. It has no ground, so it cannot show a lift-off.
+- **`loopbench.py --ntt` and `--feed`** fly auto pedal whole on another `pidAutoPedalNtt[]`, and each again on another
+  `autoPedalCollective[]`, `0,40` being none.
 - **`windtunnel.py --fuselage-tilt`** turns the fuselage's panels about the center of mass, as a what-if.
 - **`engine.py`'s `max_power()` takes a torque and a TGT to stay inside.**
 - **The guide enforcer comes with Core** (`.claude/agents/guide-enforcer.md`), for every pack. It is a Claude Code agent that checks

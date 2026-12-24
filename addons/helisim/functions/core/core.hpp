@@ -339,9 +339,7 @@
 //A pedal key's tap in the hover moves the heading held; down longer than TAP_TIME it is a turn
 #define AUTOPEDAL_TAP_DEG             1.0     //deg
 #define AUTOPEDAL_TAP_TIME            0.25    //s
-//On skids the feet rest at neutral until the rotor carries this share of the weight, then feed in the
-//pack's autoPedalLiftoff, all of it by the whole weight
-#define AUTOPEDAL_LIGHT               0.75
+
 //Auto-pedal on the wheels (TAXI, by the squat switch), on the air's loops: the heading held under NTT_SPD,
 //the nose on the direction of travel above it. A held pedal asks one steady rate, the pack's autoPedalTaxiRate,
 //no tap; held through lift-off it blends into the air's by AUTOTAXI_BLEND_FT. FOOT_GAIN goes by weight on wheels, the value at static load to

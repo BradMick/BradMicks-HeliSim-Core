@@ -32,8 +32,12 @@ Description:
     In the hover a key's tap moves the heading held by AUTOPEDAL_TAP_DEG; held past
     AUTOPEDAL_TAP_TIME it is a turn.
 
-    On skids nothing holds a heading. The feet rest at neutral and, from AUTOPEDAL_LIGHT of the
-    weight on the rotor, feed in the pack's autoPedalLiftoff ahead of lift-off.
+    The collective feeds the pedal forward, the pack's autoPedalCollective[]: the foot moves with the
+    lever, against the main rotor's torque, so the nose is not waited for. It fades out as the aircraft
+    accelerates, to nothing at the row's speed, and washes back in as it slows to the hover, the lever
+    moving or not. The loops carry the rest of the pedal.
+
+    On skids nothing holds a heading: the foot is on the collective's pedal, neutral at flat pitch.
 
     On the wheels a held pedal asks one steady rate, the pack's autoPedalTaxiRate, with no tap - a
     pilot taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
@@ -133,22 +137,32 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     }
     input.autoPedalRegime = regime;
 
-    //On skids: neutral, and the lift-off pedal fed in as the rotor takes the weight
-    const bool onSkids  = onGround && !wheels && regime == AutoPedalRegime::hdg;
-    double liftoffPedal = 0.0;
-    if (onSkids) {
-        double lift = 0.0;
-        for (std::size_t i = 0; i < heli.simpleRotors.size(); ++i) {
-            if (heli.simpleRotors[i].type != TAIL) lift = lift + heli.simpleRotorRuntime[i].rtrThrust;
-        }
-        const double light = lift / (std::max(heli.mass.gwt, 1.0) * GRAVITY);
-        liftoffPedal       = linearConversion(AUTOPEDAL_LIGHT, 1.0, light, 0.0, input.autoPedalLiftoff, true);
+    //On skids nothing holds a heading
+    const bool onSkids = onGround && !wheels && regime == AutoPedalRegime::hdg;
+
+    //The collective's pedal, + right: against the main rotor's torque, fading out with forward speed
+    double feed = 0.0;
+    if (input.autoPedalFeedGain != 0.0 && input.autoPedalFeedSpd > 0.0) {
+        const auto main   = std::find_if(heli.simpleRotors.begin(), heli.simpleRotors.end(), [](const SimpleRotor& r) { return r.type != TAIL; });
+        const double side = (main != heli.simpleRotors.end() && main->dir == CW) ? 1.0 : -1.0;
+        feed = side * input.autoPedalFeedGain * input.collectiveOutput * linearConversion(0.0, input.autoPedalFeedSpd, velFwd, 1.0, 0.0, true);
+        feed = std::clamp(feed, -1.0, 1.0);
     }
+    //What it has moved since the last frame: nothing when the feet have just taken the pedals
+    const double feedMove = onWheels ? 0.0 : feed - input.autoPedalFeed.value_or(feed);
+    input.autoPedalFeed   = feed;
 
     const double yawRate = deg(heli.state.angVelModelSpace.z);
     double ftYaw         = fmc.forceTrimPosYaw;
     double pos           = input.autoPedalPos;
-    double trim          = input.autoPedalTrim;
+    //The pedal that holds the heading and the one the running loop carries move with it
+    double trim          = std::clamp(input.autoPedalTrim + feedMove, -1.0, 1.0);
+    input.autoPedalTrim  = trim;
+    for (Pid* pid : {&pidAutoPedalHdg, &pidAutoPedalNtt, &pidAutoPedalAero}) {
+        if (pid->prevError && pid->ki != 0) {
+            pid->integral = std::clamp(pid->integral + feedMove / pid->ki, -pid->ki_clamp, pid->ki_clamp);
+        }
+    }
 
     //The foot's gain, by weight on wheels: 1 in the air. On the wheels the squat strut's compression as a
     //fraction of its sag - the wheels' sag comes with the suspension, not ported yet.
@@ -190,9 +204,9 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         input.autoPedalEaseTime = 0.0;
         input.autoPedalTapDeg   = 0.0;
         //The pedal that holds the heading: off the pedals the foot's; on the wheels the foot's as a press starts; on
-        //skids the one that lifts off. In the air a press leaves it - the settled foot sets it below
+        //skids the collective's. In the air a press leaves it - the settled foot sets it below
         if (onSkids || (!sprung && (!onPedals || (!wasEngaged && onGround)))) {
-            trim = onSkids ? liftoffPedal : pos;
+            trim = onSkids ? feed : pos;
             input.autoPedalTrim = trim;
         }
     } else {

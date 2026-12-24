@@ -32,8 +32,12 @@ Description:
     In the hover a key's tap moves the heading held by AUTOPEDAL_TAP_DEG; held past
     AUTOPEDAL_TAP_TIME it is a turn.
 
-    On skids nothing holds a heading. The feet rest at neutral and, from AUTOPEDAL_LIGHT of the
-    weight on the rotor, feed in the pack's autoPedalLiftoff ahead of lift-off.
+    The collective feeds the pedal forward, the pack's autoPedalCollective[]: the foot moves with the
+    lever, against the main rotor's torque, so the nose is not waited for. It fades out as the aircraft
+    accelerates, to nothing at the row's speed, and washes back in as it slows to the hover, the lever
+    moving or not. The loops carry the rest of the pedal.
+
+    On skids nothing holds a heading: the foot is on the collective's pedal, neutral at flat pitch.
 
     On the wheels a held pedal asks one steady rate, the pack's autoPedalTaxiRate, with no tap - a
     pilot taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
@@ -125,23 +129,35 @@ if (_regime == "aero" && {_radAltRaw < AUTOPEDAL_AERO_OUT_FT || _gsKts < AUTOPED
 };
 _heli setVariable ["bmkhs_autoPedalRegime", _regime];
 
-//On skids: neutral, and the lift-off pedal fed in as the rotor takes the weight
-private _onSkids      = _onGround && {!_wheels} && {_regime == "hdg"};
-private _liftoffPedal = 0.0;
-if (_onSkids) then {
-    private _thrust = _heli getVariable "bmkhs_rtrThrust";
-    private _lift   = 0.0;
-    {
-        if ((_x get "type") != TAIL) then { _lift = _lift + (_thrust param [_forEachIndex, 0.0]) };
-    } forEach (_heli getVariable "bmkhs_simpleRotors");
-    private _light  = _lift / (((_heli getVariable "bmkhs_gwt") max 1.0) * GRAVITY);
-    _liftoffPedal   = linearConversion [AUTOPEDAL_LIGHT, 1.0, _light, 0.0, _heli getVariable "bmkhs_autoPedalLiftoff", true];
+//On skids nothing holds a heading
+private _onSkids = _onGround && {!_wheels} && {_regime == "hdg"};
+
+//The collective's pedal, + right: against the main rotor's torque, fading out with forward speed
+(_heli getVariable "bmkhs_autoPedalCollective") params ["_feedGain", "_feedSpd"];
+private _feed = 0.0;
+if (_feedGain != 0.0 && {_feedSpd > 0.0}) then {
+    private _rotors = _heli getVariable "bmkhs_simpleRotors";
+    private _main   = _rotors findIf {(_x get "type") != TAIL};
+    private _side   = [-1.0, 1.0] select (_main > -1 && {((_rotors select _main) get "dir") == CW});
+    _feed = _side * _feedGain * (_heli getVariable "bmkhs_collectiveOutput") * linearConversion [0.0, _feedSpd, _velFwd, 1.0, 0.0, true];
+    _feed = [_feed, -1.0, 1.0] call BIS_fnc_clamp;
 };
+//What it has moved since the last frame: nothing when the feet have just taken the pedals
+private _feedMove = if (_onWheels) then { 0.0 } else { _feed - (_heli getVariable ["bmkhs_autoPedalFeed", _feed]) };
+_heli setVariable ["bmkhs_autoPedalFeed", _feed];
 
 private _yawRate = deg ((_heli getVariable "bmkhs_angVelModelSpace") select 2);
 private _ftYaw   = _heli getVariable "bmkhs_forceTrimPosYaw";
 private _pos     = _heli getVariable "bmkhs_autoPedalPos";
-private _trim    = _heli getVariable "bmkhs_autoPedalTrim";
+//The pedal that holds the heading and the one the running loop carries move with it
+private _trim    = [(_heli getVariable "bmkhs_autoPedalTrim") + _feedMove, -1.0, 1.0] call BIS_fnc_clamp;
+_heli setVariable ["bmkhs_autoPedalTrim", _trim];
+{
+    private _ki = _x get "ki";
+    if ("prevError" in _x && {_ki != 0}) then {
+        _x set ["integral", [(_x get "integral") + _feedMove / _ki, -(_x get "ki_clamp"), _x get "ki_clamp"] call BIS_fnc_clamp];
+    };
+} forEach [_pidAutoPedalHdg, _pidAutoPedalNtt, _pidAutoPedalAero];
 
 //The foot's gain, by weight on wheels: the squat strut's compression as a fraction of its sag,
 //1 at static load, 0 as the wheel lifts, so the gain is continuous through the switch.
@@ -198,9 +214,9 @@ if (_engaged || {_onSkids} || {_velFwd > AUTOPEDAL_NTT_SPD}) then {
     _heli setVariable ["bmkhs_autoPedalEaseTime", 0.0];
     _heli setVariable ["bmkhs_autoPedalTapDeg", 0.0];
     //The pedal that holds the heading: off the pedals the foot's; on the wheels the foot's as a press starts; on
-    //skids the one that lifts off. In the air a press leaves it - the settled foot sets it below
+    //skids the collective's. In the air a press leaves it - the settled foot sets it below
     if (_onSkids || {!_sprung && {!_onPedals || {!_wasEngaged && _onGround}}}) then {
-        _trim = [_pos, _liftoffPedal] select _onSkids;
+        _trim = [_pos, _feed] select _onSkids;
         _heli setVariable ["bmkhs_autoPedalTrim", _trim];
     };
 } else {

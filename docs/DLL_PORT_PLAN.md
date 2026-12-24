@@ -870,8 +870,8 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
   - Auto pedal is the feet of a player without HOTAS pedals: the heading held in the hover, the
     ground track on the nose accelerating low, the ball centred above 50 ft. Its gains are the
     pack's `pidAutoPedalHdg[]`, `pidAutoPedalNtt[]` and `pidAutoPedalAero[]`. In the hover a key's tap
-    moves the heading held 1 degree. On skids the foot rests at neutral and feeds in the pack's
-    `autoPedalLiftoff` from 75% of the weight on the rotor. Its taxi regime is the wheels', and does
+    moves the heading held 1 degree. The foot moves with the collective by the
+    pack's `autoPedalCollective[]`, on the skids too, fading out with forward speed. Its taxi regime is the wheels', and does
     not run until the suspension is ported.
   - The actuator: crisp where the FMC's SAS is available and that axis's channel is on, or where
     hydraulic boost is declared, switched on and its gate holds; otherwise the mechanical lag of
@@ -1181,7 +1181,8 @@ The declarations, `HeliSim/`, are the OH-6A pack's flight model whole - `BradMic
 0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). Its
 `autoPedalLiftoff` -0.17 is `88f653b`'s, flown in DCS 2026-12-17. Its tail rows are the power curve's, neutral at 80 kt, copied and
 installed 2026-12-23, flown the same day. The pack's retune of 2026-12-24, rotor tables on the user's pedal curve and
-`autoPedalLiftoff` -0.58, is copied and installed; flown in Arma 2026-12-24, not logged in DCS. The AH-6J keeps
+`autoPedalLiftoff` -0.58, is copied and installed; flown in Arma 2026-12-24, not logged in DCS. `autoPedalCollective[]`
+{1.04, 20} replaces `autoPedalLiftoff` the same day, flown in both, not logged in DCS. The AH-6J keeps
 no tuning of its own. Changed only:
 
 - The panels and the rotors' pivots, moved onto the DCS model (below), with a line saying so.
@@ -1466,7 +1467,7 @@ to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000
   are moved onto its DCS model (3.16).
 - 1.6 requires `pidRateCommandPitch[]`, `pidRateCommandRoll[]` and `pidRateCommandYaw[]`; without
   them the keyboard and the mouse do not fly. 1.6.2 requires `rateCommandPitch[]`, `Roll[]` and
-  `Yaw[]` with them, and `autoPedalLiftoff` on skids. The AH-6J declares the OH-6A's (3.16).
+  `Yaw[]` with them, and `autoPedalCollective[]` on skids. The AH-6J declares the OH-6A's (3.16).
 - `frameMotion` gives `Sim.posWorld` and `Sim.posASL` the same point, the game's position: only
   Arma places an aircraft by a second point on the gear animation. The Arma entry gives its
   `getPosASL` apart.

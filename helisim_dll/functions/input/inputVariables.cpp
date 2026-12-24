@@ -15,6 +15,7 @@ Returns:
 
 #include "functions/config/config.h"
 #include "functions/core/core.h"
+#include "functions/core/core.hpp"
 #include "functions/util/util.h"
 
 namespace bmkhs {
@@ -105,12 +106,18 @@ void inputVariables(Heli& heli, const Config& config) {
     input.autoPedalClimb    = false;
     input.autoPedalKeyTime  = 0.0;
     input.autoPedalTapDeg   = 0.0;
-    //The pedal at lift-off, fed in as skids get light. Skids without it is a config error.
-    if (!isClass(config, "Wheels") && !isNumber(config, "autoPedalLiftoff")) {
-        utilConfigError(heli, "[BMKHS] INPUT CONFIG ERROR: autoPedalLiftoff, the pedal at lift-off, is missing."
-            " Auto pedal stays at neutral until the skids are off the ground.");
+    //The collective's pedal: {pedal per unit of collective in the hover, kt it has faded out by}. Skids without it is a config error.
+    std::vector<double> feedRow = configNumbers(getArray(config, "autoPedalCollective"));
+    if (feedRow.size() != 2) {
+        if (!isClass(config, "Wheels")) {
+            utilConfigError(heli, "[BMKHS] INPUT CONFIG ERROR: autoPedalCollective[] {pedal per collective, kt} is missing."
+                " Auto pedal does not move with the collective, and stays at neutral until the skids are off the ground.");
+        }
+        feedRow = {0.0, 0.0};
     }
-    input.autoPedalLiftoff = getNumber(config, "autoPedalLiftoff");
+    input.autoPedalFeedGain = feedRow[0];
+    input.autoPedalFeedSpd  = feedRow[1] * KNOTS_TO_MPS;
+    input.autoPedalFeed.reset();
     //The rate a held pedal asks for on the wheels. Wheels declared without it is a config error.
     if (isClass(config, "Wheels") && !isNumber(config, "autoPedalTaxiRate")) {
         utilConfigError(heli, "[BMKHS] INPUT CONFIG ERROR: Wheels declared but autoPedalTaxiRate is missing."

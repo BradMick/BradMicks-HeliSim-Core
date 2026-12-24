@@ -84,6 +84,7 @@ TrimLoad trimSeedRunning(Heli& heli) {
     //Auto pedal's foot on the trim
     input.autoPedalPos  = trim[3];
     input.autoPedalTrim = trim[3];
+    input.autoPedalFeed.reset();
     heli.stabilatorPosition = solution.stabilatorPosition;
 
     //This frame's flight. The mixing at the trim's collective comes with the FMC - not ported yet.

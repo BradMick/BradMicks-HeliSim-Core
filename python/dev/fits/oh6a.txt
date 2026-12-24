@@ -2986,3 +2986,87 @@ Built 06:43, Core and pack; DLLs 06:45, installed. Same base commits as the sect
     row 1, column 120: 0.03 -> 0.032
     row 1, column 130: 0.0305 -> 0.0402
     row 1, column 140: 0.0311 -> 0.041
+
+==============================================================================
+Auto pedal moves with the collective - 2026-12-24. FLOWN 10:53, GOOD.
+
+- WHY. Both flights of 2026-12-24, the user: "both definitely lag behind with pedal input as the helicopter approaches to a hover". The loops
+  answer the nose after it has moved. The user's design: the pedal is fed forward with the collective, fades out as the aircraft accelerates so
+  auto pedal has forward flight, and washes back in as it slows to the hover.
+- CORE: autoPedalCollective[] {pedal per unit of collective, kt}, SQF and DLL alike. The guide has it under "Tuning auto pedal from a flight".
+- THE ROW: {1.04, 20}, the user's go after THE FADE SPEED below; {1.04, 40} first, built and not flown. 1.04 is the OGE hover's pedal over its collective, trim6.py at 0 kt, 998 kg: 0.715 left on 0.688. 40 kt is where level
+  flight's pedal comes to neutral (0.03 left on the targets' curve). autoPedalLiftoff -0.58 is removed. No other row changed.
+- The same trim at other weights, pedal left / collective: 200 kg 0.058 / 0.057, 500 0.305 / 0.294, 800 0.552 / 0.531, 998 0.715 / 0.688, 1,088
+  0.835 / 0.760, 1,190 0.978 / 0.840. So 1.04 is right up to 998 kg and a little short over it: 0.79 for 0.835 at 1,088. The loops carry the rest.
+- THE BENCH at {1.04, 40}, the logged approach, Arma3_x64_2026-12-24_09-16-53.rpt, 1,088 kg, the pack's other rows, without the feed / with it:
+      window, 8 s                     196 s, 28 kt    201.4 s, 29 kt    210 s, 20 kt
+      largest yaw rate, deg/s         7 / 6           10 / 9            13 / 8
+      largest sideslip, deg           14.6 / 13.1     7.7 / 7.7         11.3 / 6.4
+      fastest stroke, pedal/s         0.14 / 0.20     0.20 / 0.18       1.00 / 0.70
+  WORSE with it: sideslip at the end of the 201.4 s window, 5.2 deg for 2.8; at 212 and 213 s of the last, 6.2 and 5.0 for 4.7 and 0.6.
+  The last window's 11.3 / 6.4 is NOT JUDGED: it comes after 213 s, where the rig leaves the flight's sideslip.
+  How far the rig on the logged foot is off the flight at the most, sideslip deg / yaw deg/s: 196 s 0.7 / 1, 201.4 s 1.7 / 3, 210 s 30.4 / 7,
+  but 3.4 / 2 to 213 s; 183.9 s 19.2 / 13, not used.
+  NOT BENCHED: the pickup (no ground), the takeoff, where the feed fades out, and held keys with the feed.
+  Run, built and installed before the enforcer had seen the new spec: its last answer was FAIL, on the plan this one replaced.
+    python python/dev/loopbench.py <log> --t0 196 --secs 8 --step 1 --hover pack --feed 0,40, and 201.4 and 210.
+- THE NOSE-TO-TAIL ROW, benched before the feed, NOT APPLIED: the user wants the feed judged alone. pidAutoPedalNtt[] is {0.015, 0.004, 0.0025,
+  18.75}. The limit of 1 for 18.75 changes the windows by nothing, but it changes the keys (below). Limit 1 in every row below. Largest yaw rate, deg/s, at 196 / 201.4 / 210 s:
+      as it is                 7 / 10 / 13
+      0.015, 0.004, 0.01       6 /  9 / 11
+      0.015, 0.004, 0.015      6 /  9 / 10
+      0.015, 0.004, 0.02       6 /  8 / 10
+      0.015, 0.004, 0.03       5 /  7 /  9
+      0.02,  0.004, 0.02       5 /  8 /  9      the pick, if it still lags
+      0.03,  0.004, 0.02       5 /  7 /  8
+      0.015, 0.008, 0.02       6 /  8 / 10
+      0.02,  0.008, 0.02       5 /  8 / 10
+      0.03,  0.008, 0.02       5 /  8 /  9
+  The keys, held 1.5 s for 45 deg/s: most rate reached / deg the nose came back after it / deg moved by the next press. R20 R is the right key at
+  20 kt pressed first, R20 L the left one after it; L20 is left first.
+      kp,ki,kd,limit       R20 R            R20 L            L20 L            L20 R            R30 R            R30 L            L30 L            L30 R
+      pack                 44.6/31.8/34.0   35.7/30.7/33.8   19.8/19.8/15.9   42.9/42.9/25.1   46.4/32.1/19.7   33.1/23.3/21.8   28.3/19.2/21.1   38.4/30.4/27.5
+      0.015,0.004,0.0025,1 44.6/31.8/34.0   35.6/30.6/33.8   19.5/20.5/11.7   43.6/45.5/22.2   46.4/33.3/17.5   31.8/23.1/20.4   28.3/25.9/13.1   41.9/32.1/23.0
+      0.015,0.004,0.01,1   43.7/33.4/26.4   33.9/27.1/27.3   19.5/17.6/10.4   40.8/38.3/20.9   46.4/26.6/23.3   33.3/22.7/26.8   28.3/22.8/13.8   41.9/28.6/23.0
+      0.015,0.004,0.015,1  43.7/33.7/25.4   33.3/26.1/26.2   19.5/17.6/10.1   40.5/37.1/20.5   46.4/24.2/24.5   33.2/22.0/27.6   28.3/22.1/13.9   42.2/28.5/23.0
+      0.015,0.004,0.02,1   43.7/33.5/25.3   33.0/25.7/25.9   19.5/17.5/10.0   40.4/36.8/20.3   46.4/23.8/24.9   33.2/21.7/27.8   28.3/22.1/13.8   42.4/28.6/22.9
+      0.015,0.004,0.03,1   43.7/32.1/26.4   33.3/25.7/26.6   19.5/17.2/10.2   40.3/36.8/20.0   46.4/23.2/25.4   33.5/21.6/27.9   28.3/22.2/13.8   42.5/28.7/22.8
+      0.02,0.004,0.02,1    43.3/33.1/24.7   32.5/24.2/26.0   19.5/17.8/9.6    40.2/35.2/21.1   46.4/26.2/22.3   32.7/21.4/26.5   28.3/23.2/12.8   42.9/27.8/23.4
+      0.03,0.004,0.02,1    43.1/41.6/21.8   30.4/22.3/24.3   19.5/18.7/8.5    40.0/33.3/22.1   46.4/35.8/18.7   33.2/23.3/23.5   28.3/24.8/11.3   43.7/27.4/23.7
+      0.015,0.008,0.02,1   43.6/49.7/8.9    24.4/28.6/7.4    19.5/23.2/4.2    44.3/52.5/8.2    46.4/37.0/11.6   32.5/32.8/11.7   28.3/28.8/7.1    44.4/39.6/11.0
+      0.02,0.008,0.02,1    43.3/47.0/10.7   25.2/27.5/9.8    19.5/22.6/4.7    43.6/50.2/9.5    46.4/36.8/11.7   32.6/32.2/12.4   28.3/28.9/7.1    44.5/38.7/11.8
+      0.03,0.008,0.02,1    43.1/50.6/12.0   25.5/26.1/12.0   19.5/22.3/4.8    42.2/46.5/10.8   46.4/39.1/11.4   32.9/31.9/12.9   28.3/29.2/6.8    44.6/38.0/12.0
+  The pick costs the 20 kt turns up to 40% of what they move, and left first at 30 kt. The limit alone, 1 for 18.75, takes left first at 30 kt
+  from 19.2 back and 21.1 moved to 25.9 and 13.1.
+  ki 0.008 takes the turns to 4 to 13 deg. Left alone at 20 and 30 kt for 40 s, every row holds the trim. A window from 183.9 s does not follow
+  the flight and was not used.
+    python python/dev/loopbench.py <log> --t0 210 --secs 8 --step 0.5 --hover pack --ntt <rows>, and 196 and 201.4
+    python python/dev/loopbench.py --trim 20 --hold-ft 20 --secs 22 --step 1 --keys 0:1 R:1.5 0:6 L:1.5 0:6 --targets python/dev/fits/oh6a_targets.txt --wings-level-from 200 --hover pack --ntt <rows>, L first, and 30 kt
+  These ran before --hover flew the feed: add --feed 0,40 to repeat them.
+- THE FADE SPEED, benched at {1.04, 40}, then set to 20. The user: "if sideslip is worse, that means it needs to fade out earlier". 1.04 with the fade ending
+  at 40 (the pack then) / 30 / 25 / 20 kt / no feed. ONE WINDOW FROM 201.4 S, 12 s, 29 kt down to 11, the flight's own last:
+      yaw rate, deg/s, 212.9 s, 12 kt    10.6 / 10.9 / 10.8 / 8.6 / 12.3       8.6
+      the same, 213.4 s, NOT JUDGED      11.8 / 12.3 / 12.2 / 10.3 / 14.5     8.7
+      largest sideslip, deg              11.0 / 12.5 / 12.4 / 9.8 / 7.7   7.3
+      sideslip, deg, 209.4 s, 21 kt      +5.2 / +5.5 / +4.3 / +2.8 / +2.8     +3.4
+      sideslip, deg, 211.9 s, 15 kt      +10.9 / +12.3 / +12.2 / +9.3 / +5.8  +4.5
+      sideslip, deg, 212.9 s, 12 kt      +8.5 / +10.2 / +10.1 / +8.6 / +1.0   -1.1
+      sideslip, deg, 213.4 s, 10 kt      +5.7 / +7.3 / +7.4 / +6.5 / -3.5     -5.6
+  20 kt does best of the four, on this one window: the least yaw rate by 2, and the least of the largest sideslips by 1.2, but 40 has less from
+  12 kt down. 30 and 25 are worse than 40 in sideslip
+  from 20 kt down. No feed has the least sideslip and the most yaw rate. The rig on the logged foot is within 2.5 deg of the flight's sideslip to
+  211.9 s, 5.2 off at 212.9 and 6.3 at 213.4; its yaw rate is 1.8 off at 212.9 and 3.6 at 213.4. The window starts at 29 kt, so 40 kt's first quarter is not in it; the 30, 25 and 20 are whole.
+  The three 8 s windows were flown first, 196, 201.4 and 210 s. The 210 s one starts at 20 kt, every row on the logged foot, so 40 kt has half its pedal
+  still left out and 20 kt has all of its own to come: the rows do NOT compare there, and its sideslip at 213.0 s, 5.0 / 5.8 / 6.5 / 7.5 / 0.6,
+  is that. Its largest yaw rate, 8 at every fade and 13 with none, has the same fault.
+    python python/dev/loopbench.py <log> --t0 201.4 --secs 12 --step 0.5 --hover pack --feed 1.04,30 1.04,25 1.04,20 0,40
+- BUILT 10:37, Core and pack, on {1.04, 20}; DLLs 10:25, their code unchanged since; installed, 24 of 24 files of dcs/AH-6J the same as the install. dcs/AH-6J has the same row.
+- FLOWN, Arma3_x64_2026-12-24_10-53-17.rpt, 119 s, local Core 1.6.2.0 and pack 0.1.2.0 from .hemttout, 1,088 kg, to 61 kt, auto pedal on
+  throughout, no script or config errors. DCS 10:49, the same row, no flight log. The user: "i think we've got it now, i'm happy with this".
+      pickup, 70.8 to 78 s          foot 0.54 to 0.76 left, the nose within 5.3 deg, 4.2 deg/s at the most
+      takeoff, 79 to 95 s, 5 to 60 kt     foot 0.60 to 0.34 left, the nose 19 to 32 deg, 7.5 deg/s, sideslip 12.6 deg at 20 kt
+      slowing, 34 to 20 kt          3.6 deg/s, the nose within 3.3 deg
+      slowing, 20 to 5 kt           the collective 0.47 to 0.69, the foot 0.28 to 0.77 left with it, the nose within 3.1 deg, 3.8 deg/s, sideslip 2.8
+      the hover after, 116 to 119 s       the nose 18 to 9 deg, 4.9 deg/s, the collective still
+  On the 09:16 approach the nose went 14 deg at up to 9.3 deg/s. 14.0 deg/s at 104.8 s, 41 kt, is a collective pull above the fade.
+- NOT FLOWN: the pedal keys (none pressed in Arma), turns. NEXT: the forward row, on turns, a climb and a collective drop.

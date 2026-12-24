@@ -114,6 +114,7 @@ _heli setVariable ["bmkhs_forceTrimPosYaw",   _trimYaw];
 //Auto pedal's foot on the trim
 _heli setVariable ["bmkhs_autoPedalPos",  _trimYaw];
 _heli setVariable ["bmkhs_autoPedalTrim", _trimYaw];
+_heli setVariable ["bmkhs_autoPedalFeed", nil];
 
 //This frame's flight: the mixing at the trim's collective, as fn_fmc sums it, and what the rotors get
 ([_heli, ((_coll + (_heli getVariable "bmkhs_fmcAltHoldCollOut")) max 0) min 1] call bmkhs_fnc_fmcControlMixing)

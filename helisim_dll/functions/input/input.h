@@ -122,7 +122,9 @@ struct Input {
     bool autoPedalClimb = false;        //a pedal held through lift-off, until AUTOTAXI_BLEND_FT
     double autoPedalKeyTime = 0.0;      //s the pedal has been held
     double autoPedalTapDeg = 0.0;       //deg tapped, not yet in the heading held, + right
-    double autoPedalLiftoff = 0.0;      //the pedal at lift-off from skids, + right
+    double autoPedalFeedGain = 0.0;     //the collective's pedal: per unit of collective in the hover
+    double autoPedalFeedSpd = 0.0;      //m/s forward it has faded out by
+    std::optional<double> autoPedalFeed;    //that pedal last frame, + right; none until the feet have the pedals
     double autoPedalTaxiRate = 0.0;     //deg/s a held pedal asks on the wheels
 };
 
