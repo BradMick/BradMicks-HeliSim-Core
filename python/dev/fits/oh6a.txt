@@ -3070,4 +3070,4 @@ Auto pedal moves with the collective - 2026-12-24. FLOWN 10:53, GOOD.
       the hover after, 116 to 119 s       the nose 18 to 9 deg, 4.9 deg/s, the collective still
   On the 09:16 approach the nose went 14 deg at up to 9.3 deg/s. 14.0 deg/s at 104.8 s, 41 kt, is a collective pull above the fade.
 - THE PEDAL KEYS AND THE FORWARD ROW (turns, a climb, a collective drop): the user, 2026-12-24: "they're good to go, did it in dcs, no issues, arma
-  will follow". Not logged. The rows stay as they are. NEXT: the same in Arma, and its log.
+  will follow". Not logged. Settled for Arma too, the user: "it's going to behave the same, its the same code". The rows stay as they are.
