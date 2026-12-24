@@ -2,4 +2,4 @@
 // Misc             /////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
 //The aircraft's own config that Core does not read - data for the pack's functions\custom,
-//such as an aircraft-specific performance page. The OH-6A has none yet.
+//such as an aircraft-specific performance page. The AH-6J has none yet.

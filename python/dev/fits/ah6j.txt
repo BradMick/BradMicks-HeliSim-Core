@@ -1,0 +1,84 @@
+AH-6J fit record - the whole aircraft
+
+Pack:     D:\bmkhs_ah6j, branch release/0.1.0, on RHS's Little Bird (RHS_MELB_base)
+Config:   addons\helisim\config\bmkhs_config
+Targets:  python/dev/fits/ah6j_targets.txt
+Log:      <pack>\addons\helisim\logs\fit_2026-12-24.txt, every table write
+
+The 2026-12-17/18 attempt on the OH-6A pack, with its sources and flights, is ah6j.txt on this repo's surface-moment branch
+(317b114, 7c54e08). The engine, rotor sizes, tail and starting tables came from there. DCS follows this fit: the DCS AH-6J flies the
+OH-6A's model until then, and this replaces it (the user, 2026-12-24).
+
+Run it (from Core):
+    set BMKHS_CONFIG=D:\bmkhs_ah6j\addons\helisim\config\bmkhs_config
+    every tool: --targets python/dev/fits/ah6j_targets.txt --wings-level-from 200
+
+==============================================================================
+THE START
+==============================================================================
+Flown 2026-12-24, Arma3_x64_2026-12-24_12-34-06.rpt, before any fit: "definitely needs a tune, but it flies nice". 1,506 to 1,459 kg, to
+113 kt. 57% torque at 113 kt with 7 deg of sideslip; 0.6 left pedal leaving the ground and 0.86 at 3 ft. The tables were fitted for a 3,120 rpm tail; it turns 2,848.
+Pack commit: c552242.
+
+==============================================================================
+SETTLED BEFORE THE FIRST TABLE
+==============================================================================
+Put to the user as one table, 2026-12-24. The go, after steps 1 and 2: "we have to refit the tail
+rotor fore the new mass and moment of inertia. we very clearly haven't done that".
+- Rates 80 pitch, 100 roll; full left pedal 60 in the hover; the OH-6A's pedal curve.
+- Front drag stays 0.618. On the starting tables: 5.00 deg nose low at 130 kt for 6.01, 35.1% torque at 94 kt for 36.2.
+- Panels, hubs and the CG's height (comCorrection z 0.516) stay as flown. Panels: fm.p3d by the RHS model's boundingCenter, then the user's
+  nudge in game, 0.100 aft and 0.150 up. fm.p3d's tail and rotors are the 12-18 attempt's ah6j.p3d; its two CG limit lines are the OH-6A's.
+- CG as flown, y 0.837; worked out at the fit weight 0.840. The TM's 20 C torque chart as it reads.
+- To bring back to the user: any gain factor (step 11), and autoPedalCollective[], the OH-6A's {1.04, 20} until then.
+==============================================================================
+THE FIT, guide D 1-12
+==============================================================================
+B1, positions against the stations on file. fm.p3d is the 12-18 ah6j.p3d; its nudge in game moved the panels, not the rotors.
+  part                      pack                                  on file
+  main rotor hub            FS 100                                FS 100, datum 100 in forward of the mast (MD 530F Plus RFM CSP-FF-1)
+  main hub above the CG     0.958 m                               0.848: WL 83 over WL 49.6 (the DCS AH-6J V1.4's Aero.h, DLL_PORT_PLAN 3.16)
+  tail rotor hub            4.900 m aft, FS 292.9; 0.899 m below  4.877 m aft, FS 292; 0.732 m below the main hub (the same)
+  stabilizer span           1.680 m                               1.646 m, 5.4 ft (RFM fig 1-1)
+  rotor diameters           8.336 / 1.448 m                       27.35 / 4.75 ft (RFM fig 1-1), the same
+  empty CG, CG limits       FS 108.4; FS 99 to 109.5              the user's, 2026-12-24
+  cabin, boom, fins, end plates: no station on file. Set by eye on the RHS model, the user's nudge, 2026-12-24.
+
+1. trim6.py, windtunnel.py on the starting tables, 1,361 kg. Trims at every speed, 0 to 160 kt.
+     kt                  0      40      70     100     120     130
+     torque, % (chart)  46.8    27.0    25.7    40.0    56.4    70.2   (47 / 27 / 26 / 41 / 59 / 74)
+     pedal             -0.837  +0.276  +0.316  +0.304  +0.208  +0.114
+     nose, deg         +0.48   +0.66   -0.83   -2.52   -4.11   -5.00   (+1.8 / - / - / -2.9 / - / -6.0)
+     bank, deg         -4.26   -2.66   -2.63   -4.21   -5.94   -7.39   (-3.0 / - / - / -2.1 / - / -3.0)
+   windtunnel.py: main lift x 0.997 / 0.981 / 0.957, side force +0.0222 / +0.0366 / +0.0712 (pack none) at 0 / 100 / 130 kt.
+   Hover, full pedal: 28.5 deg/s left for the 60 wanted, 240 right, Core's limit.
+2. ratefit.py --check, full stick, deg/s, at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+     forward                 92 /  80 /  80 /  75 /  78 /  78 /  77 /  76 /  73
+     aft                     81 /  87 /  80 /  82 /  83 /  83 /  80 /  83 /  88
+     left                   115 / 115 / 115 / 118 / 118 / 117 / 114 / 113 / 101
+     right                   86 /  87 /  88 /  94 /  96 /  96 /  96 /  96 /  87
+     aft, collective down   179 / 119 / 129 /  90 /  83 /  73 /  57 /  51 /  52   (E, the one to beat)
+3. ratefit.py. Written. Full stick: pitch 80 / 80 from 40 to 120 kt, 92 forward in the hover, 86 aft at 20 kt, 81 and 84 aft at 130 and 140; roll 100 / 100,
+   0 to 140 kt. E: 179 / 117 / 128 / 87 / 79 / 67 / 56 / 47 / 45, less than step 2's. The tool marks 90, 100, 130 and 140 kt LESS.
+4. rotortables.py, first try: stopped, nothing written. 1,588 kg does not trim in the hover, the pedal at -1.002 on the old tail.
+7. Brought forward, the user's word: tailfit.py. Written. Full left 60 deg/s in the hover, zero pedal leaves 0.000 on the ground, hover pedal
+   -0.752. Level flight on the pedal curve within 0.04 to 140 kt. Full right 240 in the hover, 97 to 146 at 40 to 140 kt, read and not fitted.
+   Torque on it, main rotor tables as they were: 47.4 / 27.1 / 25.9 / 40.6 / 58.8 / 73.8% at 0 / 40 / 70 / 100 / 120 / 130 kt (47 / 27 / 26 / 41 / 59 / 74).
+4. rotortables.py, second try: stopped, nothing written. 1,792 kg (3,950 lb) does not trim in the hover, the pedal at -1.002: full left at
+   60 deg/s for 3,000 lb is less than that hover needs. STOPPED here for the user: the yaw rate is theirs.
+   The user, shown a stronger tail or 60 and no heavy hover: "tune it, tune the airframe, let me fly it. i will give you *no* say one way or the
+   other until you've done what i've said to do". 60 kept, being their number, and the main rotor's tables left as they were.
+5. ratefit.py on the new tail: 29 cells, rates as step 3's. Not settled against rotortables.py, which did not run.
+6. sidefit.py: +0.0209 / +0.0347 / +0.0669 at 0 / 100 / 130 kt, one sign, kept. It crashed first, the pack having no sideForceCorrection[] to
+   write into (tool, rule 48); the rows were put in by hand and the tool run again: the same.
+7. tailfit.py: full left -0.3635 in the hover, pedal -0.757. sidefit.py again, 0 cells. tailfit.py again, 6 cells. Settled.
+8. ratefit.py: 0 cells. E: 178 / 120 / 131 / 87 / 79 / 67 / 57 / 48 / 45, for step 2's 179 / 119 / 129 / 90 / 83 / 73 / 57 / 51 / 52.
+9. trim6.py: every speed trims. Torque 47.4 / 27.1 / 25.9 / 40.6 / 58.9 / 73.8% at 0 / 40 / 70 / 100 / 120 / 130 kt, within 0.6 points of the
+   chart to 130 kt; 91.0 for 89 at 140. Bank -3.01 / -2.09 / -3.14 (-3.0 / -2.1 / -3.0). Nose +0.50 / -2.41 / -4.97 (+1.8 / -2.9 / -6.0).
+   windtunnel.py: main lift x 1.009 / 0.998 / 1.011.
+10. stability.py, 0 to 130 kt: 0 kt UNSTABLE in pitch, 2.0 deg off at 40 s, controls held. The rest flown stable.
+11. Gains unchanged. autoPedalCollective[] {1.04, 20} -> {1.34, 20}: 0.757 over 0.563; the 20 kt the OH-6A's.
+12. Core and the pack built. Written into dcs/AH-6J the same day and flown in DCS (the user, 2026-12-24). Not flown in Arma.
+
+MISSES: step 4 not run, the fit is not whole. Hover above about 1,600 kg out of left pedal. Full right pedal in the hover 240 deg/s, Core's limit.
+Forward stick in the hover 93 for 80, aft at 20 kt 87. E less than step 2's from 70 to 100 and at 130 and 140 kt.

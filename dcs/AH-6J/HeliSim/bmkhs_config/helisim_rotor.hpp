@@ -3,7 +3,7 @@
 /////////////////////////////////////////////////////////////////////////////////////////////
 //Per-rotor arrays, index 0 = main, 1 = tail. Core reads numRotors and loops.
 //Model shaping - inflow, flap dynamics, damping - stays in Core.
-//TODO(OH6A): the Bo 105's blade element rotors (the EC665 Tiger's) as a placeholder.
+//TODO(AH6J): the OH-6A pack's, which are the Bo 105's blade element rotors (the EC665 Tiger's) as a placeholder.
 
     numRotors            = 2;
     rotorType[]          = {0,      1};          //0 = main, 1 = tail
@@ -11,7 +11,7 @@
     rotorNumBlades[]     = {4,      4};
     rotorNumElements[]   = {4.0,    4.0};
     rotorMastLength[]    = {0.70,   -0.87};   //m
-    rotorGearRatio[]     = {12.397, 1.923};   //6000 rpm engine / 484 main, 3120 tail
+    rotorGearRatio[]     = {12.612, 2.112};   //6016 rpm engine / 477 main, 2848 tail
 
     //Hub position and disc orientation in model space. Where the mast sits and which way
     //the disc faces is pure airframe geometry.

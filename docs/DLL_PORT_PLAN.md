@@ -1177,7 +1177,15 @@ Core's settings are:
   left out of it while auto pedal has them.
 - "Remove Aiming Mark" is V1.4's. "Enable Cyclic Force Feedback" is too, marked [INOP]: nothing reads it.
 
-The declarations, `HeliSim/`, are the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
+Since 2026-12-24 the declarations, `HeliSim/`, are the Arma AH-6J pack's whole (`D:\bmkhs_ah6j` 0.1.0, its first fit, `fits/ah6j.txt`), in place
+of the OH-6A's (user). Flown in DCS 2026-12-24 (user). Written by `dcsconfig.py`, which is on the `surface-moment` branch (`7c54e08`):
+
+- Panels {0.000, -0.082, -0.516} m, 144 corners; pivots {+0.001, -0.814, +0.555} m, main {0.000, -0.019, 0.601}, tail {0.000, -4.900, 0.059}.
+  FS 100 is y 0.082 and WL 49.6 is z 0.516 in that pack; its `boundingCenter` is {0.001, -0.732, 1.071}.
+- `entry.lua`'s inertia is that pack's, {442.3, 961.1, 1246.7, 185.4}.
+- `trim6.py`, 1,361 kg, 0 / 40 / 80 / 100 / 130 kt: the same as the Arma pack to the last digit. The DLLs are the 10:25 build, unchanged.
+
+What follows is how it was until then. The declarations were the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
 0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). Its
 `autoPedalLiftoff` -0.17 is `88f653b`'s, flown in DCS 2026-12-17. Its tail rows are the power curve's, neutral at 80 kt, copied and
 installed 2026-12-23, flown the same day. The pack's retune of 2026-12-24, rotor tables on the user's pedal curve and

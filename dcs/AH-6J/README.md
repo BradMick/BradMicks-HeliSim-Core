@@ -15,7 +15,7 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `bin/bmkhs_helisim_core.dll` | HeliSim Core. The flight model |
 | `HeliSim/bmkhs_ah6j_config.hpp` | The AH-6J's declarations, read by Core at each start |
 | `HeliSim/bmkhs_config/*.hpp` | The declarations, one file per domain |
-| `entry.lua` | V1.4's, with the OH-6A's moments of inertia: DCS turns the aircraft with them |
+| `entry.lua` | V1.4's, with the AH-6J pack's moments of inertia: DCS turns the aircraft with them |
 | `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added and the old EFM's binds taken out |
 | `Input/joystick/default.lua` | The same for a joystick's buttons and axes: Force Trim, Force Trim Reset, Sticky Control Interrupt, Engines Start and Stop, and Flight Log added |
 | `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, the N1 display and rotor sound read N1 as `EFM_N1_RPM`, and the trim ball reads `EFM_SLIP`. `EFM_Helper.lua` also gives the EFM the trim mode options |
@@ -100,7 +100,7 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
   that control; pressing a key gives it back to the keys. Force Trim, Force Trim Reset, Engines Start,
   Engines Stop and Flight Log can each go on a button. Force Trim: held, the trim is interrupted;
   released, it is set where the stick and the pedals are.
-- **The flight model** is the OH-6A pack's whole, 0.1.2. Only the positions are moved, onto the DCS
+- **The flight model** is the Arma AH-6J pack's whole, 0.1.0, flown in DCS 2026-12-24. Only the positions are moved, onto the DCS
   model. Full stick asks 80 deg/s in pitch and 100 in roll, full pedal 60; a held key three quarters of
   that. Full stick and full pedal reach the stop from any trim.
 - **Auto pedal.** In the hover a tap of a pedal key moves the heading 1 degree; held, it is a turn. On

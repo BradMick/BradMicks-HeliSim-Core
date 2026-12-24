@@ -1,0 +1,51 @@
+# AH-6J - the numbers the pack is fitted to. Pack: D:\bmkhs_ah6j, on RHS's Little Bird.
+# Read by trim6.py, windtunnel.py, ratefit.py, rotortables.py, sidefit.py, tailfit.py and stability.py (--targets).
+# A "-" is a number the data does not give; nothing is solved against it.
+# Torque: the AH-6J TM's level flight chart, sea level, 3,000 lb, read by the user 2026-12-17. The chart is drawn at 20 C, not 15: used as it reads.
+# Hovers: the user's TM readings, OGE, sea level, 15 C. Sideslip, bank, nose and stick are the OH-6A's (oh6a_targets.txt, NASA CR-3144), the
+# user's "same cruise attitudes" of 2026-12-17. CR-3144 trims at near-zero sideslip: run every tool with --wings-level-from 200.
+
+gwt = 1361                  # kg, 3,000 lb, the user's, 2026-12-17; the pack's fitGrossMass
+pa  = 0                     # pressure altitude, ft
+fat = 15                    # C
+bc  = 0.001 -0.732 1.071    # boundingCenter, flight log of 2026-12-24 12:34, RHS_MELB_AH6M
+cg  = -0.002 0.837 -0.555   # getCenterOfMass, the same log, at 1,506 kg; Core's own sum at 1,361 kg, the Light load and 21 kg of fuel, is y 0.840
+
+# The tail rotor's (tailfit.py), the user's: full left pedal's rate held in the hover, 2026-12-18.
+yawRate     = 60            # deg/s
+pedalNeutral = 80           # kt, sets no pedal while pedalCurve is given
+# Level flight's pedal, kt:pedal, + right: the user's OH-6A curve of 2026-12-24 (oh6a_targets.txt), put to the user for the AH-6J the same day.
+pedalCurve  = 20:-0.36 40:-0.03 60:0.08 80:0 100:-0.12 130:-0.25
+
+# The power curve, kt:torque %: the TM to 130 kt; 140 to 160 extended along its last slope, 15% per 10 kt.
+curve = 0:47 10:44 20:38 30:32 40:27 50:26 60:26 70:26 80:29 90:33 100:41 110:47 120:59 130:74 140:89 150:104 160:119
+
+# The main rotor's (rotortables.py), OGE weight:torque %. 3,950 lb is the TM chart's last; 4,277 lb is worked out past it,
+# 3,000 x (80/47)^(2/3), the user's choice of 2026-12-17.
+hover    = 3000lb:47 3500lb:58 3950lb:70 4277lb:80
+peak     = 0.85             # collective at the peak: the tool's default, no aircraft source
+maxRange = 94               # kt, the TM's chart (the user, 2026-12-17)
+
+# Most rate either way at rateStick from level flight, deg/s, at every airspeed (ratefit.py): the OH-6A's, the user's of 2026-12-15 (oh6a_targets.txt), put to the user for the AH-6J 2026-12-24. No SAS.
+ratePitch = 80
+rateRoll  = 100
+rateStick = 1.0
+
+kt    sideslip  bank    pedal    pitch   cycFwd   cycLeft
+0     0         -3.01   -        1.77    -0.126   0.038
+10    -         -       -        -       -        -
+20    -         -       -        -       -        -
+30    -         -       -        -       -        -
+40    -         -       -        -       -        -
+50    -         -       -        -       -        -
+60    -         -       -        -       -        -
+70    -         -       -        -       -        -
+80    -         -       -        -       -        -
+90    -         -       -        -       -        -
+100   0.10      -2.06   -        -2.86   0.387    0.168
+110   -         -       -        -       -        -
+120   -         -       -        -       -        -
+130   0.31      -2.98   -        -6.01   0.722    0.344
+140   -         -       -        -       -        -
+150   -         -       -        -       -        -
+160   -         -       -        -       -        -
