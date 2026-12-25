@@ -22,7 +22,7 @@
   reaches the ground, so a pack left as it is loses ground effect. `gndEffValue` is now the thrust multiplier with the hub AT the ground, fading to
   1.0 with the hub one rotor diameter up. To keep what a pack had on its gear: new = 1 + (old - 1) / (1 - hub height on its gear / rotor diameter).
   The AH-6J's is changed, 1.225 to 1.331, its hub 2.68 m up on the skids. Still to do, each in its own update: the OH-6A, AH-64D, UH-60, EC665
-  and every other pack. The fits do not move: the rig is out of ground effect. SQF and DLL alike (`simpleRotor`). Flown in DCS 2026-12-25. Not flown in Arma.
+  and every other pack. The fits do not move: the rig is out of ground effect. SQF and DLL alike (`simpleRotor`). Flown in DCS and Arma 2026-12-25.
 - **A surface's table may carry a moment coefficient.** A fourth number on a `coefTable[]` row is CM, on the surface's area and its
   length along the chord, + turning the leading edge the way the surface faces. A row with three numbers has none, so no pack moves
   until it adds one. In the SQF, the rig and the DLL alike (`aeroSurface`, `aeroSurfaceGroup`, `aeroSurfaceAddForce`; the airfoil

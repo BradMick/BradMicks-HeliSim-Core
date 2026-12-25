@@ -108,4 +108,4 @@ DCS: the same trims as the pack to the last digit, 0 to 160 kt.
 2026-12-25, after the second fit: gndEffValue 1.225 -> 1.331, Core's ground effect now by the hub's height. 22.5% on the skids as before, the OH-6A's
 number: no source. OPEN: its torque in ground effect. No table moves: the rig is out of ground effect.
 
-2026-12-25, flown in DCS: this fit, the fuel's, rounds' and plank's weight, ground effect from the hub. The user: "this is great". Not flown in Arma.
+2026-12-25, flown in DCS: this fit, the fuel's, rounds' and plank's weight, ground effect from the hub. The user: "this is great". Flown in Arma the same day: "works like a champ".
