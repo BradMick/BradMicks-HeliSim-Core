@@ -57,6 +57,10 @@ extern "C" __declspec(dllexport) int __stdcall RVExtensionArgs(char* output, uns
             const std::string result = armaUpdate(static_cast<int>(number(0)), armaNumbers(args[1]));
             return answer(output, outputSize, result.empty() ? "The state is not what this DLL reads." : result, result.empty() ? 1 : 0);
         }
+        if (asked == "flightModel" && argsCount == 2) {
+            const std::string result = armaFlightModel(static_cast<int>(number(0)), armaNumbers(args[1]));
+            return answer(output, outputSize, result.empty() ? "The state is not what this DLL reads." : result, result.empty() ? 1 : 0);
+        }
         if (asked == "names") return answer(output, outputSize, armaNames(), 0);
         if (asked == "carryNames") return answer(output, outputSize, armaCarryNames(), 0);
         if (asked == "carryOut" && argsCount == 1) return answer(output, outputSize, armaCarryOut(static_cast<int>(number(0))), 0);

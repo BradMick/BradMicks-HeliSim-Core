@@ -3,9 +3,10 @@ Function: bmkhs_fnc_dllSwitch
 
 Description:
     Puts the aircraft on the Core the bmkhs_useDll setting asks for, the SQF or the
-    DLL, and carries its running state over: the engines, the rotors, the controls,
-    the trims and the loops' memory. A test, for an aircraft whose whole flight the
-    DLL has: no systems, no FMC, skids. Any other stays on the SQF and says why.
+    DLL. A test. An aircraft with no systems, no FMC and skids flies whole on the DLL,
+    and its running state goes over: the engines, the rotors, the controls, the trims
+    and the loops' memory. Any other has its flight model on the DLL, the rotors, the
+    fuselage and the wings (bmkhs_fnc_dllFlightModel), and nothing to carry.
 
 Parameters:
     _heli - The helicopter [Object]
@@ -13,6 +14,7 @@ Parameters:
 Returns:
     Nothing
 ---------------------------------------------------------------------------- */
+#include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 params ["_heli"];
 
 _heli setVariable ["bmkhs_coreDllAsked", bmkhs_useDll];
@@ -26,6 +28,10 @@ private _pids = (_heli getVariable "bmkhs_pid_engine") + (["rateCommandPitch", "
 
 //To the SQF
 if (!bmkhs_useDll) exitWith {
+    if (_heli getVariable ["bmkhs_flightModelDll", false]) exitWith {
+        _heli setVariable ["bmkhs_flightModelDll", false];
+        "Core: SQF" call _say;
+    };
     if !(_heli getVariable ["bmkhs_coreDll", false]) exitWith {};
     _heli setVariable ["bmkhs_coreDll", false];
     (["carryOut", [_heli getVariable "bmkhs_dllId"]] call bmkhs_fnc_dllCall) params ["_ok", "_answer"];
@@ -47,11 +53,10 @@ if (!bmkhs_useDll) exitWith {
 };
 
 //To the DLL
+private _whole = !(_heli getVariable "bmkhs_useSystems") && {(_heli getVariable "bmkhs_numWheels") == 0} && {count (_heli getVariable "bmkhs_fmc") == 0};
 private _why = call {
     if (isMultiplayer)                                   exitWith { "the test is for single player" };
-    if (_heli getVariable "bmkhs_useSystems")            exitWith { "it has no aircraft systems yet" };
-    if ((_heli getVariable "bmkhs_numWheels") > 0)       exitWith { "it has no wheels yet" };
-    if (count (_heli getVariable "bmkhs_fmc") > 0)       exitWith { "it has no SAS or hold modes yet" };
+    if ((_heli getVariable "bmkhs_controlScheme") != CONVENTIONAL) exitWith { "a tandem is not in the test" };
     if (bmkhs_rotorModel != 0)                           exitWith { "it has the Simple rotor only" };
     if (isNil "bmkhs_dllNames") then {
         private _names = ["names"]      call bmkhs_fnc_dllCall;
@@ -75,6 +80,7 @@ private _why = call {
     (["config", [_id, [_heli, isEngineOn _heli, false, false] call bmkhs_fnc_dllState, boundingCenter _heli, _sunrise, _sunset, _declared]]
         call bmkhs_fnc_dllCall) params ["_ok", "_answer"];
     if (!_ok) exitWith { _answer };
+    if (!_whole) exitWith { "" };
 
     //Its first frame is still to come: nothing to carry, and the DLL starts it as it was placed
     if (_heli getVariable "bmkhs_engFirstFrame") exitWith { "" };
@@ -97,5 +103,10 @@ private _why = call {
 if (_why != "") exitWith { ("Core stays on the SQF: " + _why + ".") call _say };
 
 _heli setVariable ["bmkhs_dllCost", [0, 0, 0]];
-_heli setVariable ["bmkhs_coreDll", true];
-"Core: DLL" call _say;
+if (_whole) exitWith {
+    _heli setVariable ["bmkhs_coreDll", true];
+    "Core: DLL" call _say;
+};
+_heli setVariable ["bmkhs_dllHasStabilator", ((_heli getVariable "bmkhs_wings") findIf {(_x get "name") == "stabilator"}) >= 0];
+_heli setVariable ["bmkhs_flightModelDll", true];
+"Core: DLL, the flight model" call _say;

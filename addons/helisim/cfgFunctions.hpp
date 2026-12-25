@@ -64,6 +64,7 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\dll";
             class dllCall {R;};
             class dllConfigText {R;};
+            class dllFlightModel {R;};
             class dllSettings {R;};
             class dllState {R;};
             class dllSwitch {R;};

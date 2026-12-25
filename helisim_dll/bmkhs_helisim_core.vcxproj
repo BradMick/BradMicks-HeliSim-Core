@@ -135,6 +135,7 @@
     <ClCompile Include="functions\arma\armaCarry.cpp" />
     <ClCompile Include="functions\arma\armaConfig.cpp" />
     <ClCompile Include="functions\arma\armaExtension.cpp" />
+    <ClCompile Include="functions\arma\armaFlightModel.cpp" />
     <ClCompile Include="functions\arma\armaNumbers.cpp" />
     <ClCompile Include="functions\arma\armaState.cpp" />
     <ClCompile Include="functions\arma\armaUpdate.cpp" />

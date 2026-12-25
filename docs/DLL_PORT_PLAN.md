@@ -1349,8 +1349,13 @@ to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000
 them in flight: Core: SQF / DLL (`bmkhs_coreToggle`, End), which flips the setting Core (`bmkhs_useDll`, Testing). `fn_coreUpdate` sees the change
 at its next frame.
 
-- **Which aircraft:** single player, no systems, no FMC, no wheels, the Simple rotor: the AH-6J and the OH-6A. What the DLL lacks (5) keeps the rest
-  on the SQF, and `fn_dllSwitch` says why.
+- **Which aircraft:** single player and the Simple rotor. One with no systems, no FMC and no wheels flies whole on the DLL: the AH-6J and the OH-6A.
+  Any other conventional one, the AH-64D and the UH-60, has its flight model alone on it. A tandem stays on the SQF, and `fn_dllSwitch` says why.
+- **The flight model alone** (`fn_dllFlightModel`, `armaFlightModel.cpp`; flown on the AH-64D 2026-12-25, to 60 kt, not on the UH-60): the rotors, the fuselage and the wings, in the place of
+  `fn_coreUpdateFlightModel`'s own. The SQF flies the rest and sends what they read each frame; the DLL answers with one force and moment, each
+  rotor's thrust, torque, inertia and azimuth, and the stabilator's angle. The DLL keeps nothing between frames, so a switch has nothing to carry. A
+  trim solve's runs go through it too. The flight log's `core` says `DLL-FM` and the call's three columns are inside `rotorsMs`. On the AH-64D in
+  the air under 40 kt (log 09-56-30, 42 rows of SQF, 224 of DLL) the flight model went from 3.31 to 0.26 ms a frame and Core from 10.4 to 7.4.
 - **The frame** (`fn_dllUpdate`, in the place of `fn_coreUpdate`'s from the environment to the rigid body). The SQF keeps what is Arma's or not
   ported: `fn_inputRead` with Arma's menus, map, freelook and Zeus (`inputGiven`), g-stress, fuel, mass (`massGiven`), Arma's engine on and off,
   the engine's damage, the drivetrain's torque, the effects and displays. One `update` call flies the rest. The SQF writes the rigid body, or the

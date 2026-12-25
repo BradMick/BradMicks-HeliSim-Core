@@ -197,7 +197,7 @@
 [
     "bmkhs_useDll",
     "LIST",
-    ["Core", "What flies the aircraft: Core's SQF, or Core's DLL. A test: single player, BattlEye off, and an aircraft with no systems, FMC or wheels. The Core: SQF / DLL key switches it in flight."],
+    ["Core", "What flies the aircraft: Core's SQF, or Core's DLL. A test: single player, BattlEye off. An aircraft with systems, an FMC or wheels has its flight model alone on the DLL. The Core: SQF / DLL key switches it in flight."],
     [BMKHS_SETTINGS_CATEGORY, "Testing"],
     [[false, true], ["SQF", "DLL"], 0],
     2

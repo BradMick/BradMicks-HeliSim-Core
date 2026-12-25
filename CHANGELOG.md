@@ -4,7 +4,8 @@
 
 ### Core's DLL in Arma - a test
 - **Core can fly on its DLL in Arma,** switched in flight with the Core: SQF / DLL key (End) or the Core setting under Testing. Single player, BattlEye
-  off, and an aircraft with no systems, FMC or wheels: the AH-6J and the OH-6A. The flight log gains `core`, `dllPackMs`, `dllCallMs` and `dllUnpackMs`.
+  off, and an aircraft with no systems, FMC or wheels: the AH-6J and the OH-6A. Any other but a tandem has its flight model alone on the DLL, the
+  rotors, fuselage and wings: flown on the AH-64D 2026-12-25, not on the UH-60. The flight log gains `core`, `dllPackMs`, `dllCallMs` and `dllUnpackMs`.
   On the AH-6J Core takes 60 to 65% less time a frame. `docs/DLL_PORT_PLAN.md` 3.18. Flown on the AH-6J 2026-12-25, to 81 kt.
 
 ### DCS
