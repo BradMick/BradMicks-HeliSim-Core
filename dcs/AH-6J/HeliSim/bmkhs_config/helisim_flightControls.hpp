@@ -32,8 +32,8 @@
 
     //Auto-pedal
     //The foot moves with the collective: {pedal per unit of collective, against the main rotor's torque, kt it has faded out by}.
-    //  The OGE hover at 3,000 lb, 0.757 left on 0.563, trim6.py 2026-12-24; 20 kt is the OH-6A's. Flown in DCS 2026-12-24.
-    autoPedalCollective[] = {1.34, 20};
+    //  The OGE hover at 3,000 lb, 0.574 left on 0.618, trim6.py 2026-12-24; 20 kt is the OH-6A's. NOT FLOWN.
+    autoPedalCollective[] = {0.93, 20};
     pidAutoPedalHdg[]   = {0.0200, 0.0050, 0.0200, 1.0000};
     pidAutoPedalNtt[]   = {0.0150, 0.0040, 0.0025, 18.750};
     //loopbench.py on the 60 deg/s tail, 2026-12-15: damps the yaw, does not center the ball. Flown 2026-12-15 21:11.

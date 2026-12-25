@@ -4,11 +4,13 @@
 #include "functions/input/input.h"
 #include "functions/math/math.h"
 
+#include <array>
 #include <string>
 #include <vector>
 
 namespace bmkhs {
 
+struct Config;
 struct Heli;
 
 /* ----------------------------------------------------------------------------
@@ -53,11 +55,48 @@ constexpr unsigned DCS_PARAM_ENGINE_END          = 2000;    //ED_FM_END_ENGINE_B
 constexpr unsigned DCS_PARAM_GEAR_POST_STATE     = 2002;    //ED_FM_SUSPENSION_0_GEAR_POST_STATE
 constexpr unsigned DCS_PARAM_SUSPENSION_STRIDE   = 10;      //a gear's block
 constexpr unsigned DCS_PARAM_SUSPENSION_COUNT    = 11;      //ED_FM_SUSPENSION_0 to _10
+constexpr unsigned DCS_PARAM_INTERNAL_FUEL       = 2119;    //ED_FM_FUEL_INTERNAL_FUEL
+constexpr unsigned DCS_PARAM_TOTAL_FUEL          = 2120;    //ED_FM_FUEL_TOTAL_FUEL
 
 //A control's command that came before Core was up
 struct DcsPending {
     int command = 0;
     double value = 0.0;
+};
+
+//The stations DCS may number, 0 up
+constexpr int DCS_STATIONS = 16;
+
+//A gun's ammunition, as the pack declares it - class DcsGuns. DCS weighs a round as less than it is.
+struct DcsGun {
+    int station = -1;                   //DCS's number for its station, 0 up
+    Vec3 arm;                           //where its rounds are, the frame Core flies in, m
+    double roundMass = 0.0;             //one linked round, kg
+    double roundMassDcs = 0.0;          //what DCS weighs it as, kg
+};
+
+//The fitted parts a pack may declare for DCS
+constexpr int DCS_EQUIPMENT = 8;
+
+//A part the aircraft shows and hides that DCS does not weigh, as the pack declares it - class DcsEquipment
+struct DcsEquipment {
+    double mass = 0.0;                  //kg
+    Vec3 arm;                           //the frame Core flies in, m
+};
+
+//What the pack declares for DCS alone
+struct DcsPack {
+    double originHeight = 0.0;          //the model origin over the ground on its gear, m - the debug window's RALT is less it
+    std::vector<DcsGun> guns;
+    std::vector<DcsEquipment> equipment;    //no more than DCS_EQUIPMENT, in the order declared
+};
+
+//A load DCS's mass is without until dcsChangeMass has told DCS of it: fuel, what DCS leaves out of a gun's rounds, a fitted part.
+struct DcsLoad {
+    double mass = 0.0;                  //kg aboard
+    Vec3 position;                      //body axes, m
+    double told = 0.0;                  //kg DCS's mass has
+    Vec3 toldPosition;                  //and where it has it
 };
 
 //What DCS has given, in its own axes and units
@@ -80,6 +119,19 @@ struct Dcs {
     bool massGiven = false;
     double mass = 0.0;                  //kg
     Vec3 centerOfMass;                  //body axes, m
+    //ed_fm_set_internal_fuel, ed_fm_set_external_fuel, ed_fm_unlimited_fuel
+    bool fuelGiven = false;
+    bool fuelUnlimited = false;
+    DcsLoad internalFuel;
+    DcsLoad externalFuel;
+    int externalStation = -1;           //the station carrying a tank, -1 for none
+    bool externalPlaced = false;        //the pack declares where the external tank is
+    //dcsSetRounds, by station
+    std::array<double, DCS_STATIONS> rounds{};
+    std::array<DcsLoad, DCS_STATIONS> ammo;
+    //dcsSetEquipment, in the order declared
+    std::array<bool, DCS_EQUIPMENT> equipmentFitted{};
+    std::array<DcsLoad, DCS_EQUIPMENT> equipment;
     //ed_fm_set_current_state - world axes
     Vec3 position;                      //m
     Vec3 velocity;                      //m/s
@@ -97,11 +149,24 @@ struct Dcs {
     //The frame's force at the center of mass and its moment, body axes - ed_fm_add_local_force and _moment
     Vec3 force;
     Vec3 moment;
+
+    //Every load DCS's mass is told of
+    std::array<DcsLoad*, 2 + DCS_STATIONS + DCS_EQUIPMENT> loads() {
+        std::array<DcsLoad*, 2 + DCS_STATIONS + DCS_EQUIPMENT> all{&internalFuel, &externalFuel};
+        for (int i = 0; i < DCS_STATIONS; ++i) all[2 + i] = &ammo[i];
+        for (int i = 0; i < DCS_EQUIPMENT; ++i) all[2 + DCS_STATIONS + i] = &equipment[i];
+        return all;
+    }
 };
 
 Dcs& dcsEntry();
 void dcsStart(const char* config, bool engineOn, bool inAir);
 void dcsSim(Heli& heli);
+void dcsVariables(Heli& heli, const Config& config);
+void dcsFuelPlace(Heli& heli);
+void dcsAmmoUpdate(Heli& heli);
+void dcsEquipmentUpdate(Heli& heli);
+void dcsFuelBurn(Heli& heli, double dt);
 void dcsSetCommand(Heli& heli, int command, double value);
 
 }

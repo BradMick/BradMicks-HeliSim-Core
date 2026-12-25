@@ -8,7 +8,7 @@
     //the airframe's count, not an engine's property. No hitpoints here, so it IS the count.
     //The AH-6J's Allison 250-C30: 650 shp takeoff and maximum continuous (Forecast International F642, 2011,
     //from FAA TCDS E4CE). The torquemeter reads psi; 1 psi is taken as 1% of 718.75 shp (80 psi = 575 shp,
-    //the AH-6J's TM 5-12), so 80 psi is 80%.
+    //the user's), so 80 psi is 80%.
     class Engines {
         class Engine01 {
             name            = "eng01";
@@ -20,13 +20,13 @@
             designRpm   = 6016;                 //100% Np, the shaft reference - the user's, 2026-12-24
             npFly       = 1.00;                 //governed Np in FLY, as a fraction of designRpm
             maxFuelFlow = 0.0277;               //kg/s per unit of fuel - the 250-C20B's, scaled by power (0.0122 at 236.4 kW)
-            powerKw     = 535.97;               //100 psi, 718.75 shp: 80 psi = 575 shp, TM 5-12 (p5-6, Change 1)
+            powerKw     = 535.97;               //100 psi, 718.75 shp: 80 psi = 575 shp, the user's
 
             //Hard shutdowns - both CUT FUEL rather than restricting it.
             maxNg        = 1.10;                //mechanical fly weights
             npOvrspdProt = 0;                   //no electrical overspeed trip
 
-            //Engine Limits - AH-6J Fig 5-1, Quick Reference Sheet - Limitations
+            //Engine Limits - the user's
             oilPsiLimits[] = {0.385, 1.000};    //50 psi minimum / 130 psi maximum; the minimums by N1 (90 psi from 79%, 115 above 94%) are not modelled
             ngMin          = 0.59;              //N1 59% minimum, autorotation idle
             ngLimits[] =
@@ -76,7 +76,7 @@
 
                 //Airflow trim by FAT, {FAT, multiplier} - the OGE chart's engine-limited cells. 15 C held.
                 //Untrimmed: the AH-6J's one chart point is at 15 C (8,000 ft, 1,497 kg), the row held at 1.0.
-                //airflow_trim.py, 2026-12-17: 67.4% there at 768 C; the TM hovers at 62 psi. The rig's hover did not trim.
+                //airflow_trim.py, 2026-12-17: 67.4% there at 768 C, for 62. The rig's hover did not trim.
                 airflowTable[] =
                 {
                  {-40, 1.0000}
@@ -129,10 +129,10 @@
 
                 //Start thresholds - discrete events the model branches on.
                 lightOffNg = 0.15;       //fuel introduced
-                selfSustNg = 0.58;       //starter cuts out - N1 58% (5-9.1)
+                selfSustNg = 0.58;       //starter cuts out - N1 58%
                 //Where the start fuel ramp reaches full and residual heat has faded. Raise it
                 //to hold fuel lean longer and peak cooler.
-                idleNg     = 0.64;       //64% N1 minimum driving the rotor, AH-6J Fig 5-1
+                idleNg     = 0.64;       //64% N1 minimum driving the rotor, the user's
 
                 //Ng limiter - ngLimitMax min (ngLimitBase + ngLimitSlope * FAT).
                 ngLimitMax   = 1.05;

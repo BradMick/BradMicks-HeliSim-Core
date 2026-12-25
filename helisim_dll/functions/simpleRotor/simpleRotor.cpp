@@ -71,6 +71,15 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     //Calculate positions
     const Vec3 pos     = rotor.pivot + (uVec * rotor.mastLength);
     const Vec3 heliCom = heli.sim.centerOfMass;
+    //Ground effect - by the hub's height over what is under the aircraft, gone with the hub one rotor diameter up
+    const Sim& sim            = heli.sim;
+    const double surfaceASL   = sim.posASL.z - heli.state.radAlt;
+    const double hubASL       = sim.posWorld.z + (vectorCrossProduct(sim.vectorDir, sim.vectorUp).z * pos.x)
+                              + (sim.vectorDir.z * pos.y) + (sim.vectorUp.z * pos.z);
+    const double hubHeight    = std::max(hubASL - surfaceASL, 0.0);
+    const double gndEffLimit  = bladeRadius * 2.0;
+    const double gndEffScalar = 1.0 + ((rotor.gndEffValue - 1.0) * std::max(1.0 - (hubHeight / gndEffLimit), 0.0));
+    runtime.hubHeight         = hubHeight;
     //The flight log's rows - main0, tail1
     const bool logForces      = coreSettings().flightLog;
     const std::string logName = std::string((type == TAIL) ? "tail" : "main") + std::to_string(rotorIndex);
@@ -296,11 +305,6 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
             rotorTorque         = rotorTorque - (autoTorque * upflow * (1.0 - collOutput) * bladeScalar);
         }
 
-        //Ground effect - strongest on the deck, gone by one rotor diameter up
-        const double heightAgl    = heli.state.radAlt;
-        const double gndEffLimit  = bladeRadius * 2.0;
-        const double gndEffScalar = (heightAgl >= gndEffLimit) ? 1.0
-            : 1.0 + ((rotor.gndEffValue - 1.0) * (1.0 - (std::max(heightAgl, 0.0) / gndEffLimit)));
 
         //Build the lift vector
         bladeLift                  = (((bladeLift * (viScalar + bladeInflow[i] - inflowMean))

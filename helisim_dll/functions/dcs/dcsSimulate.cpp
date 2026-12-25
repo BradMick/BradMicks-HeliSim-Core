@@ -30,11 +30,17 @@ void dcsSimulate(double dt) {
         dcs.startPending = false;
         coreInit(bmkhs::DCS_HELI);
         coreConfig(bmkhs::DCS_HELI, dcs.config.c_str());
+        //The tanks' places are known now, and so the fuel's share of the mass
+        bmkhs::dcsFuelPlace(heli);
+        bmkhs::dcsSim(heli);
         //The controls DCS gave before Core was up
         for (const bmkhs::DcsPending& pending : dcs.pending) bmkhs::dcsSetCommand(heli, pending.command, pending.value);
         dcs.pending.clear();
     }
+    bmkhs::dcsAmmoUpdate(heli);
+    bmkhs::dcsEquipmentUpdate(heli);
     coreUpdate(bmkhs::DCS_HELI, dt);
+    bmkhs::dcsFuelBurn(heli, dt);
 
     double force[3];
     double moment[3];

@@ -80,6 +80,11 @@ private _uVec           = [[0.0, 0.0, 1.0], _p, _r, _y] call bmkhs_fnc_mathVecto
 //Calculate positions
 private _pos     		= _pivot vectorAdd (_uVec vectorMultiply _mastLength);
 private _heliCom 		= getCenterOfMass _heli;
+//Ground effect - by the hub's height over what is under the aircraft, gone with the hub one rotor diameter up
+private _surfaceASL     = ((getPosASL _heli) select 2) - (_heli getVariable "bmkhs_radAlt");
+private _hubHeight      = (((_heli modelToWorldWorld _pos) select 2) - _surfaceASL) max 0.0;
+private _gndEffLimit    = _bladeRadius * 2.0;
+private _gndEffScalar   = 1.0 + ((_gndEffValue - 1.0) * ((1.0 - (_hubHeight / _gndEffLimit)) max 0.0));
 //Environment
 private _altitude       = _heli getVariable "bmkhs_barAlt";
 private _temperature    = _heli getVariable "bmkhs_fat";
@@ -312,12 +317,6 @@ for "_i" from 0 to 3 do {
         _rotorTorque        = _rotorTorque - (_autoTorque * _upflow * (1.0 - _collOutput) * _bladeScalar);
     };
 
-    //Ground effect - strongest on the deck, gone by one rotor diameter up
-    private _heightAgl    = _heli getVariable "bmkhs_radAlt";
-    private _gndEffLimit  = _bladeRadius * 2.0;
-    private _gndEffScalar = if (_heightAgl >= _gndEffLimit) then { 1.0 } else {
-        1.0 + ((_gndEffValue - 1.0) * (1.0 - ((_heightAgl max 0.0) / _gndEffLimit)))
-    };
 
     //Build the lift vector
     _bladeLift               = (((_bladeLift * (_viScalar + (_bladeInflow select _i) - _inflowMean))

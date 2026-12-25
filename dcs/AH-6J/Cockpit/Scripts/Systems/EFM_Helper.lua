@@ -19,6 +19,7 @@ make_default_activity(update_rate)
 local dev = GetSelf()
 
 local SHOW_CONTROLS  = get_param_handle("SHOW_CONTROLS")
+local SHOW_HELISIM_DEBUG = get_param_handle("SHOW_HELISIM_DEBUG")
 local option_aimingMarkRemove = get_plugin_option_value("AH-6J Little Bird","aimingMarkRemove","local")
 
 -- The trim mode options (Options/optionsDb.lua), by name to the EFM: 0 Instant, 1 Central Position.
@@ -35,6 +36,7 @@ function post_initialize()
         param:set(mode == 1 and 1 or 0)
     end
 	SHOW_CONTROLS:set(1)
+	SHOW_HELISIM_DEBUG:set(0)
     local birth = LockOn_Options.init_conditions.birth_place
     if birth=="AIR_HOT" or birth=="GROUND_HOT" then
 		dev:performClickableAction(EFM_commands.throttleIdleCutoff, 0, true)
@@ -63,6 +65,7 @@ dev:listen_command(Keys.ThrottleIncrease)
 dev:listen_command(Keys.ThrottleDecrease)
 dev:listen_command(Keys.ThrottleCutoff)
 dev:listen_command(Keys.showControlInd)
+dev:listen_command(Keys.showHeliSimDebug)
 
 function SetCommand(command,value)
 	PwrSwpos = get_cockpit_draw_argument_value(17)
@@ -99,6 +102,8 @@ function SetCommand(command,value)
 		dispatch_action(nil,EFM_commands.throttleIdleCutoff,1-ICpos)
 	elseif command == Keys.showControlInd then
 		SHOW_CONTROLS:set(1-SHOW_CONTROLS:get())
+	elseif command == Keys.showHeliSimDebug then
+		SHOW_HELISIM_DEBUG:set(1-SHOW_HELISIM_DEBUG:get())
 	end
 end
 

@@ -34,6 +34,14 @@ BMKHS_API double coreRotorRpm(int heli, int rotor);
 //A value Core publishes, by its published name (bmkhs_..., AIRCRAFT_GUIDE), in its units and senses; an array's
 //element by index, 0 otherwise. 0 for a name Core does not publish here - logged once - or an index out of range.
 BMKHS_API double coreGetNumber(int heli, const char* name, int index);
+//What the control indicator shows: pitch + forward, roll + left, pedal + right, each -1..1; collective 0..1.
+//The trim, and the trim with what the SAS and the holds add.
+struct CoreCtrlVis {
+    double pitch, roll, pedal, collective;
+    double trimPitch, trimRoll, trimPedal;
+    double sasPitch, sasRoll, sasPedal;
+};
+BMKHS_API void coreCtrlVis(int heli, CoreCtrlVis* values);
 //One of Core's settings, by its name in Arma (bmkhs_..., fn_eventPreInit): 1 on, 0 off. A name Core does not set
 //here is logged once.
 BMKHS_API void coreSetSetting(int heli, const char* name, double value);
@@ -47,6 +55,18 @@ BMKHS_API void dcsSetSurface(double h, double hObj, unsigned surfaceType, double
 BMKHS_API void dcsSetAtmosphere(double h, double t, double a, double ro, double p, double windX, double windY, double windZ);
 BMKHS_API void dcsSetCurrentMassState(double mass, double centerOfMassX, double centerOfMassY, double centerOfMassZ,
     double momentOfInertiaX, double momentOfInertiaY, double momentOfInertiaZ);
+//Fuel, kg. DCS's mass is without it: dcsChangeMass gives what it adds and burns off, until it returns false.
+BMKHS_API void dcsSetInternalFuel(double fuel);
+BMKHS_API double dcsGetInternalFuel();
+BMKHS_API void dcsSetExternalFuel(int station, double fuel, double x, double y, double z);
+BMKHS_API double dcsGetExternalFuel();
+BMKHS_API void dcsUnlimitedFuel(bool unlimited);
+//The rounds left in the gun on a station, DCS's number for it, 0 up
+BMKHS_API void dcsSetRounds(int station, double rounds);
+//Whether a part of class DcsEquipment, 0 up, is on the aircraft
+BMKHS_API void dcsSetEquipment(int index, bool fitted);
+BMKHS_API bool dcsChangeMass(double& mass, double pos[3], double inertia[3]);
+BMKHS_API void dcsRelease();
 BMKHS_API void dcsSetCurrentState(double ax, double ay, double az, double vx, double vy, double vz, double px, double py,
     double pz, double omegadotx, double omegadoty, double omegadotz, double omegax, double omegay, double omegaz,
     double quaternionX, double quaternionY, double quaternionZ, double quaternionW);
@@ -62,5 +82,7 @@ BMKHS_API void dcsSimulate(double dt);
 BMKHS_API void dcsAddLocalForce(double force[3], double pos[3]);
 BMKHS_API void dcsAddLocalMoment(double moment[3]);
 BMKHS_API double dcsGetParam(unsigned param);
+//Core's lines for the HeliSim debug window, the first its title
+BMKHS_API unsigned long long dcsDebugWatch(int level, char* buffer, unsigned long long size);
 
 #endif

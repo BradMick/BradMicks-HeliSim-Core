@@ -46,6 +46,7 @@ keyCommands = {
 
 -- HeliSim Debug: Core's testing settings (Arma's CBA "Testing" group). Unbound; each press switches it.
 	{down = HeliSim.flightLog, value_down = 1.0, name = _('Flight Log'), category = _('HeliSim Debug')},
+	{combos = {{key = 'Enter', reformers = {'RCtrl', 'RShift'}}}, down = Keys.showHeliSimDebug, name = _('Debug Window'), category = _('HeliSim Debug')},
 
 -- Weapons                                                                        
     {combos = {{key = 'Space'}}, pressed = Keys.TriggerFireOn, up = Keys.TriggerFireOff, name = _('Gun Fire'), category = _('Weapons')},

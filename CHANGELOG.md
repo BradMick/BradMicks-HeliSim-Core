@@ -2,7 +2,27 @@
 
 ## 1.6.2.0
 
+### DCS
+- **Fuel has weight and burns.** The aircraft in DCS flew without its fuel's mass: 181 kg on the AH-6J, twice that with the Goliath tank. Core now
+  adds it at the pack's own tanks, takes it off as the engine burns it, and stops the engine when it is gone. DCS reads the internal
+  and total fuel (`ed_fm_get_param`), which were 0. Flown in DCS 2026-12-25.
+- **The AH-6J flies its own fit,** the Arma AH-6J pack's, in place of the OH-6A's. Its fuel gauge reads.
+- **A gun's rounds weigh what they should.** DCS counts their bullets alone: 72 kg short with the AH-6J's two full M134s. Core adds the rest by
+  the rounds left, `class DcsGuns` in a DCS pack's declarations, and takes it off as they are fired. Flown in DCS 2026-12-25.
+- **The AH-6J's weapons plank weighs 198 lb** whenever it shows, and its M134s carry 3,000 rounds. A DCS pack declares such parts in
+  `class DcsEquipment`. Flown in DCS 2026-12-25.
+- **A HeliSim debug window,** RCtrl+RShift+Enter, shows Core's weight, center of gravity, fuel, engine, flight and controls (`dcsDebugWatch`).
+  DCS does not draw `ed_fm_debug_watch` on Ctrl+Pause, so the cockpit draws it.
+- **The control indicator looks like Arma's** and is at the bottom left: the pilot's controls, force trim and what the SAS adds
+  (`coreCtrlVis`).
+
 ### Flight model
+- **EVERY HELICOPTER NEEDS A NEW `gndEffValue`.** Ground effect is by the rotor hub's height, the center of the disc, over what is under the
+  aircraft (the author, 2026-12-25). It was by the aircraft's own height: its wheels or skids in Arma, its model's origin in DCS. The hub never
+  reaches the ground, so a pack left as it is loses ground effect. `gndEffValue` is now the thrust multiplier with the hub AT the ground, fading to
+  1.0 with the hub one rotor diameter up. To keep what a pack had on its gear: new = 1 + (old - 1) / (1 - hub height on its gear / rotor diameter).
+  The AH-6J's is changed, 1.225 to 1.331, its hub 2.68 m up on the skids. Still to do, each in its own update: the OH-6A, AH-64D, UH-60, EC665
+  and every other pack. The fits do not move: the rig is out of ground effect. SQF and DLL alike (`simpleRotor`). Flown in DCS 2026-12-25. Not flown in Arma.
 - **A surface's table may carry a moment coefficient.** A fourth number on a `coefTable[]` row is CM, on the surface's area and its
   length along the chord, + turning the leading edge the way the surface faces. A row with three numbers has none, so no pack moves
   until it adds one. In the SQF, the rig and the DLL alike (`aeroSurface`, `aeroSurfaceGroup`, `aeroSurfaceAddForce`; the airfoil

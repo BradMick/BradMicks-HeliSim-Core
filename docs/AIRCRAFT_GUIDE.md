@@ -1908,6 +1908,8 @@ Tried on the OH-6A, or proposed and ruled out. Do not go back to one without a n
 
 #### H. Known gaps
 
+- **Every pack's `gndEffValue` needs correcting for 1.6.2.0.** Ground effect is by the rotor hub's height since 2026-12-25, not the aircraft's.
+  To keep what a pack had on its gear: new = 1 + (old - 1) / (1 - hub height on its gear / rotor diameter). Done: the AH-6J. No tool checks it: the rig is out of ground effect.
 - **`cyclicFade[]` in flight**, and the rig leaving it out (A, above).
 - With the collective down, forward stick and roll are quicker than under power: on the OH-6A 120 to 144 deg/s forward for 80, and 199
   to 240 of roll for 100. One cell serves both.

@@ -1018,7 +1018,7 @@ What the old EFM did (`AH6.cpp`), who reads it, and where each stands:
 | The engine: N1, N2, TOT, oil, torque, starter, throttle, idle cutoff | `ed_fm_get_param`'s engine values - "engine sounds, heatblur", per its comment - and the cockpit | Core's engine runs. The cockpit gets N1, N2, TOT and torque (below). Oil and draw args 4 and 5 are not set, and the engine params read 0 |
 | Fuel, a main tank and the Goliath aux, their mass through `ed_fm_change_mass` (DCS gives the dry mass: `FuelSystem.h` 66-71); `ed_fm_set_internal_fuel`, `_get_internal_fuel` and the rest | DCS's mass and fuel | Not in. The aircraft flies without its fuel's mass |
 | The electrics - battery, generator, inverter - `DC_POWER_AVAIL`, `DC_Bus_Voltage` and `AC_115_Bus_Voltage` | `DC_POWER_AVAIL`: the clock, radar altimeter, RPM display, torque display, RWR, external lights and weapons scripts. The volts: the J instruments, on at 20 V DC, their gyros at 100 V AC (`Avionics.lua` 143) | The EFM, from Core's buses (below). The electrics are not in |
-| `PITCH_INPUT`, `ROLL_INPUT`, `PEDAL_INPUT`, `COLLECTIVE_INPUT` (`FlightControls.h` 161-164) | The control indicator (`ControlsIndicator_page.lua`) | The EFM, from Core's control outputs (below) |
+| `PITCH_INPUT`, `ROLL_INPUT`, `PEDAL_INPUT`, `COLLECTIVE_INPUT` (`FlightControls.h` 161-164) | The control indicator (`ControlsIndicator_page.lua`) | The EFM, from `coreCtrlVis` (below) |
 | `EFM_N2_RPM`, `EFM_NR_RPM`, `ENGINE_TOT`, `ENGINE_TRQ` (psi), N1 as args 320 and 321 | The N1, N2, NR, TOT and torque displays (`Avionics.lua` 212-226); N1 also the rotor's sound (`J_Rotor_Sound.lua` 65) | The EFM, from Core (below). N1 by name, `EFM_N1_RPM` |
 | `N2_RPM`: the rotor's speed, whatever its name (`ModCompatibility.h` 11) | The hub's pose (`MH6_Hub.lua`), the blade flex, arg 512 (`EFM_Helper.lua`), and the RPM display, which `device_init.lua` does not draw | Gone: each reads `EFM_NR_RPM`, and the RPM display N2 and Nr each from its own (below) |
 | `MH6_HUB_*` | The hub's animation (`MH6_Hub.lua`): the rotor's turn, the swashplate, blades and links | The EFM, from Core's values (below) |
@@ -1092,8 +1092,10 @@ through `coreGetNumber` (3.2), by name, in each display's units:
 
 | Parameter | From Core |
 |---|---|
-| `PITCH_INPUT`, `ROLL_INPUT`, `PEDAL_INPUT` | `bmkhs_fltCtrlPitchOut`, -`RollOut`, -`YawOut`, each held to -1..1. The indicator's senses are + forward, + right, + left pedal (`FlightControls.h` 87-91) |
-| `COLLECTIVE_INPUT` | `bmkhs_fltCtrlCollOut`, 0..1 |
+| `PITCH_INPUT`, `ROLL_INPUT`, `PEDAL_INPUT` | `coreCtrlVis`'s pitch, -roll and pedal: the pilot's controls about their trim, as Arma's indicator reads them. + forward, + right, + right pedal |
+| `HELISIM_TRIM_PITCH`, `_ROLL`, `_PEDAL`, `HELISIM_SAS_PITCH`, `_ROLL`, `_PEDAL` | `coreCtrlVis`'s trim, and the trim with what the SAS and the holds add, the same senses |
+| `HELISIM_DEBUG_1` to `_15` | `dcsDebugWatch`'s lines as strings, the first the title: the debug window (`HeliSimDebug_page.lua`) |
+| `COLLECTIVE_INPUT` | `coreCtrlVis`'s collective, 0..1 |
 | `EFM_SLIP` | The trim ball: `bmkhs_aero_beta_g` over 0.15 g, the AH-64D's and the UH-60's full scale, held to -1..1. The model's ball, arg 905, moves 11 mm each way and goes left on + (`mh6j_cockpit_trimmed.edm`: local +y, which its node's matrix turns to DCS's -z). Core's + is acceleration right, which hangs the ball left, so the sign is Core's |
 | `DC_POWER_AVAIL` | 1 while `bmkhs_dcBusOn` |
 | `DC_Bus_Voltage`, `AC_115_Bus_Voltage` | 28 V while `bmkhs_dcBusOn` (V1.4's nominal, `ElectricSystem.h` 50), 115 V while `bmkhs_acBusOn`; 0 off |
@@ -1184,6 +1186,23 @@ of the OH-6A's (user). Flown in DCS 2026-12-24 (user). Written by `dcsconfig.py`
   FS 100 is y 0.082 and WL 49.6 is z 0.516 in that pack; its `boundingCenter` is {0.001, -0.732, 1.071}.
 - `entry.lua`'s inertia is that pack's, {442.3, 961.1, 1246.7, 185.4}.
 - `trim6.py`, 1,361 kg, 0 / 40 / 80 / 100 / 130 kt: the same as the Arma pack to the last digit. The DLLs are the 10:25 build, unchanged.
+
+Fuel, 2026-12-24, flown in DCS 2026-12-25. DCS's mass has no fuel in it, and only the empty tank of a Goliath (V1.4's `FuelSystem.h`, from its own recordings), so
+the aircraft flew 181 kg light, 363 with a full Goliath. `dcsSetInternalFuel` and `dcsSetExternalFuel` take what DCS loads; `dcsChangeMass` tells DCS of
+it, at the pack's tanks (`fuelVariables`, `dcsFuelPlace`), and of what burns off; `dcsFuelBurn` takes the engine's flow, the Goliath's first, and
+stops an engine with none; `dcsRelease` starts the next aircraft dry. The fuel file's arms move with the panels. Driven as DCS drives it: 885.3 kg dry
+is 1,066.7 with 181.4 aboard and 1,248.1 with the Goliath, from the first frame, and the mass less the tanks stays 885.300 as it burns.
+
+Ammunition, 2026-12-25, flown in DCS the same day. DCS weighs a round as its bullet: 1,230.6 kg worked out for two M134s with 2,000 rounds each and two LAU-68s,
+1,230 read in DCS. `Weapons.lua` gives each gun's rounds left as `HELISIM_ROUNDS_<station>`, the EFM hands them to `dcsSetRounds`, and `dcsAmmoUpdate`
+makes the rest of their weight a load `dcsChangeMass` tells DCS of, as it does fuel. `helisim_dcs.hpp` declares the guns, for DCS alone, and the height
+of the model's origin on the skids, which the debug window's RALT is less. Whether DCS's `count` is a gun's rounds is to be seen in the window.
+The GAU-19 is 81.6 kg, the user's, for the mod's 63 (`Weapons\AH6J_LittleBird_Weapons.lua`).
+
+The weapons plank, 2026-12-25: 89.8 kg (`helisim_dcs.hpp` says from where). The mod shows it unless a mission takes it off, loadout or none, so its weight
+goes by the draw argument, 310, not the loadout: `Weapons.lua` gives `HELISIM_PLANK`, the EFM `dcsSetEquipment`. The M134s carry 3,000 rounds for 2,000.
+
+Ground effect is by the hub's height (CHANGELOG 1.6.2.0), so Arma's and DCS's different heights for the aircraft no longer matter to it.
 
 What follows is how it was until then. The declarations were the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
 0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). Its

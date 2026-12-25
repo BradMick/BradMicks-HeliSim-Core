@@ -18,7 +18,7 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `entry.lua` | V1.4's, with the AH-6J pack's moments of inertia: DCS turns the aircraft with them |
 | `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added and the old EFM's binds taken out |
 | `Input/joystick/default.lua` | The same for a joystick's buttons and axes: Force Trim, Force Trim Reset, Sticky Control Interrupt, Engines Start and Stop, and Flight Log added |
-| `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, the N1 display and rotor sound read N1 as `EFM_N1_RPM`, and the trim ball reads `EFM_SLIP`. `EFM_Helper.lua` also gives the EFM the trim mode options |
+| `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, the N1 display and rotor sound read N1 as `EFM_N1_RPM`, and the trim ball reads `EFM_SLIP`. `EFM_Helper.lua` also gives the EFM the trim mode options. `ControlsIndicator` is Arma's control indicator and `HeliSimDebug` the debug window, both drawn with `HeliSimUI/elements.lua`; `device_init.lua` adds the window and `command_defs.lua` its key |
 | `Options/` | The mod's page in DCS's special options: V1.4's, with Cyclic Trim Mode and Pedal Trim Mode added |
 | `EFM/` | The EFM's source and Visual Studio project |
 | `EFM/include/` | ED's headers from DCS's `API\include\`, unchanged |
@@ -36,9 +36,9 @@ The installed AH-6J is the folder under `Saved Games\DCS...\Mods\aircraft\` that
    installed mod's `bin\`, replacing `AH6J_LittleBird.dll`.
 3. Copy this folder's `HeliSim\` into the installed mod's folder, beside its `bin\`.
 4. Copy this folder's `Input\` over the installed mod's: two files, each replacing its own.
-5. Copy this folder's `Cockpit\` over the installed mod's: five files, each replacing its own.
+5. Copy this folder's `Cockpit\` over the installed mod's: nine files, each replacing its own, and three new ones.
 6. Copy this folder's `Options\` over the installed mod's: three files, each replacing its own.
-7. Copy this folder's `entry.lua` over the installed mod's.
+7. Copy this folder's `entry.lua` and `Weapons\` over the installed mod's.
 
 The result:
 
@@ -51,12 +51,16 @@ The result:
     HeliSim\bmkhs_config\*.hpp
     Input\keyboard\default.lua    (this folder's)
     Input\joystick\default.lua    (this folder's)
-    Cockpit\Scripts\Systems\MH6_Hub.lua, EFM_Helper.lua, Avionics.lua, J_Rotor_Sound.lua
+    Cockpit\Scripts\Systems\MH6_Hub.lua, EFM_Helper.lua, Avionics.lua, J_Rotor_Sound.lua, Weapons.lua
     Cockpit\Scripts\RPM_Display\base_page.lua    (this folder's)
+    Cockpit\Scripts\device_init.lua, command_defs.lua    (this folder's)
+    Cockpit\Scripts\ControlsIndicator\ControlsIndicator_page.lua    (this folder's)
+    Cockpit\Scripts\HeliSimUI\elements.lua    (new)
+    Cockpit\Scripts\HeliSimDebug\HeliSimDebug.lua, HeliSimDebug_page.lua    (new)
     Options\options.dlg, optionsData.lua, optionsDb.lua    (this folder's)
 ```
 
-To go back: copy `bin\AH6J_LittleBird.dll`, `entry.lua`, the two `Input\` files, the five `Cockpit\`
+To go back: copy `bin\AH6J_LittleBird.dll`, `entry.lua`, `Weapons\AH6J_LittleBird_Weapons.lua`, the two `Input\` files, the nine `Cockpit\`
 files and the three `Options\` files back from the V1.4 download, `AH-6J Little Bird V1.4`. Core's DLL and `HeliSim\` are not read
 without the new EFM.
 
@@ -96,18 +100,22 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
   Each press switches it on or off, and it is off at each start. While on, Core writes the flight
   to `HeliSim\bmkhs_core.log` 10 times a second - Arma's flight log columns, blank where Core does
   not keep the value yet (plan 3.17). `python/dev/flightlog.py <path to bmkhs_core.log>` reads it.
+- **The debug window.** RCtrl+RShift+Enter shows and hides it, top left ("Debug Window", under "HeliSim Debug"): HeliSim's
+  weight, center of gravity (m from FS 100 and the centerline), fuel, engine, flight and controls. `Aircraft, crew, stores` is
+  DCS's weight without the fuel. It is off at each start.
+- **The control indicator** is Arma's, bottom left; RCtrl+Enter shows and hides it. Green is your control, orange the force
+  trim, red what the SAS and the holds add. ALT, ATT-POS, VEL, ATT and HDG stay gray: Core's DLL has no holds yet.
 - **HOTAS** works: DCS's own pitch, roll, rudder and collective axes. Moving an axis gives it
   that control; pressing a key gives it back to the keys. Force Trim, Force Trim Reset, Engines Start,
   Engines Stop and Flight Log can each go on a button. Force Trim: held, the trim is interrupted;
   released, it is set where the stick and the pedals are.
-- **The flight model** is the Arma AH-6J pack's whole, 0.1.0, flown in DCS 2026-12-24. Only the positions are moved, onto the DCS
-  model. Full stick asks 80 deg/s in pitch and 100 in roll, full pedal 60; a held key three quarters of
-  that. Full stick and full pedal reach the stop from any trim.
+- **The flight model** is the Arma AH-6J pack's whole, 0.1.0. Only the positions are moved, onto the DCS
+  model. Full stick asks 80 deg/s in pitch and 100 in roll, full left pedal 105 in the hover; a held key asks 60, 75 and 45. Full stick and full pedal reach the stop from any trim.
 - **Auto pedal.** In the hover a tap of a pedal key moves the heading 1 degree; held, it is a turn. On
   the skids the pedal rests at neutral and feeds in as the aircraft gets light.
 - **The rotor** turns, and its swashplate, blades and links move with the controls, as V1.4's did:
   the EFM gives V1.4's hub its pose from Core's rotor and controls.
-- **The cockpit** reads Core: the control indicator shows the controls as the rotor gets them; the
+- **The cockpit** reads Core: the control indicator shows the pilot's controls, as Arma's does; the
   instruments have power while Core's buses are on; the trim ball hangs to the low side by Core's side
   force, full travel at 0.15 g; N1, N2, NR, TOT and torque are Core's engine and rotor. Torque reads Core's % torque as psi: 80% reads 80.
 
@@ -117,7 +125,7 @@ The old EFM also ran the AH-6J's systems and fed the cockpit. Core does not publ
 yet (3.16 lists each), so expect, unverified until flown:
 
 - Oil pressure and temperature read 0, and the caution lamps are dark.
-- The fuel gauge reads 0 (`MH6_INTERNAL_FUEL_KG`). The rotor's own sound gets 0 for the rotor's
+- The rotor's own sound gets 0 for the rotor's
   torque and inflow (`V6_MR_TORQUE`, `V7_MR_INFLOW`): its turbine whine, start and ETL transition
   play, its load and blade slap do not.
 - The stick, collective and pedals do not move in the cockpit.
@@ -127,8 +135,8 @@ yet (3.16 lists each), so expect, unverified until flown:
 - A bind DCS saved for one of Core's commands before then, such as Flight Log's, is to be set again.
 - Sticky Control Interrupt does nothing: Core's keyboard sticky settings are off, and cannot be set
   in DCS yet.
-- No fuel: DCS gives the dry mass and the old EFM added the fuel's mass. The aircraft flies
-  without its fuel's weight, and the fuel does not burn.
+- The weapons plank weighs 198 lb whenever it shows, and the M134s carry 3,000 rounds. The guns' rounds weigh what linked rounds do, by the rounds left. The fuel, the
+  Goliath tank's too, weighs what it should and burns off, at the pack's own tank positions.
 - No damage, no failures, no force feedback, no rotor brake.
 
 ## What to report

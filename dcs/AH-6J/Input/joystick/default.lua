@@ -38,6 +38,7 @@ keyCommands = {
 
 -- HeliSim Debug: Core's testing settings. Each press switches it.
 	{down = HeliSim.flightLog, value_down = 1.0, name = _('Flight Log'), category = _('HeliSim Debug')},
+	{down = Keys.showHeliSimDebug, name = _('Debug Window'), category = _('HeliSim Debug')},
 
 -- Weapons                                                                        
     {pressed = Keys.TriggerFireOn, up = Keys.TriggerFireOff, name = _('Gun Fire'), category = _('Weapons')},

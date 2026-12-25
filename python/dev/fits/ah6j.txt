@@ -29,7 +29,7 @@ rotor fore the new mass and moment of inertia. we very clearly haven't done that
 - Front drag stays 0.618. On the starting tables: 5.00 deg nose low at 130 kt for 6.01, 35.1% torque at 94 kt for 36.2.
 - Panels, hubs and the CG's height (comCorrection z 0.516) stay as flown. Panels: fm.p3d by the RHS model's boundingCenter, then the user's
   nudge in game, 0.100 aft and 0.150 up. fm.p3d's tail and rotors are the 12-18 attempt's ah6j.p3d; its two CG limit lines are the OH-6A's.
-- CG as flown, y 0.837; worked out at the fit weight 0.840. The TM's 20 C torque chart as it reads.
+- CG as flown, y 0.837; worked out at the fit weight 0.840. The user's 20 C torque figures as they are.
 - To bring back to the user: any gain factor (step 11), and autoPedalCollective[], the OH-6A's {1.04, 20} until then.
 ==============================================================================
 THE FIT, guide D 1-12
@@ -82,3 +82,30 @@ B1, positions against the stations on file. fm.p3d is the 12-18 ah6j.p3d; its nu
 
 MISSES: step 4 not run, the fit is not whole. Hover above about 1,600 kg out of left pedal. Full right pedal in the hover 240 deg/s, Core's limit.
 Forward stick in the hover 93 for 80, aft at 20 kt 87. E less than step 2's from 70 to 100 and at 130 and 140 kt.
+
+==============================================================================
+THE SECOND FIT, 2026-12-24, on the user's weights and stations - whole, NOT FLOWN
+==============================================================================
+Why: the user found a full DCS load took too little torque. DCS's fuel weighed nothing (docs/DLL_PORT_PLAN.md 3.16). They then gave the
+stations, the fuel, and the launchers', rockets' and GAU-19's weights: "this should set us up correctly".
+- Pack: main tank 182.0 kg at FS 96.7, Goliath 186.9 at FS 105.0 (not fitted in Arma), crew at FS 73.5, pylons at FS 103.5 and 100.5, rockets and
+  launchers at the user's weights. CG at 1,361 kg y 0.055 (was 0.108 by the game's seats and pylons): targets cg y 0.787, worked out, not read in game.
+- yawRate 105 for 60: 60 ran out of pedal above about 1,600 kg. Hover point 4,277 lb dropped; the peak is 3,950 lb.
+- coneAngle 4.88 -> 4.45, 2.75 deg over the new 0.618 hover collective. Log: <pack>\addons\helisim\logs\fit_2026-12-24b.txt.
+Order: tailfit first, the rotor needing it; ratefit and rotortables twice, both Fit OK; cone; sidefit, tailfit, ratefit (0 cells), rotortables,
+sidefit, tailfit. autoPedalCollective[] {0.93, 20}, 0.574 over 0.618. Gains unchanged, the tail's yaw power per pedal in the hover 1.3 times the last.
+  torque           within 0.1 point of the chart, 0 to 130 kt; 1,792 kg hovers at 70.1% for 70, pedal -0.899
+  pedal            -0.574 in the hover; on the user's curve within 0.04 to 140 kt
+  bank             -3.01 / -2.09 / -3.14 at 0 / 100 / 130 kt (-3.0 / -2.1 / -3.0)
+  nose             +2.26 / -1.44 / -4.57 (+1.8 / -2.9 / -6.0): MISS, 1.5 deg high at 100 and 130 kt
+  forward stick    -0.074 / +0.398 / +0.588 (-0.13 / +0.39 / +0.72)
+  full stick       pitch 80 / 78 to 90, 87 forward in the hover; roll 98 to 100
+  E, aft, coll. down  175 / 135 / 125 / 75 / 64 / 63 / 55 / 40 / 40, less than the first fit's from 40 kt up
+  full right pedal in the hover 240 deg/s, Core's limit, 164 at a quarter
+  stability        0 kt UNSTABLE in pitch and sideslip, controls held; 20 to 130 kt flown stable
+DCS: the same trims as the pack to the last digit, 0 to 160 kt.
+
+2026-12-25, after the second fit: gndEffValue 1.225 -> 1.331, Core's ground effect now by the hub's height. 22.5% on the skids as before, the OH-6A's
+number: no source. OPEN: its torque in ground effect. No table moves: the rig is out of ground effect.
+
+2026-12-25, flown in DCS: this fit, the fuel's, rounds' and plank's weight, ground effect from the hub. The user: "this is great". Not flown in Arma.

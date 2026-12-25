@@ -21,7 +21,7 @@ Returns:
 namespace bmkhs {
 
 void dcsSim(Heli& heli) {
-    const Dcs& dcs = dcsEntry();
+    Dcs& dcs = dcsEntry();
     Sim& sim       = heli.sim;
 
     //Core's rates are Arma's, left-handed (3.8); DCS's are right-handed
@@ -49,8 +49,15 @@ void dcsSim(Heli& heli) {
     sim.airWind        = frameToCore(Game::dcs, Axes::world, Quantity::vector, dcs.airWind);
 
     sim.massGiven    = dcs.massGiven;
-    sim.mass         = dcs.mass;
-    sim.centerOfMass = frameToCore(Game::dcs, Axes::model, Quantity::vector, dcs.centerOfMass);
+    //DCS's mass, with the loads it has not been told of yet - all of it on the first frame
+    double mass = dcs.mass;
+    Vec3 moment = dcs.centerOfMass * dcs.mass;
+    for (const DcsLoad* load : dcs.loads()) {
+        mass  += load->mass - load->told;
+        moment = moment + (load->position * load->mass) - (load->toldPosition * load->told);
+    }
+    sim.mass         = mass;
+    sim.centerOfMass = frameToCore(Game::dcs, Axes::model, Quantity::vector, mass > 0.0 ? moment * (1.0 / mass) : dcs.centerOfMass);
 }
 
 }

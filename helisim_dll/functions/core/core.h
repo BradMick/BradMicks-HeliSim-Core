@@ -9,6 +9,8 @@
 #include "functions/environment/environment.h"
 #include "functions/fmc/fmc.h"
 #include "functions/frame/frame.h"
+#include "functions/dcs/dcs.h"
+#include "functions/fuel/fuel.h"
 #include "functions/fuselage/fuselage.h"
 #include "functions/input/input.h"
 #include "functions/mass/mass.h"
@@ -111,6 +113,8 @@ struct Heli {
     State state;
     Environment environment;
     Mass mass;
+    std::vector<FuelTank> fuelTanks;            //in the order declared
+    DcsPack dcsPack;                            //what the pack declares for DCS alone
     Suspension suspension;
     RigidBody rigidBody;
 

@@ -2,7 +2,7 @@
 Function: dcsGetParam
 
 Description:
-    ed_fm_get_param: what DCS asks of the aircraft for its rotors and gear.
+    ed_fm_get_param: what DCS asks of the aircraft for its rotors, gear and fuel, kg.
     DCS's propeller n is Core's rotor n, as the pack declares them: its rpm
     (coreRotorRpm), and its integrity, 1 less its damage. Every gear is down:
     Core has no gear that retracts. Anything else is 0.
@@ -35,6 +35,9 @@ double dcsGetParam(unsigned param) {
         }
         return 0.0;
     }
+
+    if (param == DCS_PARAM_INTERNAL_FUEL) return dcsGetInternalFuel();
+    if (param == DCS_PARAM_TOTAL_FUEL) return dcsGetInternalFuel() + dcsGetExternalFuel();
 
     //A gear's
     if (param >= DCS_PARAM_GEAR_POST_STATE) {

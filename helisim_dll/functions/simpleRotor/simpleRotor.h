@@ -82,6 +82,7 @@ struct SimpleRotorRuntime {
     std::vector<BladeState> bladeState; //per blade, main rotors only
     std::optional<double> lctPos;       //where the LCT actuator is, deg; none until its first frame
     double rpm = 0.0;                   //what it turned at this frame - kept for coreRotorRpm, C++ only
+    double hubHeight = 0.0;             //its hub's height over what is under the aircraft, m - for dcsDebugWatch, C++ only
 };
 
 //What the controls ask of one rotor

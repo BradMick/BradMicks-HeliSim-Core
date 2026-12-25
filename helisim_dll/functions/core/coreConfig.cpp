@@ -40,7 +40,10 @@ void coreConfig(Heli& heli, const Config& config) {
     fmcVariables(heli, config);
     trimVariables(heli);
     systemsVariables(heli);
-    //apuVariables, controlsVariables, systemsComponents, fuelVariables, massVariables - not ported yet
+    //apuVariables, controlsVariables, systemsComponents - not ported yet
+    fuelVariables(heli, config);
+    dcsVariables(heli, config);
+    //massVariables - not ported yet
     rigidBodyVariables(heli, config);
     //fuelSet - not ported yet
     engineVariables(heli, config);
