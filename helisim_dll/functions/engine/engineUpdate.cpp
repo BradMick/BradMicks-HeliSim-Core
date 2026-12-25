@@ -10,8 +10,10 @@ Description:
     the aircraft's first frame, it was placed running, and starts running
     (engineSeedRunning).
 
-    Arma's own engine and rotor are the Arma entry's to hold: engineOn, the
-    get-out handler and the rotor lock are not here.
+    With systems the sim's engine follows the procedure: engineOnWrite switches
+    it, and the main rotor's hitpoint is held at 0.9 while nothing turns, so the
+    player cannot spin the rotor up with the throttle (Damage.shiftLocked).
+    Running on when someone gets out is the Arma entry's.
 
 Parameters:
     heli - The helicopter [Heli]
@@ -20,6 +22,7 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
+#include "functions/damage/damage.h"
 
 #include <algorithm>
 
@@ -51,17 +54,38 @@ void engineUpdate(Heli& heli) {
         placedRunning      = heli.sim.isEngineOn;
     }
 
+    //engineOn - the sim's own engine, only where it is not that already
+    const auto engineOn = [&heli](bool on) {
+        if (heli.sim.isEngineOn != on) heli.engineOnWrite = on;
+        heli.sim.isEngineOn = on;
+    };
+    const auto unlockRotor = [&heli] {
+        if (!heli.damage.shiftLocked) return;
+        heli.damage.shiftLocked = false;
+        damageSet(heli, "mainRotor", 0.0);
+    };
+    const auto lever = [&heli](std::size_t e, int position) { controlSet(heli, "eng" + std::to_string(e + 1) + "PwrLvr", position); };
+
     if (heli.useSystems) {
-        //placedRunning: the SQF's running start with systems goes here, with the systems' solve - not ported yet.
+        if (placedRunning) {
+            engineSeedRunning(heli);
+            //Read again: everything below decides on them, and they were cold
+            for (std::size_t e = 0; e < numEngines; ++e) {
+                engState[e]       = heli.engineRuntime[e].engState;
+                engPwrLvrState[e] = heli.engineRuntime[e].engPowerLeverState;
+            }
+        }
+        const bool allOff   = std::all_of(engState.begin(), engState.end(), [](EngState state) { return state == EngState::off; });
+        const double rtrRpm = heli.state.rtrRpm;
         //The cockpit switches are LEVELS the engine reads, not commands pushed at it. A
         //start switch held at Start (+1) begins the sequence; ignition override (-1) aborts
         //it. The power lever's own value is what the throttle follows.
-        const bool brakeOn = heli.rotorBrakeVal > 0;
+        const bool brakeOn = varNumber(heli, "bmkhs_rotorBrakeVal") > 0;
         for (std::size_t e = 0; e < numEngines; ++e) {
             EngineRuntime& runtime = heli.engineRuntime[e];
             const EngState st = engState[e];
-            const double sw   = runtime.engStartSwVal;
-            const double lvr  = runtime.engPwrLvrVal;
+            const double sw   = varNumber(heli, engineControl(e, "StartSwVal"));
+            const double lvr  = varNumber(heli, engineControl(e, "PwrLvrVal"));
 
             if (sw > 0 && st == EngState::off && !runtime.engFailed) {
                 runtime.engState = EngState::starting;
@@ -84,6 +108,17 @@ void engineUpdate(Heli& heli) {
         //this; whether that matters is the airframe's business, not the engine's.
         systems.engBleedAvail = std::any_of(heli.engineRuntime.begin(), heli.engineRuntime.end(),
             [](const EngineRuntime& runtime) { return runtime.engPowerLeverState == EngPowerLeverState::fly; });
+
+        //With a start procedure, the engine runs when the procedure says so. Holding the rotor off until then is
+        //what stops the player spinning it up with the throttle.
+        if (allOff && rtrRpm < 0.1) {
+            engineOn(false);
+            damageSet(heli, "mainRotor", 0.9);
+            heli.damage.shiftLocked = true;
+        } else {
+            engineOn(damageGet(heli, "mainRotor") <= 0.9 && (!allOff || rtrRpm >= 0.5));
+            unlockRotor();
+        }
     } else {
         //No start procedure to wait for, so the sim's own start is the signal - the aircraft
         //wakes up, and the engine state follows rather than holding it off forever.
@@ -110,6 +145,8 @@ void engineUpdate(Heli& heli) {
                     if (engState[e] == EngState::off && !runtime.engFailed) {
                         runtime.engState           = EngState::starting;
                         runtime.engPowerLeverState = EngPowerLeverState::idle;
+                        //Through the control so the lever animates over its normal travel
+                        lever(e, 1);
                     }
                 }
 
@@ -125,6 +162,7 @@ void engineUpdate(Heli& heli) {
                             if (since < 0) since = missionTime;
                             if (missionTime >= since + GT_IDLE_TO_FLY_SEC) {
                                 runtime.engPowerLeverState = EngPowerLeverState::fly;
+                                lever(e, 2);
                                 since = -1;
                             }
                         }
@@ -137,9 +175,13 @@ void engineUpdate(Heli& heli) {
             for (std::size_t e = 0; e < numEngines; ++e) {
                 EngineRuntime& runtime = heli.engineRuntime[e];
                 if (engState[e] != EngState::off) runtime.engState = EngState::off;
-                if (engPwrLvrState[e] != EngPowerLeverState::off) runtime.engPowerLeverState = EngPowerLeverState::off;
+                if (engPwrLvrState[e] != EngPowerLeverState::off) {
+                    runtime.engPowerLeverState = EngPowerLeverState::off;
+                    lever(e, 0);
+                }
             }
         }
+        unlockRotor();
     }
 
     if (!pneuAvail) {
@@ -148,7 +190,7 @@ void engineUpdate(Heli& heli) {
         }
     }
 
-    //engineFuelAvail follows here, with the fuel group
+    engineFuelAvail(heli, heli.state.deltaTime);
 
     //Config names the assembly, so a new engine type is a folder and a config string.
     for (std::size_t e = 0; e < numEngines; ++e) {
@@ -156,7 +198,7 @@ void engineUpdate(Heli& heli) {
         if (configSameName(engine.engineType, "turboShaftEngine")) turboShaftEngine(heli, static_cast<int>(e), engine);
     }
 
-    //engineDamage follows here, with the damage group
+    engineDamage(heli, heli.state.deltaTime);
 
     for (EngineRuntime& runtime : heli.engineRuntime) {
         if (runtime.engFailed || runtime.engineOverspeed || !runtime.engFuelAvail) runtime.engState = EngState::off;

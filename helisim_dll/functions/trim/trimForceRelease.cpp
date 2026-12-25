@@ -5,8 +5,6 @@ Description:
     Force trim switch released. Captures the current attitude, velocity and
     heading as the new hold references and re-arms the hold modes.
 
-    The holds' references come with the FMC - not ported yet.
-
 Parameters:
     heli - The helicopter [Heli]
 
@@ -25,10 +23,16 @@ void trimForceRelease(Heli& heli) {
     //Force trim off - the switch is unpowered
     if (!heli.trim.trimOn) return;
 
-    heli.fmc.forceTrimInterupted = false;
-    //The attitude hold's position, velocity, attitude and airspeed, and the heading hold's heading
-    //and sideslip - with the FMC, not ported yet
-
+    Fmc& fmc                = heli.fmc;
+    fmc.forceTrimInterupted = false;
+    fmc.attHoldDesiredPos   = heli.sim.pos;
+    fmc.attHoldDesiredVel   = {-heli.sim.velocityModelSpace.x, heli.sim.velocityModelSpace.y};
+    fmc.attHoldDesiredAtt   = {heli.sim.pitch, heli.sim.bank};
+    //Airspeed hold - captured once the speed settles
+    fmc.attHoldSpdPending   = true;
+    fmc.hdgHoldDesiredHdg   = heli.sim.direction;
+    //A centred ball is aerodynamic trim, which is what the heading hold's yaw and trn sub-modes are for
+    fmc.hdgHoldDesiredSideslip = 0.0;
     trimForceSet(heli);
     inputCenterTrimMode(heli);
 }

@@ -24,14 +24,14 @@ namespace bmkhs {
 
 namespace {
 
-//The numbers before the engines', which are four to an engine
-constexpr std::size_t STATE_COUNT = 51;
-constexpr std::size_t PER_ENGINE  = 4;
+//The numbers before the wheels', which are two to a wheel
+constexpr std::size_t STATE_COUNT = 55;
+constexpr std::size_t PER_WHEEL   = 2;
 
 }
 
 bool armaState(Heli& heli, const std::vector<double>& state) {
-    if (state.size() < STATE_COUNT || (state.size() - STATE_COUNT) % PER_ENGINE != 0) return false;
+    if (state.size() < STATE_COUNT || (state.size() - STATE_COUNT) % PER_WHEEL != 0) return false;
     std::size_t at    = 0;
     const auto number = [&] { return state[at++]; };
     const auto truth  = [&] { return state[at++] > 0.5; };
@@ -71,18 +71,29 @@ bool armaState(Heli& heli, const std::vector<double>& state) {
 
     sim.centerOfMass = vector();
     sim.mass         = number();
-    sim.massGiven    = true;
+    sim.fuel         = number();
 
     sim.isTouchingGround = truth();
     sim.placedInAir      = !sim.isTouchingGround && height >= 0.15;
     //Seconds since it last touched something: fn_rigidBodyContact's
     heli.rigidBody.rigidBodyContactTime = std::max(heli.rigidBody.rigidBodyContactTime, mission.missionTime - number());
     //Core did not run the frame before this one: it takes the aircraft again from where Arma has it
-    if (truth()) heli.rigidBody.rigidBodyActive = false;
-
-    //fn_coreUpdate has been through its own idle gate
-    sim.crewHasPlayer = true;
-    sim.isEngineOn    = truth();
+    //- or, given it by its last owner, goes on with that one's speed and rates from where this machine draws it
+    const bool taken = truth();
+    if (taken && heli.netReceived) {
+        heli.rigidBody.rigidBodyPos = sim.posWorld;
+        heli.rigidBody.rigidBodyDir = sim.vectorDir;
+        heli.rigidBody.rigidBodyUp  = sim.vectorUp;
+        //The accelerations start from that speed, so the change is not read as a load
+        if (heli.rigidBody.rigidBodyActive) trimSeedVelocity(heli, heli.rigidBody.rigidBodyVel);
+    } else if (taken) {
+        heli.rigidBody.rigidBodyActive = false;
+    }
+    heli.netReceived = false;
+    sim.crewHasPlayer   = truth();
+    sim.timeAccelerated = truth();
+    sim.wheelsPlaced    = truth();
+    sim.isEngineOn      = truth();
     //Placed running, the editor's Hot Start among it
     if (truth()) heli.engFirstFrame = true;
 
@@ -99,17 +110,14 @@ bool armaState(Heli& heli, const std::vector<double>& state) {
     sim.inputCollective      = number();
     sim.inputCollectiveMoved = truth();
 
-    //What the SQF still keeps of each engine: fuel at its pump, its damage
-    const std::size_t engines = (state.size() - STATE_COUNT) / PER_ENGINE;
-    for (std::size_t e = 0; e < engines && e < heli.engineRuntime.size(); ++e) {
-        EngineRuntime& runtime = heli.engineRuntime[e];
-        const std::size_t from = STATE_COUNT + (e * PER_ENGINE);
-        runtime.engFuelAvail   = state[from] > 0.5;
-        runtime.engFailed      = state[from + 1] > 0.5;
-        runtime.engClutchSlip  = state[from + 2];
-        runtime.engOilHealth   = state[from + 3];
+    //The surface under each wheel.
+    sim.wheelGround.clear();
+    while (at < state.size()) {
+        const bool hit      = truth();
+        const double height = number();
+        sim.wheelGround.push_back({hit, height});
     }
-    return at == STATE_COUNT;
+    return true;
 }
 
 }

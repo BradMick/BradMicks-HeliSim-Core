@@ -28,7 +28,30 @@ if (_heli getVariable "bmkhs_useCoreRigidBody") then {
     _heli setVariable ["bmkhs_rigidBodyUp",  vectorUp _heli];
 };
 
-(_heli getVariable ["bmkhs_netState", []]) params [["_sent", -1], ["_values", []], ["_pids", []]];
+//The owner is on the DLL: this machine's reads the packet, and its variables come out as the owner's do
+private _state = _heli getVariable ["bmkhs_netState", []];
+if (_state isEqualType "") exitWith {
+    if (_state == (_heli getVariable ["bmkhs_netPacket", ""])) exitWith {};
+    _heli setVariable ["bmkhs_netPacket", _state];
+    if !(_heli getVariable ["bmkhs_dllShown", false]) then {
+        private _why = [_heli] call bmkhs_fnc_dllStart;
+        _heli setVariable ["bmkhs_dllShown", _why == ""];
+        if (_why != "" && {vehicle player == _heli}) then { systemChat ("HeliSim Core's DLL does not run here, so this aircraft's displays do not update: " + _why) };
+    };
+    if !(_heli getVariable "bmkhs_dllShown") exitWith {};
+    (["netReceive", [_heli getVariable "bmkhs_dllId", _state]] call bmkhs_fnc_dllCall) params ["_ok", "_answer"];
+    if (!_ok) exitWith {};
+    (parseSimpleArray _answer) params ["_taken", "_after"];
+    if (!_taken && {!(_heli getVariable ["bmkhs_dllRefused", false])}) then {
+        _heli setVariable ["bmkhs_dllRefused", true];
+        diag_log text "[BMKHS] A packet of this aircraft's state was not read: its owner's Core or pack is not this machine's.";
+    };
+    [_heli, _after] call bmkhs_fnc_dllApply;
+    if (_heli getVariable "bmkhs_dllHasStabilator") then { _heli animate ["Hstab", _heli getVariable "bmkhs_stabilatorPosition"] };
+};
+_heli setVariable ["bmkhs_dllShown", false];
+
+_state params [["_sent", -1], ["_values", []], ["_pids", []]];
 if (_sent < 0 || {_sent == (_heli getVariable ["bmkhs_netStateApplied", -1])}) exitWith {};
 _heli setVariable ["bmkhs_netStateApplied", _sent];
 

@@ -3,8 +3,10 @@
 
 #include "functions/config/config.h"
 #include "functions/pid/pid.h"
+#include "functions/var/var.h"
 
 #include <array>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -105,14 +107,12 @@ enum class EngPowerLeverState { off, idle, fly };
 enum class EngState { off, starting, on };
 
 //What one engine carries frame to frame - its slot in each of the SQF's bmkhs_eng* arrays.
-//engineVariables seeds it. The damage ladder's own state comes with the damage group.
+//engineVariables seeds it.
 struct EngineRuntime {
     //Everything starts OFF, cold and dark
     EngPowerLeverState engPowerLeverState = EngPowerLeverState::off;
     EngState engState = EngState::off;
-    //The cockpit's switches, levels the engine reads. An aircraft declaring no controls reads 0.
-    double engStartSwVal = 0.0;         //bmkhs_eng<n>StartSwVal: above 0 START, below 0 IGNITION OVERRIDE
-    double engPwrLvrVal = 0.0;          //bmkhs_eng<n>PwrLvrVal: 1 and up FLY, above 0 IDLE, else OFF
+
 
     Pid pid_engine;                     //governor PID, from that engine's own gains
 
@@ -120,9 +120,20 @@ struct EngineRuntime {
     bool engFailed = false;             //damage ladder latch, cleared by a repair
     double engOilHealth = 1.0;
     bool engOilPsiLow = false;          //oil below its minimum, running with the lever out of OFF - latched
+    bool engChips = false;              //damage ladder latches, cleared by a repair
+    bool lowOilPsiFailure = false;
     double engClutchSlip = 1.0;         //the fraction of torque passed; 1 is sound
+    //A damaged drive's slip - systemTorque
+    double engSlipT = -1.0;             //s into a slip, -1 between them
+    double engSlipWait = 0.0;           //s to the next
+    double engSlipDepth = 0.0;
+    //Book limits: s left in the band it is in, -1 for none, 0 while it does damage
+    double engTqTimer = -1.0;           //the drivetrain its torque loads
+    std::array<double, 3> engLimitTimers{-1.0, -1.0, -1.0};     //{np, ng, tgt}
+    std::array<std::vector<double>, 3> engLimitHeld;            //the same order: s held in each tier
     double engIdleSince = -1.0;         //without systems: the mission time Ng reached idle, -1 until it has
     bool engFuelAvail = true;           //fuel at the pump
+    double engStarvedSince = -1.0;      //mission time its tank ran dry, -1 while it has fuel
 
     //Outputs
     double engFuelFlow = 0.0;           //kg/s
@@ -191,6 +202,12 @@ struct SteadyState {
 
 void engineVariables(Heli& heli, const Config& config);
 void engineUpdate(Heli& heli);
+void engineFuelAvail(Heli& heli, double deltaTime);
+void engineDamage(Heli& heli, double deltaTime);
+std::span<const BoundVar> engineBound();
+//An engine's control: bmkhs_eng1StartSwVal for engine 0 and "StartSwVal" - above 0 START, below 0 IGNITION
+//OVERRIDE - and PwrLvrVal: 1 and up FLY, above 0 IDLE, else OFF. An aircraft declaring no controls reads 0.
+inline std::string engineControl(std::size_t engine, const char* control) { return "bmkhs_eng" + std::to_string(engine + 1) + control; }
 void engineSeedRunning(Heli& heli);
 void engineSeedLoad(Heli& heli, double torque, const std::vector<double>& rotorTq);
 Governor engineGovernor(Heli& heli, int index, const Engine& engine, double ng, double nc, double np, double tgt,

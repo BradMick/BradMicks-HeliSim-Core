@@ -35,7 +35,8 @@ private _poss = _ctl get "positions";
 if (_pos < 0 || {_pos >= (count _poss)}) exitWith {false};
 
 private _published = _heli getVariable ((_ctl get "varName") + "Allowed");
-if (!(local _heli) && {!isNil "_published"}) exitWith {_published param [_pos, false]};
+//An owner on the DLL sends the circuits and switches themselves, so it is worked out here
+if (!(local _heli) && {!isNil "_published"} && {!(_heli getVariable ["bmkhs_dllShown", false])}) exitWith {_published param [_pos, false]};
 
 private _gate = {
     if (_this isEqualType []) then {

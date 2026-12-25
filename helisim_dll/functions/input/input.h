@@ -47,6 +47,8 @@ struct ControlBinds {
 
 //Auto pedal's regime: hdg in the hover, ntt accelerating, aero high and fast, taxi on the wheels
 enum class AutoPedalRegime { hdg, ntt, aero, taxi };
+//Auto taxi's: off, holding a taxi speed, taking off, climbing out of a rolling takeoff
+enum class AutoTaxiRegime { off, taxi, takeoff, climb };
 
 //One axis's keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the pack's rates, its loop
 struct RateCommand {
@@ -110,6 +112,15 @@ struct Input {
     RateCommand rateCommandRoll;
     RateCommand rateCommandYaw;
 
+    //Auto taxi
+    AutoTaxiRegime autoTaxiRegime = AutoTaxiRegime::off;
+    double autoTaxiSpd = 0.0;           //taxi speed held, m/s + forward
+    double autoTaxiOut = 0.0;           //its cyclic
+    double autoTaxiPitchFloor = 0.0;    //deg
+    double autoTaxiRollOut = 0.0;       //its roll cyclic, + left
+    Pid pid_autoTaxi;
+    Pid pid_autoTaxiRoll;               //the roll rate held at zero, rolling on the wheels
+
     //Auto pedal
     double autoPedalHdg = 0.0;          //the heading held, deg
     AutoPedalRegime autoPedalRegime = AutoPedalRegime::hdg;
@@ -143,6 +154,8 @@ void inputControlHandle(Heli& heli, std::string_view name, bool state);
 void stickyInterrupt(Heli& heli, bool state);
 double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double key, bool isKeyboard, double measured,
     double attitude, bool onGround, double share = 1.0, double rest = 0.0, double ease = 0.0, double start = 0.0);
+double inputAutoTaxi(Heli& heli, double deltaTime, double key);
+double inputWeightOnWheels(const Heli& heli);
 double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, double climbShare);
 
 }

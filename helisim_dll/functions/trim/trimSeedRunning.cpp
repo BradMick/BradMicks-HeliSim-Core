@@ -10,9 +10,13 @@ Description:
     ground check reads a model origin above the skids as flying in DCS.
 
     A trim that takes more than the engines' continuous torque - the first tier
-    of tqLimits[] - is not flown: the collective goes where the torque meets
-    that limit, the cyclic and pedal are trimmed there, and the aircraft
-    descends. That, and a speed or altitude it cannot be trimmed at, is said.
+    of tqLimits[] - is not flown. The airspeed is raised along the nose,
+    TRIM_SEED_KTS_STEP at a time, to the first that holds the aircraft level
+    inside it. With none up to TRIM_SEED_KTS_MAX, or in a sim that has no way
+    to be given a speed (DCS), it keeps its own: the collective goes where the
+    torque meets the limit, the cyclic and pedal are trimmed there, and the
+    aircraft descends. Each of those, and a speed or altitude it cannot be
+    trimmed at, is said.
 
 Parameters:
     heli - The helicopter [Heli]
@@ -49,6 +53,28 @@ TrimLoad trimSeedRunning(Heli& heli) {
     }
 
     TrimSolution solution = trimSolve(heli);
+    const std::string placed = std::to_string(std::lround(heli.state.vel3D * MPS_TO_KNOTS)) + " kt, "
+        + std::to_string(std::lround(heli.environment.barAlt)) + " ft";
+    //Too heavy to hold level here: the first airspeed along the nose that does. A sim that gives its own air, DCS, takes no speed.
+    if (solution.torque > limit && !heli.sim.airGiven) {
+        const Vec3 placedVel  = heli.state.velWorldSpaceNoWind;
+        const Vec3 nose       = vectorNormalized(Vec3{heli.sim.vectorDir.x, heli.sim.vectorDir.y, 0.0});
+        const double airspeed = vectorDotProduct(heli.state.velWorldSpace, nose);
+        double kts            = std::max(std::floor(airspeed * MPS_TO_KNOTS / TRIM_SEED_KTS_STEP), 0.0) * TRIM_SEED_KTS_STEP;
+        bool holds            = false;
+        while (!holds && kts + TRIM_SEED_KTS_STEP <= TRIM_SEED_KTS_MAX) {
+            kts += TRIM_SEED_KTS_STEP;
+            trimSeedVelocity(heli, placedVel + nose * (kts * KNOTS_TO_MPS - airspeed));
+            TrimSolution raised = trimSolve(heli);
+            holds = raised.torque <= limit && raised.trimmed;
+            if (holds) solution = std::move(raised);
+        }
+        if (holds) {
+            diagLog(heli, "[BMKHS] Too heavy to hold level at " + placed + ". Started level at " + std::to_string(std::lround(kts)) + " kt.");
+        } else {
+            trimSeedVelocity(heli, placedVel);
+        }
+    }
     std::string flyable;
     if (solution.torque > limit) {
         //The collective where the torque meets the limit, the cyclic and pedal as they were
@@ -65,8 +91,7 @@ TrimLoad trimSeedRunning(Heli& heli) {
         flyable = "the controls as far as they go";
     }
     if (!flyable.empty()) {
-        diagLog(heli, "[BMKHS] Unable to trim at " + std::to_string(std::lround(heli.state.vel3D * MPS_TO_KNOTS)) + " kt, "
-            + std::to_string(std::lround(heli.environment.barAlt)) + " ft. Trimmed to a flyable state: " + flyable + ".");
+        diagLog(heli, "[BMKHS] Unable to trim at " + placed + ". Trimmed to a flyable state: " + flyable + ".");
     }
 
     const TrimControls& trim = solution.controls;
@@ -87,8 +112,12 @@ TrimLoad trimSeedRunning(Heli& heli) {
     input.autoPedalFeed.reset();
     heli.stabilatorPosition = solution.stabilatorPosition;
 
-    //This frame's flight. The mixing at the trim's collective comes with the FMC - not ported yet.
-    inputToRotors(heli, false);
+    //This frame's flight: the mixing at the trim's collective, as fmc sums it, and what the rotors get
+    const ControlMixing mix = fmcControlMixing(heli, std::clamp(trim[0] + fmc.fmcAltHoldCollOut, 0.0, 1.0));
+    fmc.mixPitchOut = mix[0];
+    fmc.mixRollOut  = mix[1];
+    fmc.mixYawOut   = mix[2];
+    fmc.mixCollOut  = mix[3];    inputToRotors(heli, false);
 
     return {solution.torque, solution.rotorTq};
 }

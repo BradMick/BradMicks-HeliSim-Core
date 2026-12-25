@@ -4,9 +4,6 @@ Function: inputWrite
 Description:
     Turns the player's input (input*) into the control positions and what the rotors get.
 
-    Auto taxi and its roll need the wheels, and the flight director's modes and
-    the attitude hold's the FMC - not ported yet.
-
 Parameters:
     heli    - The helicopter [Heli]
     piloted - This player is flying the aircraft [Boolean]
@@ -42,7 +39,7 @@ void inputWrite(Heli& heli, bool piloted) {
     const bool tailFrozen = frozen || (!boost && !heli.tailRtrSupplied) || !heli.tailRtrDriven;
 
     //The rate command, per axis: the mouse's, and the keyboard's unless sticky has it
-    const bool ratePitch = piloted && !frozen
+    bool ratePitch = piloted && !frozen
         && (input.pitchScheme == CyclicScheme::mouse || (input.pitchScheme == CyclicScheme::kb && !settings.keyboardStickyPitch));
     const bool rateRoll = piloted && !frozen
         && (input.rollScheme == CyclicScheme::mouse || (input.rollScheme == CyclicScheme::kb && !settings.keyboardStickyRoll));
@@ -78,15 +75,35 @@ void inputWrite(Heli& heli, bool piloted) {
         // Auto Taxi           /////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////////////
         const bool onGround = stateOnGround(heli);
-        //Auto taxi - with the wheels, not ported yet
-        /////////////////////////////////////////////////////////////////////////////////////////////
+        const bool hasWheels = heli.suspension.numWheels > 0;
+        const bool autoTaxi  = ratePitch && settings.autoTaxi && hasWheels;
+        const AutoTaxiRegime regime = input.autoTaxiRegime;
+        //Leaving the wheels with the forward key or mouse held is a rolling takeoff. Up to AUTOTAXI_BLEND_FT the key blends into the rate command.
+        const bool climb = autoTaxi && !onGround && radAltFt < AUTOTAXI_BLEND_FT
+            && (regime == AutoTaxiRegime::climb || (regime == AutoTaxiRegime::takeoff && cyclicFwdAft >= RATECMD_DEADBAND));
+        //On the wheels the pitch key or mouse is a taxi speed. Any other held from the wheels keeps it until released.
+        const bool taxi = autoTaxi && !climb
+            && (onGround || (std::abs(cyclicFwdAft) >= RATECMD_DEADBAND && (regime == AutoTaxiRegime::taxi || regime == AutoTaxiRegime::takeoff)));
+        if (taxi) {
+            cyclicFwdAft = inputAutoTaxi(heli, deltaTime, cyclicFwdAft);
+            //The rate command takes the axis afresh at lift-off, or with the takeoff hold's loop. Trim is neutral on the ground, as it leaves it.
+            ratePitch = false;
+            input.rateCommandPitch.on   = false;
+            input.rateCommandPitch.held = 0.0;
+            if (onGround && fmc.fmcTrimOn) fmc.forceTrimPosPitch = utilSmooth(fmc.forceTrimPosPitch, 0.0, deltaTime, RATECMD_TRIM_TIME);
+        } else {
+            //Lifting off from the forward key's takeoff hold, the rate command takes its loop as it stands - the cyclic carries on
+            if (climb && regime == AutoTaxiRegime::takeoff) input.rateCommandPitch.on = true;
+            input.autoTaxiRegime = climb ? AutoTaxiRegime::climb : AutoTaxiRegime::off;
+        }        /////////////////////////////////////////////////////////////////////////////////////////////
         // Rate Command and the FMC ////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////////////
-        //The FMC has an axis: force trim on, and the attitude hold or a director mode on it.
-        //AttitudeHold's alwaysOn and the director's modes come with the FMC - not ported yet.
-        const bool fmcHold  = fmc.fmcAttHoldAvail && fmc.attHoldActive;
-        const bool fmcPitch = heli.trim.trimOn && fmc.fmcPitchOn && fmcHold;
-        const bool fmcRoll  = heli.trim.trimOn && fmc.fmcRollOn && fmcHold;
+        //The FMC has an axis: force trim on, and the attitude hold or a director mode on it
+        const auto director = [&heli](const char* mode) { return varTrue(heli, std::string("bmkhs_fd_") + mode); };
+        const bool fmcHold  = fmc.fmcAttHoldAvail
+            && (fmc.attHoldActive || (!onGround && fmc.attitudeHold && fmc.attitudeHold->alwaysOn == 1));
+        const bool fmcPitch = heli.trim.trimOn && fmc.fmcPitchOn && (fmcHold || director("ias") || director("hvr"));
+        const bool fmcRoll  = heli.trim.trimOn && fmc.fmcRollOn && (fmcHold || director("hdg") || director("nav") || director("hvr"));
         //Cyclic in use holds force trim; released and settled, it lets go
         const bool cyclicInUse = (ratePitch && std::abs(cyclicFwdAft) >= RATECMD_DEADBAND)
             || (rateRoll && std::abs(cyclicLeftRight) >= RATECMD_DEADBAND);
@@ -112,8 +129,9 @@ void inputWrite(Heli& heli, bool piloted) {
             //Body rates: + nose down, + roll left - the cyclic's own sense
             const double pitchRate = heli.state.angVelModelSpace.x;
             const double rollRate  = heli.state.angVelModelSpace.y;
-            //Climbing out of a rolling takeoff, the forward key's share of its rate grows with height and the
-            //rest holds the auto taxi pitch floor - with auto taxi, not ported yet
+            //Climbing out, the forward key's share of its rate grows with height; the rest holds the auto taxi pitch floor
+            const double share     = (climb && cyclicFwdAft >= RATECMD_DEADBAND) ? climbShare : 1.0;
+            const double floorHold = RATECMD_HOLD_GAIN * simplifyAngle180(pitch - input.autoTaxiPitchFloor);
             //Resting: cyclic on its trim, the attitude held follows the aircraft
             if (ratePitch) {
                 if (input.rateCommandPitch.rest) {
@@ -123,7 +141,7 @@ void inputWrite(Heli& heli, bool piloted) {
                     pidReset(input.rateCommandPitch.pid);
                 } else {
                     cyclicFwdAft = inputRateCommand(heli, deltaTime, ControlAxis::pitch, cyclicFwdAft,
-                        input.pitchScheme == CyclicScheme::kb, deg(pitchRate), pitch, onGround);
+                        input.pitchScheme == CyclicScheme::kb, deg(pitchRate), pitch, onGround, share, floorHold);
                 }
             }
             if (rateRoll) {
@@ -161,8 +179,17 @@ void inputWrite(Heli& heli, bool piloted) {
         /////////////////////////////////////////////////////////////////////////////////////////////
         // Auto Taxi Roll       /////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////////////
-        //Rolling on the wheels, the hand holds the roll rate at zero - with the wheels, not ported yet
-        cyclicLeftRight = std::clamp(cyclicLeftRight, -1.0, 1.0);
+        //Rolling on the wheels with the roll key or mouse at rest, the hand holds the roll rate at zero:
+        //cyclic into a turn as the aircraft leans out of it, and back off as it stands up
+        if (rateRoll && settings.autoTaxi && onGround && hasWheels
+            && std::abs(input.inputRoll) < RATECMD_DEADBAND && heli.state.gndSpeed >= AUTOPEDAL_TAXI_SPD) {
+            //Roll rate + left, the cyclic's own sense
+            input.autoTaxiRollOut = pidRun(input.pid_autoTaxiRoll, deltaTime, 0.0, deg(heli.state.angVelModelSpace.y));
+        } else {
+            pidReset(input.pid_autoTaxiRoll);
+            input.autoTaxiRollOut = utilSmooth(input.autoTaxiRollOut, 0.0, deltaTime, AUTOTAXI_HAND_TIME);
+        }
+        cyclicLeftRight = std::clamp(cyclicLeftRight + input.autoTaxiRollOut, -1.0, 1.0);
         /////////////////////////////////////////////////////////////////////////////////////////////
         // Cyclic and Pedals    /////////////////////////////////////////////////////////////////////
         /////////////////////////////////////////////////////////////////////////////////////////////
@@ -180,11 +207,17 @@ void inputWrite(Heli& heli, bool piloted) {
         /////////////////////////////////////////////////////////////////////////////////////////////
         double collectiveValue    = input.collectiveOutput;
         const double collectiveIn = input.inputCollective;
-        //Held - a flight director vertical mode driving it (with the FMC, not ported yet), or placed
-        //running in trim - moving the collective takes it back: a lever has to meet it first, so nothing jumps
-        if (input.collectivePickup
+        //Held - a flight director vertical mode driving the lever itself (fmc), or placed running in trim (trimSeedRunning).
+        //Moving the collective takes it back and uncouples the mode - an axis has to meet the lever first, so nothing jumps.
+        const std::array<const char*, 3> vertical{"ralt", "alt", "altp"};
+        const bool coupled = std::any_of(vertical.begin(), vertical.end(), [&heli](const char* mode) { return fmcFdEngaged(heli, mode); });
+        //However the mode let go
+        if (coupled) input.collectivePickup = true;        if (input.collectivePickup
             && input.inputCollectiveMoved
             && (input.keyboardCollective || std::abs(collectiveIn - collectiveValue) < 0.03)) {
+            for (const char* mode : vertical) {
+                if (fmcFdEngaged(heli, mode)) fmcFdMode(heli, mode);
+            }
             input.collectivePickup = false;
         }
         if (!input.collectivePickup) collectiveValue = collectiveIn;

@@ -212,19 +212,19 @@
 // Defaults - a field an aircraft leaves out
 /////////////////////////////////////////////////////////////////////////////////////////////
 //Trim
-#define TRIM_BEEP_RATE              [0.10, 0.10]
+#define TRIM_BEEP_RATE_VALUES       0.10, 0.10
 #define TRIM_BEEP_LAG               0.1         //s
 //Sas
-#define FMC_SAS_AUTHORITY           [0.2, 0.1, 0.1]
+#define FMC_SAS_AUTHORITY_VALUES    0.2, 0.1, 0.1
 //AttitudeHold
-#define FMC_ATT_SUB_MODES           ["pos", "vel", "att"]
+#define FMC_ATT_SUB_MODES_VALUES    "pos", "vel", "att"
 #define FMC_ATT_POS_BELOW_KTS       5
 #define FMC_ATT_VEL_BELOW_KTS       40
 #define FMC_ATT_ATT_BELOW_KTS       30
 #define FMC_ATT_SPD_ABOVE_KTS       40
 #define FMC_ATT_AUTHORITY           0.1
 #define FMC_ATT_ALWAYS_ON           0
-#define FMC_ATT_TRIM_GAIN           [0, 0]
+#define FMC_ATT_TRIM_GAIN_VALUES    0, 0
 #define FMC_ATT_SPD_BAND_KTS        10          //spd out this far below spdAboveKts
 #define FMC_ATT_SPD_MAX_PITCH_DEG   10          //from level; a capture past it eases in at FMC_ATT_SPD_EASE_DPS
 #define FMC_ATT_SPD_EASE_DPS        1           //deg/s - kd x this stays under the authority
@@ -240,13 +240,13 @@
 #define FMC_ALT_DROP_ABOVE_TQ       0.98
 #define FMC_ALT_BEEP_HOLD_S         0.5         //held this long, the beep moves at its rate
 //HeadingHold
-#define FMC_HDG_SUB_MODES           ["hdg", "yaw", "trn"]
+#define FMC_HDG_SUB_MODES_VALUES    "hdg", "yaw", "trn"
 #define FMC_HDG_BELOW_KTS           5
 #define FMC_HDG_BLEND_TO_KTS        40
 #define FMC_HDG_AUTHORITY           0.1
-#define FMC_HDG_BREAKOUT            [0.05, 0.10, 0.20]
+#define FMC_HDG_BREAKOUT_VALUES     0.05, 0.10, 0.20
 #define FMC_HDG_TRN_ENTER_BANK_DEG  7
-#define FMC_HDG_TRN_EXIT            [3, 3, 0]   //deg, deg/s, s
+#define FMC_HDG_TRN_EXIT_VALUES     3, 3, 0     //deg, deg/s, s
 #define FMC_HDG_BANK_PER_DEG        1           //heading error to bank, at speed
 #define FMC_HDG_MAX_BANK_DEG        3
 #define FMC_HDG_SAS_REENGAGE_S      1           //attitude hold off
@@ -276,5 +276,24 @@
 #define FMC_FD_ACCEL_FILTER_S       0.5         //ground acceleration filter, HVR base attitude
 #define FMC_FD_HVR_HOLD_KTS        0.5         //stopped - slowed or beeped below this, holds the spot
 #define FMC_FD_HANDOFF_SEC          1.0
+
+//The lists above, as each language writes one - an SQF array, or a C++ initialiser for the DLL
+#ifdef __cplusplus
+#define TRIM_BEEP_RATE              {TRIM_BEEP_RATE_VALUES}
+#define FMC_SAS_AUTHORITY           {FMC_SAS_AUTHORITY_VALUES}
+#define FMC_ATT_SUB_MODES           {FMC_ATT_SUB_MODES_VALUES}
+#define FMC_ATT_TRIM_GAIN           {FMC_ATT_TRIM_GAIN_VALUES}
+#define FMC_HDG_SUB_MODES           {FMC_HDG_SUB_MODES_VALUES}
+#define FMC_HDG_BREAKOUT            {FMC_HDG_BREAKOUT_VALUES}
+#define FMC_HDG_TRN_EXIT            {FMC_HDG_TRN_EXIT_VALUES}
+#else
+#define TRIM_BEEP_RATE              [TRIM_BEEP_RATE_VALUES]
+#define FMC_SAS_AUTHORITY           [FMC_SAS_AUTHORITY_VALUES]
+#define FMC_ATT_SUB_MODES           [FMC_ATT_SUB_MODES_VALUES]
+#define FMC_ATT_TRIM_GAIN           [FMC_ATT_TRIM_GAIN_VALUES]
+#define FMC_HDG_SUB_MODES           [FMC_HDG_SUB_MODES_VALUES]
+#define FMC_HDG_BREAKOUT            [FMC_HDG_BREAKOUT_VALUES]
+#define FMC_HDG_TRN_EXIT            [FMC_HDG_TRN_EXIT_VALUES]
+#endif
 
 #endif

@@ -18,6 +18,7 @@ Returns:
 #include "bmkhs_helisim_core.h"
 #include "functions/config/config.h"
 #include "functions/core/core.h"
+#include "functions/net/net.h"
 #include "functions/util/util.h"
 
 #include <filesystem>
@@ -33,27 +34,32 @@ void coreConfig(Heli& heli, const Config& config) {
     heli.useCoreRigidBody = getNumber(config, "useCoreRigidBody") > 0;
 
     environmentVariables(heli);
-    //damageVariables - not ported yet
+    damageVariables(heli, config);
     airfoilVariables(heli, config);
     stateVariables(heli);
     inputVariables(heli, config);
     fmcVariables(heli, config);
-    trimVariables(heli);
+    trimVariables(heli, config);
     systemsVariables(heli);
-    //apuVariables, controlsVariables, systemsComponents - not ported yet
+    controlsVariables(heli, config);
+    systemsComponents(heli, config);
     fuelVariables(heli, config);
     dcsVariables(heli, config);
-    //massVariables - not ported yet
+    massVariables(heli, config);
     rigidBodyVariables(heli, config);
-    //fuelSet - not ported yet
+    fuelSet(heli);
     engineVariables(heli, config);
     fuselageVariables(heli, config);
     wingVariables(heli, config);
-    //suspensionVariables - not ported yet
+    //After the controls: the brake and lock controls it names must be declared
+    suspensionVariables(heli, config);
     transmissionVariables(heli);
     simpleRotorVariables(heli, config);
     actuatorVariables(heli, config);
     //prestonVariables - not ported yet
+
+    varSeedGates(heli, config);
+    netNamesMake(heli);
 
     //rotorVariables is the blade element rotor, not in the DLL; fmDebugVariables is the sim's debug readout
 }

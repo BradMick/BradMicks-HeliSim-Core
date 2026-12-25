@@ -48,8 +48,8 @@ void rigidBodyUpdate(Heli& heli) {
     const Sim& sim = heli.sim;
     const double missionTime = coreMission().missionTime;
 
-    //EpeContactStart - when it last touched something. Without Core's wheels every touch counts:
-    //rigidBodyContact, which lets by the ground under them, comes with the suspension - not ported yet
+    //EpeContactStart - when it last touched something. A touch with what Core's wheels stand on is not one, and only the
+    //sim knows what that is: the entry leaves it out (Arma's fn_rigidBodyContact)
     if (sim.epeContactStart) rigidBody.rigidBodyContactTime = missionTime;
 
     //Nothing written until this frame writes it
@@ -79,6 +79,8 @@ void rigidBodyUpdate(Heli& heli) {
     }
 
     const double deltaTime     = heli.state.deltaTime;
+    //The frame's own. The idle gate skips the mass, so an aircraft nobody has boarded has the sim's.
+    const double mass          = (heli.mass.gwt > 0.0) ? heli.mass.gwt : sim.mass;
     const Vec3 forceImpulse    = rigidBody.rigidBodyForce * deltaTime;
     const Vec3 momentImpulse   = rigidBody.rigidBodyMoment * deltaTime;
     rigidBody.rigidBodyForce   = Vec3{};
@@ -90,7 +92,7 @@ void rigidBodyUpdate(Heli& heli) {
 
     //Force equations (3.1-3.3), in earth axes: the forces over the mass, and gravity
     const Vec3 forceWorld = ((right * forceImpulse.x) + (dir * forceImpulse.y)) + (up * forceImpulse.z);
-    Vec3 vel = (rigidBody.rigidBodyVel + (forceWorld * (1.0 / sim.mass))) + Vec3{0.0, 0.0, -GRAVITY * deltaTime};
+    Vec3 vel = (rigidBody.rigidBodyVel + (forceWorld * (1.0 / mass))) + Vec3{0.0, 0.0, -GRAVITY * deltaTime};
     //Limit: past RIGID_BODY_SPEED_MAX the velocity is scaled back to it, its direction kept
     const double speed = vectorMagnitude(vel);
     if (speed > RIGID_BODY_SPEED_MAX) vel = vel * (RIGID_BODY_SPEED_MAX / speed);

@@ -22,6 +22,13 @@ Author:
 ---------------------------------------------------------------------------- */
 params ["_heli"];
 
+//On the DLL the tanks are its own. Told first of a tank just fitted or taken out
+if (_heli getVariable ["bmkhs_coreDll", false]) exitWith {
+    [_heli] call bmkhs_fnc_dllTell;
+    (["fuelSet", [_heli getVariable "bmkhs_dllId", fuel _heli]] call bmkhs_fnc_dllCall) params ["_ok", "_answer"];
+    if (_ok) then { [_heli, (parseSimpleArray _answer) select 1] call bmkhs_fnc_dllApply };
+};
+
 private _percentFuel = fuel _heli;
 private _fuelTanks   = _heli getVariable ["bmkhs_fuelTanks", []];
 private _auxTanks    = _heli getVariable ["bmkhs_auxTanks",  []];

@@ -166,12 +166,10 @@ if (_cost isNotEqualTo []) then {
     _packNames sort true;
     _costItems pushBack ((_packNames apply {_x + ":" + ((_packCost get _x) call _perFrameMs)}) joinString ";");
 };
-//What flew it, and on the DLL its call: writing the state, the DLL, reading the answer. They are inside enginesMs, or,
-//the flight model alone on the DLL (DLL-FM), inside rotorsMs
+//What flew it, and on the DLL its call: writing the state, the DLL, reading the answer. They are inside enginesMs
 private _coreItems = ["SQF", "", "", ""];
-private _fmDll     = _heli getVariable ["bmkhs_flightModelDll", false];
-if (_fmDll || {_heli getVariable ["bmkhs_coreDll", false]}) then {
-    _coreItems = [["DLL", "DLL-FM"] select _fmDll] + ((_heli getVariable "bmkhs_dllCost") apply {
+if (_heli getVariable ["bmkhs_coreDll", false]) then {
+    _coreItems = ["DLL"] + ((_heli getVariable "bmkhs_dllCost") apply {
         if (_cost isEqualTo []) then { "" } else { (_x * 1000 / ((_cost select 0) max 1)) toFixed 3 }
     });
     _heli setVariable ["bmkhs_dllCost", [0, 0, 0]];

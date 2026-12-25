@@ -17,6 +17,9 @@ Returns:
 ---------------------------------------------------------------------------- */
 #include "bmkhs_helisim_core.h"
 #include "functions/arma/arma.h"
+#include "functions/arma/armaWriter.h"
+#include "functions/core/core.h"
+#include "functions/net/net.h"
 
 #include <cstring>
 #include <exception>
@@ -52,28 +55,70 @@ extern "C" __declspec(dllexport) int __stdcall RVExtensionArgs(char* output, uns
             return numbers.empty() ? 0.0 : numbers[0];
         };
 
+        const int id = argsCount > 0 ? static_cast<int>(number(0)) : 0;
+        //What it did, then all that came of it
+        const auto after = [&](bool did) {
+            Writer w;
+            w.open();
+            w.put(did);
+            armaAfter(w, id);
+            w.close();
+            return answer(output, outputSize, w.text, 0);
+        };
+
         std::string error;
         if (asked == "update" && argsCount == 2) {
-            const std::string result = armaUpdate(static_cast<int>(number(0)), armaNumbers(args[1]));
+            const std::string result = armaUpdate(id, armaNumbers(args[1]));
             return answer(output, outputSize, result.empty() ? "The state is not what this DLL reads." : result, result.empty() ? 1 : 0);
         }
-        if (asked == "flightModel" && argsCount == 2) {
-            const std::string result = armaFlightModel(static_cast<int>(number(0)), armaNumbers(args[1]));
-            return answer(output, outputSize, result.empty() ? "The state is not what this DLL reads." : result, result.empty() ? 1 : 0);
-        }
-        if (asked == "names") return answer(output, outputSize, armaNames(), 0);
+        if (asked == "names" && argsCount == 2) return answer(output, outputSize, armaNames(id, static_cast<std::size_t>(number(1))), 0);
         if (asked == "carryNames") return answer(output, outputSize, armaCarryNames(), 0);
-        if (asked == "carryOut" && argsCount == 1) return answer(output, outputSize, armaCarryOut(static_cast<int>(number(0))), 0);
+        if (asked == "carryOut" && argsCount == 1) return answer(output, outputSize, armaCarryOut(id), 0);
         if (asked == "control" && argsCount == 3) {
-            inputControlHandle(static_cast<int>(number(0)), armaText(args[1]).c_str(), number(2) > 0.5);
+            inputControlHandle(id, armaText(args[1]).c_str(), number(2) > 0.5);
+            return after(true);
+        }
+        if (asked == "controlSet" && argsCount == 4) {
+            const std::string name = armaText(args[1]);
+            const int position     = static_cast<int>(number(2));
+            return after(number(3) > 0.5 ? controlStep(coreHeli(id), name, position) : controlSet(coreHeli(id), name, position));
+        }
+        if (asked == "analog" && argsCount == 3) {
+            inputAnalogHandler(id, armaText(args[1]).c_str(), number(2));
+            return after(true);
+        }
+        if (asked == "fuelSet" && argsCount == 2) {
+            coreHeli(id).sim.fuel = number(1);
+            fuelSet(coreHeli(id));
+            return after(true);
+        }
+        if (asked == "load" && argsCount == 2) { armaLoad(id, armaArray(args[1])); return answer(output, outputSize, "", 0); }
+        if (asked == "damage" && argsCount == 2) { armaDamage(id, armaArray(args[1])); return answer(output, outputSize, "", 0); }
+        if (asked == "vars" && argsCount == 2) { armaVars(id, armaArray(args[1])); return answer(output, outputSize, "", 0); }
+        if (asked == "limits" && argsCount == 2) { armaLimits(id, armaArray(args[1])); return answer(output, outputSize, "", 0); }
+        if (asked == "waypoint" && argsCount == 2) {
+            //A map position in its whole meters and the rest, or none
+            const std::vector<double> at = armaNumbers(args[1]);
+            std::optional<Vec3>& waypoint = coreHeli(id).fmc.fdWaypoint;
+            if (at.size() == 6) waypoint = Vec3{at[0] + at[3], at[1] + at[4], at[2] + at[5]};
+            else waypoint.reset();
             return answer(output, outputSize, "", 0);
+        }
+        if (asked == "netSend" && argsCount == 1) {
+            std::vector<std::uint8_t> packet(4096);
+            packet.resize(static_cast<std::size_t>(coreNetSend(id, packet.data(), static_cast<int>(packet.size()))));
+            return answer(output, outputSize, netToText(packet), packet.empty() ? 1 : 0);
+        }
+        if (asked == "netReceive" && argsCount == 2) {
+            const std::vector<std::uint8_t> packet = netFromText(armaText(args[1]));
+            return after(coreNetReceive(id, packet.data(), static_cast<int>(packet.size())));
         }
         if (asked == "settings" && argsCount == 1) {
             error = armaSettings(armaNumbers(args[0]));
         } else if (asked == "carryIn" && argsCount == 2) {
-            error = armaCarryIn(static_cast<int>(number(0)), armaNumbers(args[1]));
-        } else if (asked == "config" && argsCount == 6) {
-            error = armaConfig(static_cast<int>(number(0)), armaNumbers(args[1]), armaNumbers(args[2]), number(3), number(4), armaText(args[5]));
+            error = armaCarryIn(id, armaNumbers(args[1]));
+        } else if (asked == "config" && argsCount == 7) {
+            error = armaConfig(id, armaNumbers(args[1]), armaNumbers(args[2]), number(3), number(4), armaArray(args[5]), armaText(args[6]));
         } else {
             error = "Not a function of this DLL, or not its arguments: " + std::string(asked);
         }

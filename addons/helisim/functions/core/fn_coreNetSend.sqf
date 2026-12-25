@@ -17,6 +17,12 @@ Author:
 ---------------------------------------------------------------------------- */
 params ["_heli"];
 
+//The DLL's is one bit-packed text: the switches and modes are in it, a bit each
+if (_heli getVariable ["bmkhs_coreDll", false]) exitWith {
+    (["netSend", [_heli getVariable "bmkhs_dllId"]] call bmkhs_fnc_dllCall) params ["_ok", "_packet"];
+    if (_ok) then { _heli setVariable ["bmkhs_netState", _packet, true] };
+};
+
 //Copies of the arrays, not the live ones - the model keeps writing to those after this has gone out.
 //The list is Core's plus the aircraft's own, as fn_coreConfig built it.
 _heli setVariable ["bmkhs_netState", [

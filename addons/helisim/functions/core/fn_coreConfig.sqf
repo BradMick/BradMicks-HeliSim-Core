@@ -75,3 +75,8 @@ _heli setVariable ["bmkhs_useCoreRigidBody",    getNumber (_config >> "useCoreRi
 [_heli] call bmkhs_fnc_fmDebugVariables;
 
 { _heli setVariable _x } forEach _arrived;
+
+//Declared afresh: the DLL, if it has the aircraft, is given it again
+_heli setVariable ["bmkhs_coreDll",      false];
+_heli setVariable ["bmkhs_coreDllAsked", false];
+_heli setVariable ["bmkhs_dllShown",     false];

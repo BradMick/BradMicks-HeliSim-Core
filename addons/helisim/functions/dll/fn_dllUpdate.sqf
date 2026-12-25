@@ -3,9 +3,9 @@ Function: bmkhs_fnc_dllUpdate
 
 Description:
     The frame of an aircraft on Core's DLL, in the place of fn_coreUpdate's from the
-    environment to the rigid body. The SQF keeps what is Arma's or not in the DLL:
-    reading the controls, g-stress, fuel, mass, the engine's damage and the
-    drivetrain's torque. The DLL flies the rest and this writes it to the aircraft.
+    environment to the rigid body. The DLL flies all of it. The SQF does what only it
+    can: reads the player's controls, looks for the ground under the wheels, tells
+    the DLL what Arma or a pack has changed, and writes the answer to the aircraft.
 
 Parameters:
     _heli  - The helicopter [Object]
@@ -15,60 +15,81 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
+#include "\bmkhs_helisim\functions\suspension\suspension.hpp"
 params ["_heli", "_marks"];
 
-private _deltaTime = _heli getVariable "bmkhs_deltaTime";
-
-[_heli] call bmkhs_fnc_damageGStress;
+private _deltaTime  = _heli getVariable "bmkhs_deltaTime";
+private _useSystems = _heli getVariable "bmkhs_useSystems";
 _marks pushBack diag_tickTime;
 
 private _piloted = [_heli] call bmkhs_fnc_inputRead;
 _marks pushBack diag_tickTime;
 
-[_heli] call bmkhs_fnc_fuelUpdate;
-[_heli] call bmkhs_fnc_fuelMgmtUpdate;
-[_heli] call bmkhs_fnc_massUpdate;
+[] call bmkhs_fnc_dllSettings;
+[_heli] call bmkhs_fnc_dllTell;
 _marks pushBack diag_tickTime;
 
-//Arma's engine, as fn_engineUpdate has it without systems: placed running, the editor's Hot Start, and running on when someone gets out
+//Arma's engine, as fn_engineUpdate has it: placed running, the editor's Hot Start, and, without systems, running on when
+//someone gets out
 private _placed = false;
-if (_heli getVariable "bmkhs_engFirstFrame") then {
-    [_heli, "bmkhs_engFirstFrame", false] call bmkhs_fnc_utilUpdateNetworkGlobal;
-    _placed = isEngineOn _heli;
-};
-private _engState = _heli getVariable "bmkhs_engState";
+if (_heli getVariable "bmkhs_engFirstFrame") then { _placed = isEngineOn _heli };
+private _allOff = ((_heli getVariable "bmkhs_engState") findIf {_x != "OFF"}) < 0;
 if (_heli getVariable ["bmkhs_hotStart", false]) then {
     _heli setVariable ["bmkhs_hotStart", false, true];
-    if ((_engState findIf {_x != "OFF"}) < 0) then {
+    if (_allOff) then {
         _heli engineOn true;
         _placed = true;
     };
 };
-if (isNil {_heli getVariable "bmkhs_getOutEH"}) then {
-    _heli setVariable ["bmkhs_getOutEH", _heli addEventHandler ["GetOut", {
-        (_this select 0) setVariable ["bmkhs_getOutFrame", diag_frameNo];
-    }]];
+private _awake = _placed || {isEngineOn _heli};
+if (!_useSystems) then {
+    if (isNil {_heli getVariable "bmkhs_getOutEH"}) then {
+        _heli setVariable ["bmkhs_getOutEH", _heli addEventHandler ["GetOut", {
+            (_this select 0) setVariable ["bmkhs_getOutFrame", diag_frameNo];
+        }]];
+    };
+    private _justOut = (diag_frameNo - (_heli getVariable ["bmkhs_getOutFrame", -10])) <= 1;
+    if (!_awake && {_justOut || {((crew _heli) findIf {alive _x}) < 0}} && {!_allOff}) then {
+        _heli engineOn true;
+        _awake = true;
+    };
 };
-private _awake   = _placed || {isEngineOn _heli};
-private _justOut = (diag_frameNo - (_heli getVariable ["bmkhs_getOutFrame", -10])) <= 1;
-if (!_awake && {_justOut || {((crew _heli) findIf {alive _x}) < 0}} && {(_engState findIf {_x != "OFF"}) >= 0}) then {
-    _heli engineOn true;
-    _awake = true;
+
+//The wheels: sat on the ground once, then what is under each
+private _wheels = _heli getVariable "bmkhs_wheels";
+private _sat    = false;
+private _ground = [];
+if (_wheels isNotEqualTo []) then {
+    if (!(_heli getVariable "bmkhs_suspPlaced") && {_deltaTime > 0.0}) then {
+        _heli setVariable ["bmkhs_suspPlaced", true];
+        [_heli] call bmkhs_fnc_suspensionPlace;
+        _sat = (_heli getVariable "bmkhs_suspHeldPose") isNotEqualTo [];
+        _heli setVariable ["bmkhs_suspHeldPose", []];
+    };
+    //Clear of the ground by more than any wheel reaches, none has any
+    if (((getPos _heli) select 2) < 10.0) then {
+        //Where Core has the model center - Arma's step has moved it since Core wrote it
+        private _moved = [[0.0, 0.0, 0.0], (_heli getVariable "bmkhs_rigidBodyPos") vectorDiff (getPosWorld _heli)] select (_heli getVariable "bmkhs_rigidBodyActive");
+        private _under = [];
+        {
+            private _bottom = (_heli modelToWorldWorld ((_x get "position") vectorAdd [0.0, 0.0, -(_x get "radius")])) vectorAdd _moved;
+            private _hits   = lineIntersectsSurfaces [_bottom vectorAdd [0.0, 0.0, SUSP_RAY_ABOVE], _bottom vectorAdd [0.0, 0.0, -(_x get "sag")], _heli, objNull, true, 1, "GEOM"];
+            if (_hits isEqualTo []) then {
+                _ground append [false, 0];
+                _under pushBack [objNull, objNull];
+            } else {
+                _ground append [true, _hits select 0 select 0 select 2];
+                _under pushBack [_hits select 0 select 2, _hits select 0 select 3];
+            };
+        } forEach _wheels;
+        //What each stands on, for the contacts (bmkhs_fnc_rigidBodyContact)
+        _heli setVariable ["bmkhs_wheelGround", _under];
+    };
 };
-if ((_heli getVariable ["bmkhs_acBusOn", false]) isNotEqualTo _awake) then {
-    { [_heli, _x, _awake] call bmkhs_fnc_utilUpdateNetworkGlobal } forEach ["bmkhs_acBusOn", "bmkhs_dcBusOn", "bmkhs_battBusOn"];
-    { [_heli, _x, [0.0, 3000.0] select _awake] call bmkhs_fnc_utilUpdateNetworkGlobal } forEach ["bmkhs_priHydPsi", "bmkhs_utilHydPsi"];
-};
-if (_heli getVariable "bmkhs_shiftLocked") then {
-    _heli setVariable ["bmkhs_shiftLocked", false];
-    [_heli, "mainRotor", 0] call bmkhs_fnc_damageSet;
-};
-[_heli, _deltaTime] call bmkhs_fnc_engineFuelAvail;
-[] call bmkhs_fnc_dllSettings;
 
 //The frame
 private _t0   = diag_tickTime;
-private _args = [_heli getVariable "bmkhs_dllId", [_deltaTime, [_heli, _awake, _placed, _piloted] call bmkhs_fnc_dllState]];
+private _args = [_heli getVariable "bmkhs_dllId", [_deltaTime, [_heli, _awake, _placed, _piloted, _sat, _ground] call bmkhs_fnc_dllState]];
 private _t1   = diag_tickTime;
 private _call = "bmkhs_helisim_core" callExtension ["update", _args];
 private _t2   = diag_tickTime;
@@ -84,23 +105,23 @@ if ((_call select 1) != 0 || {(_call select 2) != 0}) exitWith {
     for "_i" from 1 to 6 do { _marks pushBack diag_tickTime };
 };
 
-(parseSimpleArray (_call select 0)) params ["_body", "_force", "_moment", "_rainRate", "_log", "_values"];
-{ _heli setVariable [_x, _values select _forEachIndex] } forEach bmkhs_dllNames;
+(parseSimpleArray (_call select 0)) params ["_body", "_force", "_moment", "_rainRate", "_log", "_held", "_weight", "_fuel", "_animations", "_after"];
+[_heli, _after] call bmkhs_fnc_dllApply;
 bmkhs_envRainRate = _rainRate;
 if (_log != "") then { { diag_log text _x } forEach (_log splitString endl) };
 private _cost = _heli getVariable "bmkhs_dllCost";
 _cost set [0, (_cost select 0) + (_t1 - _t0)];
 _cost set [1, (_cost select 1) + (_t2 - _t1)];
 _cost set [2, (_cost select 2) + (diag_tickTime - _t2)];
-//The DLL's whole frame counts as the engines' part; the rotors, surfaces and wheels are in it
-_marks pushBack diag_tickTime;
+//The DLL's whole frame counts as the engines' part; the systems, rotors, surfaces and wheels are in it
+for "_i" from 1 to 5 do { _marks pushBack diag_tickTime };
 
-[_heli, _deltaTime] call bmkhs_fnc_engineDamage;
-[_heli] call bmkhs_fnc_systemsUpdate;
-_marks pushBack diag_tickTime;
-for "_i" from 1 to 3 do { _marks pushBack diag_tickTime };
-
-//To the aircraft: where Core's rigid body has it, or the frame's force for Arma's physics
+//To the aircraft: its weight and fuel, then where Core's rigid body has it, or the frame's force for Arma's physics
+if (_weight isNotEqualTo []) then {
+    _heli setCenterOfMass (_weight select 1);
+    _heli setMass (_weight select 0);
+};
+if (_fuel >= 0) then { _heli setFuel _fuel };
 if (_body isNotEqualTo []) then {
     _body params ["_posASL", "_vel", "_dir", "_up", "_angVel"];
     _heli setVelocityTransformation [_posASL, _posASL, _vel, _vel, _dir, _dir, _up, _up, 1.0];
@@ -110,6 +131,23 @@ if (_body isNotEqualTo []) then {
     //addTorque is world space and left-handed
     _heli addTorque (_heli vectorModelToWorld (_moment vectorMultiply -1));
 };
+//Held where it stands, or stopped, by its wheels
+if (_held isNotEqualTo []) then {
+    if (count _held == 3) then {
+        _heli setPosWorld (_held select 0);
+        _heli setVectorDirAndUp [_held select 1, _held select 2];
+    };
+    _heli setVelocity [0.0, 0.0, 0.0];
+    _heli setAngularVelocity [0.0, 0.0, 0.0];
+};
+//The gear and the stabilator
+{
+    _x params ["_stroke", "_swivel"];
+    private _wheel = _wheels select _forEachIndex;
+    if (_stroke >= 0.0 && {(_wheel get "compressionSource") != ""}) then { _heli animateSource [_wheel get "compressionSource", _stroke, true] };
+    if ((_wheel get "animationSource") != "") then { _heli animateSource [_wheel get "animationSource", _swivel, true] };
+} forEach _animations;
+if (_heli getVariable "bmkhs_dllHasStabilator") then { _heli animate ["Hstab", _heli getVariable "bmkhs_stabilatorPosition"] };
 _marks pushBack diag_tickTime;
 
 [_heli] call bmkhs_fnc_rotorEffects;

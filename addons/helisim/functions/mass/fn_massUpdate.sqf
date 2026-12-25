@@ -22,6 +22,8 @@ params ["_heli"];
 #include "\bmkhs_helisim\functions\damage\gStress.hpp"
 
 if (!local _heli) exitWith {};
+//On the DLL its weight is worked out there, each frame
+if (_heli getVariable ["bmkhs_coreDll", false]) exitWith {};
 
 private _fs0       = _heli getVariable "bmkhs_fsDatum";
 private _fwdCg     = _heli getVariable "bmkhs_fwdCgLimit";

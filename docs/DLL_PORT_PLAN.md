@@ -1345,35 +1345,54 @@ to the force and moment Core hands DCS: worst difference 0.000000 N and 0.000000
 
 ### 3.18 The Arma entry - a test
 
-`feature/arma-dll`, flown on the AH-6J 2026-12-25 to 81 kt, switched in the hover and at 80 kt: "working great". The user's question: is the DLL faster in Arma than the SQF. So both are there, and one key switches
+`feature/arma-dll`. The flying path was flown on the AH-6J 2026-12-25 to 81 kt, switched in the hover and at 80 kt: "working great". The user's question: is the DLL faster in Arma than the SQF. So both are there, and one key switches
 them in flight: Core: SQF / DLL (`bmkhs_coreToggle`, End), which flips the setting Core (`bmkhs_useDll`, Testing). `fn_coreUpdate` sees the change
 at its next frame.
 
-- **Which aircraft:** single player and the Simple rotor. One with no systems, no FMC and no wheels flies whole on the DLL: the AH-6J and the OH-6A.
-  Any other conventional one, the AH-64D and the UH-60, has its flight model alone on it. A tandem stays on the SQF, and `fn_dllSwitch` says why.
-- **The flight model alone** (`fn_dllFlightModel`, `armaFlightModel.cpp`; flown on the AH-64D 2026-12-25, to 60 kt, not on the UH-60): the rotors, the fuselage and the wings, in the place of
-  `fn_coreUpdateFlightModel`'s own. The SQF flies the rest and sends what they read each frame; the DLL answers with one force and moment, each
-  rotor's thrust, torque, inertia and azimuth, and the stabilator's angle. The DLL keeps nothing between frames, so a switch has nothing to carry. A
-  trim solve's runs go through it too. The flight log's `core` says `DLL-FM` and the call's three columns are inside `rotorsMs`. On the AH-64D in
-  the air under 40 kt (log 09-56-30, 42 rows of SQF, 224 of DLL) the flight model went from 3.31 to 0.26 ms a frame and Core from 10.4 to 7.4.
-- **The frame** (`fn_dllUpdate`, in the place of `fn_coreUpdate`'s from the environment to the rigid body). The SQF keeps what is Arma's or not
-  ported: `fn_inputRead` with Arma's menus, map, freelook and Zeus (`inputGiven`), g-stress, fuel, mass (`massGiven`), Arma's engine on and off,
-  the engine's damage, the drivetrain's torque, the effects and displays. One `update` call flies the rest. The SQF writes the rigid body, or the
-  force, to the aircraft, and publishes the 61 variables what is left of the SQF reads (`PUBLISHED`, `armaUpdate.cpp`).
+- **Which aircraft:** every conventional one with the Simple rotor flies whole on the DLL: systems, switches, FMC, fuel, weight, damage and wheels
+  among it. A tandem stays on the SQF, and `fn_dllSwitch` says why.
+- **The frame** (`fn_dllUpdate`, in the place of `fn_coreUpdate`'s from the environment to the rigid body). The SQF keeps what only it can do: reading
+  the controls (`fn_inputRead`), the rays that find the ground under each wheel, placing the aircraft on its wheels once (`fn_suspensionPlace`), the
+  effects and the displays. One `update` call flies the rest, and the SQF writes the answer to the aircraft: where it is, its weight, its fuel, its
+  hitpoints, Arma's engine, the gear and the stabilator.
+- **A pack's names** (`functions/var`). A gate, a switch and a display name a variable, `bmkhs_dcBusOn`. In the DLL that name is Core's own field
+  (`BoundVar`) or a value kept by name (`Heli::vars`), one or the other, in any case of letters. What a pack names in a gate and Core does not write
+  is declared too (`varSeedGates`), so the entry knows to pass it on.
+- **Only what has changed crosses, both ways.** Out, the answer names each variable by its place in the aircraft's list (`armaNames`,
+  `armaChanges`, `fn_dllApply`). In, `fn_dllTell` compares and sends the hitpoints, what is aboard, the limits, the waypoint, and any variable a pack
+  has written over what the DLL last gave: a fire handle on the APU button is seen as the SQF's `controlsUpdate` sees it. An answer Arma has no room
+  for goes on in the next.
+- **The functions packs call** pass through where the aircraft is on the DLL: `controlSet`, `fuelSet`, `inputControlHandle`, the director's targets.
+  `massUpdate` does nothing there. No pack changes.
 - **What Arma sends is text, six figures a number.** A map position goes as its whole meters and the rest apart (`fn_dllState`). While Core's rigid
   body has the aircraft the DLL keeps its own position, so nothing is rounded frame to frame.
 - **The declarations** come from the game's config, written out as a pack writes them (`fn_dllConfigText`), and go through the DLL's own reader.
-- **A switch carries 97 variables and every loop's memory over** (`CARRIED`, `armaCarry.cpp`, one list for both ways), Core's rigid body among
-  them. Taking the aircraft again from Arma, as it first did, lost 47 fpm a switch: Arma's own speed has a frame of gravity on it (flown 2026-12-25).
-- **Not in the DLL's flight:** blade, tail and rotor damage, and the SQF's start in the air of an aircraft too heavy to hover. The flight log's
-  `forces` is blank.
+- **The running state is one list** (`functions/net/carry.h`: each group's `Carried`, and the loops), for a switch between the SQF and the DLL. Core's
+  rigid body is in it: taking the aircraft again from Arma, as it first did, lost 47 fpm a switch (flown 2026-12-25). Not carried: the director's one
+  second blend, the speed hold's last pitch, and the clocks of the engine's time limits, which start again.
+- **Multiplayer** (`functions/net`). Core packs the state itself, for Arma and DCS alike: `coreNetSend` fills one packet, `coreNetReceive` takes it.
+  Bit by bit: a truth is a bit with one ahead of it for its kind, a choice as many as it has places for, a number as its range and step need, and one
+  outside its range goes whole, so nothing is cut off. `netState` is the one list, read and written by the same lines. Each packet is whole, so a
+  late or missed one is put right by the next, and carries a number made from the aircraft's lists: another pack's or Core's is not read. In Arma it
+  is the text of `bmkhs_netState`, six bits a letter, ten times a second. The SQF never decodes it (the user, 2026-12-25): each machine's own DLL
+  does. So SQF or DLL is one setting for the whole game, and the SQF's network code is as it was. The AH-64D's packet is about 410 bytes, the AH-6J's 260.
+  How a DCS mod sends its own bytes between players is not known yet.
 - **Measured by the flight log:** `core` says which flew, `coreMs` is Core's whole frame, and `dllPackMs`, `dllCallMs` and `dllUnpackMs` are the
   call's parts, all inside `enginesMs`.
 - **What it is worth,** the AH-6J's flight logs of 2026-12-25 (09-23-28 and 09-32-36), means a frame, SQF against DLL: under 40 kt 7.9 to 2.9 ms and 36 to
   50 fps; at 80 kt 10.5 to 4.3 ms and 27 to 34 fps. The call is about 0.3 ms of it, 0.6 at 80 kt. The views were not the same, so the times are to be trusted before the fps.
 - **Arma's side** (BI's callExtension page): the file is `bmkhs_helisim_core_x64.dll` in Core's mod folder, the answer 10,240 bytes at most, an
   extension BattlEye does not list is blocked. Core's answer is about 1,000 bytes here.
-- **Checked outside Arma,** called with Arma's text: starts in trim in the air at 48.8% torque and 1,361 kg; a switch in forward flight, five seconds
+- **The flight model alone on the DLL,** a step on the way and since removed, flown on the AH-64D 2026-12-25 to 60 kt: in the air under 40 kt (log
+  09-56-30) the flight model went from 3.31 to 0.26 ms a frame and Core from 10.4 to 7.4.
+- **The whole port, flown on the AH-64D 2026-12-25** to 63 kt (log 10-36-36), no script errors: Core 10.7 ms a frame on the SQF and 2.3 on the
+  DLL on the ground; 1.9 on the DLL in the air, against the SQF's 10.4 there in the flight before. The holds, a switch in the air and multiplayer were
+  not in that flight.
+- **Checked outside Arma before it,** by a script calling the DLL as Arma does with the AH-64D's own declarations:
+  a cold start on the battery, the APU and both engines to a hover at 94% torque; the APU button forced off from outside; the lever refused with the
+  rotor brake on; a tank fitted, taken out and holed; the battery broken and repaired; a switch in flight, 0.0000 m apart five seconds on; a packet
+  read back right, and the next owner carrying on from it. A frame is 0.14 ms.
+- **The flying path, checked outside Arma,** called with Arma's text: starts in trim in the air at 48.8% torque and 1,361 kg; a switch in forward flight, five seconds
   on, has torque, Nr, trims and attitude the same as the aircraft that did not switch, 0.27 m apart. The DLL's own time is 0.015 ms a frame.
 
 `bmkhs_helisim_core_x64.dll` at the repository's root is `helisim_dll`'s Release build, copied by hand after each one. The DCS AH-6J's is as flown.

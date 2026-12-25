@@ -6,8 +6,8 @@ Description:
     stick, the pedals, the collective lever and the mouse, each way its own
     bind. inputScheme decides whether it takes the axis.
 
-    The flight director's targets come with the flight director - not ported yet.
-    Freelook on the mouse is the sim's.
+    A flight director target's value is a fraction, 0..1, of its declared range,
+    so an axis and a cockpit knob are the same input. Freelook on the mouse is the sim's.
 
 Parameters:
     heli  - The helicopter [Heli]
@@ -29,6 +29,17 @@ namespace bmkhs {
 void inputAnalogHandler(Heli& heli, std::string_view name, double value) {
     //Gate on HeliSim being initialised, not on an airframe class - Core is airframe-agnostic
     if (!heli.initialised || !std::isfinite(value)) return;
+
+    //Flight director targets
+    for (const auto& [bind, target] : {std::pair{"bmkhs_fdRaltTarget", "ralt"}, std::pair{"bmkhs_fdAltTarget", "alt"}, std::pair{"bmkhs_fdAltpTarget", "altp"},
+                                       std::pair{"bmkhs_fdIasTarget", "ias"}, std::pair{"bmkhs_fdHdgTarget", "hdg"}}) {
+        if (name != bind) continue;
+        if (!heli.fmc.flightDirector) return;
+        const auto declared = heli.fmc.flightDirector->targets.find(target);
+        if (declared == heli.fmc.flightDirector->targets.end()) return;
+        fmcFdTarget(heli, target, linearConversion(0.0, 1.0, value, declared->second.min, declared->second.max, true));
+        return;
+    }
 
     Input& input = heli.input;
     struct Bind { std::string_view name; double& out; ControlAxis axis; InputSource source; };

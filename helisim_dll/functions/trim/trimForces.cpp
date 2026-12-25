@@ -33,8 +33,12 @@ TrimForces trimForces(const Heli& heli, const TrimControls& controls) {
     trial.input.cyclicFwdAft     = 0.0;
     trial.input.cyclicLeftRight  = 0.0;
     trial.input.pedalLeftRight   = 0.0;
-    //The mixing at this collective and pedal comes with the FMC - not ported yet
-    inputToRotors(trial, false);
+    //The mixing at this collective, as fmc sums it
+    const ControlMixing mix = fmcControlMixing(trial, std::clamp(controls[0] + trial.fmc.fmcAltHoldCollOut, 0.0, 1.0));
+    trial.fmc.mixPitchOut = mix[0];
+    trial.fmc.mixRollOut  = mix[1];
+    trial.fmc.mixYawOut   = mix[2];
+    trial.fmc.mixCollOut  = mix[3];    inputToRotors(trial, false);
 
     trial.force                     = Vec3{};
     trial.moment                    = Vec3{};

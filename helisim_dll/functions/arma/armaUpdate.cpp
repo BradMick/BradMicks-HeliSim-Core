@@ -1,15 +1,19 @@
 /* ----------------------------------------------------------------------------
-Function: armaUpdate, armaNames
+Function: armaUpdate, armaPublished
 
 Description:
     armaUpdate flies one frame and answers with an array for parseSimpleArray:
-      [rigid body, force, moment, rain rate, log, values]
+      [rigid body, force, moment, rain rate, log, wheels, weight, fuel, animations, after]
     rigid body - [posASL, velocity, dir, up, angular velocity], world space, to
                  place the aircraft by; empty where Arma's physics has it
     force      - Model space, N s at the center of mass, and its moment, N m s,
                  right-handed. For Arma's physics
-    values     - What the SQF that is left reads of Core, one to each of
-                 armaNames' variables
+    wheels     - [position, dir, up] where they hold the aircraft, [0] where they
+                 only stop it, else empty
+    weight     - [mass, center of mass], empty where Core has not worked it out
+    fuel       - Arma's fuel fraction, -1 to leave it
+    animations - Each wheel's [stroke, swivel], where one is to move; the stroke -1 where never set
+    after      - armaAfter's
 
 Parameters:
     id    - The SQF's number for the aircraft [Number]
@@ -34,11 +38,6 @@ void engines(Writer& w, const Heli& heli, Field field) {
     w.close();
 }
 
-struct Published {
-    const char* name;
-    void (*write)(Writer& w, const Heli& h);
-};
-
 const Published PUBLISHED[] = {
     //State
     {"bmkhs_velModelSpace",       [](Writer& w, const Heli& h) { w.put(h.state.velModelSpace); }},
@@ -56,6 +55,36 @@ const Published PUBLISHED[] = {
     {"bmkhs_rtrRpm",              [](Writer& w, const Heli& h) { w.put(h.state.rtrRpm); }},
     {"bmkhs_xmsnOutputRpm",       [](Writer& w, const Heli& h) { w.put(h.xmsnOutputRpm); }},
     {"bmkhs_rigidBodyActive",     [](Writer& w, const Heli& h) { w.put(h.rigidBody.rigidBodyActive); }},
+    {"bmkhs_accelX",                       [](Writer& w, const Heli& h) { w.put(h.state.accelX); }},
+    {"bmkhs_accelY",                       [](Writer& w, const Heli& h) { w.put(h.state.accelY); }},
+    {"bmkhs_velWorldSpaceNoWind",          [](Writer& w, const Heli& h) { w.put(h.state.velWorldSpaceNoWind); }},
+    {"bmkhs_velWorldSpaceFiltered",        [](Writer& w, const Heli& h) { w.put(h.state.velWorldSpaceFiltered); }},
+    {"bmkhs_velWorldSpaceNoWindFiltered",  [](Writer& w, const Heli& h) { w.put(h.state.velWorldSpaceNoWindFiltered); }},
+    {"bmkhs_velModelSpaceNoWindFiltered",  [](Writer& w, const Heli& h) { w.put(h.state.velModelSpaceNoWindFiltered); }},
+    {"bmkhs_windSpeed",                    [](Writer& w, const Heli& h) { w.put(h.environment.windSpeed); }},
+    {"bmkhs_windDirFrom",                  [](Writer& w, const Heli& h) { w.put(h.environment.windDirFrom); }},
+    {"bmkhs_gwt",                          [](Writer& w, const Heli& h) { w.put(h.mass.gwt); }},
+    {"bmkhs_cg",                           [](Writer& w, const Heli& h) { w.put(h.mass.cg); }},
+    {"bmkhs_rigidBodyPos",                 [](Writer& w, const Heli& h) { w.put(h.rigidBody.rigidBodyPos); }},
+    {"bmkhs_stabilatorPosition",           [](Writer& w, const Heli& h) { w.put(h.stabilatorPosition); }},
+    {"bmkhs_attHoldDesiredPos",            [](Writer& w, const Heli& h) { w.put(h.fmc.attHoldDesiredPos); }},
+    {"bmkhs_fmcSasPitchOut",               [](Writer& w, const Heli& h) { w.put(h.fmc.fmcSasPitchOut); }},
+    {"bmkhs_fmcSasRollOut",                [](Writer& w, const Heli& h) { w.put(h.fmc.fmcSasRollOut); }},
+    {"bmkhs_fmcSasYawOut",                 [](Writer& w, const Heli& h) { w.put(h.fmc.fmcSasYawOut); }},
+    {"bmkhs_fmcAttHoldCycPitchOut",        [](Writer& w, const Heli& h) { w.put(h.fmc.fmcAttHoldCycPitchOut); }},
+    {"bmkhs_fmcAttHoldCycRollOut",         [](Writer& w, const Heli& h) { w.put(h.fmc.fmcAttHoldCycRollOut); }},
+    {"bmkhs_fmcHdgHoldPedalYawOut",        [](Writer& w, const Heli& h) { w.put(h.fmc.fmcHdgHoldPedalYawOut); }},
+    {"bmkhs_fmcAltHoldCollOut",            [](Writer& w, const Heli& h) { w.put(h.fmc.fmcAltHoldCollOut); }},
+    {"bmkhs_mixPitchOut",                  [](Writer& w, const Heli& h) { w.put(h.fmc.mixPitchOut); }},
+    {"bmkhs_mixRollOut",                   [](Writer& w, const Heli& h) { w.put(h.fmc.mixRollOut); }},
+    {"bmkhs_mixYawOut",                    [](Writer& w, const Heli& h) { w.put(h.fmc.mixYawOut); }},
+    {"bmkhs_autoTaxiSpd",                  [](Writer& w, const Heli& h) { w.put(h.input.autoTaxiSpd); }},
+    {"bmkhs_autoTaxiOut",                  [](Writer& w, const Heli& h) { w.put(h.input.autoTaxiOut); }},
+    {"bmkhs_autoTaxiRollOut",              [](Writer& w, const Heli& h) { w.put(h.input.autoTaxiRollOut); }},
+    {"bmkhs_autoTaxiRegime",               [](Writer& w, const Heli& h) {
+        constexpr const char* WORDS[] = {"off", "taxi", "takeoff", "climb"};
+        w.put(WORDS[static_cast<std::size_t>(h.input.autoTaxiRegime)]);
+    }},
     //The air
     {"bmkhs_barAlt",            [](Writer& w, const Heli& h) { w.put(h.environment.barAlt); }},
     {"bmkhs_fat",               [](Writer& w, const Heli& h) { w.put(h.environment.fat); }},
@@ -76,7 +105,6 @@ const Published PUBLISHED[] = {
     {"bmkhs_forceTrimPosPitch",    [](Writer& w, const Heli& h) { w.put(h.fmc.forceTrimPosPitch); }},
     {"bmkhs_forceTrimPosRoll",     [](Writer& w, const Heli& h) { w.put(h.fmc.forceTrimPosRoll); }},
     {"bmkhs_forceTrimPosYaw",      [](Writer& w, const Heli& h) { w.put(h.fmc.forceTrimPosYaw); }},
-    {"bmkhs_forceTrimInterupted",  [](Writer& w, const Heli& h) { w.put(h.fmc.forceTrimInterupted); }},
     {"bmkhs_flightControlLockOut", [](Writer& w, const Heli& h) { w.put(h.input.flightControlLockOut); }},
     {"bmkhs_autoPedalRegime",      [](Writer& w, const Heli& h) { w.put(regimeName(h.input.autoPedalRegime)); }},
     {"bmkhs_autoPedalHdgSet",      [](Writer& w, const Heli& h) { w.put(h.input.autoPedalHdgSet); }},
@@ -103,7 +131,6 @@ const Published PUBLISHED[] = {
     {"bmkhs_engOilPsiLow",       [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return e.engOilPsiLow; }); }},
     {"bmkhs_engFuelFlow",        [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return e.engFuelFlow; }); }},
     {"bmkhs_engineOverspeed",    [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return e.engineOverspeed; }); }},
-    {"bmkhs_isSingleEng",        [](Writer& w, const Heli& h) { w.put(h.isSingleEng); }},
     {"bmkhs_rtrImbalance",       [](Writer& w, const Heli& h) {
         w.open();
         for (const SimpleRotorRuntime& runtime : h.simpleRotorRuntime) w.put(runtime.rtrImbalance);
@@ -113,22 +140,20 @@ const Published PUBLISHED[] = {
 
 }
 
-std::string armaNames() {
-    Writer w;
-    w.open();
-    for (const Published& published : PUBLISHED) w.put(published.name);
-    w.close();
-    return w.text;
+std::span<const Published> armaPublished() {
+    return PUBLISHED;
 }
 
 std::string armaUpdate(int id, const std::vector<double>& state) {
     Heli& heli = coreHeli(id);
     if (!heli.configured || state.empty()) return "";
     if (!armaState(heli, std::vector<double>(state.begin() + 1, state.end()))) return "";
+    std::vector<std::array<double, 2>> animated;
+    for (const Wheel& wheel : heli.suspension.wheels) animated.push_back({wheel.strokeAnimated, wheel.castorAnimated});
     coreUpdate(heli, state[0]);
 
     Writer w;
-    w.text.reserve(3072);
+    w.text.reserve(6144);
     w.open();
 
     double posASL[3], velocity[3], dir[3], up[3], angularVelocity[3];
@@ -145,9 +170,40 @@ std::string armaUpdate(int id, const std::vector<double>& state) {
     w.put(std::string_view(coreLog(id)));
 
     w.open();
-    for (const Published& published : PUBLISHED) published.write(w, heli);
+    if (heli.suspension.suspWritten && heli.suspension.suspHeldPose) {
+        w.put(heli.suspension.suspHeldPose->posWorld);
+        w.put(heli.suspension.suspHeldPose->vectorDir);
+        w.put(heli.suspension.suspHeldPose->vectorUp);
+    } else if (heli.suspension.suspStop) {
+        w.put(0.0);
+    }
+    w.close();
+    w.open();
+    if (heli.massWritten) {
+        w.put(heli.mass.gwt);
+        w.put(heli.sim.centerOfMass);
+        heli.massWritten = false;
+    }
+    w.close();
+    w.put(heli.fuelWrite.value_or(-1.0));
+    heli.fuelWrite.reset();
+    w.open();
+    bool moved = false;
+    for (std::size_t i = 0; i < animated.size(); ++i) {
+        const Wheel& wheel = heli.suspension.wheels[i];
+        moved = moved || wheel.strokeAnimated != animated[i][0] || wheel.castorAnimated != animated[i][1];
+    }
+    if (moved) {
+        for (const Wheel& wheel : heli.suspension.wheels) {
+            w.open();
+            w.put(wheel.strokeAnimated);
+            w.put(wheel.castorAnimated);
+            w.close();
+        }
+    }
     w.close();
 
+    armaAfter(w, id);
     w.close();
     return w.text;
 }

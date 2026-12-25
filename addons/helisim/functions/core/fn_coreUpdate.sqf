@@ -28,6 +28,9 @@ if (isGamePaused || CBA_missionTime < 0.1) exitWith {
 if (!local _heli) exitWith {
     //Its pack set it up on the machine that owns it; this one may never have built the config.
     if !(_heli getVariable ["bmkhs_configured", false]) then { [_heli] call bmkhs_fnc_coreConfig };
+    //Asked again if this machine comes to own it
+    _heli setVariable ["bmkhs_coreDll",      false];
+    _heli setVariable ["bmkhs_coreDllAsked", false];
     [_heli] call bmkhs_fnc_coreNetReceive;
     [_heli] call bmkhs_fnc_damageEffects;
 };
@@ -36,7 +39,8 @@ if (!local _heli) exitWith {
 private _marks = [diag_tickTime];
 
 //Repair - before the idle gate: a shut-down aircraft is repaired with nobody aboard
-[_heli] call bmkhs_fnc_repair;
+//On the DLL it is done there
+if !(_heli getVariable ["bmkhs_coreDll", false]) then { [_heli] call bmkhs_fnc_repair };
 
 //Spawned in the air with nobody aboard: held a moment for a crew, then on the ground, cold
 if ([_heli] call bmkhs_fnc_corePlaceEmpty) exitWith { [_heli] call bmkhs_fnc_stateDeltaTime };
@@ -46,8 +50,8 @@ if (_heli getVariable ["bmkhs_hotStart", false] && {((crew _heli) findIf {isPlay
     _heli setVariable ["bmkhs_hotStart", false, true];
 };
 
-//Idle gate - no player aboard and nothing left running
-if (((crew _heli) findIf {isPlayer _x}) < 0
+//Idle gate - no player aboard and nothing left running. The DLL has its own
+if (!(_heli getVariable ["bmkhs_coreDll", false]) && {((crew _heli) findIf {isPlayer _x}) < 0}
     //AI pilot - enable with Preston
     //&& {!(alive driver _heli && {!isPlayer driver _heli})}
     && {((_heli getVariable "bmkhs_engState") findIf {_x != "OFF"}) < 0}

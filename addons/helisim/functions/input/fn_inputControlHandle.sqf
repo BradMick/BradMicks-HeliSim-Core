@@ -21,11 +21,8 @@ if !(_heli getVariable ["bmkhs_initialised", false]) exitWith {};
 
 //The SQF or the DLL - fn_coreUpdate switches at its next frame
 if (_name == "bmkhs_coreToggle") exitWith {
-    if (_state) then { ["bmkhs_useDll", !bmkhs_useDll, 0, "client", true] call CBA_settings_fnc_set };
-};
-//On the DLL, the force trim is its own
-if (_name in ["bmkhs_forceTrim", "bmkhs_forceTrimPanic"] && {_heli getVariable ["bmkhs_coreDll", false]} && {currentPilot _heli == player}) exitWith {
-    ["control", [_heli getVariable "bmkhs_dllId", _name, _state]] call bmkhs_fnc_dllCall;
+    //One for the whole game: in single player this machine is the server, in multiplayer CBA lets an admin alone
+    if (_state) then { ["bmkhs_useDll", !bmkhs_useDll, 0, "server"] call CBA_settings_fnc_set };
 };
 
 //Wheels - on the press, step the brake control, or each castoring wheel's lock; the seat is checked there
@@ -38,6 +35,17 @@ if (_name in ["bmkhs_parkingBrake", "bmkhs_tailWheelLock"]) exitWith {
         (_heli getVariable ["bmkhs_wheels", []]) apply {_x get "lockControl"}
     };
     { [_x, "+1", _heli] call bmkhs_fnc_controlCrewSet } forEach ((_ctls arrayIntersect _ctls) - [""]);
+};
+
+//On the DLL the trim, the holds and the director are its own
+if (_heli getVariable ["bmkhs_coreDll", false] && {!(_name in ["bmkhs_stickyInterrupt", "bmkhs_ctrlVisToggle"])}) exitWith {
+    //The switches held are the pilot's
+    if (_state && {_name in ["bmkhs_beepTrimForward", "bmkhs_beepTrimBackward", "bmkhs_beepTrimLeft", "bmkhs_beepTrimRight", "bmkhs_altBeepUp", "bmkhs_altBeepDn"]}
+        && {currentPilot _heli != player}) exitWith {};
+    (["control", [_heli getVariable "bmkhs_dllId", _name, _state]] call bmkhs_fnc_dllCall) params ["_ok", "_answer"];
+    if (_ok) then { [_heli, (parseSimpleArray _answer) select 1] call bmkhs_fnc_dllApply };
+    //The keyboard's own input is read here, so it is cleared here too
+    if (_name == "bmkhs_forceTrimPanic" && {!_state}) then { [_heli] call bmkhs_fnc_trimForceReset };
 };
 
 //Flight director - mode toggles, target steps and syncs, on the press

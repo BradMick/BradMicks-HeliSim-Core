@@ -32,6 +32,15 @@ params ["_name", "_pos", ["_heli", vehicle player]];
 //Gate on HeliSim being initialised, not on an airframe class - Core is airframe-agnostic.
 if !(_heli getVariable ["bmkhs_initialised", false]) exitWith {false};
 
+//On the DLL the control is its own
+if (_heli getVariable ["bmkhs_coreDll", false]) exitWith {
+    (["controlSet", [_heli getVariable "bmkhs_dllId", _name, if (_pos isEqualType "") then { parseNumber _pos } else { _pos }, _pos isEqualType ""]] call bmkhs_fnc_dllCall) params ["_ok", "_answer"];
+    if (!_ok) exitWith { false };
+    (parseSimpleArray _answer) params ["_moved", "_after"];
+    [_heli, _after] call bmkhs_fnc_dllApply;
+    _moved
+};
+
 private _index = (_heli getVariable ["bmkhs_ctrlIndex", createHashMap]) getOrDefault [_name, -1];
 if (_index < 0) exitWith {false};
 

@@ -11,30 +11,28 @@ Parameters:
     _awake   - Its engine is on [Boolean]
     _placed  - It was placed running, this frame [Boolean]
     _piloted - This machine's player flies it (bmkhs_fnc_inputRead) [Boolean]
+    _sat     - It was sat on its wheels, this frame (bmkhs_fnc_suspensionPlace) [Boolean]
+    _ground  - Under each wheel, [there is a surface, its height ASL] [Array]
 
 Returns:
     The state [Array]
 ---------------------------------------------------------------------------- */
-params ["_heli", "_awake", "_placed", "_piloted"];
+params ["_heli", "_awake", "_placed", "_piloted", ["_sat", false], ["_ground", []]];
 
 private _pos    = getPosWorld _heli;
 private _whole  = _pos apply { floor _x };
-private _failed = _heli getVariable "bmkhs_engFailed";
-private _slip   = _heli getVariable "bmkhs_engClutchSlip";
-private _oil    = _heli getVariable "bmkhs_engOilHealth";
-private _engines = [];
-{ _engines append [_x, _failed select _forEachIndex, _slip select _forEachIndex, _oil select _forEachIndex] } forEach (_heli getVariable "bmkhs_engFuelAvail");
 
 [
     CBA_missionTime, dayTime, overcast, rain, fog, gusts, wind,
     _whole, _pos vectorDiff _whole, (getPosASL _heli) vectorDiff _pos,
     velocity _heli, vectorDir _heli, vectorUp _heli, angularVelocityModelSpace _heli,
     (getPos _heli) select 2, getTerrainHeightASL _pos,
-    getCenterOfMass _heli, getMass _heli,
+    getCenterOfMass _heli, getMass _heli, fuel _heli,
     isTouchingGround _heli,
     CBA_missionTime - (_heli getVariable "bmkhs_rigidBodyContactTime"),
     //Not the frame after the DLL's last: it takes the aircraft again from where it is
     diag_frameNo - (_heli getVariable ["bmkhs_dllFrame", -10]) != 1,
+    ((crew _heli) findIf {isPlayer _x}) >= 0, accTime > 1.1, _sat,
     _awake, _placed, _piloted,
     ["kb", "hotasGamepad", "mouse"] find bmkhs_pitchScheme,
     ["kb", "hotasGamepad", "mouse"] find bmkhs_rollScheme,
@@ -42,5 +40,5 @@ private _engines = [];
     bmkhs_keyboardCollective,
     _heli getVariable "bmkhs_inputPitch", _heli getVariable "bmkhs_inputRoll", _heli getVariable "bmkhs_inputPedal",
     _heli getVariable "bmkhs_inputCollective", _heli getVariable "bmkhs_inputCollectiveMoved",
-    _engines
+    _ground
 ]

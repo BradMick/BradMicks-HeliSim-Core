@@ -3,11 +3,12 @@
 ## 1.6.2.0
 
 ### Core's DLL in Arma - a test
-- **Core can fly on its DLL in Arma,** switched in flight with the Core: SQF / DLL key (End) or the Core setting under Testing. Single player, BattlEye
-  off, and an aircraft with no systems, FMC or wheels: the AH-6J and the OH-6A. Any other but a tandem has its flight model alone on the DLL, the
-  rotors, fuselage and wings: flown on the AH-64D 2026-12-25, not on the UH-60. The flight log gains `core`, `dllPackMs`, `dllCallMs` and `dllUnpackMs`.
-  On the AH-6J Core takes 60 to 65% less time a frame. `docs/DLL_PORT_PLAN.md` 3.18. Flown on the AH-6J 2026-12-25, to 81 kt.
-
+- **Core flies whole on its DLL in Arma:** the flight model, engines, systems, switches, SAS, holds and flight director, fuel, weight, damage and
+  wheels. The Core: SQF / DLL key (End) or the Core setting under Testing switches it in flight. BattlEye off. Every aircraft but a tandem; no pack
+  changes. Flown on the AH-64D 2026-12-25, to 63 kt: Core takes about 80% less time a frame. The holds on the DLL are not flown yet. The flight log gains `core`,
+  `dllPackMs`, `dllCallMs` and `dllUnpackMs`. `docs/DLL_PORT_PLAN.md` 3.18.
+- **Multiplayer on the DLL is one bit-packed packet,** about 410 bytes for the AH-64D, with every switch and mode in it. SQF or DLL is one setting for
+  the whole game, the server's or an admin's to change, and on the DLL every player needs it to load. Not tested between two machines yet.
 ### DCS
 - **Fuel has weight and burns.** The aircraft in DCS flew without its fuel's mass: 181 kg on the AH-6J, twice that with the Goliath tank. Core now
   adds it at the pack's own tanks, takes it off as the engine burns it, and stops the engine when it is gone. DCS reads the internal

@@ -17,6 +17,7 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
+#include "functions/damage/damage.h"
 #include "functions/util/util.h"
 
 #include <algorithm>
@@ -24,13 +25,14 @@ Returns:
 
 #include "functions/core/core.hpp"
 #include "functions/engine/engine.hpp"
+#include "functions/systems/systems.hpp"
 
 namespace bmkhs {
 
 void engineVariables(Heli& heli, const Config& config) {
-    //Hitpoints declare the count when the airframe has them - that reading comes with the damage group.
-    //numEngines is what an aircraft declaring none is counted by.
-    const int numEngines = static_cast<int>(getNumber(config, "numEngines"));
+    //Counted by their hitpoints, or by numEngines where there are none - damageVariables fills in the shared one
+    int numEngines = damageCount(heli, "engines");
+    if (numEngines == 0) numEngines = static_cast<int>(getNumber(config, "numEngines"));
 
     //Compressor map, the T700-701C - the default for any engine that declares no compressorMap[] of
     //its own. Ng / maxNg (corrected), PR / design, flow / design, efficiency, compressor turbine
@@ -189,16 +191,8 @@ void engineVariables(Heli& heli, const Config& config) {
 
     heli.engines = std::move(engines);
 
-    //A gate reads the controls and systems, which are not in the DLL yet - say so, once, for a pack that declares one.
-    for (const Engine& engine : heli.engines) {
-        if (!engine.starterGates.empty() || !engine.governorGates.empty()) {
-            utilConfigError(heli, "[BMKHS] ENGINE: " + engine.name + " declares a starter or governor gate[]. The controls"
-                " and systems that feed a gate are not in the DLL yet, so it does not hold.");
-        }
-    }
-
     //Everything starts OFF, with or without modelled systems - cold and dark, the levers OFF. They are
-    //seeded once: a second config leaves the levers, the engine states and the cockpit's switches where they are.
+    //seeded once: a second config leaves the levers and the engine states where they are.
     const std::vector<EngineRuntime> before = std::move(heli.engineRuntime);
     heli.engineRuntime.assign(heli.engines.size(), EngineRuntime{});
     for (std::size_t i = 0; i < heli.engines.size(); ++i) {
@@ -208,14 +202,14 @@ void engineVariables(Heli& heli, const Config& config) {
         if (heli.engineInitialised && i < before.size()) {
             runtime.engPowerLeverState = before[i].engPowerLeverState;
             runtime.engState           = before[i].engState;
-            runtime.engStartSwVal      = before[i].engStartSwVal;
-            runtime.engPwrLvrVal       = before[i].engPwrLvrVal;
         }
 
         //Governor PID - one per engine, from that engine's own gains.
         const auto gain = [&engine](std::size_t k) { return (k < engine.pid.size()) ? engine.pid[k] : 0.0; };
         runtime.pid_engine = pidCreate(gain(0), gain(1), gain(2), gain(3));
 
+        //A random start, so the engines slip out of step.
+        runtime.engSlipWait = utilRandom(SYS_SLIP_WAIT_LOW_DMG);
         //TGT is state, so it starts at ambient.
         runtime.engTgt = heli.environment.fat;
         //Fuel the TGT and Ng limiters allow; wide open until one is near its limit.

@@ -26,7 +26,7 @@ void coreUpdate(Heli& heli, double deltaTime) {
     heli.dbgForces.clear();
 
     //Repair - before the idle gate: a shut-down aircraft is repaired with nobody aboard
-    //repair - not ported yet
+    repair(heli);
 
     //Idle gate - no player aboard and nothing left running
     const bool engineRunning = std::any_of(heli.engineRuntime.begin(), heli.engineRuntime.end(),
@@ -39,7 +39,7 @@ void coreUpdate(Heli& heli, double deltaTime) {
         //The frame clock keeps running: the wheels need the frame time, and the first frame awake does not see the whole wait
         stateDeltaTime(heli, deltaTime);
         //The wheels hold a parked aircraft; Core's rigid body has it until they do
-        //suspensionUpdate - not ported yet
+        suspensionUpdate(heli);
         rigidBodyUpdate(heli);
         return;
     }
@@ -55,16 +55,18 @@ void coreUpdate(Heli& heli, double deltaTime) {
     stateAltitude(heli);
 
     //G-stress fatigue
-    //damageGStress - not ported yet
+    damageGStress(heli);
 
     //Input
-    //trimUpdate, fmc - not ported yet
+    trimUpdate(heli);
+    fmc(heli);
     inputUpdate(heli);
 
     stateAeroValues(heli);
 
     //Fuel
-    //fuelUpdate, fuelMgmtUpdate - not ported yet
+    fuelUpdate(heli);
+    fuelMgmtUpdate(heli);
 
     //Mass and Balance
     massUpdate(heli);
@@ -79,13 +81,13 @@ void coreUpdate(Heli& heli, double deltaTime) {
     stateRtrRpm(heli);
 
     //Systems
-    //systemsUpdate - not ported yet
+    systemsUpdate(heli);
 
     //Flight Model
     coreUpdateFlightModel(heli);
 
     //Wheels - after the flight model's forces, before the state goes out
-    //suspensionUpdate - not ported yet
+    suspensionUpdate(heli);
     //Core's rigid body - after every force of the frame
     rigidBodyUpdate(heli);
 

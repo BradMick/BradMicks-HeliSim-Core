@@ -47,7 +47,7 @@ Description:
     On the wheels the foot works harder and faster - AUTOPEDAL_TAXI_FOOT_GAIN at static load, by
     weight on wheels: its loops, its ease and its pace. There the pedal turns the aircraft about a
     third as hard as in the hover, and a castoring tail wheel leaves it none of the yaw damping the
-    airframe has in the air. The weight on wheels comes with the suspension - not ported yet.
+    airframe has in the air.
 
 Parameters:
     heli           - The helicopter [Heli]
@@ -164,9 +164,8 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         }
     }
 
-    //The foot's gain, by weight on wheels: 1 in the air. On the wheels the squat strut's compression as a
-    //fraction of its sag - the wheels' sag comes with the suspension, not ported yet.
-    const double footGain = 1.0;
+    //The foot's gain, by weight on wheels, so the gain is continuous through the switch: 1 as the wheel lifts and in the air
+    const double footGain = wheels ? 1.0 + ((AUTOPEDAL_TAXI_FOOT_GAIN - 1.0) * inputWeightOnWheels(heli)) : 1.0;
 
     //On the pedals - unless the pedal is springing back faster than a foot moves
     const double raw        = std::abs(input.pedalBinds.of(input.pedalScheme).position());

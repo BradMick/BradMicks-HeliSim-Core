@@ -9,6 +9,10 @@ private _fdTarget = createHashMapFromArray [
     ["bmkhs_fdIasTarget", "ias"], ["bmkhs_fdHdgTarget", "hdg"]
 ];
 if (_name in _fdTarget) exitWith {
+    if (_heli getVariable ["bmkhs_coreDll", false]) exitWith {
+        (["analog", [_heli getVariable "bmkhs_dllId", _name, _value]] call bmkhs_fnc_dllCall) params ["_ok", "_answer"];
+        if (_ok) then { [_heli, (parseSimpleArray _answer) select 1] call bmkhs_fnc_dllApply };
+    };
     private _t = ((((_heli getVariable "bmkhs_fmc") getOrDefault ["FlightDirector", createHashMap]) getOrDefault ["targets", createHashMap])
         getOrDefault [_fdTarget get _name, []]);
     if (_t isNotEqualTo []) then {

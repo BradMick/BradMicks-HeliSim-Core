@@ -197,10 +197,10 @@
 [
     "bmkhs_useDll",
     "LIST",
-    ["Core", "What flies the aircraft: Core's SQF, or Core's DLL. A test: single player, BattlEye off. An aircraft with systems, an FMC or wheels has its flight model alone on the DLL. The Core: SQF / DLL key switches it in flight."],
+    ["Core", "What flies every aircraft in the game: Core's SQF, or Core's DLL. A test, with BattlEye off. In multiplayer it is one for everyone, the server's or an admin's to change, and every player needs the DLL to load. The Core: SQF / DLL key switches it in flight."],
     [BMKHS_SETTINGS_CATEGORY, "Testing"],
     [[false, true], ["SQF", "DLL"], 0],
-    2
+    1
 ] call CBA_fnc_addSetting;
 
 [

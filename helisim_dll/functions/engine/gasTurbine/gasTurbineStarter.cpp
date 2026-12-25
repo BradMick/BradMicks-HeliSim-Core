@@ -30,7 +30,7 @@ namespace bmkhs {
 double gasTurbineStarter(Heli& heli, int index, const Engine& engine, double ng) {
     EngineRuntime& runtime = heli.engineRuntime[index];
 
-    const double sw = runtime.engStartSwVal;
+    const double sw = varNumber(heli, engineControl(static_cast<std::size_t>(index), "StartSwVal"));
 
     //An aircraft declaring no controls reads 0, so engState is what says a start is running.
     const bool starting         = sw > 0 || runtime.engState == EngState::starting;

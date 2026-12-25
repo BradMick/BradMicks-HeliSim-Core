@@ -4,6 +4,8 @@
 #include "functions/actuator/actuator.h"
 #include "functions/aeroSurface/aeroSurface.h"
 #include "functions/airfoil/airfoil.h"
+#include "functions/controls/controls.h"
+#include "functions/damage/damage.h"
 #include "functions/debug/debug.h"
 #include "functions/engine/engine.h"
 #include "functions/environment/environment.h"
@@ -22,15 +24,48 @@
 #include "functions/systems/systems.h"
 #include "functions/transmission/transmission.h"
 #include "functions/trim/trim.h"
+#include "functions/util/util.h"
+#include "functions/var/var.h"
 #include "functions/wing/wing.h"
 
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace bmkhs {
 
 struct Config;
+
+//Something that happened, for the entry to hand to the pack - utilNotify
+struct Event {
+    std::string name;
+    std::vector<VarValue> data;
+};
+
+//A hitpoint Core has damaged or repaired, for the entry to write to the sim's aircraft - damageSet
+struct DamageWrite {
+    std::string hitPoint;
+    double damage = 0.0;
+};
+
+//What is aboard, as the sim has it. Core totals it by the pack's tables (massUpdate); each list is in its table's order.
+struct SimLoad {
+    std::vector<bool> seatOccupied;             //Seats: someone is in it
+    std::vector<double> equipmentPhase;         //Equipment: its animation source's phase
+    std::vector<double> emptyVariantPhase;      //EmptyMassVariants: its animation's phase
+    std::vector<std::pair<std::string, double>> magazines;     //every turret's, name and rounds
+    std::vector<std::string> pylonMagazines;    //by pylon, "" for an empty one
+    std::vector<double> pylonAmmo;              //by pylon
+};
+
+//The surface under a wheel, by a ray from above it down to its full extension
+struct SimWheelGround {
+    bool hit = false;
+    double height = 0.0;                        //ASL, m
+};
 
 //What the caller's sim says of one helicopter. Each is named for the command the SQF reads it with.
 struct Sim {
@@ -78,6 +113,12 @@ struct Sim {
     //The mass, where the sim owns it, as DCS does. Core's own totalling is not run then.
     bool massGiven = false;
     double mass = 0.0;              //getMass, kg
+    SimLoad load;                   //where it does not: what is aboard
+
+    double fuel = 0.0;              //fuel - the sim's fraction of the aircraft's fuel
+    bool timeAccelerated = false;   //accTime over 1
+    std::vector<SimWheelGround> wheelGround;    //one to a wheel, in the order declared
+    bool wheelsPlaced = false;      //this frame the entry sat the aircraft on its wheels (fn_suspensionPlace)
 };
 
 //What the caller's sim says of the mission - the same for every helicopter
@@ -98,7 +139,8 @@ struct Settings {
     int helisimEnvironment = 0;     //the environment setting, as core.hpp numbers them
     bool windDisabled = false;
 
-    //Controls. autoTaxi comes with auto taxi.
+    //Controls
+    bool autoTaxi = true;
     bool cyclicCenterTrimMode = false;
     bool pedalCenterTrimMode = false;
     bool springlessCyclic = false;
@@ -110,6 +152,7 @@ struct Settings {
     double mouseSense = 0.0;        //0.1 to 1
 
     //Testing
+    double testGwt = 0.0;           //Fixed Test Gross Weight, kg; 0 for none
     bool flightLog = false;         //Enable Flight Log - debugFlightLog's rows to Core's log
 };
 
@@ -121,11 +164,22 @@ struct Heli {
     bool useCoreRigidBody = false;      //Core turns and moves the aircraft itself in flight; off, the sim's physics does
 
     Sim sim;
+    std::vector<std::string> netNames;  //the networked variables, in order - netNamesMake
+    std::uint32_t netLayout = 0;        //a number made from them: two machines whose packs differ do not have the same
+    bool netReceived = false;           //its state is the owner's, by coreNetReceive, and not flown here since
+    Vars vars;                          //what a pack names: switches, components, tanks, modes
+    std::vector<Event> events;                  //since the entry last took them
+    std::vector<DamageWrite> damageWrites;      //the same
+    std::optional<bool> engineOnWrite;          //the sim's own engine is to be switched so - engineOn
+    std::optional<double> fuelWrite;            //the sim's fuel fraction is to be this - setFuel
+    bool massWritten = false;                   //Core has worked out mass.gwt and sim.centerOfMass - setMass, setCenterOfMass
     Frame frame;
     State state;
     Environment environment;
     Mass mass;
     std::vector<FuelTank> fuelTanks;            //in the order declared
+    Fuel fuel;
+    Damage damage;
     DcsPack dcsPack;                            //what the pack declares for DCS alone
     Suspension suspension;
     RigidBody rigidBody;
@@ -138,6 +192,7 @@ struct Heli {
     bool isSingleEng = false;                   //one engine's torque is below 51% of another's
 
     Systems systems;
+    Controls controls;                          //the cockpit's switches and levers
     Input input;
     Fmc fmc;
     Trim trim;
@@ -165,11 +220,9 @@ struct Heli {
     double stabilatorPosition = 0.0;            //deg
 
     //Damage - a role's hitpoints, as DamagePoints declares them, and the parts that have come off.
-    //Empty until the damage group is ported.
     std::unordered_map<std::string, std::vector<std::string>> damagePoints;
     std::vector<std::string> partsLost;
 
-    //What is read of groups not ported yet, each started as that group's variables seed it
     double rotorBrakeVal = 0.0;                 //controls - the rotor brake: 0 off, 1 BRAKE, 2 LOCK
     //Systems - a pack's component writes these by name. Unwritten, the SQF reads them true.
     bool fltCtrlsSupplied = true;               //hydraulic authority to move the controls

@@ -92,8 +92,29 @@ void inputVariables(Heli& heli, const Config& config) {
         rateCommand->pid = pidCreate(gains[0], gains[1], gains[2], gains[3]);
     }
 
-    //Auto taxi - with the wheels, not ported yet
-
+    //Auto taxi. The gains matter only with wheels; wheels declared without the row is a config error.
+    input.autoTaxiRegime     = AutoTaxiRegime::off;
+    input.autoTaxiSpd        = 0.0;
+    input.autoTaxiOut        = 0.0;
+    input.autoTaxiRollOut    = 0.0;
+    input.autoTaxiPitchFloor = getNumber(config, "autoTaxiPitchFloor");
+    const auto taxiGains = [&](const char* name, const char* lost) {
+        std::vector<double> gains = configNumbers(getArray(config, name));
+        if (gains.size() != 4) {
+            if (isClass(config, "Wheels")) {
+                utilConfigError(heli, std::string("[BMKHS] INPUT CONFIG ERROR: Wheels declared but ") + name
+                    + "[] {kp, ki, kd, limit} is missing. " + lost);
+            }
+            gains = {0.0, 0.0, 0.0, 0.0};
+        }
+        return gains;
+    };
+    //Declared per kt of taxi speed error; the loop runs in m/s
+    const std::vector<double> taxi = taxiGains("pidAutoTaxi", "Auto taxi does nothing.");
+    input.pid_autoTaxi = pidCreate(taxi[0] * MPS_TO_KNOTS, taxi[1] * MPS_TO_KNOTS, taxi[2] * MPS_TO_KNOTS, taxi[3]);
+    //Its roll, rolling on the wheels: the roll rate held at zero
+    const std::vector<double> taxiRoll = taxiGains("pidAutoTaxiRoll", "Auto taxi does not level the aircraft in a turn.");
+    input.pid_autoTaxiRoll = pidCreate(taxiRoll[0], taxiRoll[1], taxiRoll[2], taxiRoll[3]);
     //Auto pedal
     input.autoPedalHdg      = heli.sim.direction;
     input.autoPedalRegime   = AutoPedalRegime::hdg;

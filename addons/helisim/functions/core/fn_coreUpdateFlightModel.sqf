@@ -2,9 +2,6 @@
 
 params ["_heli"];
 
-//The DLL's, for an aircraft it flies that much of. All of it counts as the rotors' cost
-if (_heli getVariable ["bmkhs_flightModelDll", false] && {[_heli] call bmkhs_fnc_dllFlightModel}) exitWith { diag_tickTime };
-
 if (bmkhs_rotorModel == 1) then {
     [_heli] call bmkhs_fnc_rotorUpdate;
 } else {

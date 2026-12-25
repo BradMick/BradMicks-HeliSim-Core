@@ -27,6 +27,10 @@ BMKHS_API void coreForces(int heli, double force[3], double moment[3], bool impu
 //and up, and angular velocity in Arma's own sense. False, nothing filled, on a frame the sim's physics moves it.
 BMKHS_API bool coreRigidBody(int heli, double posASL[3], double velocity[3], double vectorDir[3], double vectorUp[3],
     double angularVelocity[3]);
+//The aircraft's running state as one bit-packed packet, for the machine that owns it to send the others: its length in
+//bytes, 0 where it does not fit. And the others' taking of it: false, nothing changed, for one that is not this aircraft's.
+BMKHS_API int coreNetSend(int heli, unsigned char* buffer, int capacity);
+BMKHS_API bool coreNetReceive(int heli, const unsigned char* packet, int length);
 //diagLog's lines since the last call, one to a line
 BMKHS_API const char* coreLog(int heli);
 //A rotor's speed this frame, rpm, in the order the pack declares them. 0 for a rotor not declared.
