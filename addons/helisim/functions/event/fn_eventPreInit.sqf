@@ -195,6 +195,15 @@
 ] call CBA_fnc_addSetting;
 
 [
+    "bmkhs_useDll",
+    "LIST",
+    ["Core", "What flies the aircraft: Core's SQF, or Core's DLL. A test: single player, BattlEye off, and an aircraft with no systems, FMC or wheels. The Core: SQF / DLL key switches it in flight."],
+    [BMKHS_SETTINGS_CATEGORY, "Testing"],
+    [[false, true], ["SQF", "DLL"], 0],
+    2
+] call CBA_fnc_addSetting;
+
+[
     "bmkhs_rotorModel",
     "LIST",
     ["Rotor Model", "Selects the rotor aerodynamic model. Simple is stable and performant. BET (Blade Element Theory) is higher fidelity with induced flow, dissymmetry of lift, and flapping dynamics."],
@@ -247,6 +256,8 @@
     };
 }] call CBA_settings_fnc_addEventHandler;
 
+//Core's settings as the DLL last had them (bmkhs_fnc_dllSettings)
+bmkhs_dllSettingsSent            = [];
 bmkhs_keyboardCollective         = true;
 bmkhs_keyboardCollectivePrevious = true;
 //Control scheme last used on each axis: kb | hotasGamepad | mouse - the pedal's, kbGamepad | hotas | mouse

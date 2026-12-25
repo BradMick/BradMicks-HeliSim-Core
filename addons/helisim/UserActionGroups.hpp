@@ -53,6 +53,7 @@ class UserActionGroups {
             "bmkhs_parkingBrake",
             "bmkhs_tailWheelLock",
             "bmkhs_ctrlVisToggle",
+            "bmkhs_coreToggle",
             "bmkhs_fdRalt",
             "bmkhs_fdAlt",
             "bmkhs_fdAltp",

@@ -74,7 +74,7 @@ private _cols = [
     "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps",
     "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs",
     "stateMs", "fuelMassMs", "enginesMs", "systemsMs", "rotorsMs", "surfacesMs", "wheelsMs", "rigidBodyMs",
-    "effectsMs", "displaysMs", "logMs", "readoutMs", "packMs", "forces"
+    "effectsMs", "displaysMs", "logMs", "readoutMs", "packMs", "core", "dllPackMs", "dllCallMs", "dllUnpackMs", "forces"
 ] + (_fdTargets apply {"tgt_" + _x})
   + (_dmgCols apply {"dmg_" + (_x select 0) + ([str (_x select 2), ""] select ((_x select 2) isEqualTo ""))})
   + (_ownDmg apply {"dmg_" + ((_x select 0) select [6])})
@@ -166,6 +166,14 @@ if (_cost isNotEqualTo []) then {
     _packNames sort true;
     _costItems pushBack ((_packNames apply {_x + ":" + ((_packCost get _x) call _perFrameMs)}) joinString ";");
 };
+//What flew it, and on the DLL its call: writing the state, the DLL, reading the answer. They are inside enginesMs
+private _coreItems = ["SQF", "", "", ""];
+if (_heli getVariable ["bmkhs_coreDll", false]) then {
+    _coreItems = ["DLL"] + ((_heli getVariable "bmkhs_dllCost") apply {
+        if (_cost isEqualTo []) then { "" } else { (_x * 1000 / ((_cost select 0) max 1)) toFixed 3 }
+    });
+    _heli setVariable ["bmkhs_dllCost", [0, 0, 0]];
+};
 _heli setVariable ["bmkhs_frameCost", [0, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], diag_tickTime, time]];
 _heli setVariable ["bmkhs_packCost", createHashMap];
 //Targets in ft and kt, like the rest of the log
@@ -247,7 +255,7 @@ private _row = [
     str ((_heli getVariable "bmkhs_rigidBodyActive") call _b),
     //This machine's frame rate, averaged by the engine over its last frames
     diag_fps toFixed 0
-] + _costItems + [
+] + _costItems + _coreItems + [
     _forces
 ] + (_fdTargets apply { ((_heli getVariable ["bmkhs_fdTgt_" + _x, 0]) * (_tgtUnits getOrDefault [_x, 1])) toFixed 0 })
   + (_dmgCols apply { ([_heli, _x select 0, _x select 1] call bmkhs_fnc_damageGet) call _f })

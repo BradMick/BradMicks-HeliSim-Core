@@ -17,7 +17,7 @@ Returns:
 namespace bmkhs {
 
 void inputUpdate(Heli& heli) {
-    const bool piloted = inputRead(heli);
+    const bool piloted = heli.sim.inputGiven ? inputGiven(heli) : inputRead(heli);
     inputWrite(heli, piloted);
 }
 

@@ -19,6 +19,15 @@ params ["_name", "_state", ["_heli", vehicle player]];
 
 if !(_heli getVariable ["bmkhs_initialised", false]) exitWith {};
 
+//The SQF or the DLL - fn_coreUpdate switches at its next frame
+if (_name == "bmkhs_coreToggle") exitWith {
+    if (_state) then { ["bmkhs_useDll", !bmkhs_useDll, 0, "client", true] call CBA_settings_fnc_set };
+};
+//On the DLL, the force trim is its own
+if (_name in ["bmkhs_forceTrim", "bmkhs_forceTrimPanic"] && {_heli getVariable ["bmkhs_coreDll", false]} && {currentPilot _heli == player}) exitWith {
+    ["control", [_heli getVariable "bmkhs_dllId", _name, _state]] call bmkhs_fnc_dllCall;
+};
+
 //Wheels - on the press, step the brake control, or each castoring wheel's lock; the seat is checked there
 if (_name in ["bmkhs_parkingBrake", "bmkhs_tailWheelLock"]) exitWith {
     if (!_state) exitWith {};

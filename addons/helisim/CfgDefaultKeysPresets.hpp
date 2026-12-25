@@ -40,6 +40,7 @@ class CfgDefaultKeysPresets {
             bmkhs_parkingBrake[] = {};
             bmkhs_tailWheelLock[] = {};
             bmkhs_ctrlVisToggle[] = {0x1D130017};   //Ctrl+I
+            bmkhs_coreToggle[] = {0xCF};             //End
             bmkhs_fdRalt[] = {};
             bmkhs_fdAlt[] = {};
             bmkhs_fdAltp[] = {};

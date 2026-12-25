@@ -60,6 +60,15 @@ class CfgFunctions
             class coreUpdate  {R;};
             class coreUpdateFlightModel {R;};
         };
+        class dll {
+            file = "\bmkhs_helisim\functions\dll";
+            class dllCall {R;};
+            class dllConfigText {R;};
+            class dllSettings {R;};
+            class dllState {R;};
+            class dllSwitch {R;};
+            class dllUpdate {R;};
+        };
         class engDisplay {
             file = "\bmkhs_helisim\functions\engDisplay";
             class engDisplayUpdate {R;};

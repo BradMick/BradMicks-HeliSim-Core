@@ -19,6 +19,7 @@ include = [
     "README.md",
     "mod.cpp",
     "logo.paa",
+    "bmkhs_helisim_core_x64.dll",
     "python/dev/*.py",
     "python/tools/*.py",
     "tools/*.sqf",

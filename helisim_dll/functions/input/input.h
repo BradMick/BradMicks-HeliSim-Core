@@ -134,6 +134,7 @@ void inputAnalogHandler(Heli& heli, std::string_view name, double value);
 void inputNonAnalogHandler(Heli& heli, std::string_view name, bool value);
 void inputScheme(Heli& heli, ControlAxis axis, InputSource source);
 bool inputRead(Heli& heli);
+bool inputGiven(Heli& heli);
 void inputWrite(Heli& heli, bool piloted);
 void inputToRotors(Heli& heli, bool tailFrozen);
 double inputGetInterp(double currentInput, double previousInput);

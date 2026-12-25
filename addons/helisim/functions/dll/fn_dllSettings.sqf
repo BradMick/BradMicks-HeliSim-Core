@@ -1,0 +1,22 @@
+/* ----------------------------------------------------------------------------
+Function: bmkhs_fnc_dllSettings
+
+Description:
+    Sends Core's settings to its DLL, when one has changed since they last went.
+
+Parameters:
+    _force - Send them whatever they are [Boolean]
+
+Returns:
+    Nothing
+---------------------------------------------------------------------------- */
+params [["_force", false]];
+
+private _settings = [
+    bmkhs_helisimEnvironment, bmkhs_windDisabled, bmkhs_cyclicCenterTrimMode, bmkhs_pedalCenterTrimMode,
+    bmkhs_springlessCyclic, bmkhs_springlessPedals, bmkhs_keyboardStickyPitch, bmkhs_keyboardStickyRoll,
+    bmkhs_keyboardGamepadStickyYaw, bmkhs_autoPedal, bmkhs_mouseSense
+];
+if (!_force && {_settings isEqualTo bmkhs_dllSettingsSent}) exitWith {};
+bmkhs_dllSettingsSent = _settings;
+["settings", [_settings]] call bmkhs_fnc_dllCall;

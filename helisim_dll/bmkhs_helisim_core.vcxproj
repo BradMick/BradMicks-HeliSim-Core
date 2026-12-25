@@ -132,6 +132,12 @@
     <ClCompile Include="functions\core\coreConfig.cpp" />
     <ClCompile Include="functions\core\coreConfigErrors.cpp" />
     <ClCompile Include="functions\core\coreForces.cpp" />
+    <ClCompile Include="functions\arma\armaCarry.cpp" />
+    <ClCompile Include="functions\arma\armaConfig.cpp" />
+    <ClCompile Include="functions\arma\armaExtension.cpp" />
+    <ClCompile Include="functions\arma\armaNumbers.cpp" />
+    <ClCompile Include="functions\arma\armaState.cpp" />
+    <ClCompile Include="functions\arma\armaUpdate.cpp" />
     <ClCompile Include="functions\core\coreCtrlVis.cpp" />
     <ClCompile Include="functions\core\coreGetNumber.cpp" />
     <ClCompile Include="functions\core\coreHeli.cpp" />
@@ -219,6 +225,7 @@
     <ClCompile Include="functions\input\inputScheme.cpp" />
     <ClCompile Include="functions\input\inputToRotors.cpp" />
     <ClCompile Include="functions\input\inputUpdate.cpp" />
+    <ClCompile Include="functions\input\inputGiven.cpp" />
     <ClCompile Include="functions\input\inputVariables.cpp" />
     <ClCompile Include="functions\input\inputWrite.cpp" />
     <ClCompile Include="functions\input\keyboard\inputAutoPedal.cpp" />

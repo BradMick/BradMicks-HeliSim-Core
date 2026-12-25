@@ -130,7 +130,7 @@ void debugFlightLog(Heli& heli) {
         "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps",
         "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs",
         "stateMs", "fuelMassMs", "enginesMs", "systemsMs", "rotorsMs", "surfacesMs", "wheelsMs", "rigidBodyMs",
-        "effectsMs", "displaysMs", "logMs", "readoutMs", "packMs", "forces"
+        "effectsMs", "displaysMs", "logMs", "readoutMs", "packMs", "core", "dllPackMs", "dllCallMs", "dllUnpackMs", "forces"
     };
     if (!heli.flightLogHdr) {
         heli.flightLogHdr = true;
@@ -242,6 +242,7 @@ void debugFlightLog(Heli& heli) {
         blank, blank, blank, blank, blank, blank,
         blank, blank, blank, blank, blank, blank, blank, blank,
         blank, blank, blank, blank, blank,
+        "DLL", blank, blank, blank,
         joined(forceItems, ";")
     };
 

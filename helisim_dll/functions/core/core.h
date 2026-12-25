@@ -63,6 +63,18 @@ struct Sim {
     Vec3 airWind;                   //world space, m/s, its gusts already in it
 
     Vec3 centerOfMass;              //getCenterOfMass - in the aircraft's axes, m
+    //The pilot's controls, where the sim has read its own binds, as Arma's fn_inputRead does. Core's inputRead is not run then.
+    bool inputGiven = false;
+    bool piloted = false;           //this machine's player flies it
+    int pitchScheme = 0;            //what has each axis: 0 keys, 1 stick, pedals or lever, 2 mouse
+    int rollScheme = 0;
+    int pedalScheme = 0;
+    bool keyboardCollective = true;
+    double inputPitch = 0.0;        //+ forward
+    double inputRoll = 0.0;         //+ left
+    double inputPedal = 0.0;        //+ right
+    double inputCollective = 0.0;   //0..1
+    bool inputCollectiveMoved = false;
     //The mass, where the sim owns it, as DCS does. Core's own totalling is not run then.
     bool massGiven = false;
     double mass = 0.0;              //getMass, kg

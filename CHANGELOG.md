@@ -2,6 +2,11 @@
 
 ## 1.6.2.0
 
+### Core's DLL in Arma - a test
+- **Core can fly on its DLL in Arma,** switched in flight with the Core: SQF / DLL key (End) or the Core setting under Testing. Single player, BattlEye
+  off, and an aircraft with no systems, FMC or wheels: the AH-6J and the OH-6A. The flight log gains `core`, `dllPackMs`, `dllCallMs` and `dllUnpackMs`.
+  On the AH-6J Core takes 60 to 65% less time a frame. `docs/DLL_PORT_PLAN.md` 3.18. Flown on the AH-6J 2026-12-25, to 81 kt.
+
 ### DCS
 - **Fuel has weight and burns.** The aircraft in DCS flew without its fuel's mass: 181 kg on the AH-6J, twice that with the Goliath tank. Core now
   adds it at the pack's own tanks, takes it off as the engine burns it, and stops the engine when it is gone. DCS reads the internal

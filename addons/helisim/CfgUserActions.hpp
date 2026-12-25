@@ -70,6 +70,7 @@ class CfgUserActions {
     BMKHS_ACTION(bmkhs_tailWheelLock,"Tail Wheel - Unlock/Lock","Unlock or lock the tail wheel");
 
     //The control input visualiser is Core's display of Core's own inputs, so its bind is too
+    BMKHS_ACTION(bmkhs_coreToggle,"Core: SQF / DLL","Switch what flies the aircraft between Core's SQF and its DLL. A test: single player, BattlEye off");
     BMKHS_ACTION(bmkhs_ctrlVisToggle,"Control Input Visualiser: Toggle","Show or hide the control input visualiser");
 
     //Flight director - modes, then each target's step, sync and value. Act only on an aircraft

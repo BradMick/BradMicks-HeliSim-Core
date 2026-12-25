@@ -67,62 +67,69 @@ if (isAutoHoverOn _heli) then {
 
 [_heli] call bmkhs_fnc_stateDeltaTime;
 
-//Environment
-[_heli] call bmkhs_fnc_environment;
+//The SQF or the DLL, as the player has asked - at a change, the running state goes over
+if (bmkhs_useDll isNotEqualTo (_heli getVariable ["bmkhs_coreDllAsked", false])) then { [_heli] call bmkhs_fnc_dllSwitch };
 
-//State
-[_heli] call bmkhs_fnc_stateVelocities;
-[_heli] call bmkhs_fnc_stateAccelerations;
-[_heli] call bmkhs_fnc_stateAltitude;
+if (_heli getVariable ["bmkhs_coreDll", false]) then {
+    [_heli, _marks] call bmkhs_fnc_dllUpdate;
+} else {
+    //Environment
+    [_heli] call bmkhs_fnc_environment;
 
-//G-stress fatigue
-[_heli] call bmkhs_fnc_damageGStress;
-_marks pushBack diag_tickTime;
+    //State
+    [_heli] call bmkhs_fnc_stateVelocities;
+    [_heli] call bmkhs_fnc_stateAccelerations;
+    [_heli] call bmkhs_fnc_stateAltitude;
 
-//Input
-[_heli] call bmkhs_fnc_trimUpdate;
-[_heli] call bmkhs_fnc_fmc;
-[_heli] call bmkhs_fnc_inputUpdate;
-_marks pushBack diag_tickTime;
+    //G-stress fatigue
+    [_heli] call bmkhs_fnc_damageGStress;
+    _marks pushBack diag_tickTime;
 
-//Preston AI Pilot
-[_heli] call bmkhs_fnc_stateAeroValues;
+    //Input
+    [_heli] call bmkhs_fnc_trimUpdate;
+    [_heli] call bmkhs_fnc_fmc;
+    [_heli] call bmkhs_fnc_inputUpdate;
+    _marks pushBack diag_tickTime;
 
-//Fuel
-[_heli] call bmkhs_fnc_fuelUpdate;
-[_heli] call bmkhs_fnc_fuelMgmtUpdate;
+    //Preston AI Pilot
+    [_heli] call bmkhs_fnc_stateAeroValues;
 
-//Mass and Balance
-[_heli] call bmkhs_fnc_massUpdate;
-_marks pushBack diag_tickTime;
+    //Fuel
+    [_heli] call bmkhs_fnc_fuelUpdate;
+    [_heli] call bmkhs_fnc_fuelMgmtUpdate;
 
-//Engines
-[_heli] call bmkhs_fnc_engineUpdate;
+    //Mass and Balance
+    [_heli] call bmkhs_fnc_massUpdate;
+    _marks pushBack diag_tickTime;
 
-//Transmission
-[_heli] call bmkhs_fnc_transmissionUpdate;
+    //Engines
+    [_heli] call bmkhs_fnc_engineUpdate;
 
-//Nr, from the RPM the transmission just published
-[_heli] call bmkhs_fnc_stateRtrRpm;
-_marks pushBack diag_tickTime;
+    //Transmission
+    [_heli] call bmkhs_fnc_transmissionUpdate;
 
-//Damage - stub, see fn_damageApply
-//[_heli] call bmkhs_fnc_damageApply;
+    //Nr, from the RPM the transmission just published
+    [_heli] call bmkhs_fnc_stateRtrRpm;
+    _marks pushBack diag_tickTime;
 
-//Systems
-[_heli] call bmkhs_fnc_systemsUpdate;
-_marks pushBack diag_tickTime;
+    //Damage - stub, see fn_damageApply
+    //[_heli] call bmkhs_fnc_damageApply;
 
-//Flight Model - the rotors, then the fuselage and wings
-_marks pushBack ([_heli] call bmkhs_fnc_coreUpdateFlightModel);
-_marks pushBack diag_tickTime;
+    //Systems
+    [_heli] call bmkhs_fnc_systemsUpdate;
+    _marks pushBack diag_tickTime;
 
-//Wheels - after the flight model's forces, before the state goes out
-[_heli] call bmkhs_fnc_suspensionUpdate;
-_marks pushBack diag_tickTime;
-//Core's rigid body - after every force of the frame
-[_heli] call bmkhs_fnc_rigidBodyUpdate;
-_marks pushBack diag_tickTime;
+    //Flight Model - the rotors, then the fuselage and wings
+    _marks pushBack ([_heli] call bmkhs_fnc_coreUpdateFlightModel);
+    _marks pushBack diag_tickTime;
+
+    //Wheels - after the flight model's forces, before the state goes out
+    [_heli] call bmkhs_fnc_suspensionUpdate;
+    _marks pushBack diag_tickTime;
+    //Core's rigid body - after every force of the frame
+    [_heli] call bmkhs_fnc_rigidBodyUpdate;
+    _marks pushBack diag_tickTime;
+};
 [_heli] call bmkhs_fnc_damageEffects;
 
 //The running state, packed, for everyone else - after the flight model, so it is all one frame
