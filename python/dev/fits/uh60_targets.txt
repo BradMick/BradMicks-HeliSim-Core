@@ -21,10 +21,31 @@ pedalInchesLeft  = 2.69
 pedalInchesRight = 2.69
 yawPowerPerInch  = 24.66    # kNm
 
-# Steady rate at full stick throw in the hover, deg/s, with the SAS acting at its limit. No source
-# gives the UH-60's: 120 is the starting figure.
+# The tail rotor's (tailfit.py). yawRate: full left pedal held in the hover, the guide's for a modern aircraft, the user's go 2026-12-26.
+# pedalCurve: level flight's pedal, kt:pedal, + right. The OGE hover's is calculated; neutral at 90 kt, 0.25 left at 140, the guide's.
+yawRate      = 60           # deg/s
+pedalNeutral = 90           # kt, sets no pedal while pedalCurve is given
+pedalCurve   = 90:0 140:-0.25
+
+# The rate a small move of the control picks up, deg/s: 0.1 of it, read within 0.7 s, both ways, at every airspeed (ratefit.py).
+# The AH-64D's, as approved in flight; the user's go for the UH-60, 2026-12-26.
+smallPitch = 3.7
+smallRoll  = 3.7
+
+# Full stick, deg/s: read by windtunnel.py and diagnose.py, not fitted to. No source gives the UH-60's.
 ratePitch = 120
 rateRoll  = 120
+rateStick = 1.0             # the pilot's stick that reaches them
+
+# The main rotor's (rotortables.py), carried over from its command line in uh60.txt.
+#   hover  the OGE hover at sea level, 15 C: weight:torque% per engine, lightest first
+#   curve  the power curve at gwt, kt:torque% per engine. It ends at 140, as the table below does; the 12-10 fit's 150:98 and
+#          160:114 are left out and nothing is fitted there: --extra-cols 150 160 180
+#   peak   the collective at which the blade's lift peaks
+hover    = 18000lb:81 22000lb:105 23500lb:115
+curve    = 0:81 10:74 20:63 30:54 40:48 50:46 60:44 68:44 70:44 80:44 90:46 100:50 110:55 120:62 130:70 140:81
+maxRange = 129              # kt, the user
+peak     = 0.85
 
 # By airspeed.
 #   sideslip  deg, + = the air from the right, ball centered. USAAEFA 83-24 (ADA180181), figure 64,
@@ -36,17 +57,17 @@ rateRoll  = 120
 #   pedal     -1 = full left, +1 = full right, 0 = centered. Flight test points (USAAEFA RSIS validation
 #             flight test, as plotted in arXiv 2008.09873 fig. 7: percent of travel, 50 = centered),
 #             on the line between the speeds flown: 19, 29, 32, 50, 70, 95, 118, 140 kt. None in the hover
-#   torque    % per engine - the performance chart's power curve, as the main rotor tables are fitted to
+#   torque    % per engine: not a column, read off curve above
 #   pitch     deg, - = nose low. The same flight test, fig. 6
 #   cycFwd    longitudinal cyclic, + = forward, 1 = full throw. The same flight test, fig. 7
 #   cycLeft   lateral cyclic, + = left. The source plots it without saying which way its percent runs
-kt    sideslip  bank   pedal    torque  pitch  cycFwd  cycLeft
-0     0         -2.4   -        81      -      -       -
-20    -         -      -0.41    63      2.0    -0.05   -
-40    21        0      -0.31    48      0.2    -0.11   -
-70    2.5       0      -0.02    44      -0.25  0.02    -
-90    -0.5      0      0.02     46      -0.2   0.12    -
-100   -0.5      0      0.03     50      -0.3   0.17    -
-120   -0.5      0      0.04     62      -0.8   0.26    -
-130   -0.5      0      0.04     70      -2.2   0.25    -
-140   -0.5      0      0.04     81      -3.5   0.25    -
+kt    sideslip  bank   pedal    pitch  cycFwd  cycLeft
+0     0         -2.4   -        -      -       -
+20    -         -      -0.41    2.0    -0.05   -
+40    21        0      -0.31    0.2    -0.11   -
+70    2.5       0      -0.02    -0.25  0.02    -
+90    -0.5      0      0.02     -0.2   0.12    -
+100   -0.5      0      0.03     -0.3   0.17    -
+120   -0.5      0      0.04     -0.8   0.26    -
+130   -0.5      0      0.04     -2.2   0.25    -
+140   -0.5      0      0.04     -3.5   0.25    -

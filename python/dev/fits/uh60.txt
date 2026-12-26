@@ -605,3 +605,51 @@ released Core 1.6.1. The AH-64D's method the same day (ah64d.txt 30), solved on 
   reads the table at the speed in the disc's own plane, and 21 deg of sideslip on the canted disc puts that under 40 kt, into the 20 kt
   column. Each trim is now flown with the whole table in place, as sidefit.py's are.
 - The rig's held rate is not the flight's: 43.2 here for 31 flown on a held key, and 29.4 for 38 on the AH-64D (ah64d.txt 30). Not looked into.
+
+REFIT ON CORE 1.6.2, 2026-12-26. FLOWN 14:32, at the end of this entry. Pack helisim-1.6.2-refit off origin/Main 2d889603 (the 12-23 pedal hotfix in it), one pass of the guide's table D.
+   The user's numbers: small move 3.7 in pitch and roll, the AH-64D's ("3.7 is fine", with the flown build's rates in front of them); yawRate 60; pedalCurve 90:0 140:-0.25; the curve to 140 kt.
+   A: 0.1652 / 0.1620 in every cell of the cyclic tables to begin with, no fitted table exists for this aircraft; the stabilator's row of speeds; gndEffValue 1.225 -> 1.280 (hub 3.217 m over the wheel
+     bottoms, disc 16.356 m); rateCommand rows, autoPedalTaxiRate 20; Core's headers. Airframe, mixing and cyclicFade[] as they were. The stabilator is still one surface across both sides, and the
+     swept fin's scale has not been checked on 1.6.2.
+   THE RUN, logs/uh60_2026-12-26_T01 to T20 in the pack, every write in uh60_fit_2026-12-26.log: --targets python/dev/fits/uh60_targets.txt --wings-level-from 40, rotortables --extra-cols 150 160 180.
+     From the flat tables ratefit.py solved in 8 s, exit 0. Step 5 settled in two rounds, the second writing 0 cells. 6, 7, 6, 7. Step 8 wrote 0 cells.
+     kt                         0          20         40         70         90         100        120        130        140
+     0.1 fwd / aft   before     6.2 / 6.3  6.1 / 6.1  6.0 / 5.9  5.6 / 5.4  5.2 / 5.3  5.0 / 5.1  4.8 / 4.9  4.8 / 4.8  4.8 / 4.9
+                     now        3.7 / 3.7  3.7 / 3.7  3.7 / 3.7  3.8 / 3.5  3.7 / 3.7  3.7 / 3.8  3.7 / 3.8  3.7 / 3.8  3.8 / 3.8
+     0.1 left / right before    11.6/11.7  11.5/11.7  11.2/11.4  9.7 / 9.9  8.6 / 8.8  8.1 / 8.3  7.5 / 7.7  7.5 / 7.7  7.6 / 7.8
+                     now        3.7 / 3.7  3.7 / 3.8  3.7 / 3.8  3.6 / 3.6  3.6 / 3.7  3.6 / 3.7  3.7 / 3.8  3.7 / 3.7  3.7 / 3.7
+     full stick, fwd / aft      41 / 36    42 / 37    40 / 37    36 / 34    34 / 34    33 / 34    33 / 35    34 / 35    34 / 34      left / right 36 to 37 / 39 to 41 at every speed
+     E, full aft     before     188        185        180        79         67         61         51         45         38
+                     now        126        109        95         54         46         42         34         28         25           MISS: step 3 asks for better. The rig leaves out cyclicFade[].
+     torque, %                  80.9       63.1       48.2       45.0       46.8       50.7       62.6       70.7       82.0         for 81 / 63 / 48 / 44 / 46 / 50 / 62 / 70 / 81
+     pedal, on its curve        -0.183     -0.099     -0.029     +0.022     0          -0.032     -0.129     -0.188     -0.250
+     nose, deg                  0.1        0.8        0.4        -0.9       -1.4       -1.7       -2.2       -2.1       -1.8         for 2.0 at 20, 0.2 at 40, -0.2, -0.2, -0.3, -0.8, -2.2, -3.5
+     forward stick              -0.458     -0.290     -0.205     -0.083     +0.010     +0.061     +0.200     +0.300     +0.418
+     THE TORQUE at 70 kt and up is 0.6 to 1.0 over the curve: rotortables.py had it on the curve in step 5, the side force and tail moved it, and the order does not run it again.
+     FULL LEFT PEDAL: 60 deg/s with the pedal at its stop. By the pilot's full 1 from the trim, 69: the mixing leaves the table some travel past the pedal's -1. Full right 191.
+     stability.py: flown stable at every speed checked, 40 to 140 kt.
+   D11, old small move over new, both ways, the mean over 0 to 140 kt: pitch 1.4522, roll 2.5300. The ratio is not even by speed: pitch 1.69 in the hover to 1.28, roll 3.15 to 2.03. Yaw by quarter pedal in the
+     hover, 15 / 18 over 18 / 24: 0.7917. Limits left. Held keys, three quarters of full control: pitch 25, roll 27, pedals 45. At first press pitch and pedals still touch the stop
+     (rate x kp 1.11 and 1.07), and 45 on the left pedal is out of reach past the hover, where full left gives 20 to 44 in the rig.
+   NOT CHECKED: the rig against a UH-60 flight on the new input law; there is none.
+   COLLECTIVE TO YAW, 2026-12-26, after the build of 14:14, which had not flown. FLOWN 14:32. The user: "the collective to yaw needs to balance the aircraft at 18250lbs", the mixing putting the pedals at the
+     hover's position at that weight. So pedals centered hold an OGE hover at 18,250 lb. In place of the half mixing of 12-23.
+     Solved with tailfit.py and trim6.py --gwt 8278 --kt 0 in turn (M01 to M05), the end at collective 0 held at 0.422: at collective 1, -0.078 / -0.36 / -0.6013 / -0.5861 / -0.5922 gave a pedal of -0.193 /
+     -0.089 / +0.006 / -0.004 / 0.000. {0, 0.422}, {1, -0.5922}: 1.014 from down to full, where the mixing unit's own is 1.000 (0.844 to -0.156).
+     THEN THE ORDER: 6, 7, 6, 7, and 8 wrote 27 cells, up to 0.0056, torque 2.0 over at 140 kt (T21 to T31). So 4, 5, 6, 7, 6, 7, 8 again (T32 to T39), step 8 0 cells. Checks T40 to T45.
+     kt                         0          20         40         70         90         100        120        130        140
+     0.1 fwd / aft              3.7 / 3.7  3.7 / 3.7  3.7 / 3.7  3.8 / 3.5  3.6 / 3.7  3.6 / 3.7  3.6 / 3.7  3.6 / 3.7  3.7 / 3.7
+     0.1 left / right           3.6 / 3.6  3.6 / 3.6  3.6 / 3.6  3.6 / 3.6  3.5 / 3.6  3.5 / 3.6  3.5 / 3.6  3.6 / 3.6  3.6 / 3.6
+     torque, %                  81.1       63.0       48.1       44.0       46.0       50.0       62.1       70.0       81.2         on the curve within 0.2
+     pedal, on its curve        +0.006     +0.035     +0.054     +0.045     0          -0.037     -0.135     -0.191     -0.250       18,250 lb hover 0.000
+     E, full aft                138        118        98         55         47         42         35         30         27           still under the flown build's. The rig leaves out cyclicFade[].
+     Full left 60 deg/s by the pilot's full 1 as well, for 69 before: with the mixing the tail reaches its stop just short of full left pedal. Full right 175. stability.py: flown stable at every speed checked.
+     D11 again, from the gains before the refit: pitch 1.4701 (1.69 in the hover to 1.31 at 140 kt), roll 2.6079 (3.24 to 2.14), yaw 0.9737. These stand in place of the factors above. Held keys 25 / 27 / 45; rate x kp
+       at first press 1.12 / 0.99 / 1.31; full left past the hover 17 to 38 in the rig.
+     How it was solved: no tool in python/dev does it. A short script by Claude wrote the row, ran the two tools on the pack and took a secant to the next value; by hand, the same five steps.
+     Left pedal stops adding at the tail's stop, 0.931 of the pedal plus the mix at -1 (arithmetic, not flown): 0.88 left in the 18,000 lb hover, 0.71 at 22,000 lb, 0.44 at full collective.
+   FLOWN 2026-12-26 14:32, the 14:26 build, Arma3_x64_2026-12-26_14-32-40.rpt, on the DLL, about 60 s in the air, to 108 kt and 168 ft, 7,920 then 7,260 kg (16,000 lb), mostly HOTAS, no script errors.
+     The user: "looks like it's working just fine".
+     The mixing: 11 ft up at 5 kt, auto pedal off, pedals at 0.00 for 6 s, collective 0.40: yaw -0.3 deg/s on the mean. In ground effect and light; the 18,250 lb hover out of it is the rig's.
+     76 kt climbing, 59.5% torque, collective 0.456: 0.18 right pedal. No stretch steady enough to put beside the rig.
+     NOT FLOWN: over 108 kt, the keys in the air, auto pedal, the holds, the collective down, 18,250 lb.

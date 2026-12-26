@@ -1574,8 +1574,10 @@ Replace them with a `drag_trim.py` solve when the chart is in hand.
 
 **8. Control mixing.** Where the aircraft's mixing unit is published, its gains are the mixes,
 and refitting these tables does not move them. Map each one through the real travels (see
-"Control mixing"). The UH-60's are its mixing unit's: NASA CR-166309 and TM-85890, worked in the
-pack's `ControlMixing` and `python/dev/fits/uh60.txt`.
+"Control mixing"). The UH-60's come from its mixing unit's: NASA CR-166309 and TM-85890, worked in the
+pack's `ControlMixing` and `python/dev/fits/uh60.txt`. Its collective to yaw is the exception, solved so pedals centered hold
+an OGE hover at the weight the pack author gives, 18,250 lb (2026-12-26): keep the row's value at collective 0, change the one at 1, run
+`tailfit.py`, read the hover's pedal with `trim6.py --kt 0 --gwt <kg>`, and again until it is 0. Then the order from step 6.
 
 With no published mixing, the collective mixes (`CollectiveToYaw`, `CollectiveToRoll`,
 `CollectiveToPitch`) are the hover trims of these tables, so they change with them. Regenerate
@@ -1982,11 +1984,11 @@ Tried on the OH-6A, or proposed and ruled out. Do not go back to one without a n
 #### H. Known gaps
 
 - **Every pack's `gndEffValue` needs correcting for 1.6.2.0.** Ground effect is by the rotor hub's height since 2026-12-25, not the aircraft's.
-  To keep what a pack had on its gear: new = 1 + (old - 1) / (1 - hub height on its gear / rotor diameter). Done: the AH-6J and the AH-64D. No tool checks it: the rig is out of ground effect.
+  To keep what a pack had on its gear: new = 1 + (old - 1) / (1 - hub height on its gear / rotor diameter). Done: the AH-6J, the AH-64D and the UH-60. No tool checks it: the rig is out of ground effect.
 - **`cyclicFade[]` in flight**, and the rig leaving it out (A, above).
 - With the collective down, forward stick and roll are quicker than under power: on the OH-6A 120 to 144 deg/s forward for 80, and 199
   to 240 of roll for 100. One cell serves both.
-- **Only the AH-64D's cyclic is fitted by the small move.** The OH-6A, AH-6J, UH-60 and EC665 were fitted at full stick or not on tables at all: each needs its
+- **Only the AH-64D's and UH-60's cyclics are fitted by the small move,** the UH-60 on the AH-64D's 3.7, the pack author's choice. The OH-6A, AH-6J and EC665 were fitted at full stick or not on tables at all: each needs its
   own `smallPitch` and `smallRoll` from its own flights, then D from step 1. Their packs have to draw the stick and pedals by the new law too.
 - `diagnose.py`, and so `tuneloop.py`, still judges the cyclic by full stick, and `windtunnel.py` prints it.
 - No tool reads the small moves out of a flight log. It is done from the CSV, as in F.
