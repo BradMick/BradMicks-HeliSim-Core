@@ -5,6 +5,9 @@ tested by the author: the table writer (`python/dev/hpp.py`, with `write_table` 
 (`python/dev/diagnose.py`), the fitting tools made to write (section 7, row 3; each run on the AH-64D pack 2026-12-19), the no tail rotor trim and the scales (section 7, row 5), the shared-axis solve (row 4), and the loop (row 6). Every piece of section 7 is built. The AH-64D pass on the loop waits for
 section 8's wording and the guide enforcer (rule 27).
 
+**Not to be run on the cyclic as it stands (2026-12-26).** `ratefit.py` now fits a small move, `smallPitch` and `smallRoll`; `diagnose.py` still judges the cyclic by full stick, `ratePitch`
+and `rateRoll`, so the loop would send a good cyclic back. The AH-64D was refitted by the guide's table D, by hand. `diagnose.py` has to read the small move first.
+
 One loop tunes every force generator on the aircraft against the targets file, writing each setting into the pack and running
 the next step on what it wrote, until a full pass changes nothing. It replaces running the guide's table D by hand.
 
@@ -48,10 +51,10 @@ is shared, and the correction is split between them by sensitivity (section 4).
 |---|---|---|---|
 | Torque at every speed | the performance chart | main rotor | `liftCoefTable`, `dragCoefTable` |
 | Torque at max range speed, every altitude row, 0 ft included | max range is the speed of the most distance per unit of fuel: the pack author's at 0 ft (`maxRange`), its torque the curve's there; each row above, both times its share from the aircraft's data (`maxRangeShare`, `maxRangeTorqueShare`) | fuselage front, shared with the top's and side's drag | front `dragCoefTable[]`; the top's and side's CD |
-| `ratePitch`, `rateRoll`; the autorotation check read | the targets file | cyclic | `pitchLiftCoefTable`, `rollLiftCoefTable` |
+| `smallPitch`, `smallRoll`; the autorotation check read | the targets file, from the aircraft's own flight log | cyclic | `pitchLiftCoefTable`, `rollLiftCoefTable` |
 | Hover bank | the targets file | rotor side force | `sideForceCorrection[]` at 0 kt |
 | Sideslip at speed | the targets file | rotor side force and fuselage side, shared | `sideForceCorrection[]`; the side's CL |
-| `yawRate`, `pedalNeutral` | the targets file | tail rotor | tail `liftCoefTable`, `dragCoefTable` |
+| `yawRate`, `pedalCurve` (or `pedalNeutral`) | the targets file | tail rotor | tail `liftCoefTable`, `dragCoefTable` |
 | Nose attitude at speed | the targets file | fuselage top, stabilator, wings, shared | the top's CL and CM; the stabilator's and wings' lift |
 | No tail rotor: the heading holds from 100 kt up, and not below | the pack author, 2026-12-19 ("in the apache, you have to stay above 100kts if you have no tail rotor or you lose directional control and violently spin"); no document on file | fin and fuselage side, shared | the fin's lift; the side's CM |
 

@@ -48,6 +48,9 @@
   pedals calls the new one and holds it to -1 to 1. The rotors, force trim, control mixing, sticky keys, auto pedal, the keyboard's rate command, the
   control display and the DLL all use it. With no trim set nothing changes. Flown on the AH-64D on the DLL 2026-12-26: the stick, and the
   keys in pitch, roll and pedals. HOTAS pedals and the SQF side not flown.
+- **The guide is brought up to how the AH-64D was refitted and flown, 2026-12-26.** The commands in order, the start (the last build flown, fitted tables), nothing fitted past the
+  data, the small move and how to read it from a log, the yaw rate and the hover pedal, the gains' factor, the keys' held rates, the build, and what was tried and failed. The tuning loop is
+  marked not for the cyclic until `diagnose.py` reads the small move. `docs/TUNING_LOOP_PLAN.md`, `docs/DLL_PORT_PLAN.md`, the README and the guide enforcer say the same.
 - **The cyclic's coefficients are tables of stick by airspeed, as the tail rotor's are.** A main rotor takes
   `pitchLiftCoefTable[]` and `rollLiftCoefTable[]` in place of the numbers `pitchLiftCoef` and
   `rollLiftCoef`, which Core no longer reads. The formula is the one it was: the stick times its

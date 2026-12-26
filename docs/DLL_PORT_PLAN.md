@@ -877,9 +877,9 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
     hydraulic boost is declared, switched on and its gate holds; otherwise the mechanical lag of
     the pack's `inputLagValue`. In 1.6 the lag shows only when the FMC has failed or is turned off.
   - What the rotors get is each control over its force trim, with the FMC's and the mixes'
-    outputs, held to its stops (`inputToRotors`). A control is the share of the travel left from its
-    trim to the stop on its side, so full stick and full pedal reach the stop from any trim
-    (`inputGetInterp`).
+    outputs (`inputToRotors`). A control is its trim plus the input, a full 1 either way from the trim, on
+    pitch, roll and the pedals alike (`inputFromTrim`, 2026-12-26; it took the place of `inputGetInterp`). The trim
+    saved and the controls drawn stay within -1 to 1.
 - Placed running in the air, `trimSeedRunning` starts the controls in trim. Where it was placed is
   the sim's, `Sim.placedInAir` (3.15): Core's own ground check reads a model origin above the skids
   as flying in DCS. Arma says no such thing, so the SQF keeps `stateOnGround`.
@@ -1366,6 +1366,10 @@ at its next frame.
   `massUpdate` does nothing there. No pack changes.
 - **What Arma sends is text, six figures a number.** A map position goes as its whole meters and the rest apart (`fn_dllState`). While Core's rigid
   body has the aircraft the DLL keeps its own position, so nothing is rounded frame to frame.
+- **The binds stay in Arma.** `fn_inputRead` reads them and the DLL is sent the finished input, so the DLL's own binds (`pitchBinds`, `pedalBinds`...) are filled in DCS only and read 0
+  in Arma. Nothing past `inputRead` may read them. Auto pedal did, and the pedal keys did nothing on the DLL in Arma until 2026-12-26: it needs the pedal before mouse sensitivity,
+  so `inputPedalBind` is read once, in `inputRead` or `fn_inputRead`, and sent. A number added to what Arma sends goes in `fn_dllState` and `armaState` at the same place, with
+  `STATE_COUNT` one up: a count that does not match is refused.
 - **The declarations** come from the game's config, written out as a pack writes them (`fn_dllConfigText`), and go through the DLL's own reader.
 - **The running state is one list** (`functions/net/carry.h`: each group's `Carried`, and the loops), for a switch between the SQF and the DLL. Core's
   rigid body is in it: taking the aircraft again from Arma, as it first did, lost 47 fpm a switch (flown 2026-12-25). Not carried: the director's one
@@ -1388,6 +1392,7 @@ at its next frame.
 - **The whole port, flown on the AH-64D 2026-12-25** to 63 kt (log 10-36-36), no script errors: Core 10.7 ms a frame on the SQF and 2.3 on the
   DLL on the ground; 1.9 on the DLL in the air, against the SQF's 10.4 there in the flight before. The holds, a switch in the air and multiplayer were
   not in that flight.
+- **The stick, and the keys in pitch, roll and pedals, flown on the DLL on the AH-64D 2026-12-26** (logs 11-33-50 and 12-48-45), auto pedal in the hover and nose-to-tail with them.
 - **Checked outside Arma before it,** by a script calling the DLL as Arma does with the AH-64D's own declarations:
   a cold start on the battery, the APU and both engines to a hover at 94% torque; the APU button forced off from outside; the lever refused with the
   rotor brake on; a tank fitted, taken out and holed; the battery broken and repaired; a switch in flight, 0.0000 m apart five seconds on; a packet
