@@ -56,8 +56,7 @@ Parameters:
     _climbShare     - Climbing out of a rolling takeoff, a held key's share of its rate, by height [Number].
 
 Returns:
-    The foot's pedal, as bmkhs_fnc_inputGetInterp takes it: the share of the travel from the
-    yaw trim to the stop on its side, -1..1 [Number].
+    The foot's pedal, as bmkhs_fnc_inputFromTrim takes it: from the yaw trim, -1..1 [Number].
 
 Author:
     BradMick
@@ -178,8 +177,7 @@ if (_wheels) then {
 };
 
 //On the pedals - unless the pedal is springing back faster than a foot moves
-private _pedalIn    = "bmkhs_" + bmkhs_pedalScheme + "Pedal";
-private _raw        = abs ((_heli getVariable (_pedalIn + "RightOut")) - (_heli getVariable (_pedalIn + "LeftOut")));
+private _raw        = abs (_heli getVariable "bmkhs_inputPedalBind");
 private _rawPrev    = _heli getVariable "bmkhs_autoPedalRawPrev";
 private _sprungPrev = _heli getVariable "bmkhs_autoPedalSprung";
 private _onPedals   = _raw > 0.01;
@@ -403,7 +401,5 @@ if (_heli getVariable "bmkhs_fmcTrimOn") then {
 };
 _heli setVariable ["bmkhs_rateCommandYawSettled", _settled];
 
-//The foot's pedal as a share of the travel left on its side of the trim - the reverse of bmkhs_fnc_inputGetInterp
-private _over   = _pos - _ftYaw;
-private _travel = [1.0 - _ftYaw, 1.0 + _ftYaw] select (_over < 0.0);
-if (_travel > 0.0) then { _over / _travel } else { 0.0 }
+//The foot's pedal from its trim - the reverse of bmkhs_fnc_inputFromTrim
+((_pos - _ftYaw) max -1.0) min 1.0

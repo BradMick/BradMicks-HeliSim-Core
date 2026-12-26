@@ -40,6 +40,7 @@ _heli setVariable ["bmkhs_heliCollectiveLowerOut", 0.0];
 _heli setVariable ["bmkhs_inputPitch",            0.0];
 _heli setVariable ["bmkhs_inputRoll",             0.0];
 _heli setVariable ["bmkhs_inputPedal",            0.0];
+_heli setVariable ["bmkhs_inputPedalBind",        0.0];
 _heli setVariable ["bmkhs_inputCollective",       0.0];
 _heli setVariable ["bmkhs_inputCollectiveMoved",  false];
 //What the rotors get

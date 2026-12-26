@@ -103,7 +103,7 @@ double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double k
         }
         //Settled with the control released: the stick's position becomes the trim and the stick centres
         if (settled > RATECMD_TRIM_TIME && std::abs(out) > RATECMD_DEADBAND) {
-            *trim = std::clamp((axis == ControlAxis::yaw) ? inputGetInterp(out, *trim) : inputCyclicFromTrim(out, *trim), -1.0, 1.0);
+            *trim = std::clamp(inputFromTrim(out, *trim), -1.0, 1.0);
             pidReset(pid);
             out     = 0.0;
             settled = 0.0;

@@ -84,10 +84,11 @@ struct Input {
     double inputPitch = 0.0;
     double inputRoll = 0.0;
     double inputPedal = 0.0;
+    double inputPedalBind = 0.0;        //the pedal as the binds have it, before mouse sensitivity: auto pedal's press and release
     double inputCollective = 0.0;
     bool inputCollectiveMoved = false;
     //What the rotors get
-    double fltCtrlPitchOut = 0.0;       //pitch and roll, the trim + or - 1
+    double fltCtrlPitchOut = 0.0;       //each the trim + or - 1
     double fltCtrlRollOut = 0.0;
     double fltCtrlYawOut = 0.0;
     double fltCtrlCollOut = 0.0;
@@ -148,8 +149,7 @@ bool inputRead(Heli& heli);
 bool inputGiven(Heli& heli);
 void inputWrite(Heli& heli, bool piloted);
 void inputToRotors(Heli& heli, bool tailFrozen);
-double inputGetInterp(double currentInput, double previousInput);
-double inputCyclicFromTrim(double input, double trim);
+double inputFromTrim(double input, double trim);
 void inputCenterTrimMode(Heli& heli);
 void inputControlHandle(Heli& heli, std::string_view name, bool state);
 void stickyInterrupt(Heli& heli, bool state);

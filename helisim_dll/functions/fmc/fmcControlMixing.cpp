@@ -26,7 +26,7 @@ namespace bmkhs {
 
 ControlMixing fmcControlMixing(const Heli& heli, double coll) {
     ControlMixing out{};
-    const double pedal = inputGetInterp(heli.input.pedalLeftRight, heli.fmc.forceTrimPosYaw);
+    const double pedal = inputFromTrim(heli.input.pedalLeftRight, heli.fmc.forceTrimPosYaw);
     const double kts   = heli.state.vel2D * MPS_TO_KNOTS;   //the airspeed[] table is in knots
 
     for (const ControlMix& mix : heli.fmc.mixes) {

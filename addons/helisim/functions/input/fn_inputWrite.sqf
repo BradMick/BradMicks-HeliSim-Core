@@ -225,7 +225,7 @@ if (_piloted) then {
 /////////////////////////////////////////////////////////////////////////////////////////////
 //While the feet are not flying, the foot follows the pedal and no heading is held - they take both from where they are
 if (!_piloted || !_autoPedal) then {
-    private _foot = [_heli getVariable "bmkhs_pedalLeftRight", _heli getVariable "bmkhs_forceTrimPosYaw"] call bmkhs_fnc_inputGetInterp;
+    private _foot = [[_heli getVariable "bmkhs_pedalLeftRight", _heli getVariable "bmkhs_forceTrimPosYaw"] call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
     _heli setVariable ["bmkhs_autoPedalPos",     _foot];
     _heli setVariable ["bmkhs_autoPedalTrim",    _foot];
     _heli setVariable ["bmkhs_autoPedalHdgSet",  false];

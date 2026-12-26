@@ -25,7 +25,7 @@ namespace bmkhs {
 namespace {
 
 //The numbers before the wheels', which are two to a wheel
-constexpr std::size_t STATE_COUNT = 55;
+constexpr std::size_t STATE_COUNT = 56;
 constexpr std::size_t PER_WHEEL   = 2;
 
 }
@@ -107,6 +107,7 @@ bool armaState(Heli& heli, const std::vector<double>& state) {
     sim.inputPitch           = number();
     sim.inputRoll            = number();
     sim.inputPedal           = number();
+    sim.inputPedalBind       = number();
     sim.inputCollective      = number();
     sim.inputCollectiveMoved = truth();
 

@@ -420,7 +420,7 @@ def window(rows, t0, secs, feet=None, settle=0.0, dt=0.025, every=0.5, stick=Fal
         #The log's rates are + nose down, + roll left, + nose right; the body's + nose up, + roll right, + nose left
         b.rate = [-math.radians(_f(r0, k)) for k in ('pRateDps', 'rRateDps', 'yRateDps')]
     #The cyclic the log row had going out, before the SAS: the pilot's over the trim, with the attitude hold's command
-    cyclic = lambda r: (A.cyclic_from_trim(_f(r, 'cyc'), _f(r, 'ftPitch')) + _f(r, 'attP'), A.cyclic_from_trim(_f(r, 'cycLR'), _f(r, 'ftRoll')) + _f(r, 'attR'))
+    cyclic = lambda r: (A.input_interp(_f(r, 'cyc'), _f(r, 'ftPitch')) + _f(r, 'attP'), A.input_interp(_f(r, 'cycLR'), _f(r, 'ftRoll')) + _f(r, 'attR'))
     cyc0, lat0 = cyclic(r0)[0] + _f(r0, 'sasP'), cyclic(r0)[1] + _f(r0, 'sasR')
 
     def sched(t):

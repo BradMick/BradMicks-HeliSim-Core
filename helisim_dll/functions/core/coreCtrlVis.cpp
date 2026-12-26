@@ -26,9 +26,9 @@ void coreCtrlVis(int heli, CoreCtrlVis* values) {
     const Input& input = helicopter.input;
     const Fmc& fmc = helicopter.fmc;
 
-    values->pitch      = std::clamp(inputCyclicFromTrim(input.cyclicFwdAft, fmc.forceTrimPosPitch), -1.0, 1.0);
-    values->roll       = std::clamp(inputCyclicFromTrim(input.cyclicLeftRight, fmc.forceTrimPosRoll), -1.0, 1.0);
-    values->pedal      = inputGetInterp(input.pedalLeftRight, fmc.forceTrimPosYaw);
+    values->pitch      = std::clamp(inputFromTrim(input.cyclicFwdAft, fmc.forceTrimPosPitch), -1.0, 1.0);
+    values->roll       = std::clamp(inputFromTrim(input.cyclicLeftRight, fmc.forceTrimPosRoll), -1.0, 1.0);
+    values->pedal      = std::clamp(inputFromTrim(input.pedalLeftRight, fmc.forceTrimPosYaw), -1.0, 1.0);
     values->collective = std::clamp(input.collectiveOutput, 0.0, 1.0);
 
     values->trimPitch = fmc.forceTrimPosPitch;

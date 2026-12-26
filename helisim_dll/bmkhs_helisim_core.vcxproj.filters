@@ -420,10 +420,7 @@
     <ClCompile Include="functions\input\inputControlHandle.cpp">
       <Filter>functions\input</Filter>
     </ClCompile>
-    <ClCompile Include="functions\input\inputCyclicFromTrim.cpp">
-      <Filter>functions\input</Filter>
-    </ClCompile>
-    <ClCompile Include="functions\input\inputGetInterp.cpp">
+    <ClCompile Include="functions\input\inputFromTrim.cpp">
       <Filter>functions\input</Filter>
     </ClCompile>
     <ClCompile Include="functions\input\inputNonAnalogHandler.cpp">

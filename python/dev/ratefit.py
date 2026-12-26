@@ -240,7 +240,7 @@ def flown(af, t, ax, u, gwt, rho, pa, dropped=False):
     in at the trim t, the aircraft free to fly, everything else held, the SAS in the loop (sixdof). dropped: the
     collective goes to the floor as the stick goes in."""
     ctl = [t['cyc'], t['cycLR']]
-    ctl[ax] = A.cyclic_from_trim(u, ctl[ax])
+    ctl[ax] = A.input_interp(u, ctl[ax])
     hold = dict(t, cyc=ctl[0], cycLR=ctl[1], coll=0.0 if dropped else t['coll'])
     out = S.fly(af, S.from_trim(t, t['kt']), S.held(hold), gwt, rho, pa, TF.FLOWN_SECS, every=0.05)
     return max((o[('pitchRate', 'rollRate')[ax]] for o in out), key=lambda v: -v if u > 0.0 else v)

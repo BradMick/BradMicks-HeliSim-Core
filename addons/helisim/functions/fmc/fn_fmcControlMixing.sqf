@@ -29,7 +29,7 @@ params ["_heli", "_coll"];
 
 private _out = [0.0, 0.0, 0.0, 0.0];
 
-private _pedal = [_heli getVariable "bmkhs_pedalLeftRight", _heli getVariable "bmkhs_forceTrimPosYaw"] call bmkhs_fnc_inputGetInterp;
+private _pedal = [_heli getVariable "bmkhs_pedalLeftRight", _heli getVariable "bmkhs_forceTrimPosYaw"] call bmkhs_fnc_inputFromTrim;
 private _kts   = (_heli getVariable "bmkhs_vel2D") * MPS_TO_KNOTS;   //the airspeed[] table is in knots
 
 private _apply = {

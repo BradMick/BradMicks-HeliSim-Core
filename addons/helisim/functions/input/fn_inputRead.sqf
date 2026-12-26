@@ -56,6 +56,8 @@ _cyclicLeftRight            = [_cyclicLeftRight, -1.0, 1.0] call BIS_fnc_clamp;
 private _heliRudderLeftOut  = _heli getVariable (_pedalIn + "LeftOut");
 private _heliRudderRightOut = _heli getVariable (_pedalIn + "RightOut");
 private _pedalLeftRight     = _heliRudderRightOut - _heliRudderLeftOut;
+//As the binds have it, before mouse sensitivity: auto pedal's press and release
+_heli setVariable ["bmkhs_inputPedalBind", _pedalLeftRight];
 _pedalLeftRight             = [_pedalLeftRight, -1.0, 1.0] call BIS_fnc_clamp;
 //systemChat format ["_pedalLeftRight = %1", _pedalLeftRight toFixed 2];
 
@@ -76,7 +78,7 @@ if (bmkhs_keyboardStickyPitch && {bmkhs_pitchScheme == "kb"}) then {
     private _prevCyclicPitchValue = _heli getVariable "bmkhs_prevCyclicPitchValue";
 
     if (_kbStickyInterupt) then {
-        _cyclicFwdAft         = [[_cyclicFwdAft, _prevCyclicPitchValue] call bmkhs_fnc_inputCyclicFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
+        _cyclicFwdAft         = [[_cyclicFwdAft, _prevCyclicPitchValue] call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
     } else {
         if (_cyclicFwdAft > 0.1) then {
             _cyclicPitchValue = _cyclicPitchValue + 0.01;
@@ -98,7 +100,7 @@ if (bmkhs_keyboardStickyRoll && {bmkhs_rollScheme == "kb"}) then {
     private _prevCyclicRollValue = _heli getVariable "bmkhs_prevCyclicRollValue";
 
     if (_kbStickyInterupt) then {
-        _cyclicLeftRight     = [[_cyclicLeftRight, _prevCyclicRollValue] call bmkhs_fnc_inputCyclicFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
+        _cyclicLeftRight     = [[_cyclicLeftRight, _prevCyclicRollValue] call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
     } else {
         if (_cyclicLeftRight > 0.1) then {
             _cyclicRollValue = _cyclicRollValue + 0.01;
@@ -118,7 +120,7 @@ if (bmkhs_keyboardGamepadStickyYaw && {bmkhs_pedalScheme == "kbGamepad"} && {!bm
     private _prevPedalYawValue = _heli getVariable "bmkhs_prevPedalYawValue";
 
     if (_kbStickyInterupt) then {
-        _pedalLeftRight    = [_pedalLeftRight, _prevPedalYawValue] call bmkhs_fnc_inputGetInterp;
+        _pedalLeftRight    = [[_pedalLeftRight, _prevPedalYawValue] call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
     } else {
         if (_pedalLeftRight > 0.1) then {
             _pedalYawValue = _pedalYawValue + 0.01;

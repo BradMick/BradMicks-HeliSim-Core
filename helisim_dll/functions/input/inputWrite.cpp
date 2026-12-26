@@ -230,7 +230,7 @@ void inputWrite(Heli& heli, bool piloted) {
     /////////////////////////////////////////////////////////////////////////////////////////////
     //While the feet are not flying, the foot follows the pedal and no heading is held - they take both from where they are
     if (!piloted || !autoPedal) {
-        const double foot      = inputGetInterp(input.pedalLeftRight, fmc.forceTrimPosYaw);
+        const double foot      = std::clamp(inputFromTrim(input.pedalLeftRight, fmc.forceTrimPosYaw), -1.0, 1.0);
         input.autoPedalPos     = foot;
         input.autoPedalTrim    = foot;
         input.autoPedalHdgSet  = false;

@@ -6737,3 +6737,10 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
      the rotor. FLOWN 11:21 on a law that kept the near stop: small moves 2.1 and 2.2, the pilot's 20 moves within about 1 deg/s of the rig; a full push had 0.22 left and gave 15 to 23, a full pull 44 up.
    THE TRIM IS THE STICK'S ZERO, a full 1 either way from it (Core, inputCyclicFromTrim; the CHANGELOG). Same rotor tables. Built 11:32 and 11:33, flown 2026-12-26. The user: "finally! this
      is how it's supposed to be".
+37. THE KEYBOARD, AND ONE INPUT LAW FOR THE PEDALS TOO, 2026-12-26. Core only, and rateCommandPitch 30 for a held key in the pack. No table changed.
+   FLOWN 12:10 on the DLL: the pedal keys did nothing. Auto pedal looked for the press in the DLL's own binds, which Arma does not fill; the log's rcYawOn stayed 0. Not the input law. Fixed in Core
+     (bmkhs_inputPedalBind).
+   FLOWN 12:48, Arma3_x64_2026-12-26_12-48-45.rpt, on the DLL. The user: fixed. Most rate with the key held, asked / flown, deg/s:
+     pedals, hover       left 34 / 26, right 34 / 31. Nose-to-tail, right 34 / 18; left not pressed there. Above 50 ft at speed (aero) not flown with the keys.
+     pitch               forward 30 / 33, aft 30 / 32.
+     roll                left 53 / 45, right 53 / 42.

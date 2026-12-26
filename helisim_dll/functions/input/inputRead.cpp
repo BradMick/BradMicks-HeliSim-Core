@@ -26,9 +26,9 @@ namespace bmkhs {
 namespace {
 
 //Keyboard sticky on one axis: a held key accumulates the control. While interrupted, the key moves
-//the control over where it was left, by the axis's law.
-double sticky(double axisIn, bool interrupt, double& value, double& prevValue, double (*law)(double, double)) {
-    if (interrupt) return std::clamp(law(axisIn, prevValue), -1.0, 1.0);
+//the control over where it was left.
+double sticky(double axisIn, bool interrupt, double& value, double& prevValue) {
+    if (interrupt) return std::clamp(inputFromTrim(axisIn, prevValue), -1.0, 1.0);
 
     if (axisIn > 0.1) value += 0.01;
     if (axisIn < -0.1) value -= 0.01;
@@ -57,19 +57,20 @@ bool inputRead(Heli& heli) {
     //Each axis reads the control scheme last used on it
     double cyclicFwdAft    = std::clamp(input.pitchBinds.of(input.pitchScheme).position(), -1.0, 1.0);
     double cyclicLeftRight = std::clamp(input.rollBinds.of(input.rollScheme).position(), -1.0, 1.0);
-    double pedalLeftRight  = std::clamp(input.pedalBinds.of(input.pedalScheme).position(), -1.0, 1.0);
+    input.inputPedalBind   = input.pedalBinds.of(input.pedalScheme).position();
+    double pedalLeftRight  = std::clamp(input.inputPedalBind, -1.0, 1.0);
 
     //Cyclic Pitch
     if (settings.keyboardStickyPitch && input.pitchScheme == CyclicScheme::kb) {
-        cyclicFwdAft = sticky(cyclicFwdAft, kbStickyInterupt, input.cyclicPitchValue, input.prevCyclicPitchValue, inputCyclicFromTrim);
+        cyclicFwdAft = sticky(cyclicFwdAft, kbStickyInterupt, input.cyclicPitchValue, input.prevCyclicPitchValue);
     }
     //Cyclic Roll
     if (settings.keyboardStickyRoll && input.rollScheme == CyclicScheme::kb) {
-        cyclicLeftRight = sticky(cyclicLeftRight, kbStickyInterupt, input.cyclicRollValue, input.prevCyclicRollValue, inputCyclicFromTrim);
+        cyclicLeftRight = sticky(cyclicLeftRight, kbStickyInterupt, input.cyclicRollValue, input.prevCyclicRollValue);
     }
     //Pedal yaw
     if (settings.keyboardGamepadStickyYaw && input.pedalScheme == PedalScheme::kbGamepad && !settings.autoPedal) {
-        pedalLeftRight = sticky(pedalLeftRight, kbStickyInterupt, input.pedalYawValue, input.prevPedalYawValue, inputGetInterp);
+        pedalLeftRight = sticky(pedalLeftRight, kbStickyInterupt, input.pedalYawValue, input.prevPedalYawValue);
     }
 
     //Mouse sensitivity, on the axes the mouse has

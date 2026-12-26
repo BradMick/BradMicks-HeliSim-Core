@@ -1675,7 +1675,7 @@ where it stands.
 | Wings | One surface each side of the aircraft, not one across both | A surface acts at one point, so one across both sides does not resist roll |
 | `heliSimStabTable[]`, with a `stabilator` | A first row of speeds, `{"A/S", 30, 40, ...}` in kt, one for each value in the rows under it | Core took the speeds from its own list of 14 until 1.6.2. Without the row the stabilator sits at 0 deg, and Core logs it |
 | Wings, fins, fuselage sides | Check every scale and area again | Core 1.6.2 measures swept panels right; before, the OH-6A's upper fin read 12% too big |
-| Anything that draws the stick or pedals | Call `bmkhs_fnc_inputCyclicFromTrim` for pitch and roll, `bmkhs_fnc_inputGetInterp` for the pedals | Full input reaches the stop from any trim. The old sum draws the wrong position |
+| Anything that draws the stick or pedals | Call `bmkhs_fnc_inputFromTrim`, held to -1 to 1 | The trim plus the input. The old sum draws the wrong position |
 | Targets file | `smallPitch`, `smallRoll`, `yawRate`, `pedalNeutral` | `ratefit.py` and `tailfit.py` fit to them. `windtunnel.py` and `diagnose.py` still read `ratePitch`, `rateRoll` and `rateStick` |
 
 **An aircraft with wheels has one more thing to settle first.** `cyclicFade[]` is for ground taxi: it keeps the stick from lifting
@@ -3575,18 +3575,14 @@ right +1, centered 0. Check the sign and where zero is before a single row is fi
 AH-64D's tail was fitted to a set sitting 0.275 too far left: the hover trimmed at 0.60 left pedal
 instead of 0.33.
 
-**The trim is the cyclic stick's zero, and the pilot has a full 1 either way from it** (`bmkhs_fnc_inputCyclicFromTrim`, pitch and roll, the
-pack author, flown 2026-12-26). The control is the trim plus the input. A push and a pull of the same size move it the same, all the way to
-full stick, from any trim. So off a trim that is not centered the control goes past 1: trimmed 0.70, a full push is 1.70. The rotors take it, the
-cyclic's lift going on in a straight line and the disc's tilt stopping at its own limit. The trim force trim saves, and the stick a pack
-draws, are held to -1 to 1. A full pull reaches the trim less 1, not the aft stop: trim aft for the rest. The pedals' law, below, squeezed the short
-side: an AH-64D even by its rotor gave 0.6 deg/s for 0.1 of push and 4.5 for 0.1 of pull, trimmed 0.70 (flown 2026-12-26 11:04). The pedals are to follow.
-
-**Pedal input is the share of the travel left on its side** (`bmkhs_fnc_inputGetInterp`):
-from the trim toward the stop on the input's side, full input at the stop
-whichever way and from whatever trim. So the same push moves an off-center control further one way than
-the other. Core 1.6.0 and 1.6.1 moved every control from its trim one for one, with no way to the far stop. A pack drawing the stick
-calls the cyclic's function, one drawing the pedals the pedals'.
+**The trim is the input's zero, and the pilot has a full 1 either way from it** (`bmkhs_fnc_inputFromTrim`), one law for pitch, roll and
+the pedals (the pack author; flown 2026-12-26: the stick, and the keys in pitch, roll and pedals; HOTAS pedals not flown). The control is the trim plus the input. A push and a pull of
+the same size move it the same, all the way to full, from any trim. So off a trim that is not centered the control goes past 1: trimmed 0.70, a full
+push is 1.70. The main rotor takes it, the cyclic's lift going on in a straight line and the disc's tilt stopping at its own limit. The tail
+rotor's rows end at the stops, so its thrust stops there: trimmed 0.48 left in the hover, left pedal does no more past 0.52. The trim force trim
+saves, and the controls a pack draws, are held to -1 to 1. A full pull reaches the trim less 1, not the aft stop: trim aft for the rest.
+Until 2026-12-26 Core 1.6.2 gave the input the share of the travel left on its side: an AH-64D even by its rotor gave 0.6 deg/s for 0.1 of push and
+4.5 for 0.1 of pull, trimmed 0.70 (flown 11:04). A pack that draws the stick or the pedals calls the function and holds it to -1 to 1.
 
 **On Core's rigid body the ball barely answers the pedal.** The tail rotor's own side force and
 the sideslip it causes nearly cancel: an AH-64D at 98 kt held 0.38 of pedal away from trim with
@@ -3968,7 +3964,7 @@ Fuselage and airfoil folders publish no designer-facing values.
 |---|---|---|---|
 | `bmkhs_cyclicFwdAft` | Number -1..1, + = forward | local (pilot's machine) | Cyclic pitch position: the player's input (`bmkhs_inputPitch`) after the rate command, when the keyboard or the mouse has the axis, and the actuator lag. It is the stick displacement only: no trim, SAS or hold. It holds its last value while the controls are frozen - flight-control hydraulics lost (`bmkhs_fltCtrlsSupplied` false) on an aircraft without `class HydraulicBoost`. (set in `input/fn_inputWrite.sqf`) |
 | `bmkhs_cyclicLeftRight` | Number -1..1, + = LEFT | local (pilot's machine) | Cyclic roll position, worked out the same way as pitch. Calculated as left minus right. (set in `input/fn_inputWrite.sqf`) |
-| `bmkhs_pedalLeftRight` | Number -1..1, + = right pedal | local (pilot's machine) | Pedal position: the player's input (`bmkhs_inputPedal`) after the assists and the actuator lag. It is the share of the travel from the yaw trim to the stop on its side (`bmkhs_fnc_inputGetInterp`), not a pedal position. With auto pedal on it is the foot's pedal (`bmkhs_autoPedalPos`) as that share. It holds its last value while the controls are frozen, and when the tail rotor is unpowered or undriven (`bmkhs_tailRtrSupplied` / `bmkhs_tailRtrDriven` false). (set in `input/fn_inputWrite.sqf`) |
+| `bmkhs_pedalLeftRight` | Number -1..1, + = right pedal | local (pilot's machine) | Pedal position: the player's input (`bmkhs_inputPedal`) after the assists and the actuator lag. It is the pedal from its yaw trim (`bmkhs_fnc_inputFromTrim`), not a pedal position. With auto pedal on it is the foot's pedal (`bmkhs_autoPedalPos`) as that share. It holds its last value while the controls are frozen, and when the tail rotor is unpowered or undriven (`bmkhs_tailRtrSupplied` / `bmkhs_tailRtrDriven` false). (set in `input/fn_inputWrite.sqf`) |
 | `bmkhs_collectiveOutput` | Number 0..1, 0 = full down | local (pilot's machine) | Collective lever position: the player's input (`bmkhs_inputCollective`) after actuator lag. It holds its last value while the controls are frozen, and while the game is not focused or a dialog is open. Placed running in the air, it starts at the trim's collective and holds there until the lever meets it. (set in `input/fn_inputWrite.sqf`, `trim/fn_trimSeedRunning.sqf`) |
 | `bmkhs_forceTrimPosPitch` | Number -1..1, + = forward | 10 Hz | Cyclic pitch trim position: where the stick rests. Set on force-trim release, moved by beep trim while held. Zeroed by force-trim reset and held at 0 while force trim is off. Held at 0 in springless mode and on a sticky keyboard axis. On an axis the rate command has, the rate command owns it: once the aircraft has settled with the control released (`RATECMD_TRIM_RATE`, `RATECMD_TRIM_TIME`) the stick's position is moved into the trim and the stick centres, so a crew member taking the controls with a centred stick carries on from the same control position. It eases to 0 on the ground. (set in `trim/fn_trimForceSet.sqf`, `trim/fn_trimForceReset.sqf`, `input/keyboard/fn_inputRateCommand.sqf`) |
 | `bmkhs_forceTrimPosRoll` | Number -1..1, + = left | 10 Hz | Cyclic roll trim position. Same rules as pitch. (set in `trim/fn_trimForceSet.sqf`, `trim/fn_trimForceReset.sqf`) |
@@ -3976,12 +3972,12 @@ Fuselage and airfoil folders publish no designer-facing values.
 | `bmkhs_flightControlLockOut` | Bool | local (pilot's machine) | Only used with the center-trim mode settings. It is true after a force-trim release while the controls are off centre, and pilot cyclic/pedal input is ignored until they come back within ±0.05. A pack could show a "centre controls" cue from it. (set in `input/fn_inputCenterTrimMode.sqf`, `input/fn_inputWrite.sqf`) |
 
 The control position the rotor actually usesis not stored anywhere. `rotor/fn_rotorControl.sqf` (and `simpleRotor/fn_simpleRotorControl.sqf`) work it out each frame:
-  - pitch = `inputCyclicFromTrim(cyclicFwdAft, forceTrimPosPitch) + fmcSasPitchOut + fmcAttHoldCycPitchOut + mixPitchOut`, held to the trim ± 1
-  - roll = `inputCyclicFromTrim(cyclicLeftRight, forceTrimPosRoll) + fmcSasRollOut + fmcAttHoldCycRollOut + mixRollOut`, held to the trim ± 1
-  - yaw = `inputGetInterp(pedalLeftRight, forceTrimPosYaw) + fmcSasYawOut + fmcHdgHoldPedalYawOut + mixYawOut`, held to ± 1
+  - pitch = `inputFromTrim(cyclicFwdAft, forceTrimPosPitch) + fmcSasPitchOut + fmcAttHoldCycPitchOut + mixPitchOut`, held to the trim ± 1
+  - roll = `inputFromTrim(cyclicLeftRight, forceTrimPosRoll) + fmcSasRollOut + fmcAttHoldCycRollOut + mixRollOut`, held to the trim ± 1
+  - yaw = `inputFromTrim(pedalLeftRight, forceTrimPosYaw) + fmcSasYawOut + fmcHdgHoldPedalYawOut + mixYawOut`, held to the trim ± 1
   - collective = `collectiveOutput + fmcAltHoldCollOut + mixCollOut`
   
-  `inputGetInterp(input, trim)` = `trim + (±1 - trim) * |input|`, the sign the input's, so full input is the stop. With the stick or pedal centred, the result is the trim position. To drive a control position indicator, a pack has to repeat this sum, and it can only do so on the owner/pilot machine. `ctrlVis/fn_ctrlVisUpdate.sqf` is a working example of reading these values.
+  `inputFromTrim(input, trim)` = `trim + input`, a full 1 either way. With the stick or pedal centred, the result is the trim position. To drive a control position indicator, a pack has to repeat this sum, and it can only do so on the owner/pilot machine. `ctrlVis/fn_ctrlVisUpdate.sqf` is a working example of reading these values.
 
 ### Core
 
@@ -4198,7 +4194,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_kbStickyInterupt`: sticky interrupt key held.
 - `bmkhs_kbHeliCollectiveRaiseOut`, `bmkhs_kbHeliCollectiveLowerOut`: raw keyboard collective key state.
 - `bmkhs_collectivePickup`: the collective held where it is until the pilot's lever meets it - while a flight director vertical mode drives it, or placed running in trim (`input/fn_inputWrite.sqf`, `trim/fn_trimSeedRunning.sqf`).
-- `bmkhs_inputPitch`, `bmkhs_inputRoll`, `bmkhs_inputPedal`, `bmkhs_inputCollective`, `bmkhs_inputCollectiveMoved`: what the player is asking for, after scheme, sticky keys, mouse sensitivity and the not-playing gates; the collective and whether the player moved it this frame. Written by `input/fn_inputRead.sqf`, read only by `input/fn_inputWrite.sqf`.
+- `bmkhs_inputPitch`, `bmkhs_inputRoll`, `bmkhs_inputPedal`, `bmkhs_inputCollective`, `bmkhs_inputCollectiveMoved`: what the player is asking for, after scheme, sticky keys, mouse sensitivity and the not-playing gates; the collective and whether the player moved it this frame. Written by `input/fn_inputRead.sqf`, read only by `input/fn_inputWrite.sqf`, and sent to the DLL by `dll/fn_dllState.sqf`. `bmkhs_inputPedalBind` is the pedal before mouse sensitivity, read by `input/keyboard/fn_inputAutoPedal.sqf` for the press and release.
 - `bmkhs_fltCtrlPitchOut`, `bmkhs_fltCtrlRollOut`, `bmkhs_fltCtrlYawOut`, `bmkhs_fltCtrlCollOut`: what the rotors get - control position and trim, SAS, the holds and mixing, summed in `input/fn_inputWrite.sqf` and read by the rotor control functions. They hold while the controls are frozen; yaw also holds when the tail rotor is unpowered or undriven.
 - `bmkhs_<scheme><Bind>Out`: each bind's raw value, 0..1, pre-processing. Cyclic: scheme `kb` / `hotasGamepad` / `mouse`, bind `PitchForward`, `PitchBackward`, `RollLeft`, `RollRight` (e.g. `bmkhs_hotasGamepadPitchForwardOut`). Pedal: scheme `kbGamepad` / `hotas` / `mouse`, bind `PedalLeft`, `PedalRight` (e.g. `bmkhs_kbGamepadPedalLeftOut`). The bind is `bmkhs_<scheme><Bind>`.
 - `bmkhs_heliCollectiveRaiseOut`, `bmkhs_heliCollectiveLowerOut`: raw axis halves, pre-processing.

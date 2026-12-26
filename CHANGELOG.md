@@ -9,6 +9,8 @@
   `dllPackMs`, `dllCallMs` and `dllUnpackMs`. `docs/DLL_PORT_PLAN.md` 3.18.
 - **Multiplayer on the DLL is one bit-packed packet,** about 410 bytes for the AH-64D, with every switch and mode in it. SQF or DLL is one setting for
   the whole game, the server's or an admin's to change, and on the DLL every player needs it to load. Not tested between two machines yet.
+- **The keyboard, gamepad and mouse pedals turn the aircraft on the DLL in Arma.** Auto pedal looked for the press in the DLL's own binds, which Arma
+  does not fill, so it held the heading through it. `fn_inputRead` publishes the pedal as the binds have it, `bmkhs_inputPedalBind`, and sends it. The keys flown on the AH-64D 2026-12-26; the mouse pedals not flown.
 ### DCS
 - **Fuel has weight and burns.** The aircraft in DCS flew without its fuel's mass: 181 kg on the AH-6J, twice that with the Goliath tank. Core now
   adds it at the pack's own tanks, takes it off as the engine burns it, and stops the engine when it is gone. DCS reads the internal
@@ -40,18 +42,12 @@
   shaped as the OH-6A's, and every AH-64D table is refitted on it, 2026-12-18. Flown on the AH-64D 2026-12-18 19:16; its pitch
   and roll rates, 70 and 80, about 20% too hot, the author. Its targets are 60 pitch and 60 roll since, the author's, 2026-12-18
   (50 roll lost the trim at 40 kt); every AH-64D table is being fitted again from the flown ones. NOT FLOWN.
-- **The trim is the cyclic stick's zero, with a full 1 of push and of pull from it.** Pitch and roll take `bmkhs_fnc_inputCyclicFromTrim`: the
-  trim plus the input, so the same stick does the same either way from any trim. The control the rotors get goes to the trim + or - 1. The trim
-  saved, and the stick drawn, stay within -1 to 1. The law below moved a stick trimmed 0.70 forward 0.03 for 0.1 of push and 0.17 for 0.1 of pull.
-  The rotors, force trim, the keyboard's rate command, the sticky keys, the control display and the DLL all use it. The pedals keep the law
-  below for now. A pack that draws the cyclic calls the new function and holds it to -1 to 1: the AH-64D's does. With no trim set nothing changes. Flown on the AH-64D 2026-12-26.
-- **Full stick and full pedal reach the stop either way, from any trim.** The pilot's input is the share
-  of the travel left from the trim to the stop on its side, the same law for pitch, roll and pedals
-  (`bmkhs_fnc_inputGetInterp`, as it was before 1.6.0). 1.6.0 and 1.6.1 added the input to the trim one
-  for one, so from a trim 0.5 left the last half of the left input did nothing and full right stopped
-  half way to its stop. Each command is held to the stops. The control display, control mixing, force
-  trim, sticky pedals, auto pedal and the keyboard's rate command all use it. With no trim set nothing
-  changes.
+- **The trim is the input's zero, with a full 1 either way from it.** One law for pitch, roll and the pedals, `bmkhs_fnc_inputFromTrim`: the trim
+  plus the input, so the same input does the same either way from any trim. What the rotors get goes to the trim + or - 1. The trim saved, and
+  the controls drawn, stay within -1 to 1. It takes the place of `bmkhs_fnc_inputGetInterp`, which is gone: a pack that draws the stick or
+  pedals calls the new one and holds it to -1 to 1. The rotors, force trim, control mixing, sticky keys, auto pedal, the keyboard's rate command, the
+  control display and the DLL all use it. With no trim set nothing changes. Flown on the AH-64D on the DLL 2026-12-26: the stick, and the
+  keys in pitch, roll and pedals. HOTAS pedals and the SQF side not flown.
 - **The cyclic's coefficients are tables of stick by airspeed, as the tail rotor's are.** A main rotor takes
   `pitchLiftCoefTable[]` and `rollLiftCoefTable[]` in place of the numbers `pitchLiftCoef` and
   `rollLiftCoef`, which Core no longer reads. The formula is the one it was: the stick times its

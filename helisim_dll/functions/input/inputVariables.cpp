@@ -36,6 +36,7 @@ void inputVariables(Heli& heli, const Config& config) {
     input.inputPitch           = 0.0;
     input.inputRoll            = 0.0;
     input.inputPedal           = 0.0;
+    input.inputPedalBind       = 0.0;
     input.inputCollective      = 0.0;
     input.inputCollectiveMoved = false;
     //What the rotors get

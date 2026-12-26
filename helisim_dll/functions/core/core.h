@@ -108,6 +108,7 @@ struct Sim {
     double inputPitch = 0.0;        //+ forward
     double inputRoll = 0.0;         //+ left
     double inputPedal = 0.0;        //+ right
+    double inputPedalBind = 0.0;    //as the binds have it, before mouse sensitivity
     double inputCollective = 0.0;   //0..1
     bool inputCollectiveMoved = false;
     //The mass, where the sim owns it, as DCS does. Core's own totalling is not run then.

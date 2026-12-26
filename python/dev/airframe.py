@@ -422,8 +422,8 @@ class Airframe:
             kts = E.clamp(vel[1], 0.0, VEL_2D_MAX) * MPS_TO_KNOTS
             m = FO.fmc_control_mixing(self.mixes, E.clamp(coll, 0.0, 1.0), yaw if mixPedal is None else mixPedal, kts)
             pitch, roll, yaw, rotorColl = pitch + m[0], roll + m[1], yaw + m[2], coll + m[3]
-        #Core holds pitch and roll to a full 1 either side of their trim, which is inside -1 to 1 itself
-        return E.clamp(pitch, -2.0, 2.0), E.clamp(roll, -2.0, 2.0), E.clamp(yaw, -1.0, 1.0), rotorColl
+        #Core holds each to a full 1 either side of its trim, which is inside -1 to 1 itself
+        return E.clamp(pitch, -2.0, 2.0), E.clamp(roll, -2.0, 2.0), E.clamp(yaw, -2.0, 2.0), rotorColl
 
     def tail_command(self, pedal, coll, vel):
         """The yaw the tail rotor gets for a pilot's pedal, no SAS or hold in it: the pedal and the mixing."""
@@ -574,16 +574,9 @@ def report_parts(af, a, kt):
     print('  %-22s %+9.0f %+9.0f %+9.0f' % ('TOTAL aero', F[0], F[1], F[2]))
 
 
-def input_interp(current, previous):
-    """fn_inputGetInterp - the input is the share of the travel left from the trim to the stop on its side. A
-    log from Core 1.6.0 or 1.6.1 moved the control one for one."""
-    target = 1.0 if current > 0.0 else -1.0 if current < 0.0 else previous
-    return E.clamp(previous + (target - previous) * abs(current), -1.0, 1.0)
-
-
-def cyclic_from_trim(current, trim):
-    """fn_inputCyclicFromTrim - pitch and roll: the trim is the stick's zero, and the input moves the control from it one for
-    one, a full 1 either way. The pedals are input_interp. A log from before 2026-12-26 flew the cyclic on input_interp too."""
+def input_interp(current, trim):
+    """fn_inputFromTrim - pitch, roll and the pedals: the trim is the input's zero, and the input moves the control from it one for
+    one, a full 1 either way. A log from before 2026-12-26 was flown on the share of the travel left on the input's side."""
     return trim + E.clamp(current, -1.0, 1.0)
 
 
@@ -616,12 +609,12 @@ def replay(af, path, gwt):
         down = [0.0, -_sin(pitch), -_cos(pitch)]
         #fn_inputWrite: the stick moves the control from the force trim and the FMC outputs add; the
         #aircraft adds its mixing in forces(), from the pilot's pedal, and holds each to its travel
-        def ctl(stick, trim, *adds, law=cyclic_from_trim):
-            return sum(law(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds) for r in s) / len(s)
+        def ctl(stick, trim, *adds):
+            return sum(input_interp(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds) for r in s) / len(s)
         cycP = ctl('cyc', 'ftPitch', 'sasP', 'attP')
         cycR = ctl('cycLR', 'ftRoll', 'sasR', 'attR')
-        yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY', law=input_interp)
-        pilotPedal = ctl('pedal', 'ftYaw', law=input_interp)
+        yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY')
+        pilotPedal = ctl('pedal', 'ftYaw')
         #The air as the log has it: pressure altitude and FAT, as the environment solved them
         paFt = m('baroAltFt')
         rho = density(paFt, m('fatC'))

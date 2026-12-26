@@ -56,8 +56,7 @@ Parameters:
     climbShare     - Climbing out of a rolling takeoff, a held key's share of its rate, by height [Number]
 
 Returns:
-    The foot's pedal, as inputGetInterp takes it: the share of the travel from the yaw trim to
-    the stop on its side, -1..1 [Number]
+    The foot's pedal, as inputFromTrim takes it: from the yaw trim, -1..1 [Number]
 ---------------------------------------------------------------------------- */
 #include "functions/input/input.h"
 
@@ -168,7 +167,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     const double footGain = wheels ? 1.0 + ((AUTOPEDAL_TAXI_FOOT_GAIN - 1.0) * inputWeightOnWheels(heli)) : 1.0;
 
     //On the pedals - unless the pedal is springing back faster than a foot moves
-    const double raw        = std::abs(input.pedalBinds.of(input.pedalScheme).position());
+    const double raw        = std::abs(input.inputPedalBind);
     const double rawPrev    = input.autoPedalRawPrev;
     const bool sprungPrev   = input.autoPedalSprung;
     const bool onPedals     = raw > 0.01;
@@ -386,10 +385,8 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     }
     input.rateCommandYaw.settled = settled;
 
-    //The foot's pedal as a share of the travel left on its side of the trim - the reverse of inputGetInterp
-    const double over   = pos - ftYaw;
-    const double travel = (over < 0.0) ? 1.0 + ftYaw : 1.0 - ftYaw;
-    return (travel > 0.0) ? over / travel : 0.0;
+    //The foot's pedal from its trim - the reverse of inputFromTrim
+    return std::clamp(pos - ftYaw, -1.0, 1.0);
 }
 
 }

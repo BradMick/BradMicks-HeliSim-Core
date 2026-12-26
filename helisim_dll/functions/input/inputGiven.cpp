@@ -28,6 +28,7 @@ bool inputGiven(Heli& heli) {
     input.inputPitch           = sim.inputPitch;
     input.inputRoll            = sim.inputRoll;
     input.inputPedal           = sim.inputPedal;
+    input.inputPedalBind       = sim.inputPedalBind;
     input.inputCollective      = sim.inputCollective;
     input.inputCollectiveMoved = sim.inputCollectiveMoved;
     return true;
