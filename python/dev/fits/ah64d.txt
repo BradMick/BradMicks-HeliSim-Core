@@ -6601,3 +6601,122 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
    This is now tailfit.py's procedure (CHANGELOG 1.6.2.0). VALIDATED 2026-12-23 on Core 1.6.1's rig, from the old rows and from the same at 0.7 of their
      lift, yawRate the 29.4 deg/s these hold for 2.5 s in the rig: every trim within 0.001 of the curve, the pedal within 0.03 of these rows'.
      The rig's 29.4 is 38 in flight: the rate it solves is the rig's until flown.
+
+31. FRESH FROM MASTER, CORE 1.6.2, 2026-12-25. NOT FLOWN. Pack helisim-1.6.2-refit off master d506b4dd1, nothing from helisim-core-1.6.2.
+   The user: "the 60 and 64 both need their tail rotors updated, and their fm's retuned"; "we're starting fresh from master"; "you're going to
+   use what's already there"; "use master". So the airframe is master's: inertia, surfaces, fuselage, front drag 1.528, cone 12. Claude put item 2's
+   and item 26's airframe numbers in on its own and took them out again on the user's word: they were never in a table.
+   A: pitchLiftCoefTable[] / rollLiftCoefTable[] with master's 0.136 / 0.137 in every cell; heliSimStabTable[]'s row of speeds; gndEffValue 1.225 ->
+     1.303 (hub 3.751 m over the wheel bottoms, disc 14.63 m); rateCommand 15/45, 15/45, 15/30, autoPedalTaxiRate 20; Core's headers; the drawn
+     stick and pedals call bmkhs_fnc_inputGetInterp.
+   D1, D2 on it, logs/ah64d_2026-12-25_D1_*, D2_*. 20 kt does not trim. Full stick, forward 77 in the hover to 3 deg/s at 140 kt; full left 29.4.
+   D3 on master's tail: exit 1, nothing written. 40 and 140 kt lost their trim, 140 past the left pedal stop.
+   THE TAIL FIRST, before the cyclic, for that reason.
+   THE TAIL'S SET UP, the user's words: "OGE = whatever pedal it's calculated to be at based on fitGrossMass / smooth curve to neutral (0 pedal) by 90
+     knots, smoothly increasing to the next defined speed (140 kts)". yawRate 40; pedalCurve = 90:0 140:-0.25, the 0.25 the user's of 2026-12-24
+     (oh6a.txt). Claude had set it on the power curve's pedal, which put 0.48 and 0.71 left at 130 and 140 kt: wrong, not to be done again. The steps
+     are in the guide, "Setting it up, on every aircraft".
+   TAILFIT.PY, 12 s, exit 1 for 20 kt only: full left 40 (0.5149 -> 0.5870), zero 0.0609, hover pedal -0.523, ground 0 left over; every other speed
+     within 0.001 of the curve. The rig's 40 is not the flight's: 29.4 here was 38 flown (item 30).
+   D3 AGAIN ON THE NEW TAIL, 25 s, exit 1, nothing written. logs/ah64d_2026-12-25_r1_D3_ratefit_newtail.txt. Two things:
+     140 kt lost its trim on pass 3, truly: forward cell 0.2029 -> 0.3027 for 60 deg/s; the pedal reached its left stop 80% of the way, torque
+     127.6%. Held at forward 0.2684, aft 0.0982, left 0.1328, right 0.1109: forward 15 deg/s of the 60, collective 0.747, lift table's peak 0.766.
+     40 kt then stopped the fit, falsely. On the same pass the tool had found its trim by walking from pass 2's. After holding 140 it searches every
+     speed again from the slower one, misses 40 the same way, and stops without the walk. ratefit.py's header and the guide say only the pack as
+     written losing a trim stops it. Claude changed ratefit.py for that, and rotortables.py without a go. Both put back as they were on the user's word: neither was needed.
+   D3 WITH THAT, 41 s, exit 1, nothing written. logs/ah64d_2026-12-25_r1_D3_ratefit_fixed.txt. 40 kt goes on. Pass 3, forward deg/s of the 60 at
+     0/40/70/90/100/120/130/140 kt: 60/60/61/53/49/34/26/17; pedal at 120/130/140 -0.491/-0.689/-0.974, torque 86.0/102.2/126.9%. Pass 4: 130 kt
+     (forward cell 0.3027 -> 0.4515) and 140 kt both ran out of left pedal; held, neither trims with the others' new cells beside them. The larger
+     forward cells take the nose lower (130 kt -7.4 to -10.3 deg), the collective and torque up, and the pedal left to its stop.
+   THE REAL FAULT: THE START. The user: do exactly what was done on the AH-6J. The AH-6J started from fitted cyclic tables; this began on one number in
+     every cell, which rule 40 says is not a fit. pitchLiftCoefTable[] / rollLiftCoefTable[] taken from 3fabbac95, flown 2026-12-18 19:16. Nothing else
+     from that branch.
+   THE FIT, the AH-6J's order, logs/ah64d_2026-12-25_f1 to f27, every write in ah64d_fit_2026-12-25.log:
+     tailfit; ratefit stopped, nothing written (119% torque at 130 kt on master's rotor); rotortables, tailfit, sidefit, tailfit; rotortables; ratefit
+     (this run on the changed ratefit.py, exit 1, written); sidefit, tailfit, rotortables; rotortables on the changed tool, 0 cells; sidefit, tailfit;
+     ratefit on the tool put back, written; rotortables, sidefit, tailfit twice, the last tail drag 0 cells; trim6, ratefit --check, windtunnel, stability.
+     torque     94.0 / 85.0 / 48.0 / 52.0 / 56.1 / 72.1 / 85.1 / 101.2 at 0 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt (94 / 62 / 48 / 52 / 56 / 72 / 85 / 101).
+                hovers 94 / 100 / 112 / 125.1 at 18,000 / 19,200 / 20,260 / 21,000 lb. MISS: 20, 30 and 40 kt, 87 / 85 / 85 for 82 / 72 / 62: rotortables.py
+                finds no lift scale there. Main lift needed x1.351 at 40 kt. f12's rotor had 40 kt at 64.5; the next lost it.
+     pedal      -0.516 / -0.176 / -0.019 / 0 / -0.022 / -0.118 / -0.182 / -0.250, on the user's curve. Full left 40 in the hover, full right 176.
+     full stick forward 60 / 54 / 60 / 60 / 60 / 60 / 61 / 57, aft 60 / 58 / 61 / 60 / 63 / 59 / 69 / 79; left 60 / 59 / 60 / 60 / 60 / 60 / 57 / 66, right
+                60 / 55 / 60 / 60 / 60 / 60 / 58 / 61.
+     nose       -6.11 at 90 kt (-5), -8.90 at 120 (-8). Sideslip 17.4 at 40 kt (15.5).
+     E          full aft, collective down, the rig leaving out cyclicFade[]: 70 / 66 / 37 / 53 / 42 / 28 / 21 / 18.
+     stability  flown, controls held: pitch unstable at 20, 40, 90, 120 and 140 kt.
+   D11, item 23's process, master's rate over the new at a quarter input, 0 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt, both ways, the mean: pitch 0.756,
+     roll 1.601, yaw 1.182. Master's rates are the rig's, D2_*. Every kp, ki, kd of the axis; limits left. Roll's holds are 1.6 times master's: look there
+     first if it hunts.
+32. THE REFIT FROM MASTER, 80 PITCH, 70 ROLL, 45 FULL LEFT PEDAL, 2026-12-26. NOT FLOWN. The fit in item 31, on the 12-18 cyclic, is thrown out: the user never asked for old
+   tables. Nothing of it is in the pack. Every write is in ah64d_fit_2026-12-25.log, the printouts beside it.
+   THE RATES, the user, 2026-12-25: pitch 80, roll 70. yawRate 60, then 45 for about 0.475 left in the OGE hover: 60 gave 0.392, 45 gives 0.478.
+   FLOWN 2026-12-26 04:50, Arma3_x64_2026-12-26_04-50-15.rpt, to 131 kt: the new tail, rotor and side force on master's cyclic, 0.136 / 0.137 in every cell. The user: flies, hovers
+     and transitions fine; no pitch authority. Most nose down 21.9 deg/s, nose up 55.7. An unfitted cyclic, which item 21 says is never to be offered for a build.
+   THE CYCLIC from there (p, q runs): ratefit.py stopped at 140 kt each time from 0.136. Claude's workaround, not a guide step: the last pass every speed trims on put in the pack, the
+     rotor refitted, ratefit.py again. It wrote on q7. The tool kept pass 36 of 60, its aft cell at 140 kt 0.0166; pass 3 taken instead, 0.1003, for the aft stick with the collective down.
+   GUIDE D from step 5 in order (g1 to g10): 3, 4, 6, 7, 6, 7, 8, 9, 10. Step 8 moved the cells and lost 40 kt's trim, though the rates held before it: g6 kept, step 8's write not.
+   THE PACK, g6, in the rig, 0 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+     torque      94.0 / 64.1 / 47.9 / 51.9 / 55.9 / 71.8 / 84.8 / 100.7 (94 / 62 / 48 / 52 / 56 / 72 / 85 / 101); 20 kt 86.8 for 82
+     pedal       -0.478 / -0.160 / -0.015 / 0 / -0.023 / -0.119 / -0.182 / -0.250, on the curve
+     forward     81 / 71 / 79 / 78 / 78 / 83 / 83 / 81      aft    80 / 83 / 79 / 82 / 80 / 82 / 85 / 92      for 80
+     left        70 / 92 / 71 / 72 / 73 / 75 / 76 / 78      right  80 / 97 / 71 / 72 / 73 / 75 / 76 / 78      for 70; 20 kt 87 / 105
+     E, full aft, collective down   106 / 88 / 103 / 88 / 78 / 69 / 65 / 47, for master's 101 / 87 / 63 / 52 / 47 / 38 / 33 / 27. The rig leaves out cyclicFade[].
+     nose        -6.6 at 90 kt for -5, -10.0 at 120 for -8. Sideslip on target from 40 kt; 20 kt -5.0 for +20. Full right pedal 180 in the hover.
+     stability.py not run on g6 itself.
+   D11, master's rate over the new at a quarter input, both ways, the mean: pitch 0.617, roll 1.309, yaw 1.033.
+   ITEM 32'S G6 BUILD WAS FLOWN, 2026-12-26 05:44, Arma3_x64_2026-12-26_05-44-53.rpt, to 90 kt. Most forward stick over 80 kt 0.36, 14 deg/s nose down; 0.84 aft, 29 nose up. Saved as
+     logs/G0_start_*.
+33. TABLE D FROM STEP 1, IN ORDER, 2026-12-26. FLOWN 06:48. The user: follow the guide from step 1. What the tools wrote is kept, none of it chosen.
+   FIRST FROM THE WRONG TABLES (D1 to D15), the 04:50 flight's flat cyclic, Claude having missed the 05:44 flight: ratefit.py stopped at 140 kt in steps 5 and 8, nothing written.
+   THEN FROM THE 05:44 BUILD'S (E01 to E18): step 3 solved on pass 58 and written; 4 written; 5 ratefit stopped, 140 kt out of left pedal, nothing written, the rotor 0 cells; 6, 7, 6, 7
+     written; 8 stopped the same way, nothing written. So the cyclic is not settled.
+     torque 94.0 / 47.9 / 51.9 / 55.9 / 71.8 / 84.8 / 100.8 at 0 / 70 / 90 / 100 / 120 / 130 / 140 kt. 30 and 40 kt DO NOT TRIM; 150 and 160 out of forward stick; 20 kt 86.8 for 82.
+     full stick, the same speeds: forward 80 / 80 / 79 / 81 / 76 / 82 / 80, aft 80 / 80 / 80 / 79 / 83 / 78 / 90, left 70 / 70 / 71 / 68 / 78 / 69 / 51, right 74 / 70 / 70 / 69 / 74 / 70 / 79.
+     E, full aft, collective down 108 / 102 / 82 / 82 / 68 / 25 / 75; the 05:44 build 106 / 103 / 88 / 78 / 69 / 65 / 47.
+     stability.py: pitch unstable at 100 kt, 12.3 deg, and 120. Nose -6.3 at 90 kt, -8.9 at 120.
+   D11, the 05:44 build's rate over this one's at a quarter input, 0 and 70 to 140 kt, on its own rows: pitch 0.89, roll 1.11, yaw 0.978. Held keys 60 / 53 / 34, three quarters.
+   BUILT 06:46, Core 06:45, hemtt check and build exit 0. FLOWN 2026-12-26 06:48, Arma3_x64_2026-12-26_06-48-07.rpt, table 0, 7,092 rows, on the DLL, 9,039 to 8,112 kg, to about
+     124 kt, no script errors of the pack's or Core's. The user: "it flew fine, it needs a retune, but it flies just fine". 30 to 50 kt: at most 12 deg/s of yaw, no trouble.
+     steady     hover 94% torque, 0.48 left pedal, bank -2.5, nose 0.7. 88 kt 52%, nose -5.8. 118 kt 70%, nose -9.1. 112 kt 69 to 70% on collective 0.505, still speeding up.
+     full stick, 64 to 87 kt, held 0.3 to 0.8 s: 67 forward, 70 aft, 80 left, 76 right. Over 100 kt only taps.
+   THE RIG AGAINST IT: trim6.py at the flight's weight: hover 93.8%, -0.478, 1.3; 88 kt 51.1%, -6.1; 112 kt 64.1% on 0.460, -8.8; 118 kt 68.9% on 0.497, -8.8.
+     loopbench.py --stick, the pilot's own stick: t 467 to 477 roll, flight 80 left and 76 right, rig 81 and 76; t 524 to 538 pitch, 67 forward and 68 aft, rig 65 and 60. So 67 to 70 in
+     pitch is what holds that short give, not a miss of the tables. NOT FLOWN: full stick for a second, full stick over 100 kt, the collective down.
+34. 70 PITCH, 70 ROLL, 45 PEDAL, 140 KT EXTRAPOLATED, 2026-12-26. FLOWN 08:17. The user, after the 06:48 flight: "the pitch needs to be dialed back about 10 deg/s"; and on 140 kt: it is
+   extrapolated. The curve in ah64d_targets.txt ends at 130, so ratefit.py leaves 140 out and gives it 130's cells; rotortables.py --extra-cols 140 150 160 180.
+   H01 to H18, from the 06:48 tables with 140 still a target: ratefit.py stopped at 140 kt, out of left pedal, in steps 3, 5 and 8, nothing written. J, the same from the 05:44 tables, stopped by Claude.
+   K01 to K20, L21 to L30, table D from step 1 on the 05:44 build's tables. Step 5 did not settle at 40 kt: it goes between the same two answers every round, 0.047 in the cyclic, 0.064 in the
+     rotor. Ended by Claude on the round whose rotor solves 40 kt, on the guide's line that a cell that keeps wandering is not chased. Step 8 wrote, and moved 40 kt's trim: pedal -0.026 for -0.160,
+     sideslip 9.2 for 15.5. The order was not run again after it.
+     full stick    0 to 130 kt: 70 forward, 69 to 73 aft, 70 left, 70 to 72 right. 20 kt 73 / 76 / 85 / 97. 140 kt, not fitted: 69 / 106 / 53 / 57.
+     torque        94.0 / 61.1 / 48.0 / 51.9 / 56.1 / 71.8 / 85.4 at 0 / 40 / 70 / 90 / 100 / 120 / 130 kt; 20 kt 87.1 for 82. Hover pedal -0.479, full left 45, full right 178.
+     E             full aft, collective down 91 / 69 / 75 / 63 / 62 / 17 / 51, the same speeds. MISS: 120 kt 17, the 06:48 build's 68, master's 38. The rig leaves out cyclicFade[].
+     stability.py  pitch unstable at 40 kt, 6.8 deg, 130 kt, 35.6 by 20 s, and 140. Nose -6.0 at 90 kt, -8.9 at 120.
+   D11, the 06:48 build's rate over this one's at a quarter input, 0 and 70 to 130 kt, on its own rows: pitch 1.124, roll 0.996, yaw 1.078. Held keys 53 / 53 / 34.
+   FLOWN 2026-12-26 08:17, Arma3_x64_2026-12-26_08-17-23.rpt, two flights, to 145 kt, no script errors. The user: the nose is too low at the higher speeds; too sensitive at 130 to 140;
+     a small correction with minimal cyclic should give a gentle response, not a peak. Less sideslip at 40 kt is fine.
+     Steady: 48 to 51% at 64 to 67 kt, 61% at 106, 98 to 99% at 142; nose -7 at 106, -13 to -14 at 142; pedal 0.35 to 0.42 left at 142.
+     THE FIRST JUMP OF THE NOSE, from the logs, deg/s gained a second for each 0.1 of control moved in about 0.2 s, aft / forward (rough, the moves differ by flight):
+       04:50, 0.136 in every cell   100-120 kt 10.1 / 11.2, 120-135 kt 9.0 / 7.2
+       08:17                        100-120 kt 14.7 / 22.3, 120-135 kt 12.4 / 14.2, 135-150 kt 15.5 / 13.9
+     ratefit.py sizes the cells by the most rate in 1.5 s at full stick and does not see this. The cyclic's lift by the stick, at the trim stick, is center + 2 x (stop - center) x stick:
+     against 0.136, 2.4 / 4.1 / 5.2 / 5.3 at 100 / 120 / 130 / 140 kt.
+     loopbench.py --stick on it: within 3.5 deg at 103 kt, 17 to 42 deg off in 8 s from 124 kt in steady cruise: the nose does not hold itself there.
+35. FINE CONTROL AT SPEED, 2026-12-26. FLOWN 09:23. The user: "the sharp jump is what matters", "the fine control is what matters". By hand, not a guide step, shown to the user first:
+     pitchLiftCoefTable[] at 100 / 120 / 130 / 140 kt: +1 0.3027 in each, 0 and -1 0.2263 / 0.2030 / 0.1837 / 0.1583, from q2's pass 1, fitted from master. The slope at trim is then
+     2.0 / 2.2 / 2.3 / 2.6 of 0.136's. ratefit.py is not run after it: it would put 70 back.
+     It took roll at 130 kt to 102: rollLiftCoefTable[] at 130 / 140 kt set back to 70 by hand, -1 0.1992 / 0.2143, +1 0.2136 / 0.2444. Not shown to the user first.
+     Then rotortables, sidefit, tailfit, twice, and sidefit, tailfit after the roll. logs P1 to P13.
+     nose     -6.0 / -7.1 / -8.4 / -9.3 / -10.0 at 90 / 100 / 120 / 130 / 140 kt (-8 at 120; -9.1 at 129). Torque within 0.1 of the curve from 70 to 130 kt.
+     full stick, forward / aft 64 / 68, 45 / 75, 33 / 76, 26 / 79 at 100 / 120 / 130 / 140 kt; 70 below that. So not the same rate at every airspeed, for the fine control.
+     E        58 at 120 kt, 54 at 130, for 17 and 51.
+     40 kt and 30 kt do not trim in the rig. Gains as flown 08:17: the cyclic under 100 kt has not changed.
+   BUILT 09:09 with HEMTT 1.24.0: the launcher had updated itself to 1.25.0, which refuses the pack. FLOWN 2026-12-26 09:23, Arma3_x64_2026-12-26_09-23-48.rpt, two flights, to 153 kt.
+     The user: "notice how much *less* twitchy things are now".
+     THE FIRST JUMP, as in 34, aft / forward: 40-80 kt 10.4 / 10.7, 80-100 11.1 / 9.3, 100-120 12.4 / 9.1, 120-135 11.9 / 8.4, 135-150 10.1 / 10.5: near even at every airspeed.
+       08:17 on the same measure: 13.1 / 6.3, 17.1 / 9.0, 14.7 / 22.3, 12.4 / 14.2, 15.5 / 13.9.
+     Steady: 141 kt 100% torque, nose -9.7, pedal 0.20 left; 125 kt nose -10.8; 101 kt 59%, nose -7.8.
+     WHAT IT SAYS OF ratefit.py. The user: it was designed for even control response at all airspeeds, the same displacement the same output at all speeds. It solves full stick alone, by the most
+       rate in 1.5 s; quarter and half are printed and not solved (the guide's known gaps; oh6a.txt OPEN 4). At speed the airframe pushes back, so the sustained rate takes more lift, and that lift
+       is all in the first instant. It does not look at the slope where the stick is trimmed. NOT CHANGED: the tool is the user's.
+   THE APU, 09:10: spun to 25% and quit at 1.3 s with battery and fuel up, the start charge spent, no second start. The button going off is the only gate that fits. Not the build; not seen again.

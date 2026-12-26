@@ -2328,6 +2328,27 @@ exclude = [
    5. **Fly it.** The pack author judges it. With the ball centered at 90 kt, 2 to 3 deg of right sideslip is correct on the AH-64D.
    6. **Then tune auto pedal,** so a held pedal turns the nose at the same rate in both directions ("Tuning auto pedal from a flight").
 
+   **Setting it up, on every aircraft** (the pack author, 2026-12-25). Everything it takes goes in the targets file. Do not ask how, and
+   do not use another curve:
+
+   1. `yawRate`: the rate full left pedal holds in the hover.
+   2. The OGE hover's pedal is not given. The tool calculates it at the pack's `fitGrossMass`.
+   3. `pedalCurve`: only the airspeeds that define the curve, `kt:pedal`, + right. First neutral, then the next defined speed past it.
+      The tool draws one smooth curve from the hover's pedal to 0 at neutral, then smoothly more left to the next speed, and holds that past it.
+      From neutral to that speed the pedal moves about 0.25 left, not near full left (the pack author, 2026-12-24).
+   4. Run `tailfit.py --targets <file> --wings-level-from <kt> --log <file>`. It writes both tables and prints every speed beside the curve.
+   5. Read the check: zero pedal leaves nothing over on the ground, every speed that trims is on the curve, full left is at `yawRate`.
+
+   ```
+   yawRate     = 40               # deg/s, the AH-64D's
+   pedalNeutral = 90              # kt, still read, sets no pedal while pedalCurve is given
+   pedalCurve  = 90:0 140:-0.25   # neutral at 90 kt, 0.25 left at 140
+   ```
+
+   | AH-64D, 2026-12-25 | OGE hover | 20 | 40 | 70 | 90 | 100 | 120 | 130 | 140 kt |
+   |---|---|---|---|---|---|---|---|---|---|
+   | Pedal | -0.523 | -0.341 | -0.179 | -0.020 | 0 | -0.022 | -0.118 | -0.181 | -0.250 |
+
    What the tool does with it:
 
    - **The rate** is the most full pedal reaches held 2.5 s from the hover trim, the SAS in the loop. It is the rig's until flown: the

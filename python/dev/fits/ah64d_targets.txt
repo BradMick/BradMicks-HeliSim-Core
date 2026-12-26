@@ -16,8 +16,11 @@ cg  = 0.002 1.952 -0.895    # getCenterOfMass vehicle player, at this weight
 # The tail rotor's two parameters, the pack author's (tailfit.py). yawRate: the most full left pedal reaches held in the hover, the
 # user's 40 of 2026-12-16, set then for 1 s after full pedal, hot and heavy. pedalNeutral: the airspeed level flight has the pedals
 # at zero, the user, 2026-12-23.
-yawRate     = 40            # deg/s
-pedalNeutral = 90           # kt
+yawRate     = 45            # deg/s, the user, 2026-12-25: about 0.475 left pedal in the OGE hover; 60 gave 0.392, 40 0.525
+pedalNeutral = 90           # kt, sets no pedal while pedalCurve is given
+# Level flight's pedal, kt:pedal, + right. The user, 2026-12-25: the OGE hover's is calculated at fitGrossMass, a smooth curve to neutral by
+# 90 kt, smoothly increasing to 140. How far it moves past neutral is the user's of 2026-12-24 (oh6a.txt), 0.25 left. tailfit.py's spline
+pedalCurve  = 90:0 140:-0.25
 
 # Kept for the record, read by no tool since 2026-12-23: the travel either side of center, and the yaw moment an inch of it makes in the hover
 # (NASA TM 108863 table 5(b), p. 44, flight-identified: 0.4943 rad/s2 per in x the yaw inertia of 51,873 kg m2).
@@ -30,8 +33,10 @@ yawPowerPerInch  = 25.64    # kNm
 # The user, 2026-12-16, after flying 120 / 120 and 90 / 100, both too hot (ah64d.txt, 21 and 22): 70 / 80. Then 2026-12-18,
 # after flying 70 / 80 at 19:16, about 20% too hot: "60 and 50 then" (ah64d.txt 27). At 50 roll 40 kt lost its trim; the
 # user: "sounds like we need 60 degrees in roll".
-ratePitch = 60              # deg/s
-rateRoll  = 60
+# The user, 2026-12-25, for the refit from master: 80 pitch, 70 roll.
+# The user, 2026-12-26, after flying 80 at 06:48: pitch dialed back about 10 deg/s.
+ratePitch = 70              # deg/s
+rateRoll  = 70
 rateStick = 1.0             # the pilot's input, the share of the travel from the trim to the stop
 
 # Max range: the true airspeed that covers the most distance per unit of fuel, at each altitude row of the fuselage front's
@@ -64,7 +69,9 @@ fuselageYawPerQ   = -32.449   # m3 per rad, + nose right
 #          The chart ends at 140 kt; 150 and 160 extend it.
 #   peak   the collective at which the blade's lift peaks
 hover = 18000lb:94 19200lb:100 20260lb:112 21000lb:125
-curve = 0:94 10:89.4 20:82 30:72 40:62 50:54 60:50 70:48 80:49 90:52 100:56 110:63 120:72 130:85 140:101 150:117 160:133
+#          The user, 2026-12-26: 140 is extrapolated. So it ends at 130, nothing is fitted past it, and rotortables.py gets
+#          --extra-cols 140 150 160 180. The extrapolated points were 140:101 150:117 160:133
+curve = 0:94 10:89.4 20:82 30:72 40:62 50:54 60:50 70:48 80:49 90:52 100:56 110:63 120:72 130:85
 peak  = 0.766
 
 # By airspeed.
