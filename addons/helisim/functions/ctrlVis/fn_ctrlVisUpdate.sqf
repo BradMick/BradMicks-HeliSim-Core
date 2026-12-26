@@ -279,8 +279,8 @@ CTRL(5134) ctrlSetTextColor _colFT;
 CTRL(5134) ctrlCommit 0;
 
 // Actual physical stick (green ring) – top layer; transparency baked in ring_act_ca.paa
-private _effPitch = [_cycFwdAft,    _ftPitch] call bmkhs_fnc_inputGetInterp;
-private _effRoll  = [_cycLeftRight, _ftRoll]  call bmkhs_fnc_inputGetInterp;
+private _effPitch = [[_cycFwdAft,    _ftPitch] call bmkhs_fnc_inputCyclicFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
+private _effRoll  = [[_cycLeftRight, _ftRoll]  call bmkhs_fnc_inputCyclicFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
 private _szActW = _szAct * _circleWAdj;
 private _actX = _cxCtr - _effRoll  * _cxHW;
 private _actY = _cyCtr - _effPitch * _cyHH;

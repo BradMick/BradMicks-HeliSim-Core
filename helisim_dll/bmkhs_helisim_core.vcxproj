@@ -271,6 +271,7 @@
     <ClCompile Include="functions\input\inputAutoTaxi.cpp" />
     <ClCompile Include="functions\input\inputCenterTrimMode.cpp" />
     <ClCompile Include="functions\input\inputControlHandle.cpp" />
+    <ClCompile Include="functions\input\inputCyclicFromTrim.cpp" />
     <ClCompile Include="functions\input\inputGetInterp.cpp" />
     <ClCompile Include="functions\input\inputGiven.cpp" />
     <ClCompile Include="functions\input\inputNonAnalogHandler.cpp" />

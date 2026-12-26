@@ -86,7 +86,8 @@ if (_heli getVariable "bmkhs_fmcTrimOn") then {
     };
     //Settled with the control released: the stick's position becomes the trim and the stick centres
     if (_settled > RATECMD_TRIM_TIME && {abs _out > RATECMD_DEADBAND}) then {
-        _heli setVariable [_trimVar, [_out, _heli getVariable _trimVar] call bmkhs_fnc_inputGetInterp];
+        private _law = [bmkhs_fnc_inputCyclicFromTrim, bmkhs_fnc_inputGetInterp] select (_axis == "Yaw");
+        _heli setVariable [_trimVar, [[_out, _heli getVariable _trimVar] call _law, -1.0, 1.0] call BIS_fnc_clamp];
         [_pid] call bmkhs_fnc_pidReset;
         _out     = 0.0;
         _settled = 0.0;

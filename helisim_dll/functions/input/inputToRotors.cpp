@@ -3,7 +3,7 @@ Function: inputToRotors
 
 Description:
     What the rotors get: the pilot's controls about their trim, the SAS, the
-    holds and the mixing - each held to its stops.
+    holds and the mixing - each held to its range.
 
 Parameters:
     heli       - The helicopter [Heli]
@@ -24,16 +24,17 @@ void inputToRotors(Heli& heli, bool tailFrozen) {
     Input& input = heli.input;
     const Fmc& fmc = heli.fmc;
 
-    const double pitch = inputGetInterp(input.cyclicFwdAft, fmc.forceTrimPosPitch)
+    const double pitch = inputCyclicFromTrim(input.cyclicFwdAft, fmc.forceTrimPosPitch)
         + fmc.fmcSasPitchOut + fmc.fmcAttHoldCycPitchOut + fmc.mixPitchOut;
-    const double roll  = inputGetInterp(input.cyclicLeftRight, fmc.forceTrimPosRoll)
+    const double roll  = inputCyclicFromTrim(input.cyclicLeftRight, fmc.forceTrimPosRoll)
         + fmc.fmcSasRollOut + fmc.fmcAttHoldCycRollOut + fmc.mixRollOut;
     const double yaw   = inputGetInterp(input.pedalLeftRight, fmc.forceTrimPosYaw)
         + fmc.fmcSasYawOut + fmc.fmcHdgHoldPedalYawOut + fmc.mixYawOut;
     const double coll  = input.collectiveOutput + fmc.fmcAltHoldCollOut + fmc.mixCollOut;
 
-    input.fltCtrlPitchOut = std::clamp(pitch, -1.0, 1.0);
-    input.fltCtrlRollOut  = std::clamp(roll, -1.0, 1.0);
+    //Pitch and roll reach a full 1 either side of their trim
+    input.fltCtrlPitchOut = std::clamp(pitch, fmc.forceTrimPosPitch - 1.0, fmc.forceTrimPosPitch + 1.0);
+    input.fltCtrlRollOut  = std::clamp(roll, fmc.forceTrimPosRoll - 1.0, fmc.forceTrimPosRoll + 1.0);
     input.fltCtrlCollOut  = coll;
     if (!tailFrozen) {
         input.fltCtrlYawOut = std::clamp(yaw, -1.0, 1.0);

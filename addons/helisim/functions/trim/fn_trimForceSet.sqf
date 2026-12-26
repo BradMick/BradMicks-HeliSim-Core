@@ -20,10 +20,11 @@ if (currentPilot _heli != player || !local _heli) exitWith {};
 private _noTrimPitch = bmkhs_pitchScheme in ["kb", "mouse"];
 private _noTrimRoll  = bmkhs_rollScheme  in ["kb", "mouse"];
 
+//The cyclic's trim stays within the stops
 //Cyclic pitch trim
 private _curCyclicFwdAft  = (_heli getVariable "bmkhs_cyclicFwdAft");
 private _prevCyclicFwdAft = _heli getVariable "bmkhs_forceTrimPosPitch";
-private _pitchTrimVal     = [_curCyclicFwdAft, _prevCyclicFwdAft] call bmkhs_fnc_inputGetInterp;
+private _pitchTrimVal     = [[_curCyclicFwdAft, _prevCyclicFwdAft] call bmkhs_fnc_inputCyclicFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
 if !(_heli getVariable "bmkhs_rateCommandPitchOn") then {
     if (bmkhs_springlessCyclic || _noTrimPitch) then {
         _heli setVariable ["bmkhs_forceTrimPosPitch", 0.0];
@@ -34,7 +35,7 @@ if !(_heli getVariable "bmkhs_rateCommandPitchOn") then {
 //Cyclic roll trim
 private _curCyclicLeftRight  = (_heli getVariable "bmkhs_cyclicLeftRight");
 private _prevCyclicLeftRight = _heli getVariable "bmkhs_forceTrimPosRoll";
-private _rollTrimVal         = [_curCyclicLeftRight, _prevCyclicLeftRight] call bmkhs_fnc_inputGetInterp;
+private _rollTrimVal         = [[_curCyclicLeftRight, _prevCyclicLeftRight] call bmkhs_fnc_inputCyclicFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
 if !(_heli getVariable "bmkhs_rateCommandRollOn") then {
     if (bmkhs_springlessCyclic || _noTrimRoll) then {
         _heli setVariable ["bmkhs_forceTrimPosRoll",  0.0];

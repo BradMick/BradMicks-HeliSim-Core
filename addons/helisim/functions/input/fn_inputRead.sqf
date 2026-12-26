@@ -76,7 +76,7 @@ if (bmkhs_keyboardStickyPitch && {bmkhs_pitchScheme == "kb"}) then {
     private _prevCyclicPitchValue = _heli getVariable "bmkhs_prevCyclicPitchValue";
 
     if (_kbStickyInterupt) then {
-        _cyclicFwdAft         = [_cyclicFwdAft, _prevCyclicPitchValue] call bmkhs_fnc_inputGetInterp;
+        _cyclicFwdAft         = [[_cyclicFwdAft, _prevCyclicPitchValue] call bmkhs_fnc_inputCyclicFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
     } else {
         if (_cyclicFwdAft > 0.1) then {
             _cyclicPitchValue = _cyclicPitchValue + 0.01;
@@ -98,7 +98,7 @@ if (bmkhs_keyboardStickyRoll && {bmkhs_rollScheme == "kb"}) then {
     private _prevCyclicRollValue = _heli getVariable "bmkhs_prevCyclicRollValue";
 
     if (_kbStickyInterupt) then {
-        _cyclicLeftRight     = [_cyclicLeftRight, _prevCyclicRollValue] call bmkhs_fnc_inputGetInterp;
+        _cyclicLeftRight     = [[_cyclicLeftRight, _prevCyclicRollValue] call bmkhs_fnc_inputCyclicFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
     } else {
         if (_cyclicLeftRight > 0.1) then {
             _cyclicRollValue = _cyclicRollValue + 0.01;

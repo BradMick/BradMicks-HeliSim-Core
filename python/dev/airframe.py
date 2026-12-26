@@ -422,7 +422,8 @@ class Airframe:
             kts = E.clamp(vel[1], 0.0, VEL_2D_MAX) * MPS_TO_KNOTS
             m = FO.fmc_control_mixing(self.mixes, E.clamp(coll, 0.0, 1.0), yaw if mixPedal is None else mixPedal, kts)
             pitch, roll, yaw, rotorColl = pitch + m[0], roll + m[1], yaw + m[2], coll + m[3]
-        return E.clamp(pitch, -1.0, 1.0), E.clamp(roll, -1.0, 1.0), E.clamp(yaw, -1.0, 1.0), rotorColl
+        #Core holds pitch and roll to a full 1 either side of their trim, which is inside -1 to 1 itself
+        return E.clamp(pitch, -2.0, 2.0), E.clamp(roll, -2.0, 2.0), E.clamp(yaw, -1.0, 1.0), rotorColl
 
     def tail_command(self, pedal, coll, vel):
         """The yaw the tail rotor gets for a pilot's pedal, no SAS or hold in it: the pedal and the mixing."""
@@ -580,6 +581,12 @@ def input_interp(current, previous):
     return E.clamp(previous + (target - previous) * abs(current), -1.0, 1.0)
 
 
+def cyclic_from_trim(current, trim):
+    """fn_inputCyclicFromTrim - pitch and roll: the trim is the stick's zero, and the input moves the control from it one for
+    one, a full 1 either way. The pedals are input_interp. A log from before 2026-12-26 flew the cyclic on input_interp too."""
+    return trim + E.clamp(current, -1.0, 1.0)
+
+
 def replay(af, path, gwt):
     """Steady stretches of the newest flight log, re-flown at the logged state."""
     rows = [r for _, t in FL.tables(path) for r in t]
@@ -609,12 +616,12 @@ def replay(af, path, gwt):
         down = [0.0, -_sin(pitch), -_cos(pitch)]
         #fn_inputWrite: the stick moves the control from the force trim and the FMC outputs add; the
         #aircraft adds its mixing in forces(), from the pilot's pedal, and holds each to its travel
-        def ctl(stick, trim, *adds):
-            return sum(input_interp(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds) for r in s) / len(s)
+        def ctl(stick, trim, *adds, law=cyclic_from_trim):
+            return sum(law(fl(r, stick), fl(r, trim)) + sum(fl(r, k) for k in adds) for r in s) / len(s)
         cycP = ctl('cyc', 'ftPitch', 'sasP', 'attP')
         cycR = ctl('cycLR', 'ftRoll', 'sasR', 'attR')
-        yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY')
-        pilotPedal = ctl('pedal', 'ftYaw')
+        yaw = ctl('pedal', 'ftYaw', 'sasY', 'hdgY', law=input_interp)
+        pilotPedal = ctl('pedal', 'ftYaw', law=input_interp)
         #The air as the log has it: pressure altitude and FAT, as the environment solved them
         paFt = m('baroAltFt')
         rho = density(paFt, m('fatC'))

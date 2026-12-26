@@ -40,6 +40,11 @@
   shaped as the OH-6A's, and every AH-64D table is refitted on it, 2026-12-18. Flown on the AH-64D 2026-12-18 19:16; its pitch
   and roll rates, 70 and 80, about 20% too hot, the author. Its targets are 60 pitch and 60 roll since, the author's, 2026-12-18
   (50 roll lost the trim at 40 kt); every AH-64D table is being fitted again from the flown ones. NOT FLOWN.
+- **The trim is the cyclic stick's zero, with a full 1 of push and of pull from it.** Pitch and roll take `bmkhs_fnc_inputCyclicFromTrim`: the
+  trim plus the input, so the same stick does the same either way from any trim. The control the rotors get goes to the trim + or - 1. The trim
+  saved, and the stick drawn, stay within -1 to 1. The law below moved a stick trimmed 0.70 forward 0.03 for 0.1 of push and 0.17 for 0.1 of pull.
+  The rotors, force trim, the keyboard's rate command, the sticky keys, the control display and the DLL all use it. The pedals keep the law
+  below for now. A pack that draws the cyclic calls the new function and holds it to -1 to 1: the AH-64D's does. With no trim set nothing changes. Flown on the AH-64D 2026-12-26.
 - **Full stick and full pedal reach the stop either way, from any trim.** The pilot's input is the share
   of the travel left from the trim to the stop on its side, the same law for pitch, roll and pedals
   (`bmkhs_fnc_inputGetInterp`, as it was before 1.6.0). 1.6.0 and 1.6.1 added the input to the trim one

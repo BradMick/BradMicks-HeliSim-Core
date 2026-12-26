@@ -26,9 +26,9 @@ namespace bmkhs {
 namespace {
 
 //Keyboard sticky on one axis: a held key accumulates the control. While interrupted, the key moves
-//the control over where it was left.
-double sticky(double axisIn, bool interrupt, double& value, double& prevValue) {
-    if (interrupt) return inputGetInterp(axisIn, prevValue);
+//the control over where it was left, by the axis's law.
+double sticky(double axisIn, bool interrupt, double& value, double& prevValue, double (*law)(double, double)) {
+    if (interrupt) return std::clamp(law(axisIn, prevValue), -1.0, 1.0);
 
     if (axisIn > 0.1) value += 0.01;
     if (axisIn < -0.1) value -= 0.01;
@@ -61,15 +61,15 @@ bool inputRead(Heli& heli) {
 
     //Cyclic Pitch
     if (settings.keyboardStickyPitch && input.pitchScheme == CyclicScheme::kb) {
-        cyclicFwdAft = sticky(cyclicFwdAft, kbStickyInterupt, input.cyclicPitchValue, input.prevCyclicPitchValue);
+        cyclicFwdAft = sticky(cyclicFwdAft, kbStickyInterupt, input.cyclicPitchValue, input.prevCyclicPitchValue, inputCyclicFromTrim);
     }
     //Cyclic Roll
     if (settings.keyboardStickyRoll && input.rollScheme == CyclicScheme::kb) {
-        cyclicLeftRight = sticky(cyclicLeftRight, kbStickyInterupt, input.cyclicRollValue, input.prevCyclicRollValue);
+        cyclicLeftRight = sticky(cyclicLeftRight, kbStickyInterupt, input.cyclicRollValue, input.prevCyclicRollValue, inputCyclicFromTrim);
     }
     //Pedal yaw
     if (settings.keyboardGamepadStickyYaw && input.pedalScheme == PedalScheme::kbGamepad && !settings.autoPedal) {
-        pedalLeftRight = sticky(pedalLeftRight, kbStickyInterupt, input.pedalYawValue, input.prevPedalYawValue);
+        pedalLeftRight = sticky(pedalLeftRight, kbStickyInterupt, input.pedalYawValue, input.prevPedalYawValue, inputGetInterp);
     }
 
     //Mouse sensitivity, on the axes the mouse has

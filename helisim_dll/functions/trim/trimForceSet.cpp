@@ -16,6 +16,8 @@ Returns:
 #include "functions/core/core.h"
 #include "functions/input/input.h"
 
+#include <algorithm>
+
 namespace bmkhs {
 
 void trimForceSet(Heli& heli) {
@@ -29,13 +31,14 @@ void trimForceSet(Heli& heli) {
     const bool noTrimPitch = input.pitchScheme == CyclicScheme::kb || input.pitchScheme == CyclicScheme::mouse;
     const bool noTrimRoll  = input.rollScheme == CyclicScheme::kb || input.rollScheme == CyclicScheme::mouse;
 
+    //The cyclic's trim stays within the stops
     //Cyclic pitch trim
-    const double pitchTrimVal = inputGetInterp(input.cyclicFwdAft, fmc.forceTrimPosPitch);
+    const double pitchTrimVal = std::clamp(inputCyclicFromTrim(input.cyclicFwdAft, fmc.forceTrimPosPitch), -1.0, 1.0);
     if (!input.rateCommandPitch.on) {
         fmc.forceTrimPosPitch = (settings.springlessCyclic || noTrimPitch) ? 0.0 : pitchTrimVal;
     }
     //Cyclic roll trim
-    const double rollTrimVal = inputGetInterp(input.cyclicLeftRight, fmc.forceTrimPosRoll);
+    const double rollTrimVal = std::clamp(inputCyclicFromTrim(input.cyclicLeftRight, fmc.forceTrimPosRoll), -1.0, 1.0);
     if (!input.rateCommandRoll.on) {
         fmc.forceTrimPosRoll = (settings.springlessCyclic || noTrimRoll) ? 0.0 : rollTrimVal;
     }

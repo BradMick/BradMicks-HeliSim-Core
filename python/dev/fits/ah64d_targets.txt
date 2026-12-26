@@ -38,6 +38,12 @@ yawPowerPerInch  = 25.64    # kNm
 ratePitch = 70              # deg/s
 rateRoll  = 70
 rateStick = 1.0             # the pilot's input, the share of the travel from the trim to the stop
+# ratePitch, rateRoll and rateStick are read by windtunnel.py and diagnose.py; the cyclic is not fitted to them since 2026-12-26.
+
+# The rate a small move of the control picks up, deg/s: 0.1 of it, read within 0.7 s, both ways, at every airspeed (ratefit.py).
+# The user, 2026-12-26, from the 09:23 flight's log: 3.7 across the whole speed range, and roll the same.
+smallPitch = 3.7            # deg/s
+smallRoll  = 3.7
 
 # Max range: the true airspeed that covers the most distance per unit of fuel, at each altitude row of the fuselage front's
 # dragCoefTable, in the file's air temperature, at gwt. drag_trim.py fits each row's front drag to the torque level flight
