@@ -28,9 +28,9 @@ pedalNeutral = 80           # kt, sets no pedal while pedalCurve is given
 # natural cubic spline from the hover's calculated pedal through them, and holds 0.25 left past 130 kt.
 pedalCurve  = 20:-0.36 40:-0.03 60:0.08 80:0 100:-0.12 130:-0.25
 
-# The power curve, kt:torque %: the -10 cruise chart at 2,200 lb. It gives nothing past 130 kt: 140 to 160 are extended
-# along its last slope, 11% per 10 kt, as the main rotor's fits since 2026-12-01 have had them (oh6a.txt).
-curve = 0:62 10:56 20:48 30:40 40:35 50:32 60:31 70:31 80:34 90:38 100:44 110:50 120:60 130:71 140:82 150:93 160:104
+# The power curve, kt:torque %: the -10 cruise chart at 2,200 lb. It gives nothing past 130 kt, so the
+# curve ends there and nothing is fitted past it: rotortables.py --extra-cols 140 150 160 180. Until 2026-12-26 it ran on, 140:82 150:93 160:104.
+curve = 0:62 10:56 20:48 30:40 40:35 50:32 60:31 70:31 80:34 90:38 100:44 110:50 120:60 130:71
 
 # The main rotor's (rotortables.py), as its fits since 2026-12-01 have had them (oh6a.txt, top). Hovers are OGE, sea level,
 # 15 C, weight:torque %; the -10's torquemeter psi read as %. The -10's pages are not recorded.
@@ -51,9 +51,17 @@ yawPowerPerInch  = 0.99     # kNm
 # Most rate reached either way at rateStick from level flight, deg/s, at every airspeed, flown (ratefit.py).
 # 80 and 100: the user,
 # 2026-12-15, in place of 120, which is kept for modern aircraft. No SAS on the OH-6A.
+# Since 2026-12-26 read, not fitted: the cyclic is fitted to the small move, below.
 ratePitch = 80
 rateRoll  = 100
-rateStick = 1.0             # the pilot's input, the share of the travel from the trim to the stop
+rateStick = 1.0             # the pilot's input from the trim
+
+# The rate a small move of the control picks up, deg/s: 0.1 of it, read within 0.7 s, both ways, at every airspeed (ratefit.py).
+# The user, 2026-12-26, shown what the flown tables give at every speed: 4.5 first, for the OH-6A and the AH-6J, a bit too lively before. At 4.5
+# full aft with the collective down came to 5 deg/s at 100 kt and 1 at 130, 59 and 22 as flown: so 6.5 in both, the user.
+# Flown at 6.5 the same day; then the user: "let's bump it up to 7.5 pitch and roll".
+smallPitch = 7.5
+smallRoll  = 7.5
 
 # By airspeed: CR-3144's cases at 0 / 100 / 130 kt. Torque is curve's, above.
 #   sideslip  deg, + = the air from the right: CR-3144's beta, read as the file's sign. Hover: none.

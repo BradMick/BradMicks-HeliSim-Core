@@ -1984,11 +1984,12 @@ Tried on the OH-6A, or proposed and ruled out. Do not go back to one without a n
 #### H. Known gaps
 
 - **Every pack's `gndEffValue` needs correcting for 1.6.2.0.** Ground effect is by the rotor hub's height since 2026-12-25, not the aircraft's.
-  To keep what a pack had on its gear: new = 1 + (old - 1) / (1 - hub height on its gear / rotor diameter). Done: the AH-6J, the AH-64D and the UH-60. No tool checks it: the rig is out of ground effect.
+  To keep what a pack had on its gear: new = 1 + (old - 1) / (1 - hub height on its gear / rotor diameter). Done: the AH-6J, the AH-64D, the UH-60 and the OH-6A. No tool checks it: the rig is out of ground effect.
 - **`cyclicFade[]` in flight**, and the rig leaving it out (A, above).
 - With the collective down, forward stick and roll are quicker than under power: on the OH-6A 120 to 144 deg/s forward for 80, and 199
   to 240 of roll for 100. One cell serves both.
-- **Only the AH-64D's and UH-60's cyclics are fitted by the small move,** the UH-60 on the AH-64D's 3.7, the pack author's choice. The OH-6A, AH-6J and EC665 were fitted at full stick or not on tables at all: each needs its
+- **The AH-64D's, UH-60's and OH-6A's cyclics are fitted by the small move,** the UH-60 on the AH-64D's 3.7 and the OH-6A on 7.5, the pack author's choices. A light aircraft gets most
+  of a small number from the disc's tilt alone: at 4.5 the OH-6A had 1 deg/s of aft stick at 130 kt with the collective down, at 7.5 it has 19. Read that row before the rest. The AH-6J and EC665 were fitted at full stick or not on tables at all: each needs its
   own `smallPitch` and `smallRoll` from its own flights, then D from step 1. Their packs have to draw the stick and pedals by the new law too.
 - `diagnose.py`, and so `tuneloop.py`, still judges the cyclic by full stick, and `windtunnel.py` prints it.
 - No tool reads the small moves out of a flight log. It is done from the CSV, as in F.
