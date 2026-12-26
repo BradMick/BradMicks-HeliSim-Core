@@ -1832,8 +1832,8 @@ that flies are saved, so any of them can be gone back to. What that run came to 
 1. `msbuild helisim_dll\bmkhs_helisim_core.vcxproj -p:Configuration=Release -p:Platform=x64`, and copy `helisim_dll\x64\Release\bmkhs_helisim_core.dll`
    to `bmkhs_helisim_core_x64.dll` at Core's root.
 2. `hemtt check`, then `hemtt build`, in Core; the same in the pack. Look at the time on every built file: a failed build can leave the folder empty or old.
-3. HEMTT installed by winget is a launcher that updates itself. 1.25.0 refuses the AH-64D for a double comma in its `model.cfg` that 1.24.0 builds, so a build that stops where nothing was changed is the
-   version first: `hemtt --version`.
+3. HEMTT installed by winget is a launcher that updates itself. 1.25.0 refused a double comma in the AH-64D's `model.cfg` that 1.24.0 had
+   built since 2023 (fixed 2026-12-26), so when a build stops where nothing was changed, check the version first: `hemtt --version`.
 
 **The tuning loop in place of steps 2 to 9.** Not for the cyclic yet: `diagnose.py`, which decides what the loop runs next, still judges it by full stick (H).
 With the pack author's go for the aircraft, `tuneloop.py` runs the fit (docs/TUNING_LOOP_PLAN.md, section 5): the cyclic, the pitch axis, the main rotor and front drag, the side axis and the yaw axis, the diagnosis after each, every write logged. Steps 1 and 10 to 12, and E to I, stay as they are. Its report takes the place of steps 2 to 9's pastes: each miss it leaves is a line in it.

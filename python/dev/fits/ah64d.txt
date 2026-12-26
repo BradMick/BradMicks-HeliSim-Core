@@ -6744,3 +6744,5 @@ be brought up to date with 1.6.2". Given the plan with a pick on each of five op
      pedals, hover       left 34 / 26, right 34 / 31. Nose-to-tail, right 34 / 18; left not pressed there. Above 50 ft at speed (aero) not flown with the keys.
      pitch               forward 30 / 33, aft 30 / 32.
      roll                left 53 / 45, right 53 / 42.
+   COMMITTED: the pack, helisim-1.6.2-refit b6716b5ad, with the double comma in model.cfg out. Its logs folder has the P and T runs, the write log and each flown build's tables; the other runs
+     are on the user's disk only.
