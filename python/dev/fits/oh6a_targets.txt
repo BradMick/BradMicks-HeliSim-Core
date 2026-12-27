@@ -5,7 +5,7 @@
 # the pedal's yaw power. The rest of the trim state is NASA CR-3144's (the user, 2026-12-14): Table II-3
 # cases 19 / 20 / 21 (PDF p46) - hover / 100 / 130 kt, 998 kg, sea level, mid cg (FS 100), level flight -
 # Hughes' SIM8DF estimates (the report's Ref. 3), not flight test. The report trims with near-zero sideslip
-# (beta -0.09 / 0.10 / 0.31 deg): run every tool with --wings-level-from 200 so the rig's trims hold none.
+# (beta -0.09 / 0.10 / 0.31 deg): the pack is still fitted ball centered, every tool at --wings-level-from 40.
 # Frames: CR-3144's angles are about its fuselage reference line (FRL) (Table II-3 header, PDF p46). The
 # new fm.p3d (2026-12-15) is drawn with that line level and the pack's mast leans 3 deg forward of it, as
 # Table II-1 has it (PDF p34; the user, 2026-12-15), so the rig's pitch is CR-3144's theta. Runs before that
@@ -17,10 +17,7 @@ fat = 15                    # C
 bc  = 0.003 -0.074 2.365    # read in game
 cg  = 0.054 0.837 -0.555    # worked out, not read in game: y 0.763 (FS 99.1) and z 1.810 (WL 49.6) less bc
 
-# The tail rotor's parameters, the pack author's (tailfit.py). yawRate: the most full left pedal reaches held in the hover, the user's
-# 60 of 2026-12-15, set then for hot and heavy and every airspeed. pedalNeutral: the airspeed level flight has the pedals at zero, the
-# user's, 2026-12-23: 65, flown in DCS, then 80.
-yawRate     = 60            # deg/s
+# pedalNeutral: the airspeed level flight has the pedals at zero, the user's, 2026-12-23.
 pedalNeutral = 80           # kt, sets no pedal while pedalCurve is given
 # Level flight's pedal, kt:pedal, + right. The user's, 2026-12-24: the hover to neutral as the power curve has it, 0.25 left at 130 kt in
 # place of 0.95, a line drawn on the graph between, and all of it smooth. The points are Claude's fit to that, shown to the user on a graph
@@ -48,20 +45,13 @@ pedalInchesLeft  = 3.65
 pedalInchesRight = 3.95
 yawPowerPerInch  = 0.99     # kNm
 
-# Most rate reached either way at rateStick from level flight, deg/s, at every airspeed, flown (ratefit.py).
-# 80 and 100: the user,
-# 2026-12-15, in place of 120, which is kept for modern aircraft. No SAS on the OH-6A.
-# Since 2026-12-26 read, not fitted: the cyclic is fitted to the small move, below.
-ratePitch = 80
-rateRoll  = 100
-rateStick = 1.0             # the pilot's input from the trim
-
-# The rate a small move of the control picks up, deg/s: 0.1 of it, read within 0.7 s, both ways, at every airspeed (ratefit.py).
-# The user, 2026-12-26, shown what the flown tables give at every speed: 4.5 first, for the OH-6A and the AH-6J, a bit too lively before. At 4.5
-# full aft with the collective down came to 5 deg/s at 100 kt and 1 at 130, 59 and 22 as flown: so 6.5 in both, the user.
-# Flown at 6.5 the same day; then the user: "let's bump it up to 7.5 pitch and roll".
-smallPitch = 7.5
-smallRoll  = 7.5
+# TURN RATES, deg/s, the SAS off, at this file's weight, the pack author's. ratePitch and rateRoll: full stick, the same at every airspeed, half the stick
+# half of it. rateYawHover: the hover against the torque with the pedal held at its stop. rateYaw is the pedals' response at speed, a tool setting.
+# The user, 2026-12-26.
+ratePitch    = 75           # full stick
+rateRoll     = 75           # full stick
+rateYawHover = 84.0         # against the torque, the pedal held at its stop, in the OGE hover: what leaves 10% of the pedal in an OGE hover at 2639 lb, the user, 2026-12-26
+rateYaw      = 31           # what it flew with, 2026-12-26, evened out
 
 # By airspeed: CR-3144's cases at 0 / 100 / 130 kt. Torque is curve's, above.
 #   sideslip  deg, + = the air from the right: CR-3144's beta, read as the file's sign. Hover: none.

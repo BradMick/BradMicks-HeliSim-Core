@@ -1,3 +1,6 @@
+NOTE, 2026-12-26: entries dated before this read the turn rates by methods since dropped (a control held for a time, the SAS on, quarter pedal). None of those rates
+compares with the targets file's or with what the tools print now. The unit is the guide's, "How the author gives a rate".
+
 EC665 Tiger - whole aircraft fit record
 
 Pack:     D:\bmkhs_ec665
@@ -2824,3 +2827,22 @@ yawRate 60, neutral 90, on Core 1.6.1's own rig, which read back every recorded 
   right; the rig takes 0.66 at that power and 0 in level flight, 45%. At 110 and 120 kt, 73%: flown 0.50 and 0.50, rig 0.49 and 0.46.
 - Second flight, Arma3_x64_2026-12-23_14-59-45.rpt, near level: 60 kt 44% 0.05 left, 126 kt 62% 0.41 right. No level stretch at 90 kt.
 - Auto pedal and the held key rows are unchanged: pidAutoPedalAero's limit is still 0.50, and it sat there in both flights under power.
+
+=================== REFIT ON CORE 1.6.2, IN LINE WITH THE AH-64D (2026-12-26). NOT FLOWN.
+Rates are deg/s at the fit weight, OGE, the SAS off: full stick; and the hover against the torque, the pedal held at its stop, the mean from 3 to 6 s.
+  Pack branch helisim-1.6.2-refit off master d743ff6 (1.3.1.0). The author: "bring the tiger in line with the 64 for all axes": 44 pitch, 78 roll, the pedals mirrored, this rotor turning clockwise, pedalCurve 90:0 140:0.25.
+  gndEffValue 1.225 -> 1.316 (hub 3.750 m over the wheel bottoms, disc 13 m); rateCommand rows, autoPedalTaxiRate 20; tail columns every 10 kt to 140, the old 138 kt one, -15.15 at full left, out. Airframe as it was: the
+  stabilizer is still one surface across both sides, the fins' scales not checked on 1.6.2. curve is the standard shape through the same three points, to 138.2 kt.
+  The author: "bump everything to 60 deg/s against the torque for all the airframes". The curve defines the fall-off over speed; rateYaw is the tool's setting for the response there.
+  On the way, dropped: hover margins of 30 / 20 / 30% (AH-64D / OH-6A / EC665), which were cuts, Claude not having shown what the pedals had; pedals fitted at no sideslip; tail columns 20 to 30 kt apart.
+  --wings-level-from 40, --extra-cols 150 160 180. Logs in the pack, logs/refit_2026-12-26, 101 to 109; the cyclic's and rotor's fit T40 to T43.
+  AS IT STANDS, 4,923 kg: full stick 41 to 47 pitch, 73 to 83 roll, the left the slower; 60 against the torque, 240 with it; hover pedal 0.562 right; torque within 0.2 of the curve; on the pedal curve but at 41 kt, 0.02
+    off, between columns. 160 kt, extrapolated, does not trim. stability.py: flown stable at every speed checked. rateYaw 28.
+  Gains, from the rows that flew, old full-deflection rate over new, both read by today's tools (start_check_*.txt: the flown cyclic numbers in every cell and the flown tail put in the pack for the read, then taken out): pitch
+    1.095, roll 1.360, yaw 1.283 (59 / 46). Held keys the AH-64D's, 30 / 53 / 34.
+
+THE LAST FIT OF 2026-12-26, IN PLACE OF THE ONE ABOVE. FLOWN IN ARMA 2026-12-27
+  The author, after flying the AH-6J at 60: the pedal left in an OGE hover at maximum gross mass, 10% on the AH-6J and OH-6A, 20% on the AH-64D, UH-60 and EC665. The pedals' response falls off along the pedal curve, hover to
+  neutral, not on an ease of its own; tailfit.py solves it to 1%. The whole order again on each, to where nothing moves past the third decimal. Rates as above: deg/s at the fit weight, OGE, the SAS off.
+  6,000 kg, its maximum: 0.80 right. 4,923 kg: hover 0.578 right, 56 against the torque. Torque within 0.2 of the curve; full stick as above; stability.py: flown stable at every speed checked. Gains and keys as above.
+  FLOWN, Arma3_x64_2026-12-26_23-59-25.rpt, 4,910 kg, keyboard, to 140 kt: full right pedal held 2.3 s in the hover, 37 deg/s and still building, the SAS on; 0.47 right at 130 kt and 85% torque.

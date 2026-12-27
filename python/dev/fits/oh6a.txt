@@ -1,3 +1,6 @@
+NOTE, 2026-12-26: entries dated before this read the turn rates by methods since dropped (a control held for a time, the SAS on, quarter pedal). None of those rates
+compares with the targets file's or with what the tools print now. The unit is the guide's, "How the author gives a rate".
+
 OH-6A main rotor tables - rotortables.py fit record
 
 Pack:     C:\GitHub\BradMicks-HeliSim-OH6A
@@ -3072,39 +3075,19 @@ Auto pedal moves with the collective - 2026-12-24. FLOWN 10:53, GOOD.
 - THE PEDAL KEYS AND THE FORWARD ROW (turns, a climb, a collective drop): the user, 2026-12-24: "they're good to go, did it in dcs, no issues, arma
   will follow". Not logged. Settled for Arma too, the user: "it's going to behave the same, its the same code". The rows stay as they are.
 
-The refit on the small move, table D 1 to 11 - 2026-12-26. 6.5 FLOWN 15:39, replaced the same day by 7.5, below.
-- The user: "yeah, both the oh-6 and ah-6 are a bit *too* lively, let's do 4.5", then, shown what 4.5 left with the collective down, "yeah, 6.5 is fine". The curve ends at 130 kt, the chart's end:
-  rotortables.py --extra-cols 140 150 160 180, everything --wings-level-from 200. Start: the tables flown 2026-12-24. Logs in the pack, addons/helisim/logs: T the checks and the 4.5 run, V the 6.5 run.
-- gndEffValue 1.225 -> 1.338: the hub 2.68 m up on the skids, as the AH-6J's (the same fm.p3d hub, airframe and skids), disc 8.03 m.
-- AT 4.5 (T05 to T10, stopped there, not built): even everywhere, but the cells from 90 kt up 0.019 to 0.026, and full aft with the collective down 145 / 103 / 60 / 37 / 12 / 5 / 2 / 1. This aircraft's disc
-  tilt alone gives most of 4.5 at speed, so the fit takes the cyclic's own lift away, and with the collective down that lift is all there is. A light aircraft's small move cannot be set by feel alone.
-- AT 6.5 (V05 to V20): step 5 settled in three rounds, the last 0 cells; 6, 7, 6, 7; step 8 0 cells. rotortables.py exits 1 for its extrapolated 160 kt column; 180 does not trim either. Out of collective.
-      kt                          0          20         40         70         90         100        120        130
-      0.1 fwd / aft    before     5.4 / 6.4  2.7 / 2.8  6.3 / 6.4  7.4 / 6.9  8.8 / 8.3  8.4 / 8.6  9.1 / 9.6  9.9 / 10.2
-                       now        6.5 / 6.5  6.4 / 6.5  6.6 / 6.4  6.8 / 6.2  6.8 / 6.2  6.2 / 6.8  6.1 / 7.0  6.1 / 7.1
-      0.1 left / right before     8.9 / 8.3  8.8 / 8.0  8.8 / 8.0  8.9 / 8.2  9.1 / 8.3  9.1 / 8.4  9.4 / 8.5  9.5 / 8.7
-                       now        6.5 / 6.5  6.5 / 6.5  6.5 / 6.5  6.5 / 6.5  6.5 / 6.5  6.5 / 6.5  6.6 / 6.6  6.6 / 6.7
-      full stick 0.7 s fwd / aft  87 / 61    85 / 65    74 / 66    61 / 66    50 / 60    43 / 56    40 / 55    39 / 56     left 59 to 61, right 74 to 76
-      E, full aft      before     156        102        94         86         74         59         30         22
-                       now        206        182        128        68         46         29         16         13          less from 70 kt up: MISS on step 3's condition
-      aft cell         now        0.0363     0.0406     0.0468     0.0590     0.0586     0.0524     0.0540     0.0562      0.0429 is the one flown in autorotations
-  Torque within 0.1 of the chart, 0 to 130 kt. Pedals on the curve, hover -0.714, full left 60. Nose -3.0 at 100 kt for -2.9, -4.2 at 130 for -6.0.
-  stability.py --kt 0 20 40 to 130: UNSTABLE flown at 0 kt (pitch 4.5 deg, sideslip), 20 kt (pitch 2.1) and 120 kt (pitch 4.6), controls held 40 s.
-- Gains, the small move old over new, both ways, the mean of 0 to 130 kt: pitch 1.1249 (0.43 at 20 kt, 0.91 in the hover, 1.53 at 130), roll 1.3291 (1.29 to 1.37). Yaw by quarter pedal in the hover, 54 / 75
-  before and 54 / 74 now: left. autoPedalCollective[] is 0.714 over 0.688 still. Held keys, three quarters of the least full stick: pitch 60 -> 29, roll 75 -> 44; pedals 45.
-- The rig has not been checked against a flight on the new input law: the 15:39 one, 21 s, has one clean small move, roll at 8 kt, 5.7 for 0.1 of the control where the rig has 6.5. DCS's AH-6J flies its own fit now, so nothing of this goes there.
-- THE 6.5 BUILD (15:32) FLOWN 15:39, Arma3_x64_2026-12-26_15-39-03.rpt, on the DLL, 21 s in the air, to 58 kt, HOTAS. Then the user: "let's bump it up to 7.5 pitch and roll".
+THE FIT OF 2026-12-26, 75 / 75 ON THE STICK (FLOWN 15:46, "this feels good"), THEN 60 AGAINST THE TORQUE. NOT FLOWN
+Rates are deg/s at the fit weight, OGE, the SAS off: full stick; and the hover against the torque, the pedal held at its stop, the mean from 3 to 6 s.
+  gndEffValue 1.225 -> 1.338: the hub 2.68 m up on the skids, disc 8.03 m. The curve ends at 130 kt: --extra-cols 140 150 160 180.
+  FLOWN 15:46, Arma3_x64_2026-12-26_15-46-09.rpt, on the DLL, 106 s, to 123 kt, 1,087 kg, HOTAS: the stick at 75 / 75. That tail was fitted at no sideslip: ball centered it takes 0.6 to 0.9 left from 40 kt up.
+  The author: "bump everything to 60 deg/s against the torque for all the airframes". The curve defines the fall-off over speed; rateYaw is the tool's setting for the response there.
+  On the way, dropped: hover margins of 30 / 20 / 30% (AH-64D / OH-6A / EC665), which were cuts, Claude not having shown what the pedals had; pedals fitted at no sideslip; tail columns 20 to 30 kt apart.
+  Everything at --wings-level-from 40. pedalCurve is the author's of 2026-12-24, all of its points. The main rotor settled on the tail as flown first, then the tail at 60. Logs in the pack, logs/refit_2026-12-26, to 109.
+  AS IT STANDS, 2,200 lb: full stick 70 to 80 pitch, 73 to 77 roll, 0 to 130 kt; full aft with the collective down 72 / 77 / 84 / 94 / 84 / 77 / 43 / 39 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 kt; 60 against the torque, 240 with
+    it; hover pedal 0.722 left; torque within 0.1 of the chart; on the curve within 0.001. 150 and 160 kt, extrapolated, do not trim. stability.py: UNSTABLE in pitch, controls held, at 40, 50 and 80 to 140 kt.
+  rateYaw 31. autoPedalCollective[] 1.05. Pitch and roll gains sized to 75 / 75, yaw as flown; held keys 33 / 52 / 45.
 
-7.5 IN PITCH AND ROLL, table D 3 to 11 - 2026-12-26. FLOWN 15:46, GOOD. From the 6.5 tables, W05 to W20. Step 5's round wrote 0 cells, step 8 0 cells; 160 and 180 kt, extrapolated, do not trim.
-      kt                          0          20         40         70         90         100        120        130
-      0.1 fwd / aft               7.5 / 7.4  7.6 / 7.4  7.7 / 7.3  7.8 / 7.2  7.7 / 7.2  7.0 / 7.6  6.9 / 7.9  6.9 / 7.9
-      0.1 left / right            7.4 / 7.4  7.4 / 7.4  7.4 / 7.4  7.5 / 7.5  7.5 / 7.5  7.4 / 7.4  7.3 / 7.4  7.3 / 7.4
-      full stick 0.7 s fwd / aft  97 / 71    94 / 75    83 / 76    72 / 76    62 / 70    53 / 65    46 / 61    44 / 61     left 68 to 71, right 82 to 86
-      E, full aft                 230        214        168        80         61         47         23         19          for 156 / 102 / 94 / 86 / 74 / 59 / 30 / 22: MISS from 70 kt up
-      aft cell                    0.0455     0.0505     0.0574     0.0728     0.0736     0.0664     0.0673     0.0690
-  Torque within 0.1 of the chart, 0 to 130 kt; 150 kt, extrapolated, 120%. Pedals on the curve, hover -0.715, full left 60. Nose -3.1 at 100 kt for -2.9, -4.6 at 130 for -6.0.
-  stability.py, 0 to 130 kt: UNSTABLE flown in pitch at 0 (4.4 deg), 10 (3.2), 20 (2.1), 30 (1.1) and 120 kt (2.7), controls held 40 s.
-  Gains, from the flown rows of 2026-12-24, T03 over W19, 0 to 130 kt: pitch 0.9880 (0.37 at 20 kt to 1.36 at 130), roll 1.1714 (1.14 to 1.24), yaw left (54 / 75, 54 / 74). Held keys, three quarters of
-  the least full stick, 44 and 69: 33 and 52; pedals 45. These stand in place of the 6.5 ones.
-  FLOWN, Arma3_x64_2026-12-26_15-46-09.rpt, the 15:45 build, on the DLL, 106 s in the air, to 123 kt, 1,087 kg, HOTAS, no errors. The user: "this feels good". The pilot's small moves by 0.1 of the control:
-  5.6 to 12 in pitch from 44 to 114 kt and 4.2 to 12.8 in roll, where the rig has 7.5; short moves, not re-flown on the rig. NOT FLOWN: the keys, auto pedal, the collective down.
+THE LAST FIT OF 2026-12-26, IN PLACE OF THE ONE ABOVE. NOT FLOWN
+  The author, after flying the AH-6J at 60: the pedal left in an OGE hover at maximum gross mass, 10% on the AH-6J and OH-6A, 20% on the AH-64D, UH-60 and EC665. The pedals' response falls off along the pedal curve, hover to
+  neutral, not on an ease of its own; tailfit.py solves it to 1%. The whole order again on each, to where nothing moves past the third decimal. Rates as above: deg/s at the fit weight, OGE, the SAS off.
+  2,640 lb, the most its rotor lifts OGE (maximum gross is 2,700): 0.90 left. 2,200 lb: hover 0.647 left, 84 against the torque. pedalCurve the author's of 2026-12-24, so the response levels off at 40 kt, where it crosses neutral.
+  Torque within 0.1 of the chart; full stick as above; stability.py: UNSTABLE in pitch, controls held. autoPedalCollective[] {0.94, 20}; the hover's yaw rows x0.90.

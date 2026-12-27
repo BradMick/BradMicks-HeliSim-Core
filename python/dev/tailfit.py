@@ -1,18 +1,24 @@
-"""The tail rotor's three rows, from two parameters: the yaw rate and the airspeed the pedals are neutral at.
+"""The tail rotor's three rows, from the pack author's turn rates and pedal curve.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
-         python python/dev/tailfit.py --targets python/dev/fits/<pack>_targets.txt --yaw-rate 60 --neutral 90 --log <file>
+         python python/dev/tailfit.py --targets python/dev/fits/<pack>_targets.txt --wings-level-from <kt> --log <file>
          python python/dev/tailfit.py --targets <file> --check    nothing fitted: the check on the pack as written
 
-The parameters are the pack author's, given on the command line or in the targets file:
-  yawRate       --yaw-rate   deg/s, the most full pedal against the torque reaches held HELD_SECS from the hover trim
-  pedalNeutral  --neutral    kt, the airspeed level flight has the pedals at zero
+A turn rate is one thing everywhere: how fast the aircraft turns at full deflection, deg/s, the SAS off. Half the pedal is half of it.
+From the targets file:
+  rateYawHover  how fast the hover turns AGAINST THE TORQUE with the pedal held at its stop, out of ground effect: the pack author's number
+  rateYaw       full pedal at speed; left out, every other airspeed's full pedal keeps the pack's own, times what the hover's changed by
+  rateYawBy     left out, the response falls from the hover's to rateYaw along the pedal curve, there at neutral; given, kt, on an ease that ends there
+  pedalNeutral  --neutral, kt, the airspeed level flight has the pedals at zero, where there is no pedalCurve
 The fit is at the pack's fitGrossMass on a standard day, sea level and 15 C, out of ground effect: it stops if the targets file
 is at another weight or in other air. The power curve (curve) is the targets file's.
 
+The tool fits a tenth of the pedal to a tenth of the rate, the mean of left and right: the pedal goes in over SMALL_IN and the most yaw
+rate within SMALL_SECS is read, before the airframe has had time to push back. What it prints is already at full deflection.
+
 How, for a counter-clockwise main rotor; a clockwise one is mirrored:
-1. Full left pedal sets the yaw rate. It needs the most pedal of the two directions, so it is the anchor: its thrust at
-   0 kt is solved for yawRate. The other airspeeds' full left keep the pack's own, times what the 0 kt one changed by.
+1. Full left pedal sets the turn rate. It needs the most pedal of the two directions, so it is the anchor: its thrust at
+   0 kt is solved for rateYawHover, and at every other airspeed for the rate there.
 2. Zero pedal, 0 kt, cancels the main rotor's torque on the ground: the collective full down, the rotor at operating speed.
 3. The two make a line. Where it meets the thrust the OGE hover needs is the hover's pedal, a result.
 4. Over the speed range level flight's pedal follows the main rotor's power curve, from the OGE hover, where the most is
@@ -30,7 +36,7 @@ carry the whole shape: the tail rotor takes no controlMap[]. Columns past the po
 
 Both tables are written into the tail rotor's class in helisim_simpleRotor.hpp on every run, logged cell by cell
 (hpp.write_table), any problem listed after, exit 1. Then the check with them in place: zero pedal on the ground, every
-trim against the curve, the hover's yaw rates by pilot input, and the most yaw rate at speed. Those rates are read, not fitted.
+trim against the curve, and the turn rate each way at every airspeed.
 
 Run sidefit.py first: the sideslip decides how much the fin carries, and so the thrust the tail needs.
 If this file and the SQF ever disagree, the SQF is right.
@@ -48,9 +54,10 @@ import sixdof as S  # noqa: E402
 import hpp as H  # noqa: E402
 
 CL_SPAN = 2.0  # the tail's lift coefficient at the trim's full "pedal" while it is the unknown
-HELD_SECS = 2.5  # how long full pedal is held in the hover for yawRate
-FLOWN_SECS = 1.5  # how long an input is held for the most rate it reaches at speed
+SMALL, SMALL_IN, SMALL_SECS = 0.1, 1.0 / 3.0, 0.7  # what is flown: this much of the travel, in over this long, read this soon after it starts
+SETTLED = (3.0, 6.0)  # s after the pedal starts to its stop: the turn is read as the mean between them
 RATE_TOL = 0.05  # how far off its rate counts as solved, a share of that rate: the cyclic's and the pedals'
+FADE_TOL = 0.01  # the same for the pedals' response at each airspeed: at 5% a column could sit low beside a high one, a dip in the fade
 PASSES = 60  # the most solve_rates goes over the table
 ON_CURVE = 0.002  # how far off the curve a trim's pedal may be left
 ROUNDS = 12  # the most goes at putting every trim on it
@@ -102,17 +109,40 @@ class FreeTail:
             self.tail['liftCoefTable'], self.tail['dragCoefTable'] = lift, drag
 
 
-def yaw_held(af, t, pedal, gwt, rho, pa):
-    """The most yaw rate (deg/s, + nose right) within HELD_SECS of the pedal going from the trim t to `pedal` and staying
-    there, the cyclic and collective held, the aircraft free to fly, the SAS in the loop (sixdof.held)."""
-    o = S.fly(af, S.from_trim(t, t['kt']), S.held(dict(t, pedal=pedal)), gwt, rho, pa, HELD_SECS, every=0.05)
-    return max((v['yawRate'] for v in o), key=lambda v: v if pedal > t['pedal'] else -v)
+def pedal_rate(af, t, s, gwt, rho, pa):
+    """How fast the aircraft turns at full pedal from the trim t, deg/s the way the pedal goes, s + right, everything else held, the
+    SAS off. Read at SMALL of the pedal, in over SMALL_IN, the most within SMALL_SECS, and brought to full."""
+    trimmed = S.held(t, sas=False)
 
-def yaw_most(af, t, pedal, gwt, rho, pa):
-    """The most yaw rate (deg/s, + nose right) the way the pedal goes, within FLOWN_SECS of it going from the trim t
-    to `pedal`, everything else held, the aircraft free to fly, the SAS in the loop (sixdof.held)."""
-    o = S.fly(af, S.from_trim(t, t['kt']), S.held(dict(t, pedal=pedal)), gwt, rho, pa, FLOWN_SECS, every=0.05)
-    return max((v['yawRate'] for v in o), key=lambda v: v if pedal > t['pedal'] else -v)
+    def controls(sec, obs, b):
+        c = list(trimmed(sec, obs, b))
+        c[2] += s * SMALL * min(sec / SMALL_IN, 1.0)
+        return tuple(c)
+    o = S.fly(af, S.from_trim(t, t['kt']), controls, gwt, rho, pa, SMALL_SECS, every=0.025)
+    return max(s * v['yawRate'] for v in o) / SMALL
+
+
+def stop_turn(af, t, s, gwt, rho, pa, secs=8.0):
+    """[(seconds, deg/s the way the pedal goes)] with the pedal pushed to its stop from the trim t and held there, s + right, everything
+    else held, the SAS off."""
+    trimmed = S.held(t, sas=False)
+
+    def controls(sec, obs, b):
+        c = list(trimmed(sec, obs, b))
+        c[2] += (s - c[2]) * min(sec / SMALL_IN, 1.0)
+        return tuple(c)
+    return [(o['t'], s * o['yawRate'], o['pitch'] - t['pitch'], o['bank'] - t['bank']) for o in S.fly(af, S.from_trim(t, t['kt']), controls, gwt, rho, pa, secs, every=0.25)]
+
+
+def against(af, t, gwt, rho, pa):
+    """How fast the hover turns against the torque, the pedal held at its stop, deg/s: the mean over SETTLED, once it has stopped building."""
+    v = [o[1] for o in stop_turn(af, t, T.torque_side(af), gwt, rho, pa, SETTLED[1]) if o[0] >= SETTLED[0] - 1e-6]
+    return sum(v) / len(v)
+
+
+def pedal_mean(af, t, gwt, rho, pa):
+    """pedal_rate, the mean of left and right."""
+    return sum(pedal_rate(af, t, s, gwt, rho, pa) for s in (-1.0, 1.0)) / 2.0
 
 
 class NotSolved(SystemExit):
@@ -189,17 +219,17 @@ def flat_pitch(af, pedal, gwt, rho, pa):
     return M[2], parts[tail_rotor(af)['type'] + ' rotor'][1][2]
 
 
-def parameters(targets, yawRate=None, neutral=None):
-    """(yawRate, pedalNeutral): as given, else the targets file's."""
-    got = []
-    for name, given, option in (('yawRate', yawRate, '--yaw-rate'), ('pedalNeutral', neutral, '--neutral')):
-        v = given if given is not None else targets['cond'].get(name)
-        if v is None:
-            raise SystemExit('The pack author gives %s: %s, or %s in the targets file' % (name, option, name))
-        got.append(float(v))
-    if not targets['cond'].get('curve'):
+def parameters(targets, neutral=None):
+    """(rateYawHover, pedalNeutral): the targets file's, the second as given on the command line."""
+    c = targets['cond']
+    neutral = neutral if neutral is not None else c.get('pedalNeutral')
+    if c.get('rateYawHover') is None:
+        raise SystemExit('The targets file gives no rateYawHover: how fast the hover turns against the torque, the pedal at its stop, deg/s, the SAS off')
+    if neutral is None and not c.get('pedalCurve'):
+        raise SystemExit('The pack author gives pedalCurve, or pedalNeutral, in the targets file')
+    if not c.get('curve'):
         raise SystemExit('The targets file gives no curve, the power curve the pedal follows')
-    return tuple(got)
+    return float(c['rateYawHover']), None if neutral is None else float(neutral)
 
 
 def standard_day(af, gwt, rho):
@@ -250,7 +280,7 @@ def solve_one(f, x, what):
         raise SystemExit('%s is not solved: still %+.2f%% off on a lift coefficient of %.4f, from %.4f' % (what, r[0] * 100, y[0], x))
     return y[0]
 
-def fit(af, targets, yawRate, neutral, gwt, rho, pa, wingsLevelFrom):
+def fit(af, targets, rateHover, neutral, gwt, rho, pa, wingsLevelFrom):
     """(keys, columns, hover, problems): the rows' keys; per airspeed column its kt, trim, the pedal the curve has there,
     and lift and drag by row; the hover's pedal and full pedal's lift, before and after; what is wrong with the fit. The
     tail's controlMap is taken out of the rig."""
@@ -324,26 +354,52 @@ def fit(af, targets, yawRate, neutral, gwt, rho, pa, wingsLevelFrom):
             return table(out)
 
         def short(full):
-            """Full pedal held from the hover trim, a share of yawRate off it."""
+            """The hover's turn against the torque, a share of rateYawHover off it."""
             got = columns(full)
             apply(af, keys, got)
-            return side * yaw_held(af, dict(hover, pedal=got[0]['want']), side, gwt, rho, pa) / yawRate - 1.0
+            return against(af, dict(hover, pedal=got[0]['want']), gwt, rho, pa) / rateHover - 1.0
         full = solve_one(short, pack[0], 'Full pedal against the torque')
+        before = pack[0]
+        pack = [v * full / pack[0] for v in pack]
+        if abs(at_hover(full)[1]) > 0.999:
+            raise SystemExit('Full pedal against the torque is too weak to hover: lift %.4f, and the hover needs %.4f. Nothing written' % (full, need[0.0]))
         #Core reads the table at the speed in the disc's own plane, so a column's trim can read its neighbor too: each is flown
         #with the whole table in place, and the lift asked at its pedal moved by what the trim is off, until all are on the curve
-        for go in range(ROUNDS):
+        #What the hover's line gives over the pedal's travel, where the fade to speed starts from
+        apply(af, keys, columns(full))
+        start = pedal_mean(af, dict(hover, pedal=at_hover(full)[1]), gwt, rho, pa)
+        want, by, got = targets['cond'].get('rateYaw'), targets['cond'].get('rateYawBy'), {}
+        #The response asked at an airspeed. It falls from the hover's to rateYaw as level flight's pedal falls to neutral, the same curve; with
+        #rateYawBy, an ease that ends there instead, for an aircraft whose hover is about centered
+        p0 = at_hover(full)[1]
+        neutralAt = next((kt for kt, v in targets['cond'].get('pedalCurve') or [] if v == 0.0), neutral)
+
+        def asked(kt):
+            if by:
+                share = 0.5 * (1.0 + math.cos(math.pi * min(kt / by, 1.0)))
+            else:
+                share = E.clamp(pedal_curve(targets, neutral, p0, kt) / p0, 0.0, 1.0) if kt < neutralAt else 0.0
+            return want + (start - want) * share
+        for go in range(ROUNDS if want is None else 3 * ROUNDS):
             out = columns(full)
             apply(af, keys, out)
             real = T.sweep(af, kts, gwt, rho, pa, wingsLevelFrom)
             off = {c['kt']: real[c['kt']]['pedal'] - c['want'] for c in out[1:] if c['trim']['ok'] and real[c['kt']]['ok'] and abs(c['want']) < 1.0}
-            if not off or max(abs(v) for v in off.values()) < ON_CURVE:
+            if want is not None:
+                got = {kt: pedal_mean(af, real[kt], gwt, rho, pa) for kt in off}
+            if (not off or max(abs(v) for v in off.values()) < ON_CURVE) and all(abs(v / asked(kt) - 1.0) < FADE_TOL for kt, v in got.items()):
                 break
+            for i, c in enumerate(out):
+                if c['kt'] in got and abs(got[c['kt']] / asked(c['kt']) - 1.0) >= FADE_TOL:
+                    #The line pivots on level flight's point: its slope goes by the turn rate
+                    pack[i] = need[c['kt']] + (pack[i] - need[c['kt']]) * E.clamp(asked(c['kt']) / max(got[c['kt']], 1.0), 0.6, 1.6)
             for c in out[1:]:
                 if c['kt'] in off:
                     need[c['kt']] += 0.5 * (c['lift'][2] - c['lift'][0]) * off[c['kt']]
         curve = lambda kt, p0=out[0]['want']: pedal_curve(targets, neutral, p0, kt)
         tail['liftCoefTable'], tail['dragCoefTable'] = lift0, drag0
     problems = ['%.0f kt trims %+.3f of pedal off the curve' % kv for kv in sorted(off.items()) if abs(kv[1]) >= ON_CURVE]
+    problems += ['%.0f kt turns at %.0f deg/s at full pedal for %.0f' % (kt, v, asked(kt)) for kt, v in sorted(got.items()) if abs(v / asked(kt) - 1.0) >= RATE_TOL]
     way = out[0]['lift'][2] - out[0]['lift'][0]
     for c in out:
         if not c['trim']['ok']:
@@ -352,7 +408,7 @@ def fit(af, targets, yawRate, neutral, gwt, rho, pa, wingsLevelFrom):
             problems.append('%.0f kt: the curve asks for %+.2f of pedal, past the stop. Its column is left as it was' % (c['kt'], c['want']))
         elif (c['lift'][2] - c['lift'][0]) * way <= 0.0:
             problems.append('%.0f kt: full left %.4f does not push harder than full right %.4f, so the pedals work backwards there' % (c['kt'], c['lift'][0], c['lift'][2]))
-    return keys, out, dict(pedal=out[0]['want'], was=pack[0], full=full, zero=zero, need=need[0.0]), problems
+    return keys, out, dict(pedal=out[0]['want'], was=before, full=full, zero=zero, need=need[0.0]), problems
 
 def apply(af, keys, columns):
     """The fitted rows set in the rig's tail rotor, as they are printed."""
@@ -366,10 +422,12 @@ def apply(af, keys, columns):
 # Reports
 # ---------------------------------------------------------------------------------------------
 
-def report_fit(af, keys, columns, hover, yawRate, targets, neutral, gwt, pa, hadMap):
+def report_fit(af, keys, columns, hover, rateHover, targets, neutral, gwt, pa, hadMap):
     way = 'left' if T.torque_side(af) < 0.0 else 'right'
-    print('%.0f kg, %.0f ft. Full %s pedal for %.0f deg/s in the hover: lift %.4f, the pack had %.4f. Zero pedal on the ground: %.4f. The hover needs %.4f: pedal %+.3f.' % (
-        gwt, pa, way, yawRate, hover['full'], hover['was'], hover['zero'], hover['need'], hover['pedal']))
+    print('%.0f kg, %.0f ft. Full %s pedal for %s in the hover: lift %.4f, the pack had %.4f. Zero pedal on the ground: %.4f. The hover needs %.4f: pedal %+.3f.' % (
+        gwt, pa, way, '%g deg/s against the torque' % rateHover, hover['full'], hover['was'], hover['zero'], hover['need'], hover['pedal']))
+    if targets['cond'].get('rateYaw'):
+        print('At speed %g deg/s at full pedal%s.' % (targets['cond']['rateYaw'], ', eased from the hover\'s by %g kt' % targets['cond']['rateYawBy'] if targets['cond'].get('rateYawBy') else ', falling from the hover\'s along the pedal curve'))
     print('Level flight on the targets file\'s pedalCurve:' if targets['cond'].get('pedalCurve') else 'Level flight on the power curve, neutral at %.0f kt:' % neutral)
     print('   kt | pedal  | full left  zero       full right')
     for c in columns:
@@ -399,28 +457,25 @@ def report_flat_pitch(af, gwt, rho, pa):
         gwt, (left - tail) / 1e3, tail / 1e3, left / 1e3))
 
 
-def report_hover(af, t, yawRate, gwt, rho, pa):
-    """The hover each way by pilot input, the share of the travel from the trim to the stop, held HELD_SECS."""
-    side = T.torque_side(af)
-    print('Hover, trim pedal %+.3f, the most yaw rate held %.1f s, deg/s, left / right by pilot input%s:' % (
-        t['pedal'], HELD_SECS, '' if yawRate is None else ' (full %s sets %.0f)' % ('left' if side < 0.0 else 'right', yawRate)))
-    print('  ' + ' | '.join('%.2f: %3.0f / %3.0f' % ((u,) + tuple(abs(yaw_held(af, t, A.input_interp(s * u, t['pedal']), gwt, rho, pa)) for s in (-1.0, 1.0)))
-                             for u in (0.25, 0.5, 0.75, 1.0)))
+def report_stop(af, t, gwt, rho, pa):
+    """The hover's turn with the pedal at the stop, second by second, each way."""
+    print('Hover, the pedal to its stop and held, deg/s, the SAS off:')
+    for s, way in ((-1.0, 'left'), (1.0, 'right')):
+        o = stop_turn(af, t, s, gwt, rho, pa)
+        print('  %-5s ' % way + '  '.join('%.1f s %.0f' % (v[0], v[1]) for v in o if abs(v[0] * 2 - round(v[0] * 2)) < 1e-3) + '  | nose and bank off trim at the end %+.0f %+.0f deg' % (o[-1][2], o[-1][3]))
 
 
-def report_speeds(af, trims, gwt, rho, pa):
-    """The most yaw rate each way at every airspeed past the hover, by pilot input."""
-    inputs = (0.25, 0.5, 0.75, 1.0)
-    print('Yaw, the most reached in %.1f s from the trim, left / right deg/s, by pilot input. Read, not fitted:' % FLOWN_SECS)
-    print('   kt | ' + ' | '.join('%9.2f' % u for u in inputs))
+def report_rates(af, trims, gwt, rho, pa):
+    """How fast the aircraft turns at full pedal, each way, at every airspeed."""
+    print('Turn rate at full pedal, deg/s, the SAS off:')
+    print('   kt | left | right')
     for kt, t in trims.items():
-        if t['ok'] and kt > 0.0:
-            print('  %3.0f | ' % kt + ' | '.join('%3.0f / %3.0f' % tuple(abs(yaw_most(af, t, A.input_interp(s * u, t['pedal']), gwt, rho, pa)) for s in (-1.0, 1.0)) for u in inputs))
+        if t['ok']:
+            print('  %3.0f | %4.0f | %4.0f' % ((kt,) + tuple(pedal_rate(af, t, s, gwt, rho, pa) for s in (-1.0, 1.0))))
 
 
 if __name__ == '__main__':
     ap = T.args(argparse.ArgumentParser(description=__doc__.split('\n')[0]))
-    ap.add_argument('--yaw-rate', type=float, help='deg/s, full pedal against the torque, held in the hover; else the targets file\'s yawRate')
     ap.add_argument('--neutral', type=float, help='kt, the airspeed the pedals are neutral at; else the targets file\'s pedalNeutral')
     ap.add_argument('--check', action='store_true', help='fit nothing: the check on the pack\'s tail rows as written')
     ap.add_argument('--log', help='the file every write to the pack is logged to; needed unless --check')
@@ -430,13 +485,13 @@ if __name__ == '__main__':
     if not a.check and not a.log:
         raise SystemExit('tailfit writes the pack: give --log, the file every write is logged to')
     af, targets, gwt, pa, rho = T.setup(a)
-    yawRate, neutral = parameters(targets, a.yaw_rate, a.neutral)
+    rateHover, neutral = parameters(targets, a.neutral)
     problems = []
     if not a.check:
         standard_day(af, gwt, rho)
         hadMap = bool(tail_rotor(af).get('controlMap'))
-        keys, columns, hover, problems = fit(af, targets, yawRate, neutral, gwt, rho, pa, a.wings_level_from)
-        report_fit(af, keys, columns, hover, yawRate, targets, neutral, gwt, pa, hadMap)
+        keys, columns, hover, problems = fit(af, targets, rateHover, neutral, gwt, rho, pa, a.wings_level_from)
+        report_fit(af, keys, columns, hover, rateHover, targets, neutral, gwt, pa, hadMap)
         for name, n in write(af, keys, columns, a.log).items():
             print('helisim_simpleRotor.hpp: %s[] (type tail) written, %d cell%s changed, logged to %s' % (name, n, '' if n == 1 else 's', a.log))
         apply(af, keys, columns)
@@ -451,9 +506,9 @@ if __name__ == '__main__':
         t = trims[kt]
         want = '%+.3f' % pedal_curve(targets, neutral, trims[0.0]['pedal'], kt) if trims[0.0]['ok'] else '      '
         print('  %3.0f | %+.3f   %s   | %+5.1f    | %5.1f%% %s' % (kt, t['pedal'], want, t['beta'], t['tq'] * 100, '' if t['ok'] else 'NO: ' + t['why']))
+    report_rates(af, trims, gwt, rho, pa)
     if trims[0.0]['ok']:
-        report_hover(af, trims[0.0], yawRate, gwt, rho, pa)
-    report_speeds(af, trims, gwt, rho, pa)
+        report_stop(af, trims[0.0], gwt, rho, pa)
     if problems:
         print('\nPROBLEMS - written as they are:\n' + '\n'.join('  - ' + p for p in problems))
         sys.exit(1)

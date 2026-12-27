@@ -10,7 +10,7 @@ target is held together and the answer is read off as a whole.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/windtunnel.py --targets python/dev/fits/<pack>_targets.txt
-         python python/dev/windtunnel.py --targets <file> --pitch 100 --front 1.45
+         python python/dev/windtunnel.py --targets <file> --front 1.45
 
 At each airspeed in the targets file that gives sideslip, bank and torque, they are imposed, with the
 pedal where the file gives one and at the pack's own trim where it does not, and the six forces and
@@ -22,13 +22,11 @@ moments plus the torque are balanced for seven unknowns:
     side force      the sideForceCorrection fraction that holds that sideslip and bank
     tail CL         the tail's thrust coefficient at that pedal, the aircraft's mixing added
 
-Printed: each beside the real number or the pack's value now, the most pitch and roll rate the hover reaches
-each way at the targets' rateStick and at full stick, and the hover's yaw rate with full pedal held each way:
-against the torque it should be the targets' yawRate, the other way is a result (tailfit.py). So one
+Printed: each beside the real number or the pack's value now, and how fast the hover turns at full stick and, the pedal held at its stop, against the torque,
+deg/s, the SAS off, beside the targets' ratePitch, rateRoll and rateYawHover. So one
 run shows where the aircraft stands on every target, and what-if arguments show where a change would put
 it BEFORE anything is refitted:
 
-    --pitch / --roll / --stick   the cyclic tables refitted for these rates at this stick (ratefit.py)
     --front                      the fuselage front's drag coefficient at 0 ft
     --fuselage-tilt              the fuselage's panels turned about the center of mass, deg, + nose up; the wings stay
 
@@ -137,7 +135,7 @@ if __name__ == '__main__':
     if a.front is not None:
         k = a.front / front['dragCoefTable'][0][1]
         front['dragCoefTable'] = [[r[0], r[1] * k] for r in front['dragCoefTable']]
-    want, stick = R.wanted(a, targets)
+    want = R.wanted(targets)
     if a.fuselage_tilt:
         turn = lambda v: FO.math_vector_rotate_around_axis(v, [1.0, 0.0, 0.0], -a.fuselage_tilt)  # Core turns + nose down
         for s in af.fus.values():
@@ -154,11 +152,8 @@ if __name__ == '__main__':
             p['coll'], p['liftScale'], p['sf'], p['sfNow'], p['tailCL'], p['tailNow'], '' if p['ok'] else 'NO: ' + p['why']))
     hover = T.sweep(af, [0.0], gwt, rho, pa, a.wings_level_from)[0.0]
     if hover['ok']:
-        for u in sorted({stick, 1.0}):
-            p, q, l, r = (R.flown(af, hover, ax, s * u, gwt, rho, pa) for ax in (0, 1) for s in (1.0, -1.0))
-            print('Hover at %.2f stick, the most reached, SAS in the loop: pitch %+.0f forward / %+.0f aft deg/s, roll %+.0f left / %+.0f right%s' % (
-                u, p, q, l, r, ' (targets %.0f, %.0f)' % want if u == stick else ''))
-        left, right = (TF.yaw_held(af, hover, p, gwt, rho, pa) for p in (-1.0, 1.0))
-        print('Hover, full pedal held %.1f s, SAS in the loop: yaw %+.1f / %+.1f deg/s' % (TF.HELD_SECS, left, right))
+        p, q, l, r = (R.rate(af, hover, ax, s, gwt, rho, pa) for ax, s in R.WAYS)
+        print('Hover, turn rate at full deflection, deg/s, the SAS off: pitch %.0f forward / %.0f aft (asked %.0f), roll %.0f left / %.0f right (%.0f), %.0f against the torque, the pedal held at its stop (%.0f)' % (
+            p, q, want[0], l, r, want[1], TF.against(af, hover, gwt, rho, pa), TF.parameters(targets)[0]))
     else:
         print('No hover rates: the hover does not trim, ' + hover['why'])

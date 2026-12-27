@@ -54,7 +54,7 @@
             numElements    = 4;
             airfoil        = "NACA 4418";   //cambered, the user 2026-12-17; facing down, the camber pushes the tail down
             chordLinePos   = 0.25;
-            //Scale: AR / (AR + 2) for the whole stabilizer, 5.4 ft span (MD 530F Plus RFM fig 1-1) over the two halves'
+            //Scale: AR / (AR + 2) for the whole stabilizer, 5.4 ft span over the two halves'
             //0.777 m2, AR 3.49; real area taken as fm.p3d's, none found. An estimate. Flown 2026-12-18.
             dynPressureRatio = 0.635;
             panels[] =

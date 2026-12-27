@@ -48,8 +48,10 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
 - **The start.** The fit starts from the tables of the build that flew last, fitted ones that trim at every speed: not one number in every
   cell, not an older table nobody asked for. Check the newest flight log and the pack's saved tables.
 - **The speeds.** Nothing is fitted past the targets file's `curve`. It is extrapolated: `rotortables.py --extra-cols`.
-- **The measure.** The cyclic is judged by the small move (`smallPitch`, `smallRoll`), one number at each airspeed in all three rows. A full stick rate, or `diagnose.py`'s
-  cyclic line, passes or fails nothing.
+- **The measure.** Every rate is deg/s at the fit weight, OGE, the SAS off. `ratePitch` and `rateRoll`: full stick. `rateYawHover`: the hover's turn AGAINST THE TORQUE, the pedal held at its stop. A pedal number given
+  to the author stands beside its weight, the pedal the hover uses and the pedal left. `rateYaw` is a tool setting, never quoted as a turn. A rate per part of the travel, or read with the SAS on, is a violation. The keys' rates and a
+  logged flight's own rates are named as what they are.
+- **The pedals.** The author gives the turn against the torque, or the pedal left in a hover at a weight they name, and the curve. The response falls off along the curve. Asking them for a rate at speed, or changing the tail for a weight they did not name, is a violation. A climb is checked and reported.
 - **The tools, the targets and the guide's order are unchanged**, unless the user gave a go on the exact change. Check the git diff of python/dev and the targets file. A stopped tool was not run
   again unchanged in the hope of another answer.
 - **Values.** Every number written to a pack or a record matches the tool output or the guide's rule

@@ -13,10 +13,7 @@ fat = 15                    # C
 bc  = -0.002 -0.725 1.395   # boundingCenter vehicle player
 cg  = 0.002 1.952 -0.895    # getCenterOfMass vehicle player, at this weight
 
-# The tail rotor's two parameters, the pack author's (tailfit.py). yawRate: the most full left pedal reaches held in the hover, the
-# user's 40 of 2026-12-16, set then for 1 s after full pedal, hot and heavy. pedalNeutral: the airspeed level flight has the pedals
-# at zero, the user, 2026-12-23.
-yawRate     = 45            # deg/s, the user, 2026-12-25: about 0.475 left pedal in the OGE hover; 60 gave 0.392, 40 0.525
+# pedalNeutral: the airspeed level flight has the pedals at zero, the user, 2026-12-23.
 pedalNeutral = 90           # kt, sets no pedal while pedalCurve is given
 # Level flight's pedal, kt:pedal, + right. The user, 2026-12-25: the OGE hover's is calculated at fitGrossMass, a smooth curve to neutral by
 # 90 kt, smoothly increasing to 140. How far it moves past neutral is the user's of 2026-12-24 (oh6a.txt), 0.25 left. tailfit.py's spline
@@ -29,21 +26,13 @@ pedalInchesLeft  = 3.032
 pedalInchesRight = 2.84
 yawPowerPerInch  = 25.64    # kNm
 
-# Most rate reached either way at rateStick from level flight, deg/s, at every airspeed, flown with the SAS (ratefit.py).
-# The user, 2026-12-16, after flying 120 / 120 and 90 / 100, both too hot (ah64d.txt, 21 and 22): 70 / 80. Then 2026-12-18,
-# after flying 70 / 80 at 19:16, about 20% too hot: "60 and 50 then" (ah64d.txt 27). At 50 roll 40 kt lost its trim; the
-# user: "sounds like we need 60 degrees in roll".
-# The user, 2026-12-25, for the refit from master: 80 pitch, 70 roll.
-# The user, 2026-12-26, after flying 80 at 06:48: pitch dialed back about 10 deg/s.
-ratePitch = 70              # deg/s
-rateRoll  = 70
-rateStick = 1.0             # the pilot's input, the share of the travel from the trim to the stop
-# ratePitch, rateRoll and rateStick are read by windtunnel.py and diagnose.py; the cyclic is not fitted to them since 2026-12-26.
-
-# The rate a small move of the control picks up, deg/s: 0.1 of it, read within 0.7 s, both ways, at every airspeed (ratefit.py).
-# The user, 2026-12-26, from the 09:23 flight's log: 3.7 across the whole speed range, and roll the same.
-smallPitch = 3.7            # deg/s
-smallRoll  = 3.7
+# TURN RATES, deg/s, the SAS off, at this file's weight, the pack author's. ratePitch and rateRoll: full stick, the same at every airspeed, half the stick
+# half of it. rateYawHover: the hover against the torque with the pedal held at its stop. rateYaw is the pedals' response at speed, a tool setting.
+# What it flew on 2026-12-26.
+ratePitch    = 44           # full stick
+rateRoll     = 78           # full stick
+rateYawHover = 47.8         # against the torque, the pedal held at its stop, in the OGE hover: what leaves 20% of the pedal in an OGE hover at 20999 lb, the user, 2026-12-26
+rateYaw      = 28           # what it flew with, 2026-12-26, evened out
 
 # Max range: the true airspeed that covers the most distance per unit of fuel, at each altitude row of the fuselage front's
 # dragCoefTable, in the file's air temperature, at gwt. drag_trim.py fits each row's front drag to the torque level flight

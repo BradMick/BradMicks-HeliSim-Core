@@ -12,6 +12,8 @@
 - **The keyboard, gamepad and mouse pedals turn the aircraft on the DLL in Arma.** Auto pedal looked for the press in the DLL's own binds, which Arma
   does not fill, so it held the heading through it. `fn_inputRead` publishes the pedal as the binds have it, `bmkhs_inputPedalBind`, and sends it. The keys flown on the AH-64D 2026-12-26; the mouse pedals not flown.
 ### DCS
+- **The AH-6J flies its new fit and Core's new stick and pedals:** full stick turns it at 75 deg/s in pitch and roll at every airspeed, full left pedal turns the hover at 105 against the torque, 10% of it left at 3,950 lb, and the trim is the zero of the
+  stick and pedals, a full 1 either way. The Arma pack's rows of 2026-12-26, flown in Arma; earlier tails of that day flown in DCS.
 - **Fuel has weight and burns.** The aircraft in DCS flew without its fuel's mass: 181 kg on the AH-6J, twice that with the Goliath tank. Core now
   adds it at the pack's own tanks, takes it off as the engine burns it, and stops the engine when it is gone. DCS reads the internal
   and total fuel (`ed_fm_get_param`), which were 0. Flown in DCS 2026-12-25.
@@ -40,17 +42,22 @@
   past 70 deg. Every OH-6A table is refitted on it, 2026-12-18. Flown on the OH-6A 2026-12-18 18:31; its cruise sideslip is about what
   it was, 7 deg from 70 to 110 kt. The AH-64D's top and side have it from the CAMRAD II paper's wind tunnel slopes (Table 3),
   shaped as the OH-6A's, and every AH-64D table is refitted on it, 2026-12-18. Flown on the AH-64D 2026-12-18 19:16; its pitch
-  and roll rates, 70 and 80, about 20% too hot, the author. Its targets are 60 pitch and 60 roll since, the author's, 2026-12-18
-  (50 roll lost the trim at 40 kt); every AH-64D table is being fitted again from the flown ones. NOT FLOWN.
+  and roll too hot, the author. It is refitted since (the AH-64D pack).
 - **The trim is the input's zero, with a full 1 either way from it.** One law for pitch, roll and the pedals, `bmkhs_fnc_inputFromTrim`: the trim
   plus the input, so the same input does the same either way from any trim. What the rotors get goes to the trim + or - 1. The trim saved, and
   the controls drawn, stay within -1 to 1. It takes the place of `bmkhs_fnc_inputGetInterp`, which is gone: a pack that draws the stick or
   pedals calls the new one and holds it to -1 to 1. The rotors, force trim, control mixing, sticky keys, auto pedal, the keyboard's rate command, the
   control display and the DLL all use it. With no trim set nothing changes. Flown on the AH-64D on the DLL 2026-12-26: the stick, and the
   keys in pitch, roll and pedals. HOTAS pedals and the SQF side not flown.
-- **The guide is brought up to how the AH-64D was refitted and flown, 2026-12-26.** The commands in order, the start (the last build flown, fitted tables), nothing fitted past the
-  data, the small move and how to read it from a log, the yaw rate and the hover pedal, the gains' factor, the keys' held rates, the build, and what was tried and failed. The tuning loop is
-  marked not for the cyclic until `diagnose.py` reads the small move. `docs/TUNING_LOOP_PLAN.md`, `docs/DLL_PORT_PLAN.md`, the README and the guide enforcer say the same.
+- **One unit for every turn rate: deg/s at the fit weight, out of ground effect, the SAS off** (the author, 2026-12-26). `ratePitch` and `rateRoll` are full stick, the same at every airspeed; `rateYawHover` is how fast the hover
+  turns against the torque with the pedal held at its stop, which `tailfit.py` flies. Or the author gives the pedal left in a hover at maximum gross mass, and it is a result. `ratefit.py`, `tailfit.py`, `windtunnel.py` and `diagnose.py` read them alike. `yawRate`, `rateStick`, `smallPitch` and
+  `smallRoll` are gone from the targets files.
+- **The pedals fade smoothly out of the hover.** `tailfit.py` solves every airspeed column: the response falls from the hover's to `rateYaw` in the shape of the pedal curve, there at neutral, to 1%. Going straight to the slower one swung the AH-6J at
+  20 kt, and too slow a one left it short of left pedal in a climb (both flown 2026-12-26).
+- **The aircraft are fitted ball centered,** `--wings-level-from 40`, and a tail has a column every 10 kt. Fitted at no sideslip, the AH-6J's pedals were neither neutral nor
+  0.25 left at the speeds they should be.
+- **The guide is rewritten to match,** with the commands in order, the start (the last build flown, fitted tables), nothing fitted past the data, how to read a turn rate off a log, the gains' factor, the keys' held
+  rates, the build, and what was tried and failed. `docs/TUNING_LOOP_PLAN.md`, `docs/DLL_PORT_PLAN.md` and the guide enforcer say the same.
 - **The cyclic's coefficients are tables of stick by airspeed, as the tail rotor's are.** A main rotor takes
   `pitchLiftCoefTable[]` and `rollLiftCoefTable[]` in place of the numbers `pitchLiftCoef` and
   `rollLiftCoef`, which Core no longer reads. The formula is the one it was: the stick times its
@@ -305,67 +312,37 @@
   one face, so an fm.p3d whose quads had been cut in two could not be used. It now joins a selection's faces
   along the edges they share and keeps the outline, and passes over a reference line drawn as a face with no
   width. Models made of quads give the same panels as before. The OH-6A's new fm.p3d is the first.
-- **`ratefit.py` solves the cyclic's tables for the same rate either way.** It fitted the two old numbers to
-  the mean of the two directions in the hover, so one way ran fast and the other slow, and pitch fell off
-  with airspeed. A targets file now gives `rateStick`, the stick that reaches `ratePitch` and `rateRoll` at
-  every airspeed, and each direction is solved by itself, flown on Core's rigid body until the most rate it
-  reaches from level flight is the one asked for. It starts from the pack's own tables, so a number known to
-  fly goes in every cell first, and gives each stop its own number at every airspeed. The center row takes the
-  smaller of the two, so more stick always makes more lift. It prints both tables ready to paste,
-  and the trim stick and the flown rates each way at every airspeed by pilot input, under power and with the
-  collective dropped, before and after. `--check` stops at the pack as written. It prints every pass: each stop's
-  cell, the rate it reached and the trim. When a speed loses its trim on the way it says what moved and what gave
-  out - the control past its travel, or the force or moment left over - where it said only "stops trimming". It gives the
-  lowest rate each stop reaches at that speed while it still trims, and the rate of every stop already on the least cell, so
-  the least the aircraft can be fitted for is read off the stop. A rate counts as solved within 5% of its target, the
-  cyclic's and the pedals' alike, where it was 1 deg/s: the AH-64D's forward stick at 140 kt gave 71 to 73 for 70 while its cell was cut to a quarter, until the trim went. A speed only the search loses no longer stops the fit: it
-  is walked from the last pass's trim, and the fit goes on if it trims there. At a stop it
-  prints the last pass on which every speed trims, marked as not the fit. The first pass names every stop the target takes
-  away from, and the check ends on full aft with the collective dropped, as written beside the new rows.
+- **`ratefit.py` solves the cyclic's tables for the same turn rate at full stick at every airspeed.** It fitted the two old numbers in
+  the hover, so pitch fell off with airspeed. Now each airspeed has one number, the same in all three rows, solved on Core's rigid body to within 5% of `ratePitch` and `rateRoll`,
+  the mean of the two ways. It starts from the pack's own tables and writes both. It prints every pass, and `--check` stops at the pack as written: the trim stick and the turn rate each way
+  at every airspeed, and full aft with the collective dropped. When a speed loses its trim on the way it says what gave
+  out - the control past its travel, or the force or moment left over. A speed only the search loses is walked from the last pass's trim, and the fit goes on if it trims there;
+  else it is held at the last it trims at and listed.
 - **Every fitting tool says what is wrong.** A speed that does not trim printed "NO" or "does not trim". `trim6.py`,
   `windtunnel.py`, `ratefit.py`, `sidefit.py`, `tailfit.py`, `rotortables.py`, `drag_trim.py`, `airframe.py`, `sixdof.py` and
   `stability.py` now say which control is at its stop and which force or moment is left over. `ratefit.py` and `tailfit.py`
   print each pass's worst miss, and where they run out of passes every stop still off, with its rate, target, cell and the
   passes before it, then the best pass; `ratefit.py` prints that pass's rows and their check too. They printed one rate at one
   speed. `stability.py` says how far an unstable speed leaves and by when. What the tools solve is the same.
-  `windtunnel.py` takes `--pitch`, `--roll` and `--stick` to try other rates, in place of
-  `--pitchLiftCoef` and `--rollLiftCoef`.
 - **The rig flies an aircraft with no SAS as Core does.** `sixdof.py`'s `sas_rows()` gave a pack
   with no `FMC >> Sas` class the default authority, 0.2 pitch and 0.1 roll, where Core gives it no
-  SAS at all (`fn_fmcVariables`). `ratefit.py` fits with the SAS pushing back, so on the OH-6A it
-  would have fitted against a SAS the aircraft does not have. No `Sas` class now means no gain and no
-  authority. `stability.py`, `sixdof.py` and `loopbench.py` are unchanged for such a pack - their SAS
+  SAS at all (`fn_fmcVariables`). No `Sas` class now means no gain and no authority. `stability.py`, `sixdof.py` and `loopbench.py` are unchanged for such a pack - their SAS
   gain was already 0. A pack with a `Sas` class is unchanged.
-- **`tailfit.py` fits the tail rotor from two parameters: the yaw rate and the airspeed the pedals are neutral at.** The pack
-  author gives both, `--yaw-rate` and `--neutral`, or `yawRate` and `pedalNeutral` in the targets file; it solves and writes the
-  tables. Full pedal against the torque is the anchor, solved for the yaw rate held in the hover. Zero pedal cancels the main
+- **`tailfit.py` fits the tail rotor from the pedals' turn rates and level flight's pedal.** It solves and writes the
+  tables. Full pedal against the torque is the anchor, solved for the turn rate. Zero pedal cancels the main
   rotor's torque on the ground, the collective full down. The other stop is on the line through the two. Over the speed range level
-  flight's pedal follows the power curve, neutral at the airspeed given. Three rows, no `controlMap[]`, `--check` fits nothing. It is
-  the procedure for every aircraft, the author's, 2026-12-23, first flown that day on the AH-64D and the UH-60 (Core 1.6.1). It
-  replaces the fit to an expected pedal and to one yaw rate each way at every speed, which made the pedals too sensitive at speed.
-  Validated 2026-12-23 on Core 1.6.1's rig from the AH-64D's and UH-60's tables of before it, as they were and with their lift cut to 0.7:
-  every trim within 0.002 of the curve, and level flight's pedal within 0.03 of the tables that flew.
-  `diagnose.py` judges the pedal against the curve, the held yaw rate and what zero pedal leaves on the ground; yaw rates at speed
-  are read, not judged. `windtunnel.py` holds full pedal as the fit does. A targets file needs `yawRate`, `pedalNeutral` and `curve`:
-  the OH-6A's has no `pedalNeutral` yet, the EC665's and UH-60's still have torque as a column.
+  flight's pedal follows `pedalCurve`, or without one the power curve, neutral at `pedalNeutral`. Three rows, no `controlMap[]`, `--check` fits nothing. It is
+  the procedure for every aircraft, the author's, 2026-12-23, first flown that day on the AH-64D and the UH-60 (Core 1.6.1).
+  `diagnose.py` judges the pedal against the curve, the hover's turn rate and what zero pedal leaves on the ground.
 - **A pedal margin is the share of the torque side's travel left to its stop.** 40% puts the hover at 0.6 against
   the torque, 0.4 from the stop. `trim6.py`'s `hover_pedal` took it of the whole travel and gave 0.2; `tailfit.py`
   printed the travel left the same way. Both fixed; the OH-6A's targets hover pedal is -0.600 (was -0.200). The AH-64D's is
   -0.600 too (was -0.33, its 33.5% margin misread), the author's choice, 2026-12-18. Flown on the AH-64D 2026-12-18 19:16.
-- **`tailfit.py`: the hover's full pedal with the torque is reverse thrust.** It sits on the straight line from full pedal
-  against the torque through the hover's trim, carried to the other stop, and turns faster than `yawRate`. Solved for the
-  same rate as the other side, it kept the hover from sitting further than 0.395 from center on the OH-6A, and zero fell
-  past the stop. Forward flight is unchanged. The OH-6A flew it in Arma 2026-12-18: "responds exactly as expected".
-- **`tailfit.py`: a forward flight stop's push over the trim is never less than 1 Nm** (`LEAST_PUSH`). Past the rate with
-  nothing left to take off, the push shrank by a share each pass and never reached its floor, so the OH-6A's 130 kt left
-  stop ran all 60 passes and stopped NOT SOLVED. It now settles there and the rate is a report line.
 - **The aircraft guide: a tuning pass runs to the end.** Its first rule is "I WILL NOT STOP UNTIL AN ENTIRE TUNING PASS IS
   COMPLETE", the author's own, and each place in the steps where the work had stopped to ask now says to carry on.
 - **`windtunnel.py` runs a speed whose targets give no pedal**, on the pack's own trim pedal.
-- **`windtunnel.py` takes a tail rotor table with any number of rows**, and prints the most pitch and roll
-  rate the hover reaches each way at `rateStick` and at full stick, and the yaw rate each way with its ratio.
-- **`stability.py` takes the same `--pitch`, `--roll` and `--stick`**, so new cyclic tables are checked before
-  they are in the pack, and `--parts`: the pitch stiffness and damping each part of the aircraft gives.
+- **`windtunnel.py` takes a tail rotor table with any number of rows**, and prints how fast the hover turns at full stick and full pedal, each way.
+- **`stability.py` takes `--parts`**: the pitch stiffness and damping each part of the aircraft gives.
 - **`loopbench.py --stick` re-flies a logged upset on the pilot's own cyclic.** The bench flew the cyclic
   with its own hands, holding the logged attitude, so it could not show what the stick did. With `--stick`
   it flies the logged cyclic over the logged force trim, from the logged rates, and prints pitch and the
@@ -864,7 +841,7 @@
     from the hover, so it needs no starting guess. The check to run after every change.
   - `windtunnel.py` - the real sideslip, bank, pedal and torque imposed at every speed, and what
     the aircraft needs to hold them; what-if on the cyclic coefficients and the front drag.
-  - `ratefit.py` - `pitchLiftCoef` / `rollLiftCoef` for the full-stick rate, the SAS in the loop.
+  - `ratefit.py` - `pitchLiftCoef` / `rollLiftCoef` for the full-stick rate.
   - `sidefit.py` - the `sideForceCorrection[]` rows for the real sideslip and hover bank.
   - `tailfit.py` - the tail rotor rows for the real pedal and its yaw power per inch, with its
     check: every trim against the real pedal, and the hover's yaw by pilot input each way.

@@ -8,9 +8,7 @@ not write a fit that turns a line UNSTABLE.
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/stability.py --targets python/dev/fits/<pack>_targets.txt
          python python/dev/stability.py --targets <file> --kt 90 120 --secs 60
-         python python/dev/stability.py --targets <file> --pitch 120 --roll 120 --stick 0.7
 
---pitch / --roll / --stick check the cyclic tables ratefit.py would write, before they are in the pack.
 --parts prints what each part of the aircraft gives of the pitch stability and damping, and flies nothing.
 
 At each speed's six-axis trim (trim6.py, wings level):

@@ -110,7 +110,10 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
   Engines Stop and Flight Log can each go on a button. Force Trim: held, the trim is interrupted;
   released, it is set where the stick and the pedals are.
 - **The flight model** is the Arma AH-6J pack's whole, 0.1.0. Only the positions are moved, onto the DCS
-  model. Full stick asks 80 deg/s in pitch and 100 in roll, full left pedal 105 in the hover; a held key asks 60, 75 and 45. Full stick and full pedal reach the stop from any trim.
+  model. Full stick turns it at 75 deg/s in pitch and roll at every airspeed; full left pedal turns
+  the hover at 105 deg/s against the torque, at 3,000 lb out of ground effect. A held key asks 45, 48 and 45.
+  The trim is the stick's and the pedals' zero, with a full 1 either way from it. These rows are flown in
+  Arma 2026-12-27; in DCS, earlier tails of 2026-12-26.
 - **Auto pedal.** In the hover a tap of a pedal key moves the heading 1 degree; held, it is a turn. On
   the skids the pedal rests at neutral and feeds in as the aircraft gets light.
 - **The rotor** turns, and its swashplate, blades and links move with the controls, as V1.4's did:
