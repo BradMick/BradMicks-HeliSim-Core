@@ -69,8 +69,9 @@ private _cols = [
     "apOn", "apMode", "apHdgSet", "apHdg", "apPos",
     "rcPitchOn", "rcPitchRest", "rcPitchRef", "rcPitchCmd", "rcRollOn", "rcRollRest", "rcRollRef", "rcRollCmd", "rcYawOn", "rcYawCmd",
     "atMode", "atSpdKts", "atCyc", "atRoll",
+    "pcState", "pcFpm", "pcRoom",
     "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
-    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps",
+    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps", "steps", "stepMs",
     "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs", "forces"
 ] + (_fdTargets apply {"tgt_" + _x})
   + (_dmgCols apply {"dmg_" + (_x select 0) + ([str (_x select 2), ""] select ((_x select 2) isEqualTo ""))})
@@ -214,6 +215,9 @@ private _row = [
     //Auto taxi: regime (off / taxi / takeoff / climb), the taxi speed it holds (kt, + forward), its cyclic, its roll cyclic (+ left)
     _heli getVariable "bmkhs_autoTaxiRegime", ((_heli getVariable "bmkhs_autoTaxiSpd") * MPS_TO_KNOTS) toFixed 1,
     (_heli getVariable "bmkhs_autoTaxiOut") call _f, (_heli getVariable "bmkhs_autoTaxiRollOut") call _f,
+    //Proportional collective: state, the climb it asks for (fpm), room to the nearest continuous limit (1 clear, 0 on it)
+    _heli getVariable "bmkhs_propCollState", ((_heli getVariable "bmkhs_propCollCmd") * MPS_TO_FPM) toFixed 0,
+    (_heli getVariable "bmkhs_propCollRoom") call _f,
     ((_fdModes select {_heli getVariable ["bmkhs_fd_" + _x, false]}) joinString "|"),
     (_climb * MPS_TO_FPM) toFixed 0, _wantPitch toFixed 2, _wantBank toFixed 2, _tqRoom call _f,
     str (isEngineOn _heli call _b),
@@ -230,7 +234,9 @@ private _row = [
     //Core's rigid body is turning the aircraft this frame
     str ((_heli getVariable "bmkhs_rigidBodyActive") call _b),
     //This machine's frame rate, averaged by the engine over its last frames
-    diag_fps toFixed 0
+    diag_fps toFixed 0,
+    //The steps Core worked the last frame in, and how long each covered, ms of flight
+    str (_heli getVariable "bmkhs_frameSteps"), (_dt * 1000) toFixed 1
 ] + _costItems + [
     _forces
 ] + (_fdTargets apply { ((_heli getVariable ["bmkhs_fdTgt_" + _x, 0]) * (_tgtUnits getOrDefault [_x, 1])) toFixed 0 })

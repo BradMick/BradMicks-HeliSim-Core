@@ -34,6 +34,10 @@ private _rateRoll   = _piloted && {!_frozen} && {bmkhs_rollScheme  == "mouse" ||
 if (!_ratePitch) then { _heli setVariable ["bmkhs_rateCommandPitchOn", false]; _heli setVariable ["bmkhs_rateCommandPitchRest", false] };
 if (!_rateRoll)  then { _heli setVariable ["bmkhs_rateCommandRollOn",  false]; _heli setVariable ["bmkhs_rateCommandRollRest",  false] };
 
+//The proportional collective, taken up afresh when the player has the controls again
+private _propColl = _piloted && {!_frozen} && {bmkhs_proportionalCollective} && {bmkhs_keyboardCollective};
+if (!_propColl) then { _heli setVariable ["bmkhs_propCollState", "off"] };
+
 //Frozen controls stay where they were
 if (_frozen) exitWith {};
 
@@ -214,7 +218,11 @@ if (_piloted) then {
         { [_heli, _x] call bmkhs_fnc_fmcFdMode } forEach _fdColl;
         _heli setVariable ["bmkhs_collectivePickup", false];
     };
-    if !(_heli getVariable ["bmkhs_collectivePickup", false]) then { _collectiveValue = _collectiveIn };
+    if (_heli getVariable ["bmkhs_collectivePickup", false]) then {
+        _heli setVariable ["bmkhs_propCollState", "off"];
+    } else {
+        _collectiveValue = if (_propColl) then { [_heli, _deltaTime] call bmkhs_fnc_inputProportionalCollective } else { _collectiveIn };
+    };
     _collectiveValue = [_heli, "collective", _collectiveValue, _inputLagValue] call bmkhs_fnc_actuator;
     _heli setVariable ["bmkhs_collectiveOutput", _collectiveValue];
 };

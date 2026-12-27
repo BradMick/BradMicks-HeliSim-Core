@@ -197,6 +197,7 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\input\keyboard";
             class inputAutoPedal {R;};
             class inputAutoTaxi {R;};
+            class inputProportionalCollective {R;};
             class inputRateCommand {R;};
         };
         class mass {

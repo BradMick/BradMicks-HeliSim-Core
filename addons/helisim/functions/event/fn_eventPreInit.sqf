@@ -84,6 +84,15 @@
 ] call CBA_fnc_addSetting;
 
 [
+    "bmkhs_proportionalCollective",
+    "CHECKBOX",
+    ["Keyboard Proportional Collective", "Keyboard collective only. When enabled, a held collective key climbs or descends at 500 fpm, inside the engines' continuous limits. Released, the aircraft levels off: slow, it holds its height; fast, the collective stays where it is"],
+    [BMKHS_SETTINGS_CATEGORY, "Keyboard"],
+    [false],
+    2
+] call CBA_fnc_addSetting;
+
+[
     "bmkhs_mouseSense",
     "SLIDER",
     ["Mouse Sensitivity", "Controls the sensitivity of the Mouse Pitch / Roll / Pedal binds"],
