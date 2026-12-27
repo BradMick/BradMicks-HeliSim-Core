@@ -3071,7 +3071,7 @@ Registered in `event/fn_eventPreInit.sqf`. These are missionNamespace globals, n
 | `bmkhs_flightLog` | Bool | CBA setting | Writes the flight to the RPT at 10 Hz - `BMKHSLOG` lines under a `BMKHSLOG_HDR` header naming the columns (`debug/fn_debugFlightLog.sqf`). `python/dev/flightlog.py` reads them back. `forces` carries every force generator's force and moment that frame - `name:Fx|Fy|Fz|Mx|My|Mz`, model space, N and Nm about the CoM, `;` between generators (rotors by index: `main0`, `tail1`) - and `stabDeg` the stabilator angle; with these the rig is compared against the game force by force. |
 | `bmkhs_cyclicCenterTrimMode`, `bmkhs_pedalCenterTrimMode`, `bmkhs_springlessCyclic`, `bmkhs_springlessPedals`, `bmkhs_keyboardStickyPitch/Roll/Yaw`, `bmkhs_autoPedal`, `bmkhs_autoTaxi`, `bmkhs_proportionalCollective` | Bool | CBA setting | Input options. |
 | `bmkhs_mouseSense` | Number 0.1..1.0 | CBA setting | Mouse sensitivity. Scales only an axis the Mouse binds have. |
-| `bmkhs_testGwtEnabled` / `bmkhs_testGwtLbs` | Bool / String (lb) | CBA setting | Fixed test gross weight. |
+| `bmkhs_testGwtEnabled` / `bmkhs_testGwtLbs` | Bool / String (lb) | global, `fn_eventPreInit` | Fixed test gross weight. Not in the options: set from the debug console. |
 | `bmkhs_windDisabled` | Bool | CBA setting | Flight model ignores wind and gusts. |
 | `bmkhs_ctrlVisColor` | Number 0..5 | CBA setting | Colour scheme for the control visualiser. |
 
@@ -3267,7 +3267,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_kbStickyInterupt`: sticky interrupt key held.
 - `bmkhs_kbHeliCollectiveRaiseOut`, `bmkhs_kbHeliCollectiveLowerOut`: raw keyboard collective key state.
 - `bmkhs_inputCollectiveKey`: the collective key held, 1 up, -1 down, 0 neither or not playing (`input/fn_inputRead.sqf`).
-- `bmkhs_propCollState`: the keyboard's proportional collective (`bmkhs_fnc_inputProportionalCollective`, setting `bmkhs_proportionalCollective`, off by default). It has the lever while the keyboard has the collective. No pack setting: its loop works in vertical acceleration, over what the main rotors' `liftCoefTable[]` gives for the lever at the present weight, speed, rpm and air.
+- `bmkhs_propCollState`: the keyboard's proportional collective (`bmkhs_fnc_inputProportionalCollective`, setting `bmkhs_proportionalCollective`, on by default). It has the lever while the keyboard has the collective. No pack setting: its loop works in vertical acceleration, over what the main rotors' `liftCoefTable[]` gives for the lever at the present weight, speed, rpm and air.
   - `climb`, `descend`: a key held in the air, 500 fpm up or down. Up never takes the lever below where it was when the key went down, and down never above it, so down held in a faster descent leaves the lever alone.
   - `level`: released, the climb eased to nothing. Over 40 kt it gives up after 5 s and leaves the lever.
   - `hold`: level under 35 kt ground speed, the height above the ground where the climb stopped is held, to 40 kt.
