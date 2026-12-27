@@ -25,7 +25,7 @@ namespace bmkhs {
 namespace {
 
 //The numbers before the wheels', which are two to a wheel
-constexpr std::size_t STATE_COUNT = 56;
+constexpr std::size_t STATE_COUNT = 57;
 constexpr std::size_t PER_WHEEL   = 2;
 
 }
@@ -80,6 +80,7 @@ bool armaState(Heli& heli, const std::vector<double>& state) {
     //Core did not run the frame before this one: it takes the aircraft again from where Arma has it
     //- or, given it by its last owner, goes on with that one's speed and rates from where this machine draws it
     const bool taken = truth();
+    if (taken) heli.input.propCollState = PropCollState::off;
     if (taken && heli.netReceived) {
         heli.rigidBody.rigidBodyPos = sim.posWorld;
         heli.rigidBody.rigidBodyDir = sim.vectorDir;
@@ -110,6 +111,7 @@ bool armaState(Heli& heli, const std::vector<double>& state) {
     sim.inputPedalBind       = number();
     sim.inputCollective      = number();
     sim.inputCollectiveMoved = truth();
+    sim.inputCollectiveKey   = static_cast<int>(number());
 
     //The surface under each wheel.
     sim.wheelGround.clear();

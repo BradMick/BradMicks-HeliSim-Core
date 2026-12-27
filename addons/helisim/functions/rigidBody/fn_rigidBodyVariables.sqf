@@ -55,6 +55,8 @@ _heli setVariable ["bmkhs_rigidBodyVel",           [0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyDir",           [0.0, 1.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyUp",            [0.0, 0.0, 1.0]];
 _heli setVariable ["bmkhs_rigidBodyAngVel",        [0.0, 0.0, 0.0]];
+//Arma's getPosASL point from the model center, model space m
+_heli setVariable ["bmkhs_rigidBodyOffset",        [0.0, 0.0, 0.0]];
 //When it last touched something - Arma's physics has the aircraft for RIGID_BODY_CONTACT_TIME after,
 //but for the ground under its own wheels (bmkhs_fnc_rigidBodyContact)
 _heli setVariable ["bmkhs_rigidBodyContactTime",   -1.0e9];

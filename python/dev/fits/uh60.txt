@@ -637,3 +637,86 @@ THE LAST FIT OF 2026-12-26, IN PLACE OF THE ONE ABOVE. FLOWN IN ARMA 2026-12-27
   FLOWN, Arma3_x64_2026-12-26_23-59-25.rpt, the DAP, 20,500 lb, CoM 0.18 m aft of the fit's, keyboard, to 142 kt: up level, keys centered. Hover 0.16 forward and 0.09 left, the rig at that weight and CoM 0.17 and 0.09.
   stability.py: UNSTABLE in pitch at 70 kt, 4.3 deg at 40 s. Climbs on the new mix are not checked.
   OPEN IN CORE: a back key held as the wheels leave the ground stays with auto taxi, which limits aft stick by the weight on the gear, so it gives none in the air until released (inputWrite, inputAutoTaxi).
+
+THE AH-64D'S RATES, 2026-12-27. IN PLACE OF THE LAST FIT OF 2026-12-26. NOT FLOWN
+  The author, after flying it at 41 / 42 / 30: the pitch, yaw and roll rates are far too low, bring them up to the AH-64D's and the EC665's and retune. ratePitch 44, rateRoll 78, rateYawHover 47.8; rateYaw 27 and rateYawBy 60 as flown.
+  Deg/s at the fit weight, OGE, the SAS off. All of table D from the tables that flew, --wings-level-from 40, --extra-cols 150 160 180. Logs in the pack, logs/refit_2026-12-27: 01 and 02 the start, 31 to 34 the cyclic and rotor,
+    41 to 44 the side force and tail, 51 and 52 the mixing, 61 to 78 the order again, three rounds, 81 to 87 the hover pedal back to 0 and the order again, 90 the check. The last round moved nothing past 0.0003.
+  Full stick: pitch 43 to 46 forward and 43 to 45 aft, roll 78 to 80 left and 80 to 81 right, 0 to 140 kt. Hover against the torque 47.8, 43 to 62 as it goes from 3 to 6 s; with the torque 240. The pedals' response eases from the hover's to the tool's setting by 60 kt.
+  Aft with the collective down, start to now: 44 to 49, 45 to 50, 44 to 48, 41 to 45, 38 to 42, 39 to 43, 38 to 41, 36 to 39, 33 to 36 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt.
+  Torque within 0.1 of the curve to 140 kt; the pedal within 0.001 of its curve; zero pedal on the ground -0.003 kNm left over. rotortables.py exits 1 on the extrapolated 160 kt column only, past the chart, as before.
+  MIXING, solved with the tail refitted each round: CollectiveToYaw's end -1.0077 -> -0.7662, CollectiveTailCantToPitch's -0.7715 -> -0.7356, its airspeed scales as flown. An OGE hover at 18,250 lb: pedal 0.000, fore-aft stick 0.000.
+    Fore-aft stick at that weight 0.012 aft at the most from the hover to 90 kt, then forward to 0.39 at 140. Collective to yaw moves 1.19 for the mixing unit's 1.00; it was 1.43.
+  HOVERS, OGE. The tail rotor left has the mixing in it: 1 less the command, 0.931 x pedal + the mix. The tail rotor's rows end at -1, so past that more left pedal does nothing.
+    18,000 lb: pedal 0.006 right, 1.01 of left travel remaining, 71% of the tail rotor left.
+    22,000 lb: 0.120 left and 22% left before; now 0.103 left, 0.90 of travel remaining, 42% of the tail rotor left.
+    23,500 lb: 0.185 left and 8% left before; now 0.156 left, 0.84 of travel remaining, 30% of the tail rotor left.
+  MISSES, rig against the flight test, 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+    nose         +0.97 / +0.51 / -0.96 / -1.51 / -1.94 / -2.52 / -2.42 / -2.15 for +2.0 / +0.2 / -0.25 / -0.2 / -0.3 / -0.8 / -2.2 / -3.5
+    fore-aft stick -0.002 / -0.010 / -0.013 / +0.002 / +0.049 / +0.180 / +0.278 / +0.393 for -0.05 / -0.11 / +0.02 / +0.12 / +0.17 / +0.26 / +0.25 / +0.25
+  OPEN, ROLL AT LIFT-OFF: CollectiveToRoll, 0.320 at full, was not touched. It is the published mixing unit's, and the guide has no step that solves it. The roll response is 1.9 times what it was. In the rig, not flown, the OGE hover at 18,250 lb takes 0.113 right stick, where it took 0.038. By hand, not run, an end of about 0.136 would center it. Left as published: the author, the guide's steps and nothing added.
+  Gains, old over new from the --check runs: pitch 0.9232 (40.7 over 44.1), roll 0.5271 (42.1 over 79.9), yaw 0.8209 (the hover's response at full pedal, 27.5 over 33.5).
+  Held keys 30 / 53 / 34, the AH-64D's and the EC665's, the author: since it has their rates, it has their held keys. Were 25 / 27 / 22. Rate times kp is 1.24 / 1.02 / 1.19, so the control touches its stop as a key is first held;
+    full pedal gives under 34 from about 40 kt up, so a held pedal key stays on its stop there. That a key reaches its rate is not shown until flown.
+  stability.py: UNSTABLE in pitch at 70 kt, 4.4 deg at 40 s; the last fit had 4.3 there and flew.
+  CLIMB: a steady full power climb from 30 to 80 kt is still to be flown. On the last tail, Arma3_x64_2026-12-27_13-20-38.rpt has two short stretches, no pedal key: t 166 to 168 s, 17 to 23 kt, 88 to 100% torque, 334 to 449 fpm, pedal 0.07 to
+    0.13 left; t 180 to 187 s, 63 to 76 kt, 66% torque, 122 to 381 fpm, pedal 0.21 right to 0.49 left, the sideslip going to 7.7 deg. The 2026-12-26 23:59 log is no longer in the Arma folder.
+  FLOWN, Arma3_x64_2026-12-27_13-52-31.rpt, table 0, 1,625 rows, the DAP, this build and Core 1.6.2 of 12:44 on the DLL, 8,683 to 9,296 kg, keyboard and mouse, to 64 kt. (The log's other 1,167 rows are the AH-64D's.) The author:
+    pitch, roll and yaw are all under; 100 pitch, 100 roll, 90 yaw. The flight tested the held keys, 30 / 53 / 34, not full control held.
+    Most flown: pitch 35; roll 45 on a held key, 51 at the most; yaw in the hover 25 left and 24 right for 34, with pedal in hand, 0.92 and 0.59 of control at the most.
+    loopbench.py --stick, 1 s each, flight / rig: 37 to 52 ft, 43 to 45 kt: pitch 35 / 37 and 35 / 36, roll 51 / 48. Under 10 ft, no ground in the rig: roll 47 / 55, pitch 32 / 43. Logs in the pack, logs/refit_2026-12-27b.
+
+100 PITCH, 100 ROLL, 90 YAW, 2026-12-27. STOPPED AT STEP 3, NOTHING WRITTEN
+  ratefit.py, exit 1: 140 kt has no trim on pass 3. Pass 2 trimmed at every speed, 59 to 64 in pitch and 85 to 99 in roll, but on the old rotor and tail 140 kt took 94.9% torque for 81 and 0.44 left pedal for 0.25. Half way on to
+    pass 3's cells, pitch 0.1908 to 0.2846 and roll 0.1660 to 0.2059, it no longer balanced: collective 0.753, torque 102%.
+
+80 PITCH, 80 ROLL, 60 YAW, 2026-12-27. FLOWN 14:17, NOT ACCEPTED: SEE THE END
+  The author, after the stop above. Deg/s at the fit weight, OGE, the SAS off. rateYaw 27 and rateYawBy 60 as flown. Logs in the pack, logs/refit_2026-12-27c.
+  IN ONE GO IT STOPPED TOO, nothing written (31): ratefit.py, 140 kt has no trim on pass 3, lost at about 70% of the way from pitch cell 0.1908 to 0.2687, torque 102%.
+  IN TWO PASSES, not a guide step, the author's go for this fit: 60 pitch / 80 / 60 first, the cyclic and rotor to settled and the side force and tail (41 to 54), then 80 the same way (61 to 74). The rotor refitted at 60 put 140 kt
+    back on its torque, 81 for the 95 the old rotor took there, and 80 then solved at every speed. Then the mixing (81, 82), the order from step 6 until settled, two rounds (101 to 112), and the checks (120).
+  Full stick: pitch 77 to 82 forward and 78 to 81 aft, roll 76 to 79 left and 78 to 81 right, 0 to 140 kt. Hover against the torque 60, 51 to 84 as it goes from 3 to 6 s; with the torque 240.
+  Aft with the collective down, flown to now: 49 to 94, 50 to 95, 48 to 90, 45 to 90, 42 to 88, 43 to 87, 41 to 82, 39 to 79, 36 to 72 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt.
+  Torque within 0.1 of the curve to 140 kt; the pedal within 0.001 of its curve; -0.007 kNm left over on the ground. rotortables.py exit 0: 160 kt, extrapolated, trims now.
+  MIXING: CollectiveToYaw's end -0.7662 -> -0.6356, 1.06 from down to full; CollectiveTailCantToPitch's -0.7356 -> -0.5529; CollectiveToRoll 0.320 as published. An OGE hover at 18,250 lb: pedal 0.000, fore-aft stick 0.000, 0.113 right stick.
+  HOVERS, OGE, pedal, left travel remaining, tail rotor left with the mixing in it: 18,000 lb 0.006 right, 1.01, 79%; 22,000 lb 0.092 left, 0.91, 53%; 23,500 lb 0.139 left, 0.86, 43%.
+  MISSES, rig against the flight test, 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+    nose         +1.50 / +0.84 / -1.14 / -2.30 / -3.07 / -4.44 / -4.86 / -5.04 for +2.0 / +0.2 / -0.25 / -0.2 / -0.3 / -0.8 / -2.2 / -3.5
+    fore-aft stick -0.016 / -0.022 / -0.042 / -0.044 / -0.018 / +0.058 / +0.117 / +0.194 for -0.05 / -0.11 / +0.02 / +0.12 / +0.17 / +0.26 / +0.25 / +0.25
+  stability.py: UNSTABLE in pitch at 70 kt, 17.4 deg at 36 s (4.4 on the 44 / 78 / 47.8 fit, which flew to 64 kt only), 90 kt 3.3 and 140 kt 1.7.
+    Static pitch, kNm per deg, negative is stable: -0.04 / +0.46 / +0.87 at 120 / 130 / 140 kt, where the 44 / 78 / 47.8 fit had -1.36 / -1.48 / -1.53. From 130 kt up the damping alone holds the nose.
+  Gains, old over new from the --check runs: pitch 0.5556 (44.1 over 79.4), roll 1.013 (79.9 over 78.8), yaw 0.8933 (the hover's response at full pedal, 33.5 over 37.5).
+  Held keys 60 / 60 / 45, three quarters. Rate times kp is 1.38 / 1.17 / 1.41, so the control touches its stop as a key is first held. Full pedal gives under 45 at every speed in that reading, so a held pedal key can sit on its stop at speed.
+    The yaw key gave 25 of 34 in the hover with pedal in hand; its row has no ki and is scaled with the rest, so it may fall short again. That a key reaches its rate is not shown until flown.
+  A steady full power climb is still to be flown.
+  FLOWN, Arma3_x64_2026-12-27_14-17-50.rpt, table 0, 3,008 rows, the DAP, this build (14:16) and Core 1.6.2 of 12:44 on the DLL, 8,687 kg at the start, keys, mouse and HOTAS, to 128 kt. The author: pitch and roll are still very much
+    like the aircraft is under water, with every input device.
+    Roll a full stick, deg/s, stick held and rate settled, the SAS's share taken out: 43 to 49 at 0.70 collective, 65 to 82 kt; 68 to 76 at 0.40 to 0.47, 45 to 55 kt; 75 at 0.66, 126 kt. loopbench.py --stick on the pack as flown gives the
+      flight's 44 at 0.70 (logs/refit_2026-12-27c, 130_loopbench_143.7 and 145.9).
+    Pitch in the hover, HOTAS, 0.76 to 0.55 of stick: 46 deg/s after about 0.4 s and 52 at the most, flight 52 and rig 53.
+
+THE ROTOR'S DAMPING, CORE, 2026-12-27. FLOWN THE SAME DAY, 14:54
+  Why: since 50a93fc, 2026-12-15, the damping was a share of the lift the collective asks for, the air down through the disc left in. 0.70 collective at 70 kt asks for 1.85 times level flight's lift, so the same stick turned the aircraft
+    about half as fast. ratefit.py reads level flight only and could not show it.
+  Changed, fn_simpleRotor.sqf, simpleRotor.cpp and airframe.py: a main rotor's damping is the lift that holds the fitted weight level, by the air's density and the rotor's speed squared as the stick's own lift goes, times the g the rotor
+    pulls over 1. Logs in the pack, logs/damping_2026-12-27.
+  The same logged stick on the rig, before / after: roll 44 / 80 to 88 at 0.70 collective, 72 to 84 kt; 45 / 73 at 104 kt; hover pitch 53 / 53. trim6.py the same.
+  THE TABLES MOVED: level flight at full stick is now 78 to 79 roll and 79 pitch in the hover, 98 to 101 and 82 to 87 at 70 kt, 150 to 153 and 96 to 105 at 140. stability.py: 140 kt pitch 61.6 deg off by 40 s, five speeds UNSTABLE for three.
+    The cyclic has to be fitted again. So has every aircraft's on this Core: the AH-64D, EC665, OH-6A and AH-6J were fitted on the old damping. None run.
+  NOT CHECKED: the OH-6A's tumble and decel snap of 2026-12-15, their logs are no longer on this PC.
+  REFITTED ON IT, 80 / 80 / 60, the last build's tables the start, in one go, no partway fit. Core 14:48, pack 14:48. FLOWN 14:54, ACCEPTED. 31 to 34 cyclic and rotor, 41 to 44 side force and tail, 51 to 57 and 61 to 64 the mixing and the order again to
+    0.0005 at most, 90 the check.
+    Full stick, level: pitch 80 to 83 forward and 77 to 80 aft, roll 78 to 79 left and 81 to 82 right, 0 to 140 kt. Hover against the torque 60. The roll cells are now 0.084 to 0.088 at every airspeed, where they ran 0.086 to 0.183.
+    Off level, the logged stick on the rig, deg/s: 0.70 collective, 82 kt, 0.96 of stick, roll 69 with the SAS on (flown 42); 0.28 collective, 72 kt, 0.71 of stick, 53 (flown 48). About 80 to 85 a full stick with the SAS's share out, by hand.
+    Aft with the collective down 75 / 76 / 73 / 70 / 66 / 62 / 57 / 53 / 50 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt; the last build 94 / 95 / 90 / 90 / 88 / 87 / 82 / 79 / 72.
+      STEP 3'S CONDITION NOT MET FROM 40 KT UP: it is under the start's on the new damping, 74 / 76 / 74 / 75 / 74 / 73 / 70 / 66 / 61. An autorotation from 100 kt is the flight for it.
+    Torque within 0.1 of the curve, the pedal within 0.001 of its. OGE hover at 18,250 lb: pedal 0.000, fore-aft stick 0.000, 0.114 right stick. CollectiveToYaw's end -0.6371, CollectiveTailCantToPitch's -0.5513.
+    Hovers, pedal, left travel remaining, tail rotor left: 18,000 lb 0.006 right, 1.01, 79%; 22,000 lb 0.090 left, 0.91, 53%; 23,500 lb 0.137 left, 0.86, 43%.
+    Nose, 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt: +1.50 / +0.84 / -1.13 / -2.18 / -2.86 / -3.93 / -4.18 / -4.25; fore-aft stick -0.017 / -0.023 / -0.041 / -0.037 / -0.005 / +0.091 / +0.162 / +0.249. The flight test's are above.
+    stability.py: UNSTABLE in pitch at 70 kt, 29.0 deg by 40 s (17.4 on the last build), 130 kt 1.7 and 140 kt 4.0. Static pitch -0.44 / -0.10 / +0.08 at 120 / 130 / 140 kt (-0.04 / +0.46 / +0.87).
+    Gains, old over new: pitch 0.9924 (79.4 over 80.0), roll 0.9834 (78.8 over 80.2), yaw 1. Held keys 60 / 60 / 45.
+    The 90 files are from before 61 to 64, which moved nothing past 0.0005. trim6, ratefit --check, tailfit --check and stability were read again on the pack as built, by the guide enforcer: the same, but 4.1 deg for 4.0 at 140 kt.
+  FLOWN, Arma3_x64_2026-12-27_14-54-29.rpt, table 0, 1,900 rows, the DAP, these builds, the DLL, 8,687 kg, keys and HOTAS, to 127 kt, no script errors. The author: the autorotation is like a dream, no loss of authority, no snap.
+    The autorotation, t 185 to 207 s: 106 to 30 kt, 1,403 to 182 ft, to 4,283 fpm down, rotor 100.9 to 107.4%, 0.31 to 1.76 g, 0.57 aft at the most, the nose up at 12 deg/s at the most and to 30 deg.
+    Roll a full stick, the SAS's share out, 0.70 to 0.71 collective: 77 and 85 in the hover at 1 g; 75 and 55 at 114 kt, 1.2 and 1.4 g; 46 to 64 from 73 to 105 kt pulling 1.6 to 2.1 g, where the damping grows with the g by design.
+    Not flown: level flight at 1 g and high power from 60 to 100 kt, a power climb held steady, the SQF, low frame rates.

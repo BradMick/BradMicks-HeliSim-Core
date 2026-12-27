@@ -140,6 +140,31 @@ dialog = {
 					["type"] = "ComboList",
 				},
 
+				------------ proportional collective ------------
+				["proportionalCollectiveCheckbox"] = {
+					["params"] = {
+						["bounds"] = {
+							["h"] = 18,
+							["w"] = 300,
+							["x"] = 56,
+							["y"] = 198,
+						},
+						["enabled"] = true,
+						["state"] = true,
+						["tabOrder"] = 4,
+						["text"] = "$PROPORTIONALCOLLECTIVE",
+						["tooltip"] = "",
+						["visible"] = true,
+						["zindex"] = 0,
+					},
+					["skin"] = {
+								["params"] = {
+											["name"] = "checkBoxSkin_options",
+											},
+								},
+					["type"] = "CheckBox",
+				},
+
 				------------ plane title ------------------------ 
 				["nameLabel"] = {
 					["params"] = {

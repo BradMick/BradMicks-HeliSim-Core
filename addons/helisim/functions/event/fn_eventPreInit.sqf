@@ -84,6 +84,15 @@
 ] call CBA_fnc_addSetting;
 
 [
+    "bmkhs_proportionalCollective",
+    "CHECKBOX",
+    ["Keyboard Proportional Collective", "Keyboard collective only. When enabled, a held collective key climbs or descends at 500 fpm, inside the engines' continuous limits. Released, the aircraft levels off: slow, it holds its height; fast, the collective stays where it is"],
+    [BMKHS_SETTINGS_CATEGORY, "Keyboard"],
+    [true],
+    2
+] call CBA_fnc_addSetting;
+
+[
     "bmkhs_mouseSense",
     "SLIDER",
     ["Mouse Sensitivity", "Controls the sensitivity of the Mouse Pitch / Roll / Pedal binds"],
@@ -119,24 +128,6 @@
     ["Enable VRS Warning", "When enabled, will alert the pilot to the onset of VRS"],
     [BMKHS_SETTINGS_CATEGORY, "Display"],
     [false],
-    2
-] call CBA_fnc_addSetting;
-
-[
-    "bmkhs_testGwtEnabled",
-    "CHECKBOX",
-    ["Fixed Test Gross Weight", "When enabled, the aircraft is held at the test weight below regardless of fuel and stores. For testing, so a result is not confounded by burn-off."],
-    [BMKHS_SETTINGS_CATEGORY, "Testing"],
-    [false],
-    2
-] call CBA_fnc_addSetting;
-
-[
-    "bmkhs_testGwtLbs",
-    "EDITBOX",
-    ["Test Gross Weight (lbs)", "The gross weight held when Fixed Test Gross Weight is enabled, clamped to the aircraft's declared empty and max gross weights. CG is scaled to match."],
-    [BMKHS_SETTINGS_CATEGORY, "Testing"],
-    ["18000"],
     2
 ] call CBA_fnc_addSetting;
 
@@ -258,6 +249,9 @@
 
 //Core's settings as the DLL last had them (bmkhs_fnc_dllSettings)
 bmkhs_dllSettingsSent            = [];
+//The fixed test gross weight (fn_massUpdate), lbs - not in the options, set from the debug console
+bmkhs_testGwtEnabled             = false;
+bmkhs_testGwtLbs                 = "18000";
 bmkhs_keyboardCollective         = true;
 bmkhs_keyboardCollectivePrevious = true;
 //Control scheme last used on each axis: kb | hotasGamepad | mouse - the pedal's, kbGamepad | hotas | mouse

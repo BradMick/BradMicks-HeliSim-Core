@@ -71,68 +71,127 @@ if (isAutoHoverOn _heli) then {
 
 [_heli] call bmkhs_fnc_stateDeltaTime;
 
+//What the later steps of a long frame add to each part's cost - and take off the part after them, whose time they are in
+private _again = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
 //The SQF or the DLL, as the player has asked - at a change, the running state goes over
 if (bmkhs_useDll isNotEqualTo (_heli getVariable ["bmkhs_coreDllAsked", false])) then { [_heli] call bmkhs_fnc_dllSwitch };
 
 if (_heli getVariable ["bmkhs_coreDll", false]) then {
     [_heli, _marks] call bmkhs_fnc_dllUpdate;
 } else {
+    //The steps this frame is worked in - one, unless it is long and Core's rigid body moves the aircraft: Arma's physics
+    //moves it only once a frame, so there is nothing between to work from
+    private _frameTime = _heli getVariable "bmkhs_deltaTime";
+    private _steps     = 1;
+    if ((_heli getVariable "bmkhs_rigidBodyActive") && {!(_heli getVariable "bmkhs_stepStale")}) then {
+        _steps = (ceil (_frameTime / CORE_STEP_MAX)) max 1;
+    };
+    private _stepTime = _frameTime / _steps;
+    _heli setVariable ["bmkhs_frameSteps", _steps];
+
     //Environment
     [_heli] call bmkhs_fnc_environment;
 
-    //State
-    [_heli] call bmkhs_fnc_stateVelocities;
-    [_heli] call bmkhs_fnc_stateAccelerations;
-    [_heli] call bmkhs_fnc_stateAltitude;
+    private _stepsDone = 0;
+    private _part      = 0;
+    private _last      = diag_tickTime;
+    //A part of the step is done, at _this
+    private _mark = {
+        if (_step == 0) then { _marks pushBack _this } else {
+            _again set [_part, (_again select _part) + (_this - _last)];
+            _again set [9,     (_again select 9)     - (_this - _last)];
+        };
+        _last = _this;
+        _part = _part + 1;
+    };
+    for "_step" from 0 to (_steps - 1) do {
+        _part = 0;
+        _last = diag_tickTime;
+        _heli setVariable ["bmkhs_stepStart", _step * _stepTime];
+        _heli setVariable ["bmkhs_deltaTime", _stepTime];
+        //The force rows are the last step's
+        if (_step > 0 && {BMKHS_FORCES_DEBUG}) then { _heli setVariable ["bmkhs_dbgForces", []] };
 
-    //G-stress fatigue
-    [_heli] call bmkhs_fnc_damageGStress;
-    _marks pushBack diag_tickTime;
+        //State
+        [_heli] call bmkhs_fnc_stateVelocities;
+        [_heli] call bmkhs_fnc_stateAccelerations;
+        [_heli] call bmkhs_fnc_stateAltitude;
 
-    //Input
-    [_heli] call bmkhs_fnc_trimUpdate;
-    [_heli] call bmkhs_fnc_fmc;
-    [_heli] call bmkhs_fnc_inputUpdate;
-    _marks pushBack diag_tickTime;
+        //G-stress fatigue
+        [_heli] call bmkhs_fnc_damageGStress;
+        diag_tickTime call _mark;
 
-    //Preston AI Pilot
-    [_heli] call bmkhs_fnc_stateAeroValues;
+        //Input
+        [_heli] call bmkhs_fnc_trimUpdate;
+        [_heli] call bmkhs_fnc_fmc;
+        [_heli] call bmkhs_fnc_inputUpdate;
+        diag_tickTime call _mark;
 
-    //Fuel
-    [_heli] call bmkhs_fnc_fuelUpdate;
-    [_heli] call bmkhs_fnc_fuelMgmtUpdate;
+        //Preston AI Pilot
+        [_heli] call bmkhs_fnc_stateAeroValues;
 
-    //Mass and Balance
-    [_heli] call bmkhs_fnc_massUpdate;
-    _marks pushBack diag_tickTime;
+        //Once a frame, for all of it
+        if (_step == 0) then {
+            _heli setVariable ["bmkhs_deltaTime", _frameTime];
+            //Fuel
+            [_heli] call bmkhs_fnc_fuelUpdate;
+            [_heli] call bmkhs_fnc_fuelMgmtUpdate;
 
-    //Engines
-    [_heli] call bmkhs_fnc_engineUpdate;
+            //Mass and Balance
+            [_heli] call bmkhs_fnc_massUpdate;
+            _heli setVariable ["bmkhs_deltaTime", _stepTime];
+        };
+        diag_tickTime call _mark;
 
-    //Transmission
-    [_heli] call bmkhs_fnc_transmissionUpdate;
+        //Engines
+        [_heli] call bmkhs_fnc_engineUpdate;
 
-    //Nr, from the RPM the transmission just published
-    [_heli] call bmkhs_fnc_stateRtrRpm;
-    _marks pushBack diag_tickTime;
+        //Transmission
+        [_heli] call bmkhs_fnc_transmissionUpdate;
 
-    //Damage - stub, see fn_damageApply
-    //[_heli] call bmkhs_fnc_damageApply;
+        //Nr, from the RPM the transmission just published
+        [_heli] call bmkhs_fnc_stateRtrRpm;
+        diag_tickTime call _mark;
 
-    //Systems
-    [_heli] call bmkhs_fnc_systemsUpdate;
-    _marks pushBack diag_tickTime;
+        //Damage - stub, see fn_damageApply
+        //[_heli] call bmkhs_fnc_damageApply;
 
-    //Flight Model - the rotors, then the fuselage and wings
-    _marks pushBack ([_heli] call bmkhs_fnc_coreUpdateFlightModel);
-    _marks pushBack diag_tickTime;
+        //Systems - once a frame, for all of it
+        if (_step == 0) then {
+            _heli setVariable ["bmkhs_deltaTime", _frameTime];
+            [_heli] call bmkhs_fnc_systemsUpdate;
+            _heli setVariable ["bmkhs_deltaTime", _stepTime];
+        };
+        diag_tickTime call _mark;
 
-    //Wheels - after the flight model's forces, before the state goes out
-    [_heli] call bmkhs_fnc_suspensionUpdate;
-    _marks pushBack diag_tickTime;
-    //Core's rigid body - after every force of the frame
-    [_heli] call bmkhs_fnc_rigidBodyUpdate;
-    _marks pushBack diag_tickTime;
+        //Flight Model - the rotors, then the fuselage and wings
+        ([_heli] call bmkhs_fnc_coreUpdateFlightModel) call _mark;
+        diag_tickTime call _mark;
+
+        //Wheels - after the flight model's forces, before the state goes out
+        [_heli] call bmkhs_fnc_suspensionUpdate;
+        diag_tickTime call _mark;
+        //Core's rigid body - after every force of the step
+        [_heli] call bmkhs_fnc_rigidBodyUpdate;
+        diag_tickTime call _mark;
+        _stepsDone = _step + 1;
+
+        if (_stepsDone < _steps) then {
+            //Arma's physics has it now: the rest of the frame is Arma's
+            if !(_heli getVariable "bmkhs_rigidBodyActive") exitWith { _steps = _stepsDone };
+            //The next step works from the attitude this one wrote. Not given back, frames are one step from here on. The position
+            //is not given back until the next frame: Core's rigid body and the wheels go by Core's own.
+            if (((vectorDir _heli) vectorDotProduct (_heli getVariable "bmkhs_rigidBodyDir")) < 0.99999) then {
+                _heli setVariable ["bmkhs_stepStale", true];
+                _steps = _stepsDone;
+                diag_log text format ["[BMKHS] FRAME STEPS: the attitude written was not read back - dir %1 of %2. One step a frame from here.",
+                    vectorDir _heli, _heli getVariable "bmkhs_rigidBodyDir"];
+            };
+        };
+        if (_stepsDone >= _steps) exitWith {};
+    };
+    _heli setVariable ["bmkhs_stepStart", 0.0];
 };
 [_heli] call bmkhs_fnc_damageEffects;
 
@@ -267,7 +326,7 @@ if (_cost isNotEqualTo []) then {
     _cost params ["_frames", "_partSums"];
     //The difference first: the clock is too large a number to add a small sum to
     {
-        _partSums set [_forEachIndex, _x + ((_marks select (_forEachIndex + 1)) - (_marks select _forEachIndex))];
+        _partSums set [_forEachIndex, _x + ((_marks select (_forEachIndex + 1)) - (_marks select _forEachIndex)) + (_again param [_forEachIndex, 0])];
     } forEach _partSums;
     _cost set [0, _frames + 1];
 };

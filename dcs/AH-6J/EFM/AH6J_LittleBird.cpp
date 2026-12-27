@@ -100,7 +100,7 @@ void logFrame() {
     }
 }
 
-//The special options' trim modes, by name from the cockpit (EFM_Helper.lua), to Core's settings
+//The special options' trim modes and proportional collective, by name from the cockpit (EFM_Helper.lua), to Core's settings
 void readOptions() {
     static const cockpit_param_api api = ed_get_cockpit_param_api();
     const auto handle = api.pfn_ed_cockpit_get_parameter_handle;
@@ -108,11 +108,14 @@ void readOptions() {
     if (!handle || !read) return;
     static void* const cyclicHandle = handle("EFM_CYCLIC_CENTER_TRIM_MODE");
     static void* const pedalHandle  = handle("EFM_PEDAL_CENTER_TRIM_MODE");
+    static void* const collectiveHandle = handle("EFM_PROPORTIONAL_COLLECTIVE");
 
-    double cyclic = 0.0;
-    double pedal  = 0.0;
+    double cyclic     = 0.0;
+    double pedal      = 0.0;
+    double collective = 0.0;
     if (read(cyclicHandle, cyclic, false)) coreSetSetting(CORE_HELI, "bmkhs_cyclicCenterTrimMode", cyclic);
     if (read(pedalHandle, pedal, false)) coreSetSetting(CORE_HELI, "bmkhs_pedalCenterTrimMode", pedal);
+    if (read(collectiveHandle, collective, false)) coreSetSetting(CORE_HELI, "bmkhs_proportionalCollective", collective);
 }
 
 //The guns' rounds left and the plank, by name from the cockpit (Weapons.lua), to Core

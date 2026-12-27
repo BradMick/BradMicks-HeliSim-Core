@@ -138,8 +138,6 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         gwtLiftScalar = 1.0 - (((weightRatio > 1.0) ? ROTOR_WEIGHT_LIFT_LOSS : ROTOR_WEIGHT_LIFT_GAIN) * (weightRatio - 1.0) * std::min(velXY / VEL_ETL, 1.0));
     }
     const double liftCoef     = mathLinearInterp2D(rotor.liftCoefTable, liftKey, velXY) * gwtLiftScalar;
-    //Damping's lift - before the air down through the disc is taken off
-    const double dampLiftCoef = (liftKey == tableKey) ? liftCoef : mathLinearInterp2D(rotor.liftCoefTable, tableKey, velXY) * gwtLiftScalar;
     //Axial speed along the thrust actually produced - a tail rotor's reverses with pedal
     const double axialVel     = velZ * ((liftCoef < 0) ? -1.0 : 1.0);
 
@@ -152,8 +150,6 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     //only descent and VRS act here; a tail rotor takes both.
     const double viAxial  = (type == TAIL) ? axialVel : std::min(axialVel, 0.0);
     const double viScalar = (axialVel < -VEL_VRS && velXY < VEL_ETL) ? 0.0 : 1 - (viAxial / viScalarDenom);
-    //A main rotor's damping grows with the lift the upflow gives it, so a descent holds the nose as level flight does
-    const double dampScalar = (type == TAIL) ? 1.0 : std::max(viScalar, 1.0);
 
     //Because the model is 4 fixed points, we have to scale based on the number of blades
     const double bladeScalar = numBlades / 4;
@@ -200,6 +196,20 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const double pcLiftCoef = noPcShare ? 0.0 : mathLinearInterp2D(rotor.liftCoefTable, 0.0 - (tableKey - liftKey), velXY);
     //Dynamic pressure on a blade, at 75% radius, times its area
     const double bladeDynPressure = 0.5 * airDensity * bladeArea * (bladeVel_75 * bladeVel_75);
+
+    //Damping's lift, a blade's. A main rotor's is what holds the fitted weight level, whatever the collective, so the
+    //stick turns the aircraft as fast at any power. It grows only with the g the rotor pulls over 1: a flare does not run away.
+    double dampLift = std::abs(liftCoef * bladeDynPressure * bladeScalar);
+    if (type == MAIN) {
+        const double gwt       = std::max(heli.mass.gwt, 1.0);
+        const double mains     = static_cast<double>(std::count_if(heli.simpleRotors.begin(), heli.simpleRotors.end(),
+            [](const SimpleRotor& each) { return each.type == MAIN; }));
+        const double nr        = (rpm * gearRatio) / heli.engDesignRpm;
+        const double levelLift = GRAVITY / (4.0 * mains);
+        const double rotorG    = (dampLift * std::max(viScalar, 1.0) * gndEffScalar) / (gwt * levelLift);
+        dampLift               = ((fitGrossMass > 0.0) ? fitGrossMass : gwt) * levelLift
+                               * (airDensity / ISA_STD_DAY_AIR_DENSITY) * (nr * nr) * std::max(rotorG, 1.0);
+    }
 
     //Flap back - the disc tilts aft with speed and sideways with coning, main rotors only
     double lonTilt = flapLon;
@@ -286,7 +296,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         //Blade lift
         double bladeLift = ((liftCoef * liftMults[i]) + (pcLiftCoef * pcShares[i])) * bladeDynPressure;
         bladeLift        = bladeLift * bladeScalar;
-        const double bladeDampLift = std::abs(((dampLiftCoef * liftMults[i]) + (pcLiftCoef * pcShares[i])) * bladeDynPressure * bladeScalar);
+        const double bladeDampLift = dampLift * (liftMults[i] + pcShares[i]);
 
         //Differential lift from the controls, mixed for the control scheme
         const LiftCoefDelta delta   = simpleRotorGetLiftCoefDelta(heli, rotor, psi, controls, rollLift, pitchLift);
@@ -307,8 +317,8 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
 
 
         //Build the lift vector
-        bladeLift                  = (((bladeLift * (viScalar + bladeInflow[i] - inflowMean))
-                                       + (bladeDampLift * dampScalar * (bladeTurnInflow[i] - turnInflowMean))) * gndEffScalar) + bladeLiftDelta;
+        bladeLift                  = (bladeLift * (viScalar + bladeInflow[i] - inflowMean) * gndEffScalar)
+                                   + (bladeDampLift * (bladeTurnInflow[i] - turnInflowMean)) + bladeLiftDelta;
         const Vec3 bladeLiftVector = frame.liftDir * bladeLift;
         rotorThrust                = rotorThrust + bladeLift;
         //Build the drag vector - in the mast's plane, at the blade's 75% point about the mast: the rotor's torque

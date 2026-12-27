@@ -4,7 +4,8 @@ Function: stateDeltaTime
 Description:
     The frame time the helicopter is solved over. The caller gives it - the
     SQF reads Arma's clock and time acceleration, and the DLL reads no sim's.
-    Held to a tenth of a second, as the SQF holds it.
+    Held to CORE_FRAME_MAX, as the SQF holds it. coreUpdate sets it to the step
+    while it works a long frame in steps.
 
 Parameters:
     heli      - The helicopter [Heli]
@@ -17,10 +18,12 @@ Returns:
 
 #include <algorithm>
 
+#include "functions/core/core.hpp"
+
 namespace bmkhs {
 
 void stateDeltaTime(Heli& heli, double deltaTime) {
-    heli.state.deltaTime = std::min(deltaTime, 0.1);
+    heli.state.deltaTime = std::min(deltaTime, CORE_FRAME_MAX);
 }
 
 }

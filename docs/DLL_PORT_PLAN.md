@@ -2,6 +2,16 @@
 
 Status: IN PROGRESS.
 
+## 2026-12-27 session - Core 1.6.1.1 merged
+
+- Master (`4c4769a`, 1.6.1.1) merged into this branch. Eight files conflicted; both sides are kept in each. `fn_coreUpdate` works its steps in the
+  SQF's branch, and the flight log's cost columns add up over the steps.
+- Ported, 1:1: `inputProportionalCollective` (3.14), and the steps of a long frame in `coreUpdate` (3.13). The DLL puts its own copy of the sim's
+  aircraft where each step left it (`moveSim`), position too, so it does not wait on the sim as the SQF does. DCS moves its aircraft itself: one step.
+- Arma gives the DLL the collective key held (`fn_dllState`) and the setting (`fn_dllSettings`). Going between the SQF and the DLL, or to another
+  owner, the proportional collective takes the lever afresh.
+- Flown 2026-12-27: the DLL in Arma, on the UH-60, and DCS, on the AH-6J before the damping change. NOT FLOWN: the merged SQF, low frame rates on either.
+
 ## 2026-12-16 session - Core 1.6.2 merged; the OH-6A 0.1.2's flight model on the AH-6J
 
 - Core's `release/1.6.2` (`348fc00`) merged into this branch. Seven files conflicted. The keyboard
@@ -10,8 +20,8 @@ Status: IN PROGRESS.
   start, the simple rotor always taking the airframe's turning, and the keyboard collective. The trim
   solve puts `bmkhs_rtrThrust` back, as the simple rotor now writes it.
 - Ported to the DLL, 1:1: the stick law and the stops (3.14), the pack's rate command rates, auto
-  pedal's tap, skids and share of the travel (3.14), the cyclic's tables and the damping that follows
-  the lift (3.10), every surface as one element, the true panel area and lost surfaces by the start of
+  pedal's tap, skids and share of the travel (3.14), the cyclic's tables and the damping, by the fitted
+  weight's lift since 2026-12-27 (3.10), every surface as one element, the true panel area and lost surfaces by the start of
   their name (3.12).
 - The AH-6J flies the OH-6A's flight model whole, 0.1.2 (`f09827b`), `autoTorque` 0.0399 among it
   (user: it is flight tested and validated in Arma, and is the flight model now). Only its positions
@@ -555,7 +565,7 @@ on) so far.
 `coreSetSetting(heli, name, value)` sets one of Core's settings, by the name Arma's has
 (`fn_eventPreInit`): 1 on, 0 off. Settings are the player's: they hold for every aircraft, and from one
 start to the next. A name not set here is logged once per start, on `heli`'s log. Each name is one line of
-the table in `coreSetSetting.cpp`: `bmkhs_cyclicCenterTrimMode` and `bmkhs_pedalCenterTrimMode` so far.
+the table in `coreSetSetting.cpp`: `bmkhs_cyclicCenterTrimMode`, `bmkhs_pedalCenterTrimMode` and `bmkhs_proportionalCollective` so far.
 
 The DCS entry's exports, `dcs*`, are DCS's EFM API calls one to one: `ed_fm_<name>` is
 `dcs<Name>` (3.15).
@@ -1161,15 +1171,16 @@ Taken out of both, "Systems" whole (user, 2026-12-16):
 
 `command_defs.lua` and `EFM_Helper.lua` keep their side of them: the cockpit's clickable switches use it.
 
-The special options, `Options/` (2026-12-16): V1.4's three files, with two drop-downs added, named as
-Core's settings are:
+The special options, `Options/` (2026-12-16; the check box 2026-12-27): V1.4's three files, with two drop-downs and a check box
+added, named as Core's settings are:
 
 | Option | Choices | Cockpit parameter | Core's setting |
 |---|---|---|---|
 | Cyclic Trim Mode | Instant (0, default), Central Position (1) | `EFM_CYCLIC_CENTER_TRIM_MODE` | `bmkhs_cyclicCenterTrimMode` |
 | Pedal Trim Mode | the same | `EFM_PEDAL_CENTER_TRIM_MODE` | `bmkhs_pedalCenterTrimMode` |
+| Proportional Collective (keyboard) | a check box, on by default | `EFM_PROPORTIONAL_COLLECTIVE` | `bmkhs_proportionalCollective` |
 
-- `EFM_Helper.lua` reads the options with `get_plugin_option_value` in `post_initialize` and sets the two
+- `EFM_Helper.lua` reads the options with `get_plugin_option_value` in `post_initialize` and sets the three
   parameters. The EFM reads them before each frame (`readOptions`) and gives them to Core with
   `coreSetSetting`. A change is taken the next time the cockpit loads.
 - A setting never goes by `dispatch_action`: DCS's commands are its keys' (flown 2026-12-16, above).

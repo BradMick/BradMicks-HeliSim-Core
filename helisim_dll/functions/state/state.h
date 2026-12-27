@@ -9,7 +9,8 @@ struct Heli;
 
 //The aircraft's own state: velocities, accelerations and what is worked out from them. stateVariables seeds it.
 struct State {
-    double deltaTime = 0.0;             //frame time, s
+    double deltaTime = 0.0;             //frame time, s - or the step's, of a long frame
+    int frameSteps = 1;                 //the steps coreUpdate works the frame in
 
     double gndSpeed = 0.0;              //m/s
     double vel2D = 0.0;                 //m/s - what a pitot reads

@@ -111,6 +111,7 @@ struct Sim {
     double inputPedalBind = 0.0;    //as the binds have it, before mouse sensitivity
     double inputCollective = 0.0;   //0..1
     bool inputCollectiveMoved = false;
+    int inputCollectiveKey = 0;     //the key held: 1 up, -1 down, 0 neither
     //The mass, where the sim owns it, as DCS does. Core's own totalling is not run then.
     bool massGiven = false;
     double mass = 0.0;              //getMass, kg
@@ -150,6 +151,7 @@ struct Settings {
     bool keyboardStickyRoll = false;
     bool keyboardGamepadStickyYaw = false;
     bool autoPedal = false;
+    bool proportionalCollective = false;
     double mouseSense = 0.0;        //0.1 to 1
 
     //Testing

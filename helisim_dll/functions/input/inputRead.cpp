@@ -87,13 +87,20 @@ bool inputRead(Heli& heli) {
     /////////////////////////////////////////////////////////////////////////////////////////////
     double collectiveValue = input.collectiveOutput;
     bool collectiveMoved   = false;
+    int collectiveKey      = 0;
     if (input.keyboardCollective) {
-        //The keys move the lever from where it is
         const AxisBinds& keys = input.collectiveBinds.keys;
-        if (keys.plus > 0.1)  collectiveValue += (1.0 / 4.0) * deltaTime;
-        if (keys.minus > 0.1) collectiveValue -= (1.0 / 4.0) * deltaTime;
-        collectiveValue = std::clamp(collectiveValue, 0.0, 1.0);
-        collectiveMoved = keys.plus > 0.1 || keys.minus > 0.1;
+        collectiveKey = ((keys.plus > 0.1) ? 1 : 0) - ((keys.minus > 0.1) ? 1 : 0);
+        if (settings.proportionalCollective) {
+            //The proportional collective moves the lever itself (inputWrite)
+            collectiveMoved = collectiveKey != 0;
+        } else {
+            //The keys move the lever from where it is
+            if (keys.plus > 0.1)  collectiveValue += (1.0 / 4.0) * deltaTime;
+            if (keys.minus > 0.1) collectiveValue -= (1.0 / 4.0) * deltaTime;
+            collectiveValue = std::clamp(collectiveValue, 0.0, 1.0);
+            collectiveMoved = keys.plus > 0.1 || keys.minus > 0.1;
+        }
     } else {
         const double axis     = std::clamp((input.collectiveBinds.hotas.position() + 1.0) / 2.0, 0.0, 1.0);
         const double axisPrev = input.collectiveAxisPrev.value_or(axis);
@@ -103,6 +110,7 @@ bool inputRead(Heli& heli) {
     }
     input.inputCollective      = collectiveValue;
     input.inputCollectiveMoved = collectiveMoved;
+    input.inputCollectiveKey   = collectiveKey;
 
     return true;
 }

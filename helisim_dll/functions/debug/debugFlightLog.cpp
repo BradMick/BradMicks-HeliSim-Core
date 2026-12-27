@@ -126,8 +126,9 @@ void debugFlightLog(Heli& heli) {
         "apOn", "apMode", "apHdgSet", "apHdg", "apPos",
         "rcPitchOn", "rcPitchRest", "rcPitchRef", "rcPitchCmd", "rcRollOn", "rcRollRest", "rcRollRef", "rcRollCmd", "rcYawOn", "rcYawCmd",
         "atMode", "atSpdKts", "atCyc", "atRoll",
+        "pcState", "pcFpm", "pcRoom",
         "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
-        "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps",
+        "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps", "steps", "stepMs",
         "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs",
         "stateMs", "fuelMassMs", "enginesMs", "systemsMs", "rotorsMs", "surfacesMs", "wheelsMs", "rigidBodyMs",
         "effectsMs", "displaysMs", "logMs", "readoutMs", "packMs", "core", "dllPackMs", "dllCallMs", "dllUnpackMs", "forces"
@@ -227,8 +228,11 @@ void debugFlightLog(Heli& heli) {
         flag(input.rateCommandRoll.on), flag(input.rateCommandRoll.rest), fixed(input.rateCommandRoll.ref, 2),
         fixed(input.rateCommandRoll.rate, 2),
         flag(input.rateCommandYaw.on), fixed(input.rateCommandYaw.rate, 2),
-        //Auto taxi and the flight director - not ported
+        //Auto taxi - not ported
         blank, blank, blank, blank,
+        //Proportional collective: state, the climb it asks for (fpm), room to the nearest continuous limit (1 clear, 0 on it)
+        propCollStateName(input.propCollState), fixed(input.propCollCmd * MPS_TO_FPM, 0), fixed(input.propCollRoom, 3),
+        //The flight director - not ported
         blank, blank, blank, blank, blank,
         flag(heli.sim.isEngineOn), joined(engStates, "|"), joined(overspeeds, "|"), blank,
         //LCT position per rotor, deg
@@ -238,8 +242,12 @@ void debugFlightLog(Heli& heli) {
         fixed(heli.stabilatorPosition, 2),
         //Core's rigid body is turning the aircraft this frame
         flag(heli.rigidBody.rigidBodyActive),
-        //The frame rate and the frame cost tally, Core's parts and the pack's - the sim's, and not ported
-        blank, blank, blank, blank, blank, blank,
+        //The frame rate - the sim's
+        blank,
+        //The steps Core worked the last frame in, and how long each covered, ms of flight
+        std::to_string(state.frameSteps), fixed(state.deltaTime * 1000.0, 1),
+        //The frame cost tally, Core's parts and the pack's - the sim's, and not ported
+        blank, blank, blank, blank, blank,
         blank, blank, blank, blank, blank, blank, blank, blank,
         blank, blank, blank, blank, blank,
         "DLL", blank, blank, blank,

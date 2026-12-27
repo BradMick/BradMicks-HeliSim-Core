@@ -39,6 +39,7 @@ void inputVariables(Heli& heli, const Config& config) {
     input.inputPedalBind       = 0.0;
     input.inputCollective      = 0.0;
     input.inputCollectiveMoved = false;
+    input.inputCollectiveKey   = 0;
     //What the rotors get
     input.fltCtrlPitchOut = 0.0;
     input.fltCtrlRollOut  = 0.0;
@@ -64,6 +65,17 @@ void inputVariables(Heli& heli, const Config& config) {
     input.kbStickyInterupt     = false;
     input.flightControlLockOut = false;
 
+    //Proportional collective
+    input.propCollState     = PropCollState::off;
+    input.propCollLever     = 0.0;
+    input.propCollCmd       = 0.0;
+    input.propCollClimbPrev = 0.0;
+    input.propCollPress     = 0.0;
+    input.propCollLevelTime = 0.0;
+    input.propCollSlow      = true;
+    input.propCollHeight    = 0.0;
+    input.propCollBank      = 0.0;
+    input.propCollRoom      = 1.0;
 
     //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the rates a tap
     //and a hold ask, the gains.

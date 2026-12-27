@@ -16,8 +16,35 @@ Returns:
 #include "functions/core/core.h"
 
 #include <algorithm>
+#include <cmath>
+
+#include "functions/core/core.hpp"
 
 namespace bmkhs {
+
+namespace {
+
+//The sim's aircraft put where a step's rigid body left it, for the next step to work from. The surface under it is the frame's.
+void moveSim(Heli& heli) {
+    Sim& sim              = heli.sim;
+    const RigidBody& body = heli.rigidBody;
+
+    sim.pos      = Vec3{body.writtenPosASL.x, body.writtenPosASL.y, sim.pos.z + (body.writtenPosASL.z - sim.posASL.z)};
+    sim.posASL   = body.writtenPosASL;
+    sim.posWorld = body.rigidBodyPos;
+    sim.velocity = body.rigidBodyVel;
+    sim.vectorDir = body.rigidBodyDir;
+    sim.vectorUp  = body.rigidBodyUp;
+
+    const Vec3 right       = vectorCrossProduct(sim.vectorDir, sim.vectorUp);
+    sim.velocityModelSpace = Vec3{vectorDotProduct(sim.velocity, right), vectorDotProduct(sim.velocity, sim.vectorDir), vectorDotProduct(sim.velocity, sim.vectorUp)};
+    sim.angularVelocityModelSpace = body.rigidBodyAngVel;
+    sim.direction = std::fmod(atan2Deg(sim.vectorDir.x, sim.vectorDir.y) + 360.0, 360.0);
+    sim.pitch     = asinDeg(std::clamp(sim.vectorDir.z, -1.0, 1.0));
+    sim.bank      = atan2Deg(-right.z, sim.vectorUp.z);
+}
+
+}
 
 void coreUpdate(Heli& heli, double deltaTime) {
     //Last frame's forces have been taken
@@ -46,51 +73,80 @@ void coreUpdate(Heli& heli, double deltaTime) {
 
     stateDeltaTime(heli, deltaTime);
 
+    //The steps this frame is worked in - one, unless it is long and Core's rigid body moves the aircraft: a sim's physics
+    //moves it only once a frame, so there is nothing between to work from
+    const double frameTime = heli.state.deltaTime;
+    const int steps        = heli.rigidBody.rigidBodyActive ? std::max(static_cast<int>(std::ceil(frameTime / CORE_STEP_MAX)), 1) : 1;
+    const double stepTime  = frameTime / steps;
+    heli.state.frameSteps  = steps;
+
     //Environment
     environment(heli);
 
-    //State
-    stateVelocities(heli);
-    stateAccelerations(heli);
-    stateAltitude(heli);
+    for (int step = 0; step < steps; ++step) {
+        heli.state.deltaTime = stepTime;
+        //The force rows are the last step's
+        heli.dbgForces.clear();
 
-    //G-stress fatigue
-    damageGStress(heli);
+        //State
+        stateVelocities(heli);
+        stateAccelerations(heli);
+        stateAltitude(heli);
 
-    //Input
-    trimUpdate(heli);
-    fmc(heli);
-    inputUpdate(heli);
+        //G-stress fatigue
+        damageGStress(heli);
 
-    stateAeroValues(heli);
+        //Input
+        trimUpdate(heli);
+        fmc(heli);
+        inputUpdate(heli);
 
-    //Fuel
-    fuelUpdate(heli);
-    fuelMgmtUpdate(heli);
+        stateAeroValues(heli);
 
-    //Mass and Balance
-    massUpdate(heli);
+        //Once a frame, for all of it
+        if (step == 0) {
+            heli.state.deltaTime = frameTime;
+            //Fuel
+            fuelUpdate(heli);
+            fuelMgmtUpdate(heli);
 
-    //Engines
-    engineUpdate(heli);
+            //Mass and Balance
+            massUpdate(heli);
+            heli.state.deltaTime = stepTime;
+        }
 
-    //Transmission
-    transmissionUpdate(heli);
+        //Engines
+        engineUpdate(heli);
 
-    //Nr, from the RPM the transmission just published
-    stateRtrRpm(heli);
+        //Transmission
+        transmissionUpdate(heli);
 
-    //Systems
-    systemsUpdate(heli);
+        //Nr, from the RPM the transmission just published
+        stateRtrRpm(heli);
 
-    //Flight Model
-    coreUpdateFlightModel(heli);
+        //Systems - once a frame, for all of it
+        if (step == 0) {
+            heli.state.deltaTime = frameTime;
+            systemsUpdate(heli);
+            heli.state.deltaTime = stepTime;
+        }
 
-    //Wheels - after the flight model's forces, before the state goes out
-    suspensionUpdate(heli);
-    //Core's rigid body - after every force of the frame
-    rigidBodyUpdate(heli);
+        //Flight Model
+        coreUpdateFlightModel(heli);
 
+        //Wheels - after the flight model's forces, before the state goes out
+        suspensionUpdate(heli);
+        //Core's rigid body - after every force of the step
+        rigidBodyUpdate(heli);
+
+        if (step + 1 == steps) break;
+        //The sim's physics has it now: the rest of the frame is the sim's
+        if (!heli.rigidBody.rigidBodyActive) {
+            heli.state.frameSteps = step + 1;
+            break;
+        }
+        moveSim(heli);
+    }
     //Flight log - to Core's log, for analysis
     debugFlightLog(heli);
 

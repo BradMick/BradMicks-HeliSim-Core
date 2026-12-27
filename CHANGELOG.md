@@ -11,7 +11,11 @@
   the whole game, the server's or an admin's to change, and on the DLL every player needs it to load. Not tested between two machines yet.
 - **The keyboard, gamepad and mouse pedals turn the aircraft on the DLL in Arma.** Auto pedal looked for the press in the DLL's own binds, which Arma
   does not fill, so it held the heading through it. `fn_inputRead` publishes the pedal as the binds have it, `bmkhs_inputPedalBind`, and sends it. The keys flown on the AH-64D 2026-12-26; the mouse pedals not flown.
+- **The DLL has 1.6.1.1's proportional collective and low frame rate fix.** The same loop, limits and settings as the SQF, and a long frame worked in the same steps
+  (`inputProportionalCollective`, `coreUpdate`). Flown on the DLL in Arma on the UH-60 2026-12-27; low frame rates and the merged SQF are not flown.
 ### DCS
+- **Proportional Collective, a check box in the special options,** under the trim modes, on by default. The collective keys climb or descend at 500 fpm inside
+  the engine's continuous limits, and level off when released; a lever is not changed. An AH-6J too heavy to hover at 59 psi does not lift off with it on. Flown in DCS 2026-12-27.
 - **The AH-6J flies its new fit and Core's new stick and pedals:** full stick turns it at 75 deg/s in pitch and roll at every airspeed, full left pedal turns the hover at 105 against the torque, 10% of it left at 3,950 lb, and the trim is the zero of the
   stick and pedals, a full 1 either way. The Arma pack's rows of 2026-12-26, flown in Arma; earlier tails of that day flown in DCS.
 - **Fuel has weight and burns.** The aircraft in DCS flew without its fuel's mass: 181 kg on the AH-6J, twice that with the Goliath tank. Core now
@@ -65,13 +69,12 @@
   number gave each stick step the same push whatever the trim, so an aircraft trimmed off center
   pitched and rolled faster one way than the other; a table gives each side and each speed its own. The
   tandem numbers (`tandemPitchLiftCoef`, `tandemYawLiftCoef`) stay.
-- **The simple rotor's pitch and roll damping follows the lift.** In a descent the air coming up through a main
-  rotor multiplies the collective's lift, and the damping stayed at the collective's share, so a flare with the
-  collective down ran away: an OH-6A at 73 kt went nose up at 81 deg/s while the pilot eased the stick. The damping
-  now grows by the same factor. It is also taken on the lift the collective asks for, before the air coming down
-  through the disc is taken off, so a rotor pushed over until it has no lift still damps. Level flight, the lift
-  itself, the cyclic's lift and tail rotors are unchanged. Every aircraft's descents, flares and climbs damp more
-  (`fn_simpleRotor`).
+- **EVERY HELICOPTER NEEDS ITS CYCLIC REFITTED: a stick gives the same rate at any collective.** A main rotor's pitch and roll damping is now the
+  lift that holds `fitGrossMass` level, by the air's density and the rotor's speed, and grows only with the g the rotor pulls over 1. In 1.6.1 it
+  was a share of the lift the rotor made, and earlier in 1.6.2 of the lift the collective asked for: the UH-60 at 70 kt on 0.70 collective rolled at 44 deg/s where its
+  tables were fitted for 80, and felt under water. A rotor pushed over until it has no lift still damps, and so does a flare: an OH-6A at 73 kt had gone nose up at 81 deg/s
+  while the pilot eased the stick. The old damping also grew with airspeed, so a cyclic fitted on it is too quick at speed. The UH-60 is refitted on
+  it; the AH-64D, EC665, OH-6A and AH-6J (Arma and DCS) are not yet. SQF, DLL and rig alike (`simpleRotor`). Flown on the UH-60 on the DLL 2026-12-27, an autorotation from 106 kt in it; the SQF is not flown.
 - **The gross weight adjustment on the rotor's lift is held as one multiplier.** `_weightLoss` in
   `fn_simpleRotor` is now `_gwtLiftScalar`; the sum is the same.
 - **Swept panels have their true area.** `bmkhs_fnc_mathGetArea` was exact only for a panel whose corners lie
@@ -359,6 +362,26 @@
 - **The guide enforcer comes with Core** (`.claude/agents/guide-enforcer.md`), for every pack. It is a Claude Code agent that checks
   fit work against the aircraft guide and the author's own rules, and answers PASS or FAIL. It changes nothing. It names no one's
   folders now: run from a pack's repository, it is given the paths to Core and the pack.
+
+## 1.6.1.1
+
+### Low frame rates
+- **The aircraft no longer oscillates at low frame rates.** On the keyboard and mouse, under about 16 fps, it rolled from side to side with the
+  cyclic going stop to stop and no key pressed. Core worked a frame whole, however long, so the damping corrected once a frame, and too far.
+  A frame over 0.04 s is now worked in steps, three at most, for the aircraft Core's rigid body moves (`useCoreRigidBody`): the AH-64D, UH-60,
+  OH-6A, AH-6J and EC665. At 25 fps and over nothing changes. Reproduced on 1.6.1.0 with the UH-60, and flown fixed at 10, 5 and 1 fps, 2026-12-27.
+- **The flight log gains `steps` and `stepMs`,** the steps the frame was worked in and how long each covered.
+
+### Controls
+- **Keyboard proportional collective,** a setting, on by default. A held collective key climbs or descends at 500 fpm, and the collective
+  moves to keep it there as the aircraft pitches. Released, it levels off: under 40 kt it holds its height, faster the collective stays where
+  it is, but for the lift a bank costs, up to a standard rate turn. It never goes past the engines' continuous torque, TGT or Ng, so an
+  aircraft too heavy to hover inside them does not lift off. With no engine driving the rotor the collective goes down by itself, and then the
+  keys move it directly. HOTAS collectives are not changed, and no pack needs a change. Flown on the UH-60 2026-12-27.
+- **The flight log gains `pcState`, `pcFpm` and `pcRoom`,** the proportional collective's state, the climb it asks for and its room to a limit.
+
+### Settings
+- **Fixed Test Gross Weight and Test Gross Weight (lbs) are out of the options.** They are for testing, and are set from the debug console.
 
 ## 1.6.1.0
 

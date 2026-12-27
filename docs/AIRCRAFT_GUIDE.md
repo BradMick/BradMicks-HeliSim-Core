@@ -1174,10 +1174,10 @@ left - Padfield 4.2), taking blade pitch
 as collective times 10 deg for every rotor. Each blade's own inflow, read along its lift in the
 tilted, coned disc, changes its lift - the forward blade lifts more than the aft - and the pilot
 holds forward cyclic against it. An aircraft that pitches or rolls moves its blades through the air
-too, and that resists the turn. This damping is a share of the lift the collective asks for, before the air
-coming down through the disc is taken off, so a rotor pushed over until it has no lift still damps. On a main
-rotor it is multiplied by the same factor a descent puts on the lift, never under 1: the push a tilted disc
-gives grows with that lift, and without it a flare with the collective down runs away. A tandem's `lctSchedule[]` is longitudinal cyclic on that disc,
+too, and that resists the turn. A main rotor's damping is sized by the lift that holds
+`fitGrossMass` level, whatever the collective, so a stick turns the aircraft as fast in a climb as in level flight, and a rotor
+pushed over until it has no lift still damps. It follows the air's density and the rotor's speed as the stick's lift does. It grows
+only with the g the rotor pulls over 1: the push a tilted disc gives grows with that lift, and without it a flare runs away. A tandem's `lctSchedule[]` is longitudinal cyclic on that disc,
 deg, - forward, + aft; the masts stay where `rotation[]` puts them.
 
 **Cyclic authority fades with collective.** `cyclicFade[]` (aircraft level, beside `nrLimits[]`)
@@ -1863,8 +1863,8 @@ tables took 87% torque at 130 kt where the chart has 71.
   tilt needs the rotor to be lifting. Each speed has one number, the same at both stops and in the middle, so the response is a straight line
   through the trim. Until 2026-12-26 each stop had its own, and the table was steepest where the aircraft trims at speed. A cell near 0 means the disc's tilt is doing the work, and there is nothing left with the
   collective down.
-- **The damping** is not a table. Turning moves each blade through the air, and Core turns that into lift that resists the turn, as a share
-  of the rotor's own lift, the extra lift a descent gives included. So the nose is as steady in a descent as in level flight. **Fit the
+- **The damping** is not a table. Turning moves each blade through the air, and Core turns that into lift that resists the turn, sized by
+  level flight's lift at the fitted weight, and by more only over 1 g. Until 2026-12-27 it was a share of the lift the collective asked for: at twice level flight's, the same stick gave half the rate. **Fit the
   cyclic on it:** without it the OH-6A's aft cell at 100 kt came out at 0.002, because the nose ran away in the pull by itself; with it,
   0.0887. That cell is the authority in the autorotation (records 16 and 18).
 - **The tail rotor** (pedal by airspeed): the thrust at each pedal. Full pedal against the torque sets the turn rate, zero cancels the
@@ -2092,7 +2092,7 @@ fifth of its travel between 54% and 73% torque at 100 kt.
 | Aircraft, fit weight | `ratePitch` | `rateRoll` | `rateYawHover` | Hover pedal | Set by, in an OGE hover |
 |---|---|---|---|---|---|
 | AH-64D, 18,000 lb | 44 | 78 | 48 | 0.56 left | 20% of the pedal left at 21,000 lb |
-| UH-60, 18,000 lb | 41 | 42 | 30 | centered by its mixing | 20% of the tail rotor left at 22,000 lb |
+| UH-60, 18,000 lb | 80 | 80 | 60 | centered by its mixing | the author, 2026-12-27; 53% of the tail rotor left at 22,000 lb is the result. Flown |
 | EC665, 4,923 kg | 44 | 78 | 56 | 0.58 right | 20% left at 6,000 kg |
 | OH-6A, 2,200 lb | 75 | 75 | 84 | 0.65 left | 10% left at 2,640 lb |
 | AH-6J, 3,000 lb | 75 | 75 | 105 | 0.58 left | 10% left at 3,950 lb |
@@ -4121,9 +4121,9 @@ Registered in `event/fn_eventPreInit.sqf`. These are missionNamespace globals, n
 | `bmkhs_vrsWarning` | Bool | CBA setting | VRS warning on. |
 | `bmkhs_sysDebug` / `bmkhs_fmDebug` / `bmkhs_engDisplay` / `bmkhs_forcesDebug` | Bool | CBA setting | Debug displays on. |
 | `bmkhs_flightLog` | Bool | CBA setting | Writes the flight to the RPT at 10 Hz - `BMKHSLOG` lines under a `BMKHSLOG_HDR` header naming the columns (`debug/fn_debugFlightLog.sqf`). `python/dev/flightlog.py` reads them back. `forces` carries every force generator's force and moment that frame - `name:Fx|Fy|Fz|Mx|My|Mz`, model space, N and Nm about the CoM, `;` between generators (rotors by index: `main0`, `tail1`) - and `stabDeg` the stabilator angle; with these the rig is compared against the game force by force. In DCS (Core's DLL) the pack's "Flight Log" bind, under "HeliSim Debug", switches it at each press, off at each start; the rows go to Core's log, the mod's `HeliSim\bmkhs_core.log`, one line each, blank where Core does not keep the value yet (`docs/DLL_PORT_PLAN.md` 3.17). |
-| `bmkhs_cyclicCenterTrimMode`, `bmkhs_pedalCenterTrimMode`, `bmkhs_springlessCyclic`, `bmkhs_springlessPedals`, `bmkhs_keyboardStickyPitch/Roll/Yaw`, `bmkhs_autoPedal`, `bmkhs_autoTaxi` | Bool | CBA setting | Input options. |
+| `bmkhs_cyclicCenterTrimMode`, `bmkhs_pedalCenterTrimMode`, `bmkhs_springlessCyclic`, `bmkhs_springlessPedals`, `bmkhs_keyboardStickyPitch/Roll/Yaw`, `bmkhs_autoPedal`, `bmkhs_autoTaxi`, `bmkhs_proportionalCollective` | Bool | CBA setting | Input options. |
 | `bmkhs_mouseSense` | Number 0.1..1.0 | CBA setting | Mouse sensitivity. Scales only an axis the Mouse binds have. |
-| `bmkhs_testGwtEnabled` / `bmkhs_testGwtLbs` | Bool / String (lb) | CBA setting | Fixed test gross weight. |
+| `bmkhs_testGwtEnabled` / `bmkhs_testGwtLbs` | Bool / String (lb) | global, `fn_eventPreInit` | Fixed test gross weight. Not in the options: set from the debug console. |
 | `bmkhs_windDisabled` | Bool | CBA setting | Flight model ignores wind and gusts. |
 | `bmkhs_ctrlVisColor` | Number 0..5 | CBA setting | Colour scheme for the control visualiser. |
 
@@ -4264,7 +4264,20 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_keyboardCollective` / `bmkhs_keyboardCollectivePrevious` / `bmkhs_lastFrameGetIn` (global) - input path flags.
 - `bmkhs_pitchScheme` / `bmkhs_rollScheme` / `bmkhs_pedalScheme` (global) - the control scheme last used on each axis. Pitch and roll: `"kb"`, `"hotasGamepad"` or `"mouse"`, set by whichever of the Keyboard / HOTAS/Gamepad / Mouse binds last fired on it, `"kb"` at get-in. The pedal's schemes are its own: `"kbGamepad"`, `"hotas"` or `"mouse"`, from the Keyboard/Gamepad / HOTAS / Mouse pedal binds, `"kbGamepad"` at get-in - a gamepad's pedal is a button, pressed or not, so it binds with the keys, where its stick is an axis and binds with the HOTAS. The axis reads that scheme's raw values only.
 - `bmkhs_aero_beta_g_prev` - low-pass filter state (broadcast anyway).
-- `bmkhs_deltaTime` - Core frame step, capped 0.1 s.
+- `bmkhs_deltaTime` - the time Core is working, s: the frame, capped 0.1 s, or the step of a long frame.
+- `bmkhs_frameSteps`, `bmkhs_stepStart` (s into the frame): a long frame is worked in steps (`core/fn_coreUpdate.sqf`), so the controls
+  correct the aircraft along the way and not once at the end of it. Worked whole at 10 fps, the rate command's roll damping took off about
+  twice the roll there was, each frame, and ran the cyclic from stop to stop with no key pressed (UH-60, 2026-12-27 11:35 log).
+  - Only while Core's rigid body moves the aircraft (`useCoreRigidBody`). Otherwise Arma's physics moves it once a frame, and it is one step.
+  - A frame to 0.04 s is one step, the same as before. A longer one is split evenly into steps of 0.04 s or less: three at most.
+  - A frame counts for 0.1 s at most, as Arma's own clock does: under 10 fps the game and the aircraft are in slow motion together.
+  - On each step: the state, the trim, the FMC, the input, the engines, the drivetrain, the rotors, the airframe, the wheels and the rigid body.
+    Once a frame, for all of it: the environment, fuel, mass and systems.
+  - Arma gives the attitude Core wrote back in the same frame, and the position only on the next (UH-60, 2026-12-27 11:45 log). The rigid body and
+    the wheels go by Core's own position; the height above the ground is the frame's start for all its steps.
+  - Core's DLL works its steps from its own position and attitude, and does not need Arma's. In DCS a frame is one step: DCS moves the aircraft.
+  - `bmkhs_stepStale`: the attitude was not given back. It says so in the RPT, and frames are one step again.
+  - The flight log's `steps` and `stepMs`.
 - `bmkhs_envWeatherT` (global) - when the environment's weather was last solved (`environment/fn_environment.sqf`). It and the two below are one for every aircraft the machine flies, declared in `event/fn_eventPreInit.sqf`.
 - `bmkhs_envBaseAlt` / `bmkhs_envBaseFat` / `bmkhs_envSwing` / `bmkhs_envDewPoint` / `bmkhs_envAvgWind` (global) - the environment setting's own numbers (`environment/fn_environmentWeather.sqf`).
 - `bmkhs_envCycle` / `bmkhs_envIsDay` / `bmkhs_envShare` / `bmkhs_envLayerSec` / `bmkhs_envCloudDay` / `bmkhs_envCloudNight` (global) - where the day is in its cycle, and what the overcast makes of it.
@@ -4318,6 +4331,17 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_kbStickyInterupt`: sticky interrupt key held.
 - `bmkhs_kbHeliCollectiveRaiseOut`, `bmkhs_kbHeliCollectiveLowerOut`: raw keyboard collective key state.
 - `bmkhs_collectivePickup`: the collective held where it is until the pilot's lever meets it - while a flight director vertical mode drives it, or placed running in trim (`input/fn_inputWrite.sqf`, `trim/fn_trimSeedRunning.sqf`).
+- `bmkhs_inputCollectiveKey`: the collective key held, 1 up, -1 down, 0 neither or not playing (`input/fn_inputRead.sqf`).
+- `bmkhs_propCollState`: the keyboard's proportional collective (`bmkhs_fnc_inputProportionalCollective`, setting `bmkhs_proportionalCollective`, on by default). It has the lever while the keyboard has the collective. No pack setting: its loop works in vertical acceleration, over what the main rotors' `liftCoefTable[]` gives for the lever at the present weight, speed, rpm and air.
+  - `climb`, `descend`: a key held in the air, 500 fpm up or down. Up never takes the lever below where it was when the key went down, and down never above it, so down held in a faster descent leaves the lever alone.
+  - `level`: released, the climb eased to nothing. Over 40 kt it gives up after 5 s and leaves the lever.
+  - `hold`: level under 35 kt ground speed, the height above the ground where the climb stopped is held, to 40 kt.
+  - `cruise`: level and faster, the lever stays. A bank adds the lift it costs, up to a standard rate turn's bank for the airspeed, and rolling out takes it back off.
+  - `ground`: the keys move the lever a quarter of its travel a second, and no height is held.
+  - `lowering`, `direct`: in the air with no engine on and at FLY, the lever goes to the bottom in about a second, keys or not; there, the keys move it.
+  - `standby`: the altitude hold has the collective, until a collective key. A flight director vertical mode has it the same way, state `off`.
+  - Limits: the first tier of `tqLimits[]`, `tgtLimits[]` (the `Se` sets single engine) and `ngLimits[]`, on every engine driving the rotor. Inside a band of one the lever rises slower, it stops on it, and it comes down over it, key or not. An aircraft too heavy to hover inside them does not lift off.
+- `bmkhs_propCollCmd` (m/s), `bmkhs_propCollRoom` (1 clear of the limits, 0 on one, under 0 over it): the climb it asks for, and its room. The flight log's `pcState`, `pcFpm` and `pcRoom`.
 - `bmkhs_inputPitch`, `bmkhs_inputRoll`, `bmkhs_inputPedal`, `bmkhs_inputCollective`, `bmkhs_inputCollectiveMoved`: what the player is asking for, after scheme, sticky keys, mouse sensitivity and the not-playing gates; the collective and whether the player moved it this frame. Written by `input/fn_inputRead.sqf`, read only by `input/fn_inputWrite.sqf`, and sent to the DLL by `dll/fn_dllState.sqf`. `bmkhs_inputPedalBind` is the pedal before mouse sensitivity, read by `input/keyboard/fn_inputAutoPedal.sqf` for the press and release.
 - `bmkhs_fltCtrlPitchOut`, `bmkhs_fltCtrlRollOut`, `bmkhs_fltCtrlYawOut`, `bmkhs_fltCtrlCollOut`: what the rotors get - control position and trim, SAS, the holds and mixing, summed in `input/fn_inputWrite.sqf` and read by the rotor control functions. They hold while the controls are frozen; yaw also holds when the tail rotor is unpowered or undriven.
 - `bmkhs_<scheme><Bind>Out`: each bind's raw value, 0..1, pre-processing. Cyclic: scheme `kb` / `hotasGamepad` / `mouse`, bind `PitchForward`, `PitchBackward`, `RollLeft`, `RollRight` (e.g. `bmkhs_hotasGamepadPitchForwardOut`). Pedal: scheme `kbGamepad` / `hotas` / `mouse`, bind `PedalLeft`, `PedalRight` (e.g. `bmkhs_kbGamepadPedalLeftOut`). The bind is `bmkhs_<scheme><Bind>`.

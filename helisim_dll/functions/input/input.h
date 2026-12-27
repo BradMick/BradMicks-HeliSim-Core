@@ -49,6 +49,22 @@ struct ControlBinds {
 enum class AutoPedalRegime { hdg, ntt, aero, taxi };
 //Auto taxi's: off, holding a taxi speed, taking off, climbing out of a rolling takeoff
 enum class AutoTaxiRegime { off, taxi, takeoff, climb };
+//The keyboard's proportional collective's (inputProportionalCollective):
+//  off       not in use
+//  standby   the altitude hold has the collective
+//  ground    on the ground: the keys move the lever
+//  climb     up held
+//  descend   down held
+//  level     released, easing the climb to nothing
+//  hold      slow and level: the height captured is held
+//  cruise    fast and level: the lever stays, but for the lift a bank costs
+//  lowering  no engine drives the rotor: the lever is going to the bottom
+//  direct    it is there: the keys move the lever
+enum class PropCollState { off, standby, ground, climb, descend, level, hold, cruise, lowering, direct };
+inline const char* propCollStateName(PropCollState state) {
+    constexpr const char* NAMES[] = {"off", "standby", "ground", "climb", "descend", "level", "hold", "cruise", "lowering", "direct"};
+    return NAMES[static_cast<int>(state)];
+}
 
 //One axis's keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the pack's rates, its loop
 struct RateCommand {
@@ -87,6 +103,7 @@ struct Input {
     double inputPedalBind = 0.0;        //the pedal as the binds have it, before mouse sensitivity: auto pedal's press and release
     double inputCollective = 0.0;
     bool inputCollectiveMoved = false;
+    int inputCollectiveKey = 0;         //the key held: 1 up, -1 down, 0 neither
     //What the rotors get
     double fltCtrlPitchOut = 0.0;       //each the trim + or - 1
     double fltCtrlRollOut = 0.0;
@@ -121,6 +138,18 @@ struct Input {
     double autoTaxiRollOut = 0.0;       //its roll cyclic, + left
     Pid pid_autoTaxi;
     Pid pid_autoTaxiRoll;               //the roll rate held at zero, rolling on the wheels
+
+    //Proportional collective
+    PropCollState propCollState = PropCollState::off;
+    double propCollLever = 0.0;         //where it has the lever
+    double propCollCmd = 0.0;           //climb asked for, m/s
+    double propCollClimbPrev = 0.0;     //climb last frame, m/s
+    double propCollPress = 0.0;         //the lever when the key went down
+    double propCollLevelTime = 0.0;     //s leveling off
+    bool propCollSlow = true;           //slow enough to hold a height
+    double propCollHeight = 0.0;        //the height held, m AGL
+    double propCollBank = 0.0;          //lever added for the bank
+    double propCollRoom = 1.0;          //room to the nearest continuous limit, in bands of it
 
     //Auto pedal
     double autoPedalHdg = 0.0;          //the heading held, deg
@@ -157,6 +186,7 @@ double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double k
     double attitude, bool onGround, double share = 1.0, double rest = 0.0, double ease = 0.0, double start = 0.0);
 double inputAutoTaxi(Heli& heli, double deltaTime, double key);
 double inputWeightOnWheels(const Heli& heli);
+double inputProportionalCollective(Heli& heli, double deltaTime);
 double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, double climbShare);
 
 }

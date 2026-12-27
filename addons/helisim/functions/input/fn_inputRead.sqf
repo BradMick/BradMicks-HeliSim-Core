@@ -157,9 +157,13 @@ _heli setVariable ["bmkhs_inputPedal", _pedalLeftRight];
 //Not playing, the lever is asked to stay where it is
 private _collectiveValue = _heli getVariable "bmkhs_collectiveOutput";
 private _collectiveMoved = false;
+private _collectiveKey   = 0;
 if (bmkhs_keyboardCollective) then {
     private _keyCollectiveUp = _heli getVariable "bmkhs_kbHeliCollectiveRaiseOut";
     private _keyCollectiveDn = _heli getVariable "bmkhs_kbHeliCollectiveLowerOut";
+    if (_isPlaying) then { _collectiveKey = ([0, 1] select (_keyCollectiveUp > 0.1)) - ([0, 1] select (_keyCollectiveDn > 0.1)) };
+    //The proportional collective moves the lever itself (fn_inputWrite)
+    if (bmkhs_proportionalCollective) exitWith { _collectiveMoved = _collectiveKey != 0 };
     if (_isPlaying) then {
         //The keys move the lever from where it is
         if (_keyCollectiveUp > 0.1) then { _collectiveValue = _collectiveValue + ((1.0 / 4.0) * _deltaTime); };
@@ -184,6 +188,7 @@ if (bmkhs_keyboardCollective) then {
 };
 _heli setVariable ["bmkhs_inputCollective",      _collectiveValue];
 _heli setVariable ["bmkhs_inputCollectiveMoved", _collectiveMoved];
+_heli setVariable ["bmkhs_inputCollectiveKey",   _collectiveKey];
 
 if (bmkhs_lastFrameGetIn) then {
     bmkhs_lastFrameGetIn = false;

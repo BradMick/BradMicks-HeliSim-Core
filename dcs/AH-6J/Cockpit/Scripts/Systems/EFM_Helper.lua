@@ -28,6 +28,8 @@ local trim_mode_params = {
     cyclicCenterTrimMode = get_param_handle("EFM_CYCLIC_CENTER_TRIM_MODE"),
     pedalCenterTrimMode  = get_param_handle("EFM_PEDAL_CENTER_TRIM_MODE"),
 }
+-- Proportional Collective, a check box: on unless it is cleared.
+local proportional_collective_param = get_param_handle("EFM_PROPORTIONAL_COLLECTIVE")
 
 
 function post_initialize()
@@ -35,6 +37,8 @@ function post_initialize()
         local mode = get_plugin_option_value("AH-6J Little Bird", option, "local")
         param:set(mode == 1 and 1 or 0)
     end
+    local proportional = get_plugin_option_value("AH-6J Little Bird", "proportionalCollective", "local")
+    proportional_collective_param:set((proportional == false or proportional == 0) and 0 or 1)
 	SHOW_CONTROLS:set(1)
 	SHOW_HELISIM_DEBUG:set(0)
     local birth = LockOn_Options.init_conditions.birth_place

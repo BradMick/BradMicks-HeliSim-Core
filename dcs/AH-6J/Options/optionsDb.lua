@@ -15,4 +15,5 @@ return {
 	aimingMarkRemove	= DbOption.new():setValue(false):checkbox(),
 	cyclicCenterTrimMode	= trimMode(),
 	pedalCenterTrimMode		= trimMode(),
+	proportionalCollective	= DbOption.new():setValue(true):checkbox(),
 }

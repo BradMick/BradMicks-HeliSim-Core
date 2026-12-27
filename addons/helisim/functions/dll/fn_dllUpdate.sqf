@@ -99,6 +99,7 @@ if ((_call select 1) != 0 || {(_call select 2) != 0}) exitWith {
     //Back to the SQF, from what the DLL last published. Asked again only when the setting changes
     _heli setVariable ["bmkhs_coreDll", false];
     _heli setVariable ["bmkhs_rigidBodyActive", false];
+    _heli setVariable ["bmkhs_propCollState",   "off"];
     private _msg = format ["Core: SQF. The DLL stopped: %1 (%2)", _call select 0, _call select 2];
     diag_log text ("[BMKHS] " + _msg);
     systemChat ("HeliSim " + _msg);
@@ -107,6 +108,8 @@ if ((_call select 1) != 0 || {(_call select 2) != 0}) exitWith {
 
 (parseSimpleArray (_call select 0)) params ["_body", "_force", "_moment", "_rainRate", "_log", "_held", "_weight", "_fuel", "_animations", "_after"];
 [_heli, _after] call bmkhs_fnc_dllApply;
+//The DLL works a long frame in steps, as fn_coreUpdate does: the time of one
+_heli setVariable ["bmkhs_deltaTime", _deltaTime / (_heli getVariable "bmkhs_frameSteps")];
 bmkhs_envRainRate = _rainRate;
 if (_log != "") then { { diag_log text _x } forEach (_log splitString endl) };
 private _cost = _heli getVariable "bmkhs_dllCost";

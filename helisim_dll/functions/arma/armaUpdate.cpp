@@ -120,6 +120,10 @@ const Published PUBLISHED[] = {
     {"bmkhs_rateCommandRollRate",  [](Writer& w, const Heli& h) { w.put(h.input.rateCommandRoll.rate); }},
     {"bmkhs_rateCommandYawOn",     [](Writer& w, const Heli& h) { w.put(h.input.rateCommandYaw.on); }},
     {"bmkhs_rateCommandYawRate",   [](Writer& w, const Heli& h) { w.put(h.input.rateCommandYaw.rate); }},
+    {"bmkhs_propCollState",      [](Writer& w, const Heli& h) { w.put(propCollStateName(h.input.propCollState)); }},
+    {"bmkhs_propCollCmd",        [](Writer& w, const Heli& h) { w.put(h.input.propCollCmd); }},
+    {"bmkhs_propCollRoom",       [](Writer& w, const Heli& h) { w.put(h.input.propCollRoom); }},
+    {"bmkhs_frameSteps",         [](Writer& w, const Heli& h) { w.put(static_cast<double>(h.state.frameSteps)); }},
     //The engines and rotors
     {"bmkhs_engState",           [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return stateName(e.engState); }); }},
     {"bmkhs_engPowerLeverState", [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return leverName(e.engPowerLeverState); }); }},

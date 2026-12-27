@@ -35,6 +35,7 @@ struct Switch {
 const Switch SWITCHES[] = {
     {"bmkhs_cyclicCenterTrimMode", &Settings::cyclicCenterTrimMode},
     {"bmkhs_pedalCenterTrimMode",  &Settings::pedalCenterTrimMode},
+    {"bmkhs_proportionalCollective", &Settings::proportionalCollective},
 };
 
 }

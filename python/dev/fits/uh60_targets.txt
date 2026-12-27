@@ -27,11 +27,11 @@ pedalCurve   = 90:0 140:-0.25
 
 # TURN RATES, deg/s, the SAS off, at this file's weight, the pack author's. ratePitch and rateRoll: full stick, the same at every airspeed, half the stick
 # half of it. rateYawHover: the hover against the torque with the pedal held at its stop. rateYaw is the pedals' response at speed, a tool setting.
-# What it flew on 2026-12-26.
-ratePitch    = 41           # full stick
-rateRoll     = 42           # full stick
-rateYawHover = 30.2         # against the torque, the pedal held at its stop, in the OGE hover: what leaves 20% of the tail rotor, the mixing in it, in an OGE hover at 22000 lb, the user, 2026-12-26
-rateYaw      = 27           # the same as the hover's: its hover is centered, so the response is level at every speed
+# The user's, 2026-12-27, after flying 44, 78 and 47.8 and finding every axis under: 100 / 100 / 90, then these. Before those, flown to 2026-12-27: 41, 42 and 30.2.
+ratePitch    = 80           # full stick
+rateRoll     = 80           # full stick
+rateYawHover = 60           # against the torque, the pedal held at its stop, in the OGE hover. The tail rotor left in a hover at 22000 lb is a result now, not the 20% it was set by
+rateYaw      = 27           # what flew, 2026-12-27
 rateYawBy    = 60           # kt: from the hover's rate it eases smoothly to rateYaw by here
 
 # The main rotor's (rotortables.py), carried over from its command line in uh60.txt.

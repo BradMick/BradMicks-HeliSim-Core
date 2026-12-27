@@ -31,6 +31,7 @@ bool inputGiven(Heli& heli) {
     input.inputPedalBind       = sim.inputPedalBind;
     input.inputCollective      = sim.inputCollective;
     input.inputCollectiveMoved = sim.inputCollectiveMoved;
+    input.inputCollectiveKey   = sim.inputCollectiveKey;
     return true;
 }
 

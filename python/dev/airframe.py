@@ -129,11 +129,12 @@ def density(paFt, fat):
 # fn_simpleRotor - the force path in full, and the rotor torque it hands on
 # ---------------------------------------------------------------------------------------------
 
-def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0.0, 0.0)):
+def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0.0, 0.0), damp=None):
     """One rotor: total force and moment about com (model space, N and Nm, no dt) and its shaft
     torque (Nm at the rotor, as fn_simpleRotor sums it). vel is bmkhs_velModelSpace, angVel
     bmkhs_angVelModelSpace (rad/s, left-handed, zero in a trim). weightRatio is gross weight over the
-    weight the tables were fitted at."""
+    weight the tables were fitted at. damp is a main rotor's (fitted mass, gross mass, main rotors, design rpm),
+    for the damping: angVel does nothing on it without."""
     pitchOutput, rollOutput, collOutput, tandemPitch, tandemYaw, lct = ctl
     isTail = r['type'].lower() == 'tail'
     isCw = r['direction'].lower() == 'cw'
@@ -172,8 +173,6 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
         liftKey = tableKey - (math.sqrt(weightRatio) * math.degrees(max(velZ, 0.0) / bladeVel75) / BLADE_PITCH_RANGE)
         gwtLiftScalar = 1.0 - (ROTOR_WEIGHT_LIFT_LOSS if weightRatio > 1.0 else ROTOR_WEIGHT_LIFT_GAIN) * (weightRatio - 1.0) * min(velXY / E.VEL_ETL, 1.0)
     liftCoef = E.math_linear_interp_2d(liftGrid, liftKey, velXY) * gwtLiftScalar
-    #Damping's lift - before the air down through the disc is taken off
-    dampLiftCoef = E.math_linear_interp_2d(liftGrid, tableKey, velXY) * gwtLiftScalar
     axialVel = velZ * (-1.0 if liftCoef < 0 else 1.0)
     viDenom = E.linear_conversion(-7.62, -19.30, axialVel, E.VEL_VRS, E.VEL_VRS * 0.1, True)
     torqueSign = -1.0 if isCw else 1.0
@@ -185,8 +184,19 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
         viScalar = 0.0
     else:
         viScalar = 1 - ((axialVel if isTail else min(axialVel, 0.0)) / viDenom)
-    #A main rotor's damping grows with the lift the upflow gives it
-    dampScalar = 1.0 if isTail else max(viScalar, 1.0)
+    #Damping's lift, a blade's. A main rotor's is what holds the fitted weight level, whatever the collective; it grows
+    #only with the g the rotor pulls over 1
+    dampLift = abs(liftCoef * q * bladeScalar)
+    if r['type'].lower() == 'main':
+        if damp is None:
+            if any(angVel):
+                raise ValueError('a turning main rotor needs damp: fitted mass, gross mass, main rotors, design rpm')
+            dampLift = 0.0
+        else:
+            fitMass, gwt, mains, designRpm = damp
+            levelLift = E.GRAVITY / (4.0 * mains)
+            rotorG = dampLift * max(viScalar, 1.0) / (gwt * levelLift)
+            dampLift = (fitMass or gwt) * levelLift * (rho / E.ISA_STD_DAY_AIR_DENSITY) * (xmsnRpm / designRpm) ** 2 * max(rotorG, 1.0)
 
     #Flap back - main rotors only, realistic
     lonTilt, latTilt = flapLon, flapLat
@@ -238,7 +248,6 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
         liftDir, bladeThrustPos = frames[i]
 
         bladeLift = liftCoef * q * bladeScalar
-        bladeDampLift = abs(dampLiftCoef * q * bladeScalar)
         liftCoefDelta = sum(FO.simple_rotor_get_lift_coef_delta(r, psi, ctl, rollLift, pitchLift))
         bladeLiftDelta = liftCoefDelta * q * bladeScalar
         bladeDrag = dragCoef * q * bladeScalar
@@ -248,8 +257,8 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
 
         gndEffScalar = 1.0  # out of ground effect
 
-        bladeLift = ((bladeLift * (viScalar + inflow[i] - inflowMean)
-                      + bladeDampLift * dampScalar * (turnInflow[i] - turnInflowMean)) * gndEffScalar) + bladeLiftDelta
+        bladeLift = (bladeLift * (viScalar + inflow[i] - inflowMean) * gndEffScalar
+                     + dampLift * (turnInflow[i] - turnInflowMean) + bladeLiftDelta)
         thrust += bladeLift
         liftVec = _mul(liftDir, bladeLift)
         #Drag in the mast's plane, at the blade's 75% point about the mast - the torque reaches the airframe about the mast
@@ -404,6 +413,7 @@ class Airframe:
         self.rotors = FO.rotors()
         e = E.CFG['Engines']['Engine01']
         self.rpm = e['designRpm'] * e['npFly']
+        self.designRpm = e['designRpm']
         self.refTq = (e['powerKw'] * 1000) / (e['designRpm'] * e['npFly'] * 0.10472)
         self.numEngines = E.num_engines(E.CFG)
         #fitGrossMass, kg - 0 when the pack names none, and lift takes no weight adjustment
@@ -441,9 +451,11 @@ class Airframe:
         weightRatio = ((gwt / self.fitGwt) * (E.ISA_STD_DAY_AIR_DENSITY / rho)) if (gwt and self.fitGwt > 0.0) else 1.0
         #The rotors take the mixed controls; the wings the pilot's collective, as fn_wing reads it
         pitch, roll, yaw, rotorColl = self.control_outputs(pitch, roll, yaw, coll, vel, mixPedal, mix)
+        mass = gwt or self.fitGwt
+        damp = (self.fitGwt, mass, sum(r['type'].lower() == 'main' for r in self.rotors), self.designRpm) if mass else None
         for r in self.rotors:
             ctl = FO.simple_rotor_control(r, pitch, roll, yaw, rotorColl, math.hypot(vel[0], vel[1]) * MPS_TO_KNOTS, paFt)
-            f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel)
+            f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel, damp)
             #A tandem has two main rotors - the position keeps their keys apart.
             out[r['type'] + ' rotor' + (' ' + r['position'] if r.get('position') else '')] = (f, m)
             tq += rt / r['gearRatio']

@@ -19,7 +19,7 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added and the old EFM's binds taken out |
 | `Input/joystick/default.lua` | The same for a joystick's buttons and axes: Force Trim, Force Trim Reset, Sticky Control Interrupt, Engines Start and Stop, and Flight Log added |
 | `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, the N1 display and rotor sound read N1 as `EFM_N1_RPM`, and the trim ball reads `EFM_SLIP`. `EFM_Helper.lua` also gives the EFM the trim mode options. `ControlsIndicator` is Arma's control indicator and `HeliSimDebug` the debug window, both drawn with `HeliSimUI/elements.lua`; `device_init.lua` adds the window and `command_defs.lua` its key |
-| `Options/` | The mod's page in DCS's special options: V1.4's, with Cyclic Trim Mode and Pedal Trim Mode added |
+| `Options/` | The mod's page in DCS's special options: V1.4's, with Cyclic Trim Mode, Pedal Trim Mode and Proportional Collective added |
 | `EFM/` | The EFM's source and Visual Studio project |
 | `EFM/include/` | ED's headers from DCS's `API\include\`, unchanged |
 | `EFM/MH6HubAnimation.h` | V1.4's rotor hub pose, unchanged |
@@ -82,7 +82,7 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
   | Pitch forward, back | W, S |
   | Roll left, right | A, D |
   | Pedal left, right | Q, E |
-  | Collective up, down | R, F - a quarter of its travel a second |
+  | Collective up, down | R, F - 500 fpm up or down; with Proportional Collective off, a quarter of its travel a second |
   | Engines Start, Stop | RShift+Home, RShift+End |
   | Force Trim, Force Trim Reset, Sticky Control Interrupt | unbound, as in Arma |
 
@@ -96,6 +96,10 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
   - The pedals' choice does nothing while auto pedal has the pedals. A change is taken the next time you
     get in.
   - "Enable Cyclic Force Feedback [INOP]" does nothing: the flight model has no force feedback.
+- **Proportional collective.** On the same page, the "Proportional Collective (keyboard)" check box, on by default. A held collective key climbs
+  or descends at 500 fpm; released, the aircraft levels off: under 40 kt it holds its height, faster the collective stays where it is. It stays
+  inside the engine's continuous limits, 59 psi of torque, so a heavy AH-6J may not lift off: clear the box for 59 to 80 psi. A lever is not
+  changed. A change is taken the next time you get in. Not flown yet.
 - **The flight log.** "Flight Log", under "HeliSim Debug" in DCS's controls, is unbound: bind a key.
   Each press switches it on or off, and it is off at each start. While on, Core writes the flight
   to `HeliSim\bmkhs_core.log` 10 times a second - Arma's flight log columns, blank where Core does

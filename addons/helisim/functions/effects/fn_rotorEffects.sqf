@@ -33,6 +33,8 @@ if (!local _heli) exitWith {};
 //A trim solve's run shakes and sounds nothing (bmkhs_fnc_trimForces)
 if (_heli getVariable "bmkhs_trimSolving") exitWith {};
 if (cameraView != "INTERNAL") exitWith {};
+//Once a frame, on its first step
+if ((_heli getVariable "bmkhs_stepStart") > 0.0) exitWith {};
 
 private _velNoWind    = _heli getVariable "bmkhs_velModelSpaceNoWind";
 private _velXYNoWind  = vectorMagnitude [_velNoWind select 0, _velNoWind select 1];
@@ -120,11 +122,11 @@ if (_main isNotEqualTo []) then {
     private _onset    = _vne * 5 / 6;
     private _airspeed = (_heli getVariable "bmkhs_velModelSpace") select 1;
     if (_airspeed > _onset) then {
-        private _deltaTime = _heli getVariable "bmkhs_deltaTime";
+        private _frameTime = (_heli getVariable "bmkhs_deltaTime") * (_heli getVariable "bmkhs_frameSteps");
         private _severity  = (((_airspeed - _onset) / (_vne - _onset)) min 1) ^ 2;
         //Blade passing frequency, capped at half the frame rate
         private _freq = ((_main get "numBlades") * ((_heli getVariable "bmkhs_xmsnOutputRpm") / (_main get "gearRatio")) / 60)
-                        min (0.5 / (_deltaTime max 0.001));
+                        min (0.5 / (_frameTime max 0.001));
         enableCamShake true;
         setCamShakeParams [0.0, 1.0, 0.0, 0.5, true];
         addCamShake       [_severity * 1.5, 1, _freq];

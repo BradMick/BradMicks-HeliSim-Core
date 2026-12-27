@@ -145,10 +145,6 @@ if (_type != TAIL && {_bladeVel_75 > 1.0}) then {
     _gwtLiftScalar      = 1.0 - (([ROTOR_WEIGHT_LIFT_GAIN, ROTOR_WEIGHT_LIFT_LOSS] select (_weightRatio > 1.0)) * (_weightRatio - 1.0) * ((_velXY / VEL_ETL) min 1.0));
 };
 private _liftCoef       = ([_liftCoefTable, _liftKey, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _gwtLiftScalar;
-//Damping's lift - before the air down through the disc is taken off
-private _dampLiftCoef   = if (_liftKey == _tableKey) then { _liftCoef } else {
-    ([_liftCoefTable, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _gwtLiftScalar
-};
 //Axial speed along the thrust actually produced - a tail rotor's reverses with pedal
 private _axialVel       = _velZ * ([1.0, -1.0] select (_liftCoef < 0));
 
@@ -161,8 +157,6 @@ private _torqueSign     = [1.0, -1.0] select (_dir == CW);
 //only descent and VRS act here; a tail rotor takes both.
 private _viAxial        = if (_type == TAIL) then { _axialVel } else { _axialVel min 0.0 };
 private _viScalar       = if (_axialVel < -VEL_VRS && _velXY < VEL_ETL) then { 0.0 } else { 1 - (_viAxial / _viScalarDenom) };
-//A main rotor's damping grows with the lift the upflow gives it, so a descent holds the nose as level flight does
-private _dampScalar     = if (_type == TAIL) then { 1.0 } else { _viScalar max 1.0 };
 
 //Because the model is 4 fixed points, we have to scale based on the number of blades
 private _bladeScalar    = _numBlades / 4;
@@ -209,6 +203,19 @@ private _pcLiftCoef = if (_pcShares isEqualTo [0.0, 0.0, 0.0, 0.0]) then { 0.0 }
 };
 //Dynamic pressure on a blade, at 75% radius, times its area
 private _bladeDynPressure = 0.5 * _airDensity * _bladeArea * (_bladeVel_75 * _bladeVel_75);
+
+//Damping's lift, a blade's. A main rotor's is what holds the fitted weight level, whatever the collective, so the
+//stick turns the aircraft as fast at any power. It grows only with the g the rotor pulls over 1: a flare does not run away.
+private _dampLift       = abs (_liftCoef * _bladeDynPressure * _bladeScalar);
+if (_type == MAIN) then {
+    private _gwt        = (_heli getVariable "bmkhs_gwt") max 1.0;
+    private _mains      = {(_x get "type") == MAIN} count (_heli getVariable "bmkhs_simpleRotors");
+    private _nr         = _xmsnRpm / (_heli getVariable "bmkhs_engDesignRpm");
+    private _levelLift  = GRAVITY / (4.0 * _mains);
+    private _rotorG     = (_dampLift * (_viScalar max 1.0) * _gndEffScalar) / (_gwt * _levelLift);
+    _dampLift           = ([_gwt, _fitGrossMass] select (_fitGrossMass > 0.0)) * _levelLift
+                          * (_airDensity / ISA_STD_DAY_AIR_DENSITY) * (_nr * _nr) * (_rotorG max 1.0);
+};
 
 //Flap back - the disc tilts aft with speed and sideways with coning, main rotors only
 private _lonTilt        = _flapLon;
@@ -297,7 +304,7 @@ for "_i" from 0 to 3 do {
     //Blade lift
     private _bladeLift      = ((_liftCoef * (_liftMults select _i)) + (_pcLiftCoef * (_pcShares select _i))) * _bladeDynPressure;
     _bladeLift              = _bladeLift * _bladeScalar;
-    private _bladeDampLift  = abs (((_dampLiftCoef * (_liftMults select _i)) + (_pcLiftCoef * (_pcShares select _i))) * _bladeDynPressure * _bladeScalar);
+    private _bladeDampLift  = _dampLift * ((_liftMults select _i) + (_pcShares select _i));
 
     //Differential lift from the controls, mixed for the control scheme
     ([_heli, _rotor, _psi, _controls, _rollLift, _pitchLift] call bmkhs_fnc_simpleRotorGetLiftCoefDelta)
@@ -319,8 +326,8 @@ for "_i" from 0 to 3 do {
 
 
     //Build the lift vector
-    _bladeLift               = (((_bladeLift * (_viScalar + (_bladeInflow select _i) - _inflowMean))
-                                 + (_bladeDampLift * _dampScalar * ((_bladeTurnInflow select _i) - _turnInflowMean))) * _gndEffScalar) + _bladeLiftDelta;
+    _bladeLift               = (_bladeLift * (_viScalar + (_bladeInflow select _i) - _inflowMean) * _gndEffScalar)
+                               + (_bladeDampLift * ((_bladeTurnInflow select _i) - _turnInflowMean)) + _bladeLiftDelta;
     private _bladeLiftVector = _liftDir vectorMultiply (_bladeLift * _deltaTime);
     _rotorThrust             = _rotorThrust + _bladeLift;
     //Build the drag vector - in the mast's plane, at the blade's 75% point about the mast: the rotor's torque

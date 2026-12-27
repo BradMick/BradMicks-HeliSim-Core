@@ -46,6 +46,10 @@ void inputWrite(Heli& heli, bool piloted) {
     if (!ratePitch) { input.rateCommandPitch.on = false; input.rateCommandPitch.rest = false; }
     if (!rateRoll)  { input.rateCommandRoll.on  = false; input.rateCommandRoll.rest  = false; }
 
+    //The proportional collective, taken up afresh when the player has the controls again
+    const bool propColl = piloted && !frozen && settings.proportionalCollective && input.keyboardCollective;
+    if (!propColl) input.propCollState = PropCollState::off;
+
     //Frozen controls stay where they were
     if (frozen) return;
 
@@ -220,7 +224,11 @@ void inputWrite(Heli& heli, bool piloted) {
             }
             input.collectivePickup = false;
         }
-        if (!input.collectivePickup) collectiveValue = collectiveIn;
+        if (input.collectivePickup) {
+            input.propCollState = PropCollState::off;
+        } else {
+            collectiveValue = propColl ? inputProportionalCollective(heli, deltaTime) : collectiveIn;
+        }
         collectiveValue = actuator(heli, ControlAxis::collective, collectiveValue, inputLagValue);
         input.collectiveOutput = collectiveValue;
     }

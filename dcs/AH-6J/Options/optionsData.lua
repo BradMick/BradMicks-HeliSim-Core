@@ -5,4 +5,5 @@ cdata =
 	COCKPITOPTION			= _('Remove Aiming Mark'),   
 	CYCLICTRIMMODE			= _('Cyclic Trim Mode'),
 	PEDALTRIMMODE			= _('Pedal Trim Mode'),
+	PROPORTIONALCOLLECTIVE	= _('Proportional Collective (keyboard)'),
 }

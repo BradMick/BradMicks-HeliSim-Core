@@ -40,6 +40,6 @@ private _whole  = _pos apply { floor _x };
     bmkhs_keyboardCollective,
     _heli getVariable "bmkhs_inputPitch", _heli getVariable "bmkhs_inputRoll", _heli getVariable "bmkhs_inputPedal",
     _heli getVariable "bmkhs_inputPedalBind",
-    _heli getVariable "bmkhs_inputCollective", _heli getVariable "bmkhs_inputCollectiveMoved",
+    _heli getVariable "bmkhs_inputCollective", _heli getVariable "bmkhs_inputCollectiveMoved", _heli getVariable "bmkhs_inputCollectiveKey",
     _ground
 ]

@@ -42,6 +42,8 @@ _pids append [_heli getVariable "bmkhs_pid_autoTaxi", _heli getVariable "bmkhs_p
 if (!bmkhs_useDll) exitWith {
     if !(_heli getVariable ["bmkhs_coreDll", false]) exitWith {};
     _heli setVariable ["bmkhs_coreDll", false];
+    //The proportional collective takes the lever afresh
+    _heli setVariable ["bmkhs_propCollState", "off"];
     (["carryOut", [_heli getVariable "bmkhs_dllId"]] call bmkhs_fnc_dllCall) params ["_ok", "_answer"];
     if (!_ok) exitWith { ("Core: SQF, without the DLL's state: " + _answer) call _say; _heli setVariable ["bmkhs_rigidBodyActive", false] };
     (parseSimpleArray _answer) params ["_values", "_loops"];

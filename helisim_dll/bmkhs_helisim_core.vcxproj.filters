@@ -447,6 +447,9 @@
     <ClCompile Include="functions\input\keyboard\inputAutoPedal.cpp">
       <Filter>functions\input\keyboard</Filter>
     </ClCompile>
+    <ClCompile Include="functions\input\keyboard\inputProportionalCollective.cpp">
+      <Filter>functions\input\keyboard</Filter>
+    </ClCompile>
     <ClCompile Include="functions\input\keyboard\inputRateCommand.cpp">
       <Filter>functions\input\keyboard</Filter>
     </ClCompile>
