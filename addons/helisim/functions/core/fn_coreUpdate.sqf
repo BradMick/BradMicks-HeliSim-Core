@@ -59,58 +59,104 @@ if (isAutoHoverOn _heli) then {
 
 [_heli] call bmkhs_fnc_stateDeltaTime;
 
+//The steps this frame is worked in - one, unless it is long and Core's rigid body moves the aircraft: Arma's physics
+//moves it only once a frame, so there is nothing between to work from
+private _frameTime = _heli getVariable "bmkhs_deltaTime";
+private _steps     = 1;
+if ((_heli getVariable "bmkhs_rigidBodyActive") && {!(_heli getVariable "bmkhs_stepStale")}) then {
+    _steps = (ceil (_frameTime / CORE_STEP_MAX)) max 1;
+};
+private _stepTime = _frameTime / _steps;
+_heli setVariable ["bmkhs_frameSteps", _steps];
+_heli setVariable ["bmkhs_deltaTime",  _frameTime];
+
 //Environment
 [_heli] call bmkhs_fnc_environment;
 
-//State
-[_heli] call bmkhs_fnc_stateVelocities;
-[_heli] call bmkhs_fnc_stateAccelerations;
-[_heli] call bmkhs_fnc_stateAltitude;
+private _controlTime = 0.0;
+private _physicsTime = 0.0;
+private _stepsDone   = 0;
+for "_step" from 0 to (_steps - 1) do {
+    _heli setVariable ["bmkhs_stepStart", _step * _stepTime];
+    _heli setVariable ["bmkhs_deltaTime", _stepTime];
+    //The force rows are the last step's
+    if (_step > 0 && {BMKHS_FORCES_DEBUG}) then { _heli setVariable ["bmkhs_dbgForces", []] };
 
-//G-stress fatigue
-[_heli] call bmkhs_fnc_damageGStress;
+    //State
+    [_heli] call bmkhs_fnc_stateVelocities;
+    [_heli] call bmkhs_fnc_stateAccelerations;
+    [_heli] call bmkhs_fnc_stateAltitude;
 
-//Input
-private _controlTime = diag_tickTime;
-[_heli] call bmkhs_fnc_trimUpdate;
-[_heli] call bmkhs_fnc_fmc;
-[_heli] call bmkhs_fnc_inputUpdate;
-_controlTime = diag_tickTime - _controlTime;
+    //G-stress fatigue
+    [_heli] call bmkhs_fnc_damageGStress;
 
-//Preston AI Pilot
-[_heli] call bmkhs_fnc_stateAeroValues;
+    //Input
+    private _started = diag_tickTime;
+    [_heli] call bmkhs_fnc_trimUpdate;
+    [_heli] call bmkhs_fnc_fmc;
+    [_heli] call bmkhs_fnc_inputUpdate;
+    _controlTime = _controlTime + (diag_tickTime - _started);
 
-//Fuel
-[_heli] call bmkhs_fnc_fuelUpdate;
-[_heli] call bmkhs_fnc_fuelMgmtUpdate;
+    //Preston AI Pilot
+    [_heli] call bmkhs_fnc_stateAeroValues;
 
-//Mass and Balance
-[_heli] call bmkhs_fnc_massUpdate;
+    //Once a frame, for all of it
+    if (_step == 0) then {
+        _heli setVariable ["bmkhs_deltaTime", _frameTime];
+        //Fuel
+        [_heli] call bmkhs_fnc_fuelUpdate;
+        [_heli] call bmkhs_fnc_fuelMgmtUpdate;
 
-//Engines
-[_heli] call bmkhs_fnc_engineUpdate;
+        //Mass and Balance
+        [_heli] call bmkhs_fnc_massUpdate;
+        _heli setVariable ["bmkhs_deltaTime", _stepTime];
+    };
 
-//Transmission
-[_heli] call bmkhs_fnc_transmissionUpdate;
+    //Engines
+    [_heli] call bmkhs_fnc_engineUpdate;
 
-//Nr, from the RPM the transmission just published
-[_heli] call bmkhs_fnc_stateRtrRpm;
+    //Transmission
+    [_heli] call bmkhs_fnc_transmissionUpdate;
 
-//Damage - stub, see fn_damageApply
-//[_heli] call bmkhs_fnc_damageApply;
+    //Nr, from the RPM the transmission just published
+    [_heli] call bmkhs_fnc_stateRtrRpm;
 
-//Systems
-[_heli] call bmkhs_fnc_systemsUpdate;
+    //Damage - stub, see fn_damageApply
+    //[_heli] call bmkhs_fnc_damageApply;
 
-//Flight Model
-private _physicsTime = diag_tickTime;
-[_heli] call bmkhs_fnc_coreUpdateFlightModel;
+    //Systems - once a frame, for all of it
+    if (_step == 0) then {
+        _heli setVariable ["bmkhs_deltaTime", _frameTime];
+        [_heli] call bmkhs_fnc_systemsUpdate;
+        _heli setVariable ["bmkhs_deltaTime", _stepTime];
+    };
 
-//Wheels - after the flight model's forces, before the state goes out
-[_heli] call bmkhs_fnc_suspensionUpdate;
-//Core's rigid body - after every force of the frame
-[_heli] call bmkhs_fnc_rigidBodyUpdate;
-_physicsTime = diag_tickTime - _physicsTime;
+    //Flight Model
+    _started = diag_tickTime;
+    [_heli] call bmkhs_fnc_coreUpdateFlightModel;
+
+    //Wheels - after the flight model's forces, before the state goes out
+    [_heli] call bmkhs_fnc_suspensionUpdate;
+    //Core's rigid body - after every force of the step
+    [_heli] call bmkhs_fnc_rigidBodyUpdate;
+    _physicsTime = _physicsTime + (diag_tickTime - _started);
+    _stepsDone   = _step + 1;
+
+    if (_stepsDone < _steps) then {
+        //Arma's physics has it now: the rest of the frame is Arma's
+        if !(_heli getVariable "bmkhs_rigidBodyActive") exitWith { _steps = _stepsDone };
+        //The next step works from the attitude this one wrote. Not given back, frames are one step from here on. The position
+        //is not given back until the next frame: Core's rigid body and the wheels go by Core's own.
+        if (((vectorDir _heli) vectorDotProduct (_heli getVariable "bmkhs_rigidBodyDir")) < 0.99999) then {
+            _heli setVariable ["bmkhs_stepStale", true];
+            _steps = _stepsDone;
+            diag_log text format ["[BMKHS] FRAME STEPS: the attitude written was not read back - dir %1 of %2. One step a frame from here.",
+                vectorDir _heli, _heli getVariable "bmkhs_rigidBodyDir"];
+        };
+    };
+    if (_stepsDone >= _steps) exitWith {};
+};
+_heli setVariable ["bmkhs_stepStart", 0.0];
 [_heli] call bmkhs_fnc_damageEffects;
 
 //The running state, packed, for everyone else - after the flight model, so it is all one frame

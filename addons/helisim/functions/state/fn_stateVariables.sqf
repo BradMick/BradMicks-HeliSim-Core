@@ -16,7 +16,10 @@ params ["_heli", "_config"];
 
 _heli setVariable ["bmkhs_previousTime",        0.0];
 _heli setVariable ["bmkhs_deltaTime",           0.0];
-
+//The steps Core works a frame in
+_heli setVariable ["bmkhs_frameSteps",          1];
+_heli setVariable ["bmkhs_stepStart",           0.0];     //s into the frame this step starts
+_heli setVariable ["bmkhs_stepStale",           false];   //Arma did not give the attitude Core wrote back in the same frame
 _heli setVariable ["bmkhs_gndSpeed",            0.0];
 _heli setVariable ["bmkhs_vel2D",               0.0];
 _heli setVariable ["bmkhs_vel3D",               0.0];

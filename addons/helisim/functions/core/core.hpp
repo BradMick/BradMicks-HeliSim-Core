@@ -383,6 +383,34 @@
 #define AUTOTAXI_HAND_TIME            0.25    //s - the hand moves the cyclic over this, but for the takeoff hold's loop
 #define AUTOTAXI_BLEND_FT             50.0    //ft AGL - by here a rolling takeoff's forward key, and a pedal held through lift-off, is all the air's rate
 
+//PROPORTIONAL COLLECTIVE, the keyboard's: a key is a climb rate, held inside the engines' continuous limits.
+#define PROPCOLL_CLIMB                2.54    //m/s - 500 fpm, up or down
+#define PROPCOLL_CLIMB_ACC            2.54    //m/s2 - the climb asked for is reached, and left, in 1 s
+#define PROPCOLL_KP                   2.0     //m/s2 of lift per m/s off the climb asked for
+#define PROPCOLL_KI                   1.0     //and per m/s off it, each second
+#define PROPCOLL_ACC_MIN              5.0     //m/s2 per unit of lever - the least the rotor is taken to give
+#define PROPCOLL_SLOPE_STEP           0.05    //lever either side that the lift tables are read at
+#define PROPCOLL_RATE_MAX             0.5     //lever/s, the most the loop moves it
+#define PROPCOLL_KEY_RATE             0.25    //lever/s, a key moving the lever itself, and the fastest it comes down over a limit
+#define PROPCOLL_LEVEL_CLIMB          0.254   //m/s - 50 fpm, under it the aircraft is level
+#define PROPCOLL_LEVEL_TIME           5.0     //s, fast - not level by then, the lever stays where it is
+#define PROPCOLL_HOLD_OUT_KTS         40.0    //kt ground speed - the height held is let go
+#define PROPCOLL_HOLD_IN_KTS          35.0    //and under this held again
+#define PROPCOLL_HOLD_GAIN            0.5     //m/s of climb per m off the height
+#define PROPCOLL_TURN_RATE            3.0     //deg/s - standard rate, past its bank no more lift is added
+#define PROPCOLL_TQ_BAND              0.10    //share of a limit inside which the lever rises slower
+#define PROPCOLL_TGT_BAND             0.05
+#define PROPCOLL_NG_BAND              0.02
+#define PROPCOLL_LIMIT_RATE           0.1     //lever/s a band from the limit, up under it and down over it
+#define PROPCOLL_DROP_MAX             1.0     //lever/s, no engine driving the rotor
+#define PROPCOLL_DROP_PER             4.0     //lever/s per unit of lever still to go
+#define PROPCOLL_DROP_MIN             0.2
+
+//FRAME STEPS. A long frame is worked in steps while Core's rigid body moves the aircraft: the controls, the engines, the
+//rotors and the motion on each. Over about 0.06 s a step, the rate command's roll damping over-corrects and runs away
+//(UH-60, 2026-12-27 11:35 log).
+#define CORE_FRAME_MAX                0.1     //s - the most of a frame that is worked, as Arma's own clock
+#define CORE_STEP_MAX                 0.04    //s - the longest a step is
 //Force-vector debug drawing. This was previously #ifdef __A3_DEBUG__, which is dead
 //code under HEMTT - that macro is hardcoded to 0 in a lookup the #ifdef existence
 //check never consults, so every block was compiled out unconditionally and the

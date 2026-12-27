@@ -9,7 +9,7 @@ author = "BradMick"
 major = 1
 minor = 6
 patch = 1
-build = 0
+build = 1
 git_hash = 0
 
 [files]

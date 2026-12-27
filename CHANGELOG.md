@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.6.1.1
+
+### Low frame rates
+- **The aircraft no longer oscillates at low frame rates.** On the keyboard and mouse, under about 16 fps, it rolled from side to side with the
+  cyclic going stop to stop and no key pressed. Core worked a frame whole, however long, so the damping corrected once a frame, and too far.
+  A frame over 0.04 s is now worked in steps, three at most, for the aircraft Core's rigid body moves (`useCoreRigidBody`): the AH-64D, UH-60,
+  OH-6A, AH-6J and EC665. At 25 fps and over nothing changes. Reproduced on 1.6.1.0 with the UH-60, and flown fixed at 10, 5 and 1 fps, 2026-12-27.
+- **The flight log gains `steps` and `stepMs`,** the steps the frame was worked in and how long each covered.
+
+### Controls
+- **Keyboard proportional collective,** a setting, on by default. A held collective key climbs or descends at 500 fpm, and the collective
+  moves to keep it there as the aircraft pitches. Released, it levels off: under 40 kt it holds its height, faster the collective stays where
+  it is, but for the lift a bank costs, up to a standard rate turn. It never goes past the engines' continuous torque, TGT or Ng, so an
+  aircraft too heavy to hover inside them does not lift off. With no engine driving the rotor the collective goes down by itself, and then the
+  keys move it directly. HOTAS collectives are not changed, and no pack needs a change. Flown on the UH-60 2026-12-27.
+- **The flight log gains `pcState`, `pcFpm` and `pcRoom`,** the proportional collective's state, the climb it asks for and its room to a limit.
+
+### Settings
+- **Fixed Test Gross Weight and Test Gross Weight (lbs) are out of the options.** They are for testing, and are set from the debug console.
+
 ## 1.6.1.0
 
 ### Multiplayer

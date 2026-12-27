@@ -127,7 +127,11 @@ _heli setVariable ["bmkhs_rigidBodyAngVel", _angVel];
 
 //Arma places the aircraft by its getPosASL point, which rides on the gear animation: Core's model center is
 //written as that point, its offset carried in model space and turned with the new attitude
-private _offset = _heli vectorWorldToModel ((getPosASL _heli) vectorDiff (getPosWorld _heli));
+//Read on a frame's first step: in the later ones Arma gives the new attitude with the old position
+if ((_heli getVariable "bmkhs_stepStart") == 0.0) then {
+    _heli setVariable ["bmkhs_rigidBodyOffset", _heli vectorWorldToModel ((getPosASL _heli) vectorDiff (getPosWorld _heli))];
+};
+private _offset = _heli getVariable "bmkhs_rigidBodyOffset";
 private _posASL = _pos vectorAdd (((((_dir vectorCrossProduct _up) vectorMultiply (_offset select 0))
                   vectorAdd (_dir vectorMultiply (_offset select 1))) vectorAdd (_up vectorMultiply (_offset select 2))));
 
