@@ -291,6 +291,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const double dragCoef = mathLinearInterp2D(rotor.dragCoefTable, tableKey, velXY);
 
     double rotorThrust = 0.0;
+    double reacTorque  = 0.0;
     for (int i = 0; i < 4; ++i) {
         const double psi = i * 90.0;
         const BladeFrame& frame = bladeFrames[i];
@@ -312,6 +313,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
 
         //Total rotor torque - drag brakes the rotor, upflow in a descent drives it
         rotorTorque = rotorTorque + (bladeDrag * bladeRad_75);
+        reacTorque  = reacTorque  + (bladeDrag * bladeRad_75 * rotor.reacTqScalar);
         if (type == MAIN) {
             const double upflow = std::max(-velZ, 0.0);
             rotorTorque         = rotorTorque - (autoTorque * upflow * (1.0 - collOutput) * bladeScalar);
@@ -340,11 +342,12 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
 
     runtime.rtrThrust = rotorThrust;
 
-    //The pack's side force correction - a fraction of the thrust by airspeed, to the retreating side. A force only:
+    //The pack's side force correction - a share, by airspeed, of the torque on the airframe over the rotor's radius, to the
+    //retreating side. It balances the tail rotor's push, which goes with that torque. A force only:
     //no torque, it pushes without rolling the aircraft
     if (!rotor.sideForceCorrection.empty()) {
         const Vec3 sideForce = (rVec * ((dir == CW) ? 1.0 : -1.0))
-                             * (mathLinearInterp(rotor.sideForceCorrection, velXY)[1] * rotorThrust);
+                             * (mathLinearInterp(rotor.sideForceCorrection, velXY)[1] * (reacTorque / bladeRadius));
         utilAddForce(heli, sideForce, pos, false);
         if (logForces) heli.dbgForces.push_back({logName + " side force", sideForce, Vec3{}});
     }

@@ -58,6 +58,10 @@
   (`coreCtrlVis`).
 
 ### Flight model
+- **EVERY HELICOPTER WITH `sideForceCorrection[]` NEEDS ITS ROWS FITTED AGAIN,** `sidefit.py` and the rounds after it. The main rotor's side force is a share of its torque on the airframe over its radius, where it was a fraction of its
+  thrust. It balances the tail rotor's push, which goes with the torque, so the sideslip holds as the power changes. By the thrust it was right at level flight's power alone: the AH-64D at 74% torque centered its ball at 17 deg of
+  sideslip at 70 kt, flown 2026-12-28. The same seconds in the rig now: 4 at the most. Old rows give almost no side force on this Core. The AH-64D's are fitted; the UH-60's, AH-6J's (Arma and DCS), OH-6A's and EC665's are
+  not: `sidefit.py` and `tailfit.py` once each first, so the other tools trim on sound rows, then the guide's order. SQF and DLL alike (`simpleRotor`). Flown on the DLL with the AH-64D 2026-12-28 and accepted.
 - **EVERY HELICOPTER NEEDS A NEW `gndEffValue`.** Ground effect is by the rotor hub's height, the center of the disc, over what is under the
   aircraft (the author, 2026-12-25). It was by the aircraft's own height: its wheels or skids in Arma, its model's origin in DCS. The hub never
   reaches the ground, so a pack left as it is loses ground effect. `gndEffValue` is now the thrust multiplier with the hub AT the ground, fading to

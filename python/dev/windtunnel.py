@@ -19,7 +19,7 @@ moments plus the torque are balanced for seven unknowns:
     pitch attitude, collective, longitudinal and lateral cyclic   - what the pilot would see
     main lift x     the factor on the main rotor's lift column that carries the weight at that
                     torque. 1.000 = the table as written already does.
-    side force      the sideForceCorrection fraction that holds that sideslip and bank
+    side force      the sideForceCorrection share that holds that sideslip and bank
     tail CL         the tail's thrust coefficient at that pedal, the aircraft's mixing added
 
 Printed: each beside the real number or the pack's value now, and how fast the hover turns one second after full stick and, the pedal at its stop, against the torque,

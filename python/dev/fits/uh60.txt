@@ -78,6 +78,7 @@ WHAT DID NOT WORK - do not go back to one without a new reason
 ==============================================================================
 OPEN
 
+- The side force rows are a fraction of the thrust. Core takes them as a share of the main rotor's torque since 2026-12-28: fit them again before it flies on that Core
 - Auto pedal's ball row in a hard turn: 14.6 deg of sideslip out of a 68 deg bank at 2.4 g, for under 7 on the author's feet at 82 deg and 2.8 g
 - The refit is not flown
 - The SQF is not flown. Nor a steady full power climb, an autorotation on the tail that was accepted, or the holds

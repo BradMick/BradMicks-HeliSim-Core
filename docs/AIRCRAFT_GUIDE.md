@@ -1121,25 +1121,29 @@ A simple rotor makes side force only by tilting its disc, and tilting the disc r
 through the hub. A real rotor also makes side force in its plane, which four blade positions
 cannot. Without it the tail rotor's push is left to sideslip: the aircraft flies ball centered with
 the flight path well off the nose. `sideForceCorrection[]` (optional) adds that side force, as a
-fraction of the rotor's thrust by in-plane airspeed, toward the retreating side - left for a
-counter-clockwise rotor. It is a force only, applied with no torque: it pushes the aircraft without
-rolling it, so the lateral cyclic is left to the disc's own lean. The AH-64D's:
+share, by in-plane airspeed, of the rotor's torque on the airframe over its radius, toward the
+retreating side - left for a counter-clockwise rotor. The tail rotor's push goes with that torque, so
+the two stay balanced and the sideslip stays close to where it was fitted as the power changes. It is
+a force only, applied with no torque: it pushes the aircraft without rolling it, so the lateral cyclic is left to the disc's own lean. The AH-64D's:
 
 ```cpp
-sideForceCorrection[] =      //{in-plane airspeed kt, fraction of thrust}
+sideForceCorrection[] =      //{in-plane airspeed kt, share of torque over radius}
 {
- {  0, 0.0287}
-,{ 40, 0.0616}
-,{ 70, 0.0551}
-,{ 90, 0.0621}
-,{120, 0.0852}
-,{140, 0.1131}
+ {  0, 0.22662}
+,{ 20, 0.80060}
+,{ 40, 0.80925}
+,{ 70, 0.93553}
+,{ 90, 0.97230}
+,{100, 0.98935}
+,{120, 1.02559}
+,{130, 1.03114}
+,{140, 1.05015}
 };
 ```
 
 Fit it in the rig against the real aircraft: the hover bank (sideslip 0) and the ball-centered,
 wings-level sideslip at a few airspeeds - one row per airspeed, each to its own target.
-`python/dev/sidefit.py` solves the rows from the aircraft's targets file ("The rates, the targets file and the tools", below). The fraction is small - a few hundredths, about a tenth at high speed. A row far
+`python/dev/sidefit.py` solves the rows from the aircraft's targets file ("The rates, the targets file and the tools", below). The share is about 1 in forward flight and less in the hover. A row far
 outside that, or one that swings sign between speeds, means something else is carrying a side
 force it should not: find that part, do not fit around it.
 
@@ -1505,7 +1509,7 @@ Set `BMKHS_CONFIG` to the pack's `config\bmkhs_config`, run from Core's folder, 
 | 1 | `ratefit.py` | both cyclic tables | `--check` is within 5% of `pitchRate` and `rollRate` each way at every speed. The tool solves each way by itself: report each way that misses. The autorotation check (E) is read and reported, not passed or failed. The torque it takes, inertia x rate / time, is printed beside it. If a speed loses its trim on the way to a rate far from the start's, fit a rate partway first, steps 1 to 5 until settled, then go to the author's rate from step 1. A top speed whose aft cell goes to the floor takes the next slower speed's pitch cells, as the AH-6J's 130 kt has 120's |
 | 2 | `rotortables.py` | main `liftCoefTable`, `dragCoefTable` | `Fit OK`, and `trim6.py` shows the chart's torque at every speed |
 | 3 | 1 and 2 again | the same | Nothing moves past the third decimal. Finish each round on the rotor. One cell that keeps wandering inside the tool's 5% is not chased |
-| 4 | `sidefit.py` | `sideForceCorrection[]` | The rows are a few hundredths and keep one sign. If they swing sign, leave it out and write that down. |
+| 4 | `sidefit.py` | `sideForceCorrection[]` | The rows are about 1 in forward flight, less in the hover, and keep one sign. If they swing sign, leave it out and write that down. |
 | 5 | `tailfit.py` | tail `liftCoefTable`, `dragCoefTable` | Every speed trims on `pedalCurve` (the power curve's pedal without one), zero pedal leaves nothing over on the ground, full pedal has the hover turning at `yawRate` against the torque one second later, its net torque inertia x rate / time (the AH-6J: 1,669 N m for 1,668), the response fades smoothly, to `rateYaw` by `rateYawBy` where they are given, and a second run moves nothing past the third decimal but in a steep column. |
 | | 4 and 5 again | the same | The second pass moves the third decimal |
 | | the collective to yaw mix, and the collective to pitch one against a canted tail, where the pack has them, by hand; 5 again each time | their full-collective ends | Centered pedals and a centered stick hold an OGE hover at the weight the author names, `trim6.py --gwt <kg> --kt 0` (the UH-60, 18,250 lb: yaw stayed at -0.0468, pitch -0.5513 to -0.6736). Nose and stick are where they were at every speed; write down what the torque moved |
@@ -1572,7 +1576,7 @@ tables took 71% torque at 130 kt where the chart has 85.
 - **The tail rotor** (pedal by airspeed): the thrust at each pedal. Full pedal against the torque sets the turn rate, zero cancels the
   torque on the ground and then follows the pedal's curve, and the other stop is on their line. It takes a column every 10 kt or so:
   the rate and the pedal are only solved at a column.
-- **Side force:** the small sideways push a real rotor makes in its plane. It moves the sideslip and the hover's bank, nothing else.
+- **Side force:** the small sideways push a real rotor makes in its plane, sized by its torque, as the tail rotor's push is. It moves the sideslip and the hover's bank, nothing else.
 - **The gains** are sized for the control power. Twice the power on the same gain is twice the correction: scale by old over new, then test each loop where it works.
 - **The input law** is Core's, not a table, and it can undo an even table. The control is the trim plus the input. When a push and a pull differ in flight and not in
   the rig, look there before the tables: put the control moved (`trim + input`), not the hand, beside the rate (the AH-64D, flown 11:04 on 2026-12-26: a push gave a seventh
@@ -1879,7 +1883,7 @@ thing the real aircraft's numbers are.
 | `ratefit.py` | the cyclic's lift tables, for the same answer to the stick at every airspeed | main `pitchLiftCoefTable`, `rollLiftCoefTable` |
 | `rotortables.py` | the main rotor tables to the power curve ("The main rotor's tools") | main `liftCoefTable`, `dragCoefTable` |
 | `drag_trim.py` | the front drag, every altitude row, to the torque at max range speed | `fuselageFront` `dragCoefTable[]` |
-| `sidefit.py` | the side force rows for the real sideslip and hover bank; each speed solved with the whole table in place and every speed again until no cell moves, since the trim reads the table at the speed in the disc's plane; five decimals | `sideForceCorrection[]` |
+| `sidefit.py` | the side force rows for the real sideslip and hover bank; each speed solved with the whole table in place and every speed again until no cell moves, since the trim reads the table at the speed in the disc's plane; a speed with no start of its own starts from the one below; five decimals | `sideForceCorrection[]` |
 | `tailfit.py` | the tail rows from the pedals' turn rates and the pedal curve: full pedal, zero on the ground, the curve's pedal in level flight | tail `liftCoefTable`, `dragCoefTable`; `controlMap` goes |
 | `sixdof.py` | Core's rigid body on the rig: fly a trim after a disturbance | nothing |
 | `loopbench.py` | a window of a logged flight re-flown with a control law in the pilot's place, or with `--stick` on the pilot's own logged cyclic, to see whether a change cures an upset; with `--hover`, auto pedal whole, the hover and the pedal keys in it | nothing - see "Tuning auto pedal from a flight" |
@@ -1914,7 +1918,7 @@ exclude = [
       that point, progressively more left pedal is required. Full left stays where step 1 put it; zero is adjusted at each speed so
       level flight lands on that curve, and full right follows. If the pack author gives `pedalCurve` (kt:pedal), level flight's pedal is a
       smooth curve from the hover's pedal through those points, in place of the power curve and `pedalNeutral`.
-   5. **Fly it.** The pack author judges it. With the ball centered at 90 kt, 2 to 3 deg of right sideslip is correct on the AH-64D.
+   5. **Fly it.** The pack author judges it. With the ball centered, about 3 deg of right sideslip from 70 kt on is correct on the AH-64D.
    6. **Then tune auto pedal,** so a held pedal turns the nose at the same rate in both directions ("Tuning auto pedal from a flight").
 
    **Setting it up, on every aircraft** (the pack author, 2026-12-25). The rate goes in the pack's tail rotor, the rest in the targets file. Do not ask how, and

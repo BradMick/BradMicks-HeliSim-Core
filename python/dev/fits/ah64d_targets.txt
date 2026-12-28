@@ -68,8 +68,7 @@ peak  = 0.766
 #   sideslip  deg, + = the air from the right (flight path marker right of the nose), ball centered
 #   bank      deg, + = right. The hover hangs 3 deg left side low (fig 3(d): 2.4); forward flight is flown wings level
 # Sideslip, ball centered and wings level from 20 kt, the user, 2026-12-19: +20 at 20 kt and +15.5 at 40, the size the rig
-#             reached there; from 70 kt a line from 2.5 at 70 to 3.5 at 155 KTAS, the user's, over the YAH-64 report's figure 23
-#             (pdf p. 177): 2.3 to 3.5 deg right from 60 to 152 KTAS at CT 0.0072 and 0.0089, 14,940 to 15,460 lb, faired flat at
+#             reached there; from 70 kt on 3, steady, the user, 2026-12-28. The YAH-64 report's figure 23 (pdf p. 177): 2.3 to 3.5 deg right from 60 to 152 KTAS at CT 0.0072 and 0.0089, 14,940 to 15,460 lb, faired flat at
 #             about 3 there. This aircraft's CT is about 0.0079 (Claude's arithmetic, 24 ft radius, 289 rpm). Right sideslip at
 #             every speed: the tail rotor pushes right. Nothing on file below 58 KTAS.
 #   pedal     -1 = full left (3.032 in), +1 = full right (2.84 in): not fitted to since 2026-12-23, the pedal follows curve and
@@ -88,9 +87,9 @@ kt    sideslip  bank   pedal    pitch  cycFwd  cycLeft
 0     0         -3     -0.600   -      -0.07   0.06
 20    20        0      -0.18    -      0.00    0.24
 40    15.5      0      0.10     -      0.02    0.23
-70    2.5       0      0.225    -      0.15    0.15
-90    2.7       0      0.275    -5     0.26    0.11
-100   -         0      0.27     -      0.33    0.11
-120   3.1       0      0.18     -8     0.50    0.12
-130   -         0      0.12     -      0.59    0.13
-140   3.3       0      0.05     -      0.68    0.15
+70    3         0      0.225    -      0.15    0.15
+90    3         0      0.275    -5     0.26    0.11
+100   3         0      0.27     -      0.33    0.11
+120   3         0      0.18     -8     0.50    0.12
+130   3         0      0.12     -      0.59    0.13
+140   3         0      0.05     -      0.68    0.15

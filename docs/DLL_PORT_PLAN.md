@@ -742,8 +742,8 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
 - A pack writes its rotors in pilot units, and `simpleRotorVariables` holds them in m/s, as
   `fn_simpleRotorVariables` does: the lift and drag tables' header row in kt, `autoTorque` per fpm
   of descent, `sideForceCorrection[]` by kt. The LCT schedule is read in kt, as its key is.
-- `sideForceCorrection[]`, where a rotor declares it, is a fraction of the rotor's thrust by
-  airspeed, to the retreating side, applied at the hub with no moment (`utilAddForce`'s
+- `sideForceCorrection[]`, where a rotor declares it, is a share, by airspeed, of the rotor's torque
+  on the airframe over its radius, to the retreating side, applied at the hub with no moment (`utilAddForce`'s
   `applyTorque` false).
 - The hub's velocity, and each blade's for its inflow, take the aircraft's rotation, as
   `fn_simpleRotor` does: the center of mass's velocity plus the airframe's turning, whatever moves

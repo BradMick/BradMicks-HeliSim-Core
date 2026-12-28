@@ -1,27 +1,28 @@
-AH-64D - fit record. What the aircraft is now, and why. Refitted 2026-12-28 to 80 pitch, 100 roll and 60 yaw, one second after full control, each way: the author's. Flown 2026-12-28.
+AH-64D - fit record. What the aircraft is now, and why. Refitted 2026-12-28 to 80 pitch, 100 roll and 60 yaw, one second after full control, each way: the author's. Flown 2026-12-28, the sideslip not accepted: 17 deg at 70 kt and 74% torque, ball centered. The side force by torque and 3 deg from 70 kt on, below, flown the same day and accepted.
 Updated in place: a line that stops being true is changed or cut. Git holds what it said before (the full log to 2026-12-28 is at a0b924c).
 
 Pack      D:\AH-64D, addons\fza_ah64_helisim, branch helisim-1.6.2-refit
 Targets   python/dev/fits/ah64d_targets.txt, the real aircraft's numbers and their sources
-Printouts and tables: the pack's logs/refit_2026-12-28. The method: the guide, "Refitting an aircraft, start to finish"
+Printouts and tables: the pack's logs/refit_2026-12-28, and logs/sideslip_2026-12-28/refit for the side force. The method: the guide, "Refitting an aircraft, start to finish"
 
 ==============================================================================
 AS IT STANDS, 18,000 lb, sea level, 15 C, OGE, the SAS off, on the rig
 
                           kt    0       20      40      70      90      100     120     130
   pitch, forward / aft        80/80   80/79   80/81   80/80   80/80   80/80   80/81   81/82     for 80; 83,999 N m
-  roll, left / right         100/100 100/100 100/100 100/100 100/100 100/100 100/100 100/100    for 100; 17,511 N m
+  roll, left / right         100/100 100/100 100/100 100/100 99/100  96/98   100/100 102/101    for 100; 17,511 N m
   full aft, collective down    70      70      72      72      55      43      18      13        without cyclicFade[], which halves it in the game
-  torque, %                    94.0    82.0    62.1    48.0    52.0    56.1    72.1    85.0      the chart: 94 82 62 48 52 56 72 85
+  torque, %                    94.0    82.0    62.1    48.0    52.0    56.0    72.1    85.0      the chart: 94 82 62 48 52 56 72 85
   nose, deg                    +1.2    +1.7    -0.4    -3.7    -5.4    -6.2    -7.0    -7.9      real: -5 at 90, -8 at 120
   stick, + forward             0.06    0.13    0.11    0.15    0.26    0.34    0.60    0.71      real: -0.07 0 0.02 0.15 0.26 0.33 0.50 0.59
   pedal, + right               -0.32   -0.20   -0.09   +0.01   0.00    -0.03   -0.12   -0.19     the author's curve, 90:0 140:-0.25
 Yaw       full left 60 against the torque in the hover, 64,365 N m; 36 / 11 / -4 at 60 / 100 / 120 kt; 123 with it
 Hover     18,000 lb 0.319 left; 21,000 lb 0.452 left, 124.9% torque
-Sideslip  on the author's: 15.5 / 2.5 / 2.7 / 3.1 at 40 / 70 / 90 / 120 kt
-Run       table D: 11 to 15 the first round, 611 to 624 two more, the last moving 0.0008, 70 the check, 82 and 83 the bench. rotortables.py exits 1 on the extrapolated 160 kt column only
+Sideslip  ball centered: 15.5 at 40 kt, 3.0 at every speed from 70 to 140, the author's. 2.4 to 4.6 at 74% torque, 1.4 to 2.2 at 30%, 2.9 to 6.2 at 90%, the most at 70 kt. The rows: 0.227 in the hover, 0.80 / 0.81 at 20 / 40 kt, 0.936 to 1.050 from 70
+          The side force goes with the main rotor's torque since 2026-12-28. The flight's 205 to 229 s on the rig (loopbench.py): 15.9 deg before, 3.7 now, 17.1 flown
+Run       logs/sideslip_2026-12-28/refit: 04 and 05 the side force and the tail, 611 to 624 two full rounds, the last moving 0.0004, 70 the check, 82 to 84 the bench. rotortables.py exits 1 on the extrapolated 160 kt column only
 Gains     old over new: pitch 0.9961 and roll 0.9994, left; yaw 1.0771. pidRateCommandYaw and pidAutoPedalHdg as they were, tested again
-Bench     turns held 1, 1.5, 2.2 and 3.2 s each way stop in 0.9 to 2.1 s and run on 0.5 deg at most, the same at 1.5 times the row; a tap 1.1 deg. The key, the SAS in: 48 left and 37 right at 3.2 s
+Bench     turns held 1, 1.5, 2.2 and 3.2 s each way stop in 0.9 to 2.1 s and run on 0.4 deg at most, the same at 1.5 times the row; a tap 1.1 deg. The key, the SAS in: 48 left and 37 right at 3.2 s
 
 ==============================================================================
 WHAT IT STANDS ON
@@ -38,4 +39,4 @@ Stabilator  the aircraft's own schedule: never changed. No downwash table
 ==============================================================================
 OPEN
 
-- A full power climb and an autorotation are not flown. Flown 2026-12-28 on the DLL, 13:14 log, to 110 kt and 48 deg of bank
+- A full power climb and an autorotation are not flown. The side force was flown on the DLL 2026-12-28, 15:16 log: steady, wings near level and the ball centered, 3.8 deg of sideslip on average from 65 kt up

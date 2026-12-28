@@ -51,7 +51,7 @@ struct SimpleRotor {
     std::array<double, 3> rotation{};   //disc orientation, {pitch, roll, yaw} in deg
     //Optional - shapes the control's response between the table's rows, {control, table key}
     std::vector<std::array<double, 2>> controlMap;
-    //Optional - {in-plane airspeed m/s, fraction of thrust}: a side force to the retreating side. kt in the pack
+    //Optional - {in-plane airspeed m/s, share of the torque on the airframe over the radius}: a side force to the retreating side. kt in the pack
     std::vector<std::array<double, 2>> sideForceCorrection;
 
     double vne = 0.0;                   //never-exceed speed, m/s; 180 kts when not declared

@@ -3,8 +3,9 @@
 A helicopter flown ball-centered and wings level carries a few degrees of sideslip, and it hovers
 with one side low. Both come from the side forces having to balance: the tail rotor's thrust, the
 fin, the fuselage, and the main rotor's own side force. The simple rotor's four blade positions
-cannot make all of that last one, so the pack declares it: sideForceCorrection[], a fraction of
-the rotor's thrust applied sideways, by airspeed. This solves the rows.
+cannot make all of that last one, so the pack declares it: sideForceCorrection[], a share, by
+airspeed, of the main rotor's torque on the airframe over its radius, applied sideways. It goes with the torque as the tail
+rotor's push does, so the sideslip stays where it is fitted as the power changes. This solves the rows.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/sidefit.py --targets python/dev/fits/<pack>_targets.txt --log <file>
@@ -12,7 +13,7 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
 Every airspeed in the targets file that gives BOTH a sideslip and a bank gets a row: the hover at
 no sideslip and the bank it hangs at, forward flight wings level at the sideslip the flight path
 marker shows. At each, sideslip and bank are imposed and all six forces and moments are balanced
-for pitch, collective, both cyclics, the pedal - and the side force fraction that makes it hold.
+for pitch, collective, both cyclics, the pedal - and the side force share that makes it hold.
 Each speed is solved with the whole table in place, the others' cells as they stand: the trim reads the table at the speed in
 the rotor disc's plane, a little under the airspeed, so a speed's cell and the one below both count. Every speed is solved
 again until no cell moves. Written to five decimals: at 20 kt the fourth moves the sideslip a degree.
@@ -23,7 +24,7 @@ rotor's rows, tailfit.py, the next step. The rows are written into the main roto
 helisim_simpleRotor.hpp on every run, logged cell by cell (hpp.write_table); a speed that does
 not solve is written as reached, listed after, and it exits 1.
 
-The fraction is small - a few hundredths, around a tenth at high speed. A row far outside that,
+The share is about 1 in forward flight and less in the hover (the AH-64D: 0.23, then 0.80 to 1.05). A row far outside that,
 or one that swings sign between speeds, means something else is carrying a side force it should
 not (a fin angle, a wing, a fuselage side row): find that, do not fit around it. A speed that will
 not solve prints NO. If this file and the SQF ever disagree, the SQF is right.
@@ -44,13 +45,13 @@ SF_MOVE = 1e-7  # a cell moving less than this has stopped
 
 
 def table(cells):
-    """sideForceCorrection[] as the rig holds it, from {kt: fraction}."""
+    """sideForceCorrection[] as the rig holds it, from {kt: share}."""
     return [[kt * A.KNOTS_TO_MPS, sf] for kt, sf in sorted(cells.items())]
 
 
 def solve(af, main, kt, beta, bank, gwt, rho, pa, guess, cells):
     """Sideslip and bank imposed at kt, the whole table in place with kt's own cell the one solved: (trim dict with the side
-    force fraction 'sf', ok). The trim reads the table at the speed in the rotor disc's plane, a little under the airspeed
+    force share 'sf', ok). The trim reads the table at the speed in the rotor disc's plane, a little under the airspeed
     (fn_simpleRotor's _velXY), so the cell below kt counts too."""
     V = kt * A.KNOTS_TO_MPS
 
@@ -67,7 +68,7 @@ def solve(af, main, kt, beta, bank, gwt, rho, pa, guess, cells):
 
 
 def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
-    """[(kt, m/s, fraction, trim, ok, the pack's fraction there before)] for every targets row with a sideslip and a bank.
+    """[(kt, m/s, share, trim, ok, the pack's share there before)] for every targets row with a sideslip and a bank.
     Each speed is solved with the others' cells in place, then every speed again until no cell moves more than SF_MOVE.
     The rig is left with the new rows set."""
     main = [r for r in af.rotors if r['type'].lower() == 'main'][0]
@@ -77,13 +78,16 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
     was = {r['kt']: E.math_linear_interp(old, r['kt'] * A.KNOTS_TO_MPS)[1] for r in rows}
     cells = dict(was)
     for n in range(1, SWEEPS_MAX + 1):
-        out, moved = [], 0.0
+        out, moved, last = [], 0.0, None
         for r in rows:
             kt = r['kt']
             t, ok = solve(af, main, kt, r['sideslip'], r['bank'], gwt, rho, pa, guess[kt], cells)
+            if not ok and last:
+                #No start of its own: from the speed below, its trim and its share
+                t, ok = solve(af, main, kt, r['sideslip'], r['bank'], gwt, rho, pa, last, {**cells, kt: last['sf']})
             moved, cells[kt] = max(moved, abs(t['sf'] - cells[kt])), t['sf']
             if ok:
-                guess[kt] = t
+                guess[kt] = last = t
             out.append((kt, kt * A.KNOTS_TO_MPS, t['sf'], t, ok, was[kt]))
         if moved < SF_MOVE:
             break
@@ -108,8 +112,8 @@ if __name__ == '__main__':
         raise SystemExit('sidefit needs --targets: the sideslip and bank by airspeed')
     af, targets, gwt, pa, rho = T.setup(a)
     out = fit(af, targets, gwt, rho, pa, a.wings_level_from)
-    print('%.0f kg, %.0f ft. Sideslip and bank imposed; the side force fraction solved.' % (gwt, pa))
-    print('   kt | sideslip  bank | fraction (pack now) | then trims at: pedal (real)   cyc left (real)   pitch   coll   torque')
+    print('%.0f kg, %.0f ft. Sideslip and bank imposed; the side force share solved.' % (gwt, pa))
+    print('   kt | sideslip  bank | share    (pack now) | then trims at: pedal (real)   cyc left (real)   pitch   coll   torque')
     for kt, V, sf, t, ok, was in out:
         r = targets['rows'][kt]
         print('  %3.0f |  %+5.1f   %+5.1f |  %+.4f  (%+.4f)  |                %+.3f (%s)   %+.3f (%s)   %+6.2f  %.3f  %5.1f%% %s' % (

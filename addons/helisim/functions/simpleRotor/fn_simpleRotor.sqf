@@ -298,6 +298,7 @@ if (_type == MAIN) then {
 private _dragCoef    = [_dragCoefTable, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D;
 
 private _rotorThrust = 0.0;
+private _reacTorque  = 0.0;
 for "_i" from 0 to 3 do {
     private _psi       = _i * 90.0;
     (_bladeFrames select _i) params ["_liftDir", "_bladeOffset", "_bladeThrustPos"];
@@ -321,6 +322,7 @@ for "_i" from 0 to 3 do {
     
     //Total rotor torque - drag brakes the rotor, upflow in a descent drives it
     _rotorTorque            = _rotorTorque + (_bladeDrag * _bladeRad_75);
+    _reacTorque             = _reacTorque  + (_bladeDrag * _bladeRad_75 * _reacTqScalar);
     if (_type == MAIN) then {
         private _upflow     = (-_velZ) max 0.0;
         _rotorTorque        = _rotorTorque - (_autoTorque * _upflow * (1.0 - _collOutput) * _bladeScalar);
@@ -360,11 +362,12 @@ for "_i" from 0 to 3 do {
 
 [_heli, "bmkhs_rtrThrust", _rotorIndex, _rotorThrust] call bmkhs_fnc_utilSetArrayVariable;
 
-//The pack's side force correction - a fraction of the thrust by airspeed, to the retreating side. A force only:
+//The pack's side force correction - a share, by airspeed, of the torque on the airframe over the rotor's radius, to the
+//retreating side. It balances the tail rotor's push, which goes with that torque. A force only:
 //no torque, it pushes without rolling the aircraft
 if (_sideForceCorr isNotEqualTo []) then {
     private _sideForce = (_rVec vectorMultiply ([-1.0, 1.0] select (_dir == CW)))
-                         vectorMultiply ((([_sideForceCorr, _velXY] call bmkhs_fnc_mathLinearInterp) select 1) * _rotorThrust * _deltaTime);
+                         vectorMultiply ((([_sideForceCorr, _velXY] call bmkhs_fnc_mathLinearInterp) select 1) * (_reacTorque / _bladeRadius) * _deltaTime);
     [_heli, _sideForce, _pos, false] call bmkhs_fnc_utilAddForce;
     if (BMKHS_FORCES_DEBUG) then {
         private _acc = _heli getVariable "bmkhs_dbgForces";

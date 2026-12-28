@@ -246,7 +246,7 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
     turnInflowMean = sum(turnInflow) / 4
     rollLift, pitchLift = FO.cyclic_lift(r, ctl, velXY)
 
-    F, M, rotorTorque, thrust = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0, 0.0
+    F, M, rotorTorque, reacTorque = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0, 0.0
     for i in range(4):
         psi = i * 90.0
         liftDir, bladeThrustPos = frames[i]
@@ -256,6 +256,7 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
         bladeLiftDelta = liftCoefDelta * q * bladeScalar
         bladeDrag = dragCoef * q * bladeScalar
         rotorTorque += bladeDrag * bladeRad75
+        reacTorque += bladeDrag * bladeRad75 * r['reacTqScalar']
         if not isTail:
             rotorTorque -= r['autoTorque'] * max(-velZ, 0.0) * (1.0 - collOutput) * bladeScalar
 
@@ -263,7 +264,6 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
 
         bladeLift = (bladeLift * (viScalar + inflow[i] - inflowMean) * gndEffScalar
                      + dampLift * (turnInflow[i] - turnInflowMean) + bladeLiftDelta)
-        thrust += bladeLift
         liftVec = _mul(liftDir, bladeLift)
         #Drag in the mast's plane, at the blade's 75% point about the mast - the torque reaches the airframe about the mast
         dragPos = _add(pos, _mul(rot(rVec, uVec, psi), bladeRad75))
@@ -273,11 +273,12 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
         M = _add(M, _cross(_sub(bladeThrustPos, com), liftVec))
         F = _add(F, dragVec)
         M = _add(M, _cross(_sub(dragPos, com), dragVec))
-    #The pack's side force correction - a fraction of the thrust by airspeed, to the retreating side. A force only:
+    #The pack's side force correction - a share, by airspeed, of the torque on the airframe over the rotor's radius, to the
+    #retreating side. It balances the tail rotor's push, which goes with that torque. A force only:
     #no torque (fn_utilAddForce's _applyTorque false)
     sfc = r.get('sideForceCorrection') or []
     if sfc:
-        side = _mul(rVec, (1.0 if isCw else -1.0) * E.math_linear_interp(sfc, velXY)[1] * thrust)
+        side = _mul(rVec, (1.0 if isCw else -1.0) * E.math_linear_interp(sfc, velXY)[1] * reacTorque / r['bladeRadius'])
         F = _add(F, side)
     return F, M, rotorTorque
 
