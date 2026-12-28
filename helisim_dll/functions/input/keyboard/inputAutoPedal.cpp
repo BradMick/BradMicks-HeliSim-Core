@@ -324,10 +324,18 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
             break;
         case AutoPedalRegime::aero:
         {
-            //The ball's share, by the load factor, and the slip in trim: it follows the aircraft while the ball has the pedal, and a held pedal
+            //The ball's share, by the load factor - the aircraft's, or a level turn's at this bank, pulled yet or not - and the slip in trim: it follows the aircraft while the ball has the pedal, and a held pedal
             const double slip = heli.state.aero_beta_deg;
-            const double ball = heli.useCoreRigidBody
-                ? linearConversion(AUTOPEDAL_AERO_G_IN, AUTOPEDAL_AERO_G_OUT, std::abs(heli.state.loadFactor.z - 1.0), 1.0, 0.0, true) : 1.0;
+            double ball     = 1.0;
+            double turnRate = 0.0;     //deg/s, + nose right: the yaw rate of a level turn at this bank and speed
+            if (heli.useCoreRigidBody) {
+                const Vec3& dir      = heli.sim.vectorDir;
+                const Vec3& up       = heli.sim.vectorUp;
+                const double cosBank = up.z / std::max(std::sqrt(std::max(1.0 - dir.z * dir.z, 0.0)), 0.05);
+                const double offG    = std::max(std::abs(heli.state.loadFactor.z - 1.0), 1.0 / std::max(cosBank, 0.05) - 1.0);
+                ball     = linearConversion(AUTOPEDAL_AERO_G_IN, AUTOPEDAL_AERO_G_OUT, offG, 1.0, 0.0, true);
+                turnRate = deg(-GRAVITY * vectorCrossProduct(dir, up).z / std::max(vectorMagnitude(heli.state.velModelSpaceNoWind), 1.0));
+            }
             double path = input.autoPedalPath.value_or(slip);
             path = engaged ? slip : path + ((slip - path) * std::min(deltaTime / AUTOPEDAL_AERO_PATH_TIME, 1.0) * ball);
             input.autoPedalPath = path;
@@ -336,9 +344,10 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
             aeroOut = pidRun(pidAutoPedalAero, deltaTime, 0.0, aeroError);
             aeroOut = aeroOut + ((1.0 - ball) * pidAutoPedalNtt.kp * (slip - path));
             //On Core's rigid body the row's kd damps the yaw, as the heading rows' does: off the ball's rate, onto
-            //the yaw rate. There the ball answers the pedal late and the wrong way first; the yaw rate at once.
+            //the yaw rate. There the ball answers the pedal late and the wrong way first; the yaw rate at once. A turn's own yaw
+            //is not damped: the pedal stored against it would stay in through the roll out.
             if (heli.useCoreRigidBody) {
-                aeroOut = aeroOut - pidAutoPedalAero.kd * (pidAutoPedalAero.derivFilt.value_or(0.0) + yawRate);
+                aeroOut = aeroOut - pidAutoPedalAero.kd * (pidAutoPedalAero.derivFilt.value_or(0.0) + yawRate - turnRate);
             }
             aeroOut = std::clamp(aeroOut, -1.0, 1.0);
             break;

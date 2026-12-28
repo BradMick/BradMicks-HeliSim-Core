@@ -30,9 +30,6 @@ private _worldAccel    = (_worldVel vectorDiff _worldVel_prev) vectorMultiply (1
 _heli setVariable ["bmkhs_worldAccel", _worldAccel];
 _heli setVariable ["bmkhs_velWorldSpaceNoWind_prev", _worldVel];
 
-private _worldAccelF = [_heli getVariable "bmkhs_worldAccelFiltered", _worldAccel, _deltaTime, ACCEL_SMOOTH_TIME] call bmkhs_fnc_utilSmooth;
-_heli setVariable ["bmkhs_worldAccelFiltered", _worldAccelF];
-
 private _velX_prev  = _heli getVariable "bmkhs_velX_prev";
 private _accelX     = _heli getVariable "bmkhs_accelX";
 
@@ -66,20 +63,18 @@ _heli setVariable ["bmkhs_accelY",    _accelY];
 _heli setVariable ["bmkhs_velZ_prev", _velZ_prev];
 _heli setVariable ["bmkhs_accelZ",    _accelZ];
 
-private _aWorld = _worldAccelF vectorDiff [0.0, 0.0, -GRAVITY];
+//The specific force along the aircraft's own axes, then smoothed. Smoothed in the world's and read in these, gravity
+//leaked into the ball as the aircraft rolled
+private _aWorld = _worldAccel vectorAdd [0.0, 0.0, GRAVITY];
 private _dirB   = vectorDir _heli;
 private _upB    = vectorUp  _heli;
 private _rightB = _dirB vectorCrossProduct _upB;
 
-private _kLat = _worldAccelF vectorDotProduct _rightB;
-private _gLat = [0.0, 0.0, GRAVITY] vectorDotProduct _rightB;
-_heli setVariable ["bmkhs_ballTerms", [_kLat, _gLat, _kLat + _gLat]];
-
-private _bodyAccel = [
+private _bodyAccel = [_heli getVariable "bmkhs_bodyAccel", [
     _aWorld vectorDotProduct _rightB,
     _aWorld vectorDotProduct _dirB,
     _aWorld vectorDotProduct _upB
-];
+], _deltaTime, ACCEL_SMOOTH_TIME] call bmkhs_fnc_utilSmooth;
 _heli setVariable ["bmkhs_bodyAccel", _bodyAccel];
 //Load factor at the CoM, g
 _heli setVariable ["bmkhs_loadFactor", _bodyAccel vectorMultiply (1.0 / GRAVITY)];

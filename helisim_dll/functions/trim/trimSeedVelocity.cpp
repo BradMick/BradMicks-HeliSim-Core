@@ -17,6 +17,7 @@ Returns:
 #include "functions/trim/trim.h"
 
 #include "functions/core/core.h"
+#include "functions/core/core.hpp"
 
 namespace bmkhs {
 
@@ -31,7 +32,7 @@ void trimSeedVelocity(Heli& heli, const Vec3& velocity) {
     //The accelerations, at rest from this velocity (stateAccelerations)
     State& state                  = heli.state;
     state.velWorldSpaceNoWind_prev = state.velWorldSpaceNoWind;
-    state.worldAccelFiltered       = Vec3{};
+    state.bodyAccel                = Vec3{vectorCrossProduct(sim.vectorDir, sim.vectorUp).z, sim.vectorDir.z, sim.vectorUp.z} * GRAVITY;
     state.velX_prev = state.velModelSpaceNoWind.x;
     state.velY_prev = state.velModelSpaceNoWind.y;
     state.velZ_prev = state.velModelSpaceNoWind.z;

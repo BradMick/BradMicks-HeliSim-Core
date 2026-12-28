@@ -30,12 +30,9 @@ struct State {
     Vec3 angAccModelSpace;              //rad/s2 - the rate's change over the frame
 
     Vec3 worldAccel;
-    Vec3 ballTerms;
-    Vec3 bodyAccel;
+    Vec3 bodyAccel{0.0, 0.0, 9.806};    //specific force, body axes, smoothed, m/s2: 1 g up at rest
     Vec3 loadFactor;                    //g at the centre of mass
     double rtrRpm = 0.0;
-
-    Vec3 worldAccelFiltered;            //slip ball only
 
     double velX_prev = 0.0;
     double accelX = 0.0;

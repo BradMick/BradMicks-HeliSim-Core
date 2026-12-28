@@ -15,7 +15,7 @@ Description:
         AERO (>50ft AGL)    - AERODYNAMIC: drive lateral accel (beta_g) to zero, ball centred;
                               on Core's rigid body the row's kd is pedal per deg/s of yaw rate. A pull
                               or a push moves the ball with no slip there, the rotor's side force going
-                              with its thrust, so away from 1 g the ball is not steered by: the nose is
+                              with its thrust, so away from 1 g, and banked past where a level turn is, the ball is not steered by: the nose is
                               kept on the slip it had in trim, on the nose-to-tail row's kp
 
     The foot moves at a pilot's pace - brisk for a nudge, faster the further it has to go, a
@@ -341,12 +341,18 @@ switch (_regime) do {
         _nttOut = [_nttOut, -1.0, 1.0] call BIS_fnc_clamp;
     };
     case "aero": {
-        //The ball's share, by the load factor, and the slip in trim: it follows the aircraft while the ball has the pedal, and a held pedal
+        //The ball's share, by the load factor - the aircraft's, or a level turn's at this bank, pulled yet or not - and the slip in trim: it follows the aircraft while the ball has the pedal, and a held pedal
         private _ball = 1.0;
+        private _turnRate = 0.0;     //deg/s, + nose right: the yaw rate of a level turn at this bank and speed
         private _slip = _heli getVariable "bmkhs_aero_beta_deg";
         private _path = _heli getVariable ["bmkhs_autoPedalPath", _slip];
         if (_heli getVariable "bmkhs_useCoreRigidBody") then {
-            _ball = linearConversion [AUTOPEDAL_AERO_G_IN, AUTOPEDAL_AERO_G_OUT, abs (((_heli getVariable "bmkhs_loadFactor") select 2) - 1.0), 1.0, 0.0, true];
+            private _dir     = vectorDir _heli;
+            private _up      = vectorUp _heli;
+            private _cosBank = (_up select 2) / ((sqrt ((1.0 - ((_dir select 2) ^ 2)) max 0.0)) max 0.05);
+            private _offG    = (abs (((_heli getVariable "bmkhs_loadFactor") select 2) - 1.0)) max ((1.0 / (_cosBank max 0.05)) - 1.0);
+            _ball     = linearConversion [AUTOPEDAL_AERO_G_IN, AUTOPEDAL_AERO_G_OUT, _offG, 1.0, 0.0, true];
+            _turnRate = deg (-GRAVITY * ((_dir vectorCrossProduct _up) select 2) / ((vectorMagnitude (_heli getVariable "bmkhs_velModelSpaceNoWind")) max 1.0));
         };
         _path = if (_engaged) then { _slip } else { _path + (_slip - _path) * ((_deltaTime / AUTOPEDAL_AERO_PATH_TIME) min 1.0) * _ball };
         _heli setVariable ["bmkhs_autoPedalPath", _path];
@@ -355,9 +361,10 @@ switch (_regime) do {
         _aeroOut = [_pidAutoPedalAero, _deltaTime, 0.0, _aeroError] call bmkhs_fnc_pidRun;
         _aeroOut = _aeroOut + (1.0 - _ball) * (_pidAutoPedalNtt get "kp") * (_slip - _path);
         //On Core's rigid body the row's kd damps the yaw, as the heading rows' does: off the ball's rate, onto
-        //the yaw rate. There the ball answers the pedal late and the wrong way first; the yaw rate at once.
+        //the yaw rate. There the ball answers the pedal late and the wrong way first; the yaw rate at once. A turn's own yaw
+        //is not damped: the pedal stored against it would stay in through the roll out.
         if (_heli getVariable "bmkhs_useCoreRigidBody") then {
-            _aeroOut = _aeroOut - (_pidAutoPedalAero get "kd") * ((_pidAutoPedalAero get "derivFilt") + _yawRate);
+            _aeroOut = _aeroOut - (_pidAutoPedalAero get "kd") * ((_pidAutoPedalAero get "derivFilt") + _yawRate - _turnRate);
         };
         _aeroOut = [_aeroOut, -1.0, 1.0] call BIS_fnc_clamp;
     };

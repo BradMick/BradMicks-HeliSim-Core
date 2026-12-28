@@ -58,7 +58,7 @@ const Carried CARRIED[] = {
     {"bmkhs_rigidBodyAngVel", [](Carrier& c, Heli& h) { c(h.rigidBody.rigidBodyAngVel); }},
     //The motion last frame, which the accelerations are worked out from
     {"bmkhs_velWorldSpaceNoWind_prev", [](Carrier& c, Heli& h) { c(h.state.velWorldSpaceNoWind_prev); }},
-    {"bmkhs_worldAccelFiltered",       [](Carrier& c, Heli& h) { c(h.state.worldAccelFiltered); }},
+    {"bmkhs_bodyAccel",                [](Carrier& c, Heli& h) { c(h.state.bodyAccel); }},
     {"bmkhs_angVelModelSpace",         [](Carrier& c, Heli& h) { c(h.state.angVelModelSpace); }},
     {"bmkhs_velX_prev",                [](Carrier& c, Heli& h) { c(h.state.velX_prev); }},
     {"bmkhs_velY_prev",                [](Carrier& c, Heli& h) { c(h.state.velY_prev); }},

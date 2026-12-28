@@ -38,13 +38,10 @@ _heli setVariable ["bmkhs_angVelModelSpace",    [0.0,0.0,0.0]];
 _heli setVariable ["bmkhs_angAccModelSpace",    [0.0,0.0,0.0]];
 
 _heli setVariable ["bmkhs_worldAccel",        [0.0,0.0,0.0]];
-_heli setVariable ["bmkhs_ballTerms",         [0.0,0.0,0.0]];
-_heli setVariable ["bmkhs_bodyAccel",         [0.0,0.0,0.0]];
+//Specific force, body axes, smoothed: 1 g up at rest
+_heli setVariable ["bmkhs_bodyAccel",         [0.0,0.0,9.806]];
 _heli setVariable ["bmkhs_loadFactor",        [0.0,0.0,1.0]];
 _heli setVariable ["bmkhs_rtrRpm",            0.0];
-
-//Smoothed worldAccel - slip ball only.
-_heli setVariable ["bmkhs_worldAccelFiltered", [0.0,0.0,0.0]];
 
 _heli setVariable ["bmkhs_velX_prev",         0.0];
 _heli setVariable ["bmkhs_accelX",            0.0];

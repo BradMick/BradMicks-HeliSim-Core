@@ -31,9 +31,6 @@ void stateAccelerations(Heli& heli) {
     state.worldAccel = worldAccel;
     state.velWorldSpaceNoWind_prev = worldVel;
 
-    const Vec3 worldAccelF = utilSmooth(state.worldAccelFiltered, worldAccel, deltaTime, ACCEL_SMOOTH_TIME);
-    state.worldAccelFiltered = worldAccelF;
-
     //X Axis Acceleration
     const double velX = state.velModelSpaceNoWind.x;
     state.accelX    = utilSmooth(state.accelX, (velX - state.velX_prev) / deltaTime, deltaTime, ACCEL_SMOOTH_TIME);
@@ -49,20 +46,18 @@ void stateAccelerations(Heli& heli) {
     state.accelZ    = utilSmooth(state.accelZ, (velZ - state.velZ_prev) / deltaTime, deltaTime, ACCEL_SMOOTH_TIME);
     state.velZ_prev = velZ;
 
-    const Vec3 aWorld = worldAccelF - Vec3{0.0, 0.0, -GRAVITY};
+    //The specific force along the aircraft's own axes, then smoothed. Smoothed in the world's and read in these, gravity
+    //leaked into the ball as the aircraft rolled
+    const Vec3 aWorld = worldAccel + Vec3{0.0, 0.0, GRAVITY};
     const Vec3 dirB   = heli.sim.vectorDir;
     const Vec3 upB    = heli.sim.vectorUp;
     const Vec3 rightB = vectorCrossProduct(dirB, upB);
 
-    const double kLat = vectorDotProduct(worldAccelF, rightB);
-    const double gLat = vectorDotProduct(Vec3{0.0, 0.0, GRAVITY}, rightB);
-    state.ballTerms = Vec3{kLat, gLat, kLat + gLat};
-
-    const Vec3 bodyAccel{
+    const Vec3 bodyAccel = utilSmooth(state.bodyAccel, Vec3{
         vectorDotProduct(aWorld, rightB),
         vectorDotProduct(aWorld, dirB),
         vectorDotProduct(aWorld, upB)
-    };
+    }, deltaTime, ACCEL_SMOOTH_TIME);
     state.bodyAccel = bodyAccel;
     //Load factor at the CoM, g
     state.loadFactor = bodyAccel * (1.0 / GRAVITY);

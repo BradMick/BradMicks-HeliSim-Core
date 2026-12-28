@@ -324,8 +324,8 @@
 //is subtracted outside it so the response has no step at the edge. The slip channels only: a held
 //heading has no band, in the hover or on the wheels.
 #define AUTOPEDAL_AERO_DEADBAND_G     0.004
-#define AUTOPEDAL_AERO_G_IN           0.15    //g off 1 - inside this the ball has all of the pedal
-#define AUTOPEDAL_AERO_G_OUT          0.40    //and past this none: the nose is kept on its trimmed slip
+#define AUTOPEDAL_AERO_G_IN           0.15    //g off 1, or a level turn's at the bank - inside this, 30 deg, the ball has all of the pedal
+#define AUTOPEDAL_AERO_G_OUT          0.40    //and past this, 44 deg, none: the nose is kept on its trimmed slip
 #define AUTOPEDAL_AERO_PATH_TIME      2.0     //s the trimmed slip is smoothed over
 #define AUTOPEDAL_NTT_DEADBAND_DEG    0.750
 //Forward speed at which the pedals hand over from heading hold to nose-to-tail trim

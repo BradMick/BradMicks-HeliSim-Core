@@ -34,6 +34,13 @@
 - **An aircraft can be moved by Zeus.** Core wrote its own position back every frame, so a drag snapped back to where it started. Arma's `CuratorObjectEdited` event now tells Core when Zeus moves or turns one, and it goes on from
   where it was put: parked, flying, or in the second an empty one waits in the air. It works with Zeus on another machine. The RPT says `[BMKHS] MOVED`. A mission script that moves an aircraft calls `bmkhs_fnc_rigidBodyMoved`.
   SQF and DLL alike. Parked aircraft dragged on the SQF 2026-12-28; one in flight, the DLL and another machine's Zeus not tested. An aircraft placed in the editor has to be made editable by the mission before Zeus can select it. The first version went by the position alone and took a bank past about 25 deg at low speed for a move: it stopped the AH-64D in the air, 2026-12-28.
+- **The trim ball no longer swings with the roll.** The acceleration was smoothed in the world's axes and read in the aircraft's, so gravity leaked in at about 0.003 g for each deg/s of roll, 0.1 g and more in a quick roll, the wrong
+  way going in and again coming out. It is read in the aircraft's axes, then smoothed. The cockpit's ball, heading hold's turn coordination, auto pedal and the g reading all take it. Every aircraft, no pack change. SQF and DLL
+  alike (`stateAccelerations`). `bmkhs_ballTerms` and `bmkhs_worldAccelFiltered` are gone; nothing read them. Flown on the DLL with the AH-64D 2026-12-28.
+- **Auto pedal lets go of the ball in a steep bank, and stores no pedal for the roll out.** It chased the ball through the roll in, before any g was pulled, and pushed against the turn's own yaw, so an AH-64D came out of a 65 deg bank with
+  half left pedal in and 18 deg of sideslip, flown 2026-12-28. From 30 deg of bank the ball fades out, at 44 it is gone and the trimmed slip is held, and only the yaw over a level turn's is damped. On the rig, 60 deg banks at 75 and 90 kt:
+  9 deg of slip off trim at the most once level, 43 before. Flown on the DLL with the AH-64D 2026-12-28, four banks of 67 to 98 deg: 3.6 to 6.1 deg of slip as it levels, 14.5 to 18.5 on the flight before. No pack change.
+  SQF and DLL alike (`inputAutoPedal`).
 ### Fitting
 - **`ratefit.py` tunes each side of the stick to the rate by itself,** forward and aft, left and right, at every airspeed. It had one number a speed, on the average of the two ways: the AH-6J came out at 43 forward and 108 aft at 120 kt for 75. Flown on the AH-6J 2026-12-28.
 - **The inertia is calculated at the fit gross mass,** the empty aircraft's with everything aboard at that weight added at its arm. The AH-64D's flown 2026-12-28, the UH-60's NOT FLOWN.

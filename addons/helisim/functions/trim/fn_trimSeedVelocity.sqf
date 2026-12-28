@@ -16,6 +16,8 @@ Returns:
 Author:
     BradMick
 ---------------------------------------------------------------------------- */
+#include "\bmkhs_helisim\functions\core\core.hpp"
+
 params ["_heli", "_velocity"];
 
 _heli setVelocity _velocity;
@@ -25,7 +27,7 @@ _heli setVariable ["bmkhs_rigidBodyVel", _velocity];
 //The accelerations, at rest from this velocity (bmkhs_fnc_stateAccelerations)
 (_heli getVariable "bmkhs_velModelSpaceNoWind") params ["_velX", "_velY", "_velZ"];
 _heli setVariable ["bmkhs_velWorldSpaceNoWind_prev", _heli getVariable "bmkhs_velWorldSpaceNoWind"];
-_heli setVariable ["bmkhs_worldAccelFiltered",       [0.0, 0.0, 0.0]];
+_heli setVariable ["bmkhs_bodyAccel",                _heli vectorWorldToModel [0.0, 0.0, GRAVITY]];
 _heli setVariable ["bmkhs_velX_prev", _velX];
 _heli setVariable ["bmkhs_velY_prev", _velY];
 _heli setVariable ["bmkhs_velZ_prev", _velZ];

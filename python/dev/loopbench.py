@@ -43,6 +43,8 @@ aircraft's control mixing acts on it as in Core: the foot is the pilot's pedal t
                     P        as Core flies it: 'switch', but the ball is only steered by near 1 g. A pull or a push moves the
                              ball with no slip there, so away from 1 g its loop waits, and the nose is kept on the
                              flight path it had in trim: pidAutoPedalNtt's kp on the slip off it, the yaw damped
+                             The ball is let go by the bank too, by the g a level turn at that bank pulls, and only the
+                             yaw over that turn's own is damped, so no pedal is stored for the roll out
                     A:T B:T  the same, the weight crossing the band no faster than T seconds
                   The speed gate is today's in every law: under AUTOPEDAL_AERO_OUT_KTS nose-to-tail
                   alone. The height and ground speed the laws schedule on are the flight's (the rig
@@ -125,8 +127,8 @@ EASE_YAW = 80.0  # core.hpp RATECMD_EASE_YAW, deg/s2 - in the hover a held key's
 SET_SECS = (0.2, 0.25)  # candidate: s the foot takes to the set pedal, and back to the trim
 COASTED = (10.0, 3.0)  # candidate: under the first, deg/s, and slowing by less than the second, deg/s2, a coast is over: the heading is held
 TRIM_SETTLED = (1.0, 0.5)  # core.hpp RATECMD_TRIM_RATE / _TIME - the foot is the trim once the yaw is under the first for the second
-G_BAND = (0.15, 0.40)  # candidate P: g off 1, the ball's loop whole inside the first, none of it past the second
-PATH_SECS = 2.0  # candidate P: s the trimmed slip is smoothed over, near 1 g
+G_BAND = (0.15, 0.40)  # core.hpp AUTOPEDAL_AERO_G_IN / _OUT: g off 1, the ball's loop whole inside the first, none of it past the second
+PATH_SECS = 2.0  # core.hpp AUTOPEDAL_AERO_PATH_TIME - s the trimmed slip is smoothed over, near 1 g
 D_COEF = 0.3  # fn_pidRun's derivative low-pass
 BALL_BAND = 0.006  # g - the ball counted as out past this
 STROKE_SECS = 0.1  # s - the foot's stroke measured over this, about the flight log's interval
@@ -227,7 +229,8 @@ class Feet:
             regime = 'hdg'
         self.regime = regime if regime in ('hdg', 'ntt', 'aero') else ('aero' if ft > AERO_IN[0] and gs > AERO_IN[1] else 'ntt')
         self.fast = gs > AERO_IN[1] or regime == 'aero'
-        self.path, self.g = None, 1.0  # candidate P: the slip in trim, deg; the load factor
+        self.path, self.g = None, 1.0  # P: the slip in trim, deg; the load factor
+        self.bank, self.turn = 0.0, 0.0  # P: bank, deg; the yaw rate of a level turn at that bank and speed, deg/s, + nose right
         self.w = weight(ft) if self.fast else 0.0
         self.pedal = foot  # the loops' pedal last frame
         self.feedRow, self.side, self.feed = (0.0, 0.0), 1.0, None  # autoPedalCollective[]; the pedal against the torque; last frame's feed
@@ -250,12 +253,14 @@ class Feet:
         """The ball's loop. On the rigid body its kd damps the yaw rate, not the ball's rate."""
         p = self.aero
         if self.law == 'P':
-            w = _clamp((G_BAND[1] - abs(self.g - 1.0)) / (G_BAND[1] - G_BAND[0]), 0.0, 1.0)
+            #The g a level turn at this bank pulls, whether it is pulled yet or not
+            off = max(abs(self.g - 1.0), 1.0 / max(math.cos(math.radians(self.bank)), 0.05) - 1.0)
+            w = _clamp((G_BAND[1] - off) / (G_BAND[1] - G_BAND[0]), 0.0, 1.0)
             if self.path is None:
                 self.path = self.slip
             self.path += (self.slip - self.path) * min(dt / PATH_SECS, 1.0) * w
             p.take_over(pedal, err * w)
-            p.out = p.run(err * w, dt) - p.kd * (p.d + yaw) + (1.0 - w) * self.ntt.kp * (self.slip - self.path)
+            p.out = p.run(err * w, dt) - p.kd * (p.d + yaw - self.turn) + (1.0 - w) * self.ntt.kp * (self.slip - self.path)
             return p.out
         (p.carry_on if carry else p.take_over)(pedal, err)
         p.out = p.run(err, dt) - p.kd * (p.d + yaw)
@@ -350,6 +355,8 @@ class Feet:
         eA = -band(obs['ball'], AERO_DEADBAND_G)
         yaw = obs['yawRate']
         self.slip, self.g = math.degrees(math.asin(vm[0] / h)) if h > 0.0 else 0.0, obs['g']
+        self.bank = obs['bank']
+        self.turn = math.degrees(A.E.GRAVITY * math.sin(math.radians(self.bank)) * math.cos(math.radians(obs['pitch'])) / max(math.hypot(h, vm[2]), 1.0))
         self.slowing += ((abs(self.yawWas) - abs(yaw)) / dt - self.slowing) * min(dt / 0.25, 1.0)
         self.yawWas = yaw
         if self.law == 'aero':
@@ -556,7 +563,7 @@ def makers(a):
     for s in a.laws:
         law, _, floor = s.partition(':')
         if law not in ('switch', 'P', 'A', 'B') or (floor and law in ('switch', 'P')):
-            raise SystemExit('--laws takes switch, A, B, A:T or B:T, not ' + s)
+            raise SystemExit('--laws takes switch, P, A, B, A:T or B:T, not ' + s)
         out.append((s, lambda foot, ft, gs, regime, off, law=law, floor=float(floor or 0.0):
                     Feet(law, foot, fc['pidAutoPedalAero'], fc['pidAutoPedalNtt'], floor, ft, gs, regime)))
     for s in a.hover:
@@ -599,7 +606,7 @@ if __name__ == '__main__':
     ap.add_argument('--step', type=float, default=2.0, help='seconds between printed lines')
     ap.add_argument('--settle', type=float, default=0.0, help='seconds flown before --t0, not printed - to the half second')
     ap.add_argument('--rows', nargs='*', default=[], help='pidAutoPedalAero rows to fly: kp,ki,kd,limit')
-    ap.add_argument('--laws', nargs='*', default=[], help='forward-flight laws on the pack\'s rows: switch, A, B, A:T, B:T')
+    ap.add_argument('--laws', nargs='*', default=[], help='forward-flight laws on the pack\'s rows: switch, P, A, B, A:T, B:T')
     ap.add_argument('--hover', nargs='*', default=[], help='auto pedal whole, with the pedal key: pack, or YAW/HDG rows kp,ki,kd,limit, either of them pack')
     ap.add_argument('--ntt', nargs='*', default=[], help='auto pedal whole on the pack\'s rows but this pidAutoPedalNtt: kp,ki,kd,limit')
     ap.add_argument('--feed', nargs='*', default=[], help='with --hover or --ntt: each again with this autoPedalCollective: pedal per collective,kt')

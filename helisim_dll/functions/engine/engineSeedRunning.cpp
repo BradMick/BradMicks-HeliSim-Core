@@ -23,6 +23,7 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
+#include "functions/core/core.hpp"
 
 #include "functions/engine/engine.hpp"
 
@@ -44,7 +45,7 @@ void seedVelocity(Heli& heli) {
     stateVelocities(heli);
 
     state.velWorldSpaceNoWind_prev = state.velWorldSpaceNoWind;
-    state.worldAccelFiltered       = Vec3{};
+    state.bodyAccel                = Vec3{right.z, sim.vectorDir.z, sim.vectorUp.z} * GRAVITY;
     state.velX_prev = state.velModelSpaceNoWind.x;
     state.velY_prev = state.velModelSpaceNoWind.y;
     state.velZ_prev = state.velModelSpaceNoWind.z;
