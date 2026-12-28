@@ -27,6 +27,43 @@ Returns:
 
 namespace bmkhs {
 
+//The first rotor of a kind's field; 0 where there is none
+static double rateOf(const std::vector<SimpleRotor>& rotors, int kind, double SimpleRotor::*field) {
+    for (const SimpleRotor& rotor : rotors) if (rotor.type == kind) return rotor.*field;
+    return 0.0;
+}
+
+//The turn rates against what is typical of the aircraft's rateClass - to the log. An open range has no top.
+static void reportRates(Heli& heli, const std::vector<SimpleRotor>& rotors, const std::string& rateClass) {
+    struct Range { double low; double high; };
+    struct Typical { const char* name; Range pitch; Range roll; Range yaw; bool open; };
+    static const Typical classes[] = {
+        {"cargo",   {10, 20}, {20,  40}, {20, 40}, false},
+        {"utility", {20, 35}, {40,  65}, {40, 60}, false},
+        {"light",   {30, 45}, {50,  80}, {50, 80}, false},
+        {"attack",  {35, 55}, {70, 110}, {60, 95}, true},
+    };
+    const Typical* typical = nullptr;
+    for (const Typical& each : classes) if (configSameName(each.name, rateClass)) typical = &each;
+    const auto line = [&](const char* axis, int kind, double SimpleRotor::*field, Range Typical::*range) {
+        const double rate = rateOf(rotors, kind, field);
+        char text[96];
+        if (rate <= 0.0) {
+            std::snprintf(text, sizeof(text), "%s not declared", axis);
+        } else if (!typical) {
+            std::snprintf(text, sizeof(text), "%s %g", axis, rate);
+        } else {
+            const Range& r = typical->*range;
+            std::snprintf(text, sizeof(text), "%s %g, typical %g to %g%s: %s", axis, rate, r.low, r.high, typical->open ? "+" : "",
+                (rate < r.low) ? "under" : (!typical->open && rate > r.high) ? "over" : "within");
+        }
+        return std::string(text);
+    };
+    diagLog(heli, "[BMKHS] TURN RATES, class " + (rateClass.empty() ? std::string("not declared") : rateClass) + ", deg/s at full control: "
+        + line("pitch", MAIN, &SimpleRotor::pitchRate, &Typical::pitch) + "; " + line("roll", MAIN, &SimpleRotor::rollRate, &Typical::roll)
+        + "; " + line("yaw", TAIL, &SimpleRotor::yawRate, &Typical::yaw));
+}
+
 //Where a name is in a list, without regard to case; -1 when it is not there
 static int findName(std::initializer_list<const char*> names, const std::string& name) {
     int index = 0;
@@ -76,6 +113,9 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
         rotor.tandemPitchLiftCoef = getNumber(r, "tandemPitchLiftCoef");
         rotor.tandemYawLiftCoef   = getNumber(r, "tandemYawLiftCoef");
         rotor.lctTime             = getNumber(r, "lctTime");
+        rotor.pitchRate           = getNumber(r, "pitchRate");
+        rotor.rollRate            = getNumber(r, "rollRate");
+        rotor.yawRate             = getNumber(r, "yawRate");
 
         const std::vector<double> pivot    = configNumbers(getArray(r, "pivot"));
         const std::vector<double> rotation = configNumbers(getArray(r, "rotation"));
@@ -134,6 +174,20 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
         rotors.push_back(std::move(rotor));
     }
 
+    //The turn rates, deg/s: what the tables are tuned to at full control, and what a held key or full mouse travel asks
+    const auto keyRate = [&](RateCommand& rateCommand, const char* kindName, int kind, const char* fieldName, double SimpleRotor::*field) {
+        const double rate = rateOf(rotors, kind, field);
+        if (rate <= 0.0) {
+            utilConfigError(heli, std::string("[BMKHS] ROTOR CONFIG ERROR: the ") + kindName + " rotor's " + fieldName
+                + " is missing. The keys and mouse do nothing on that axis.");
+        }
+        rateCommand.rateHold = rate;
+        rateCommand.rateTap  = rate * RATECMD_TAP_SHARE;
+    };
+    keyRate(heli.input.rateCommandPitch, "main", MAIN, "pitchRate", &SimpleRotor::pitchRate);
+    keyRate(heli.input.rateCommandRoll,  "main", MAIN, "rollRate",  &SimpleRotor::rollRate);
+    keyRate(heli.input.rateCommandYaw,   "tail", TAIL, "yawRate",   &SimpleRotor::yawRate);
+    reportRates(heli, rotors, getText(config, "rateClass"));
     heli.simpleRotors = std::move(rotors);
     //How the controls reach the rotors - conventional when not declared
     heli.controlScheme = std::max(findName({"conventional", "tandem", "coaxial", "tiltrotor", "compound"},

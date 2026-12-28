@@ -52,6 +52,8 @@ FT = E.FEET_TO_METERS
 BLADE_PITCH_RANGE = 10.0  # rotor.hpp
 ROTOR_WEIGHT_LIFT_LOSS = 0.40  # core.hpp
 ROTOR_WEIGHT_LIFT_GAIN = 0.80  # core.hpp
+ROTOR_DAMP_G_GAIN = 0.80  # core.hpp
+ROTOR_DAMP_G_PEAK = 2.5  # core.hpp
 VEL_2D_MAX = 180.0 * KNOTS_TO_MPS  # fn_stateVelocities - the pitot reads 0 to 180 kt
 
 
@@ -185,7 +187,7 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
     else:
         viScalar = 1 - ((axialVel if isTail else min(axialVel, 0.0)) / viDenom)
     #Damping's lift, a blade's. A main rotor's is what holds the fitted weight level, whatever the collective; it grows
-    #only with the g the rotor pulls over 1
+    #with the g the rotor pulls over 1, then falls off: dig in
     dampLift = abs(liftCoef * q * bladeScalar)
     if r['type'].lower() == 'main':
         if damp is None:
@@ -196,7 +198,9 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
             fitMass, gwt, mains, designRpm = damp
             levelLift = E.GRAVITY / (4.0 * mains)
             rotorG = dampLift * max(viScalar, 1.0) / (gwt * levelLift)
-            dampLift = (fitMass or gwt) * levelLift * (rho / E.ISA_STD_DAY_AIR_DENSITY) * (xmsnRpm / designRpm) ** 2 * max(rotorG, 1.0)
+            digIn = (max(rotorG, 1.0) - 1.0) / ROTOR_DAMP_G_PEAK
+            dampLift = ((fitMass or gwt) * levelLift * (rho / E.ISA_STD_DAY_AIR_DENSITY) * (xmsnRpm / designRpm) ** 2
+                        * (1.0 + ROTOR_DAMP_G_GAIN * digIn * math.exp(1.0 - digIn)))
 
     #Flap back - main rotors only, realistic
     lonTilt, latTilt = flapLon, flapLat

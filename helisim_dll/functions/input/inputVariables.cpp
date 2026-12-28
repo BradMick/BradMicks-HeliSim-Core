@@ -77,8 +77,8 @@ void inputVariables(Heli& heli, const Config& config) {
     input.propCollBank      = 0.0;
     input.propCollRoom      = 1.0;
 
-    //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the rates a tap
-    //and a hold ask, the gains.
+    //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains.
+    //The rates a tap and a hold ask are the rotors': simpleRotorVariables.
     //Resting, the FMC has the axis.
     for (auto [rateCommand, axis] : {std::pair{&input.rateCommandPitch, "Pitch"}, std::pair{&input.rateCommandRoll, "Roll"},
                                      std::pair{&input.rateCommandYaw, "Yaw"}}) {
@@ -88,14 +88,6 @@ void inputVariables(Heli& heli, const Config& config) {
         rateCommand->rate    = 0.0;
         rateCommand->settled = 0.0;
         rateCommand->rest    = false;
-        std::vector<double> rates = configNumbers(getArray(config, std::string("rateCommand") + axis));
-        if (rates.size() != 2) {
-            utilConfigError(heli, std::string("[BMKHS] INPUT CONFIG ERROR: rateCommand") + axis
-                + "[] {tap, held} is missing. The keys and mouse do nothing on that axis.");
-            rates = {0.0, 0.0};
-        }
-        rateCommand->rateTap  = rates[0];
-        rateCommand->rateHold = rates[1];
         std::vector<double> gains = configNumbers(getArray(config, std::string("pidRateCommand") + axis));
         if (gains.size() != 4) {
             utilConfigError(heli, std::string("[BMKHS] INPUT CONFIG ERROR: pidRateCommand") + axis

@@ -49,7 +49,7 @@ aircraft's control mixing acts on it as in Core: the foot is the pilot's pedal t
                   (fn_inputRateCommand), the stroke that stops the turn and the heading taken after
                   it, then nose-to-tail and the ball as 'switch'. 'pack' is the pack's rows;
                   YAW/HDG is a row for pidRateCommandYaw[] and one for pidAutoPedalHdg[], {kp, ki, kd,
-                  limit}, either of them 'pack'. The rates are the pack's rateCommandYaw[]. The key
+                  limit}, either of them 'pack'. The rates are the tail rotor's yawRate. The key
                   is the log's, or --keys with --trim. Start it where the heading is held and the
                   aircraft steady: the log does not carry the loop's state. It prints the yaw rate,
                   then for each press what it asked, the most it reached, what the nose did after
@@ -113,8 +113,9 @@ FEEL = 0.01  # core.hpp AUTOPEDAL_FEEL - pedal per deg/s of yaw left, easing a t
 FOOT_ARRIVED = 0.01  # core.hpp AUTOPEDAL_FOOT_ARRIVED
 HDG_SETTLE_DPS = 2.0  # core.hpp AUTOPEDAL_HDG_SETTLE_DPS
 TAP_TIME = 0.15  # core.hpp RATECMD_TAP_TIME
+TAP_SHARE = 0.25  # core.hpp RATECMD_TAP_SHARE
 HDG_TAP = (1.0, 0.25)  # core.hpp AUTOPEDAL_TAP_DEG / _TIME - in the hover a key down no longer moves the heading held
-EASE_YAW = 30.0  # core.hpp RATECMD_EASE_YAW, deg/s2 - in the hover a held key's rate builds from nothing at this
+EASE_YAW = 80.0  # core.hpp RATECMD_EASE_YAW, deg/s2 - in the hover a held key's rate builds from nothing at this
 TRIM_SETTLED = (1.0, 0.5)  # core.hpp RATECMD_TRIM_RATE / _TIME - the foot is the trim once the yaw is under the first for the second
 D_COEF = 0.3  # fn_pidRun's derivative low-pass
 BALL_BAND = 0.006  # g - the ball counted as out past this
@@ -484,13 +485,21 @@ def print_turns(keyAt, secs, rates, tracks):
         print('  %s %5.1f for %4.2f s %4.0f | ' % ('R' if side > 0 else 'L', on, off - on, rates[0 if off - on <= TAP_TIME + 1e-6 else 1]) + ' | '.join(cells))
 
 
+def key_rates():
+    """(tap, held) deg/s of the pedal key: the tail rotor's yawRate, as fn_simpleRotorVariables has it."""
+    held = [r['yawRate'] for r in A.FO.rotors() if r['type'].lower() == 'tail'][0]
+    return held * TAP_SHARE, held
+
+
 def makers(a):
     """(name, make(foot, ft, gs, regime, off)) for each --rows, --laws and --hover entry."""
     out = [('%g %g %g %g' % row, lambda foot, ft, gs, regime, off, row=row: Feet('aero', foot, row))
            for row in (tuple(float(v) for v in s.split(',')) for s in a.rows)]
     if a.laws or a.hover or a.ntt:
         fc = A._load('helisim_flightControls.hpp')
-        need = ('pidAutoPedalNtt', 'pidAutoPedalAero') + (('pidAutoPedalHdg', 'pidRateCommandYaw', 'rateCommandYaw', 'autoPedalCollective') if a.hover or a.ntt else ())
+        if A._load('helisim_wheels.hpp').get('Wheels'):
+            fc.setdefault('autoPedalCollective', [0.0, 40.0])  # skids need the row; on wheels Core takes none as no feed
+        need = ('pidAutoPedalNtt', 'pidAutoPedalAero') + (('pidAutoPedalHdg', 'pidRateCommandYaw', 'autoPedalCollective') if a.hover or a.ntt else ())
         missing = [k for k in need if k not in fc]
         if missing:
             raise SystemExit('The pack declares no ' + ' or '.join(k + '[]' for k in missing) + ' (helisim_flightControls.hpp)')
@@ -504,10 +513,10 @@ def makers(a):
         yaw, _, hdg = s.partition('/')
         row = lambda v, k: fc[k] if v in ('', 'pack') else [float(x) for x in v.split(',')]
         out.append((s, lambda foot, ft, gs, regime, off, yaw=row(yaw, 'pidRateCommandYaw'), hdg=row(hdg, 'pidAutoPedalHdg'):
-                    Feet('switch', foot, fc['pidAutoPedalAero'], fc['pidAutoPedalNtt'], 0.0, ft, gs, regime, hdg, yaw, fc['rateCommandYaw'], off)))
+                    Feet('switch', foot, fc['pidAutoPedalAero'], fc['pidAutoPedalNtt'], 0.0, ft, gs, regime, hdg, yaw, key_rates(), off)))
     for s in a.ntt:
         out.append(('ntt ' + s, lambda foot, ft, gs, regime, off, ntt=[float(x) for x in s.split(',')]:
-                    Feet('switch', foot, fc['pidAutoPedalAero'], ntt, 0.0, ft, gs, regime, fc['pidAutoPedalHdg'], fc['pidRateCommandYaw'], fc['rateCommandYaw'], off)))
+                    Feet('switch', foot, fc['pidAutoPedalAero'], ntt, 0.0, ft, gs, regime, fc['pidAutoPedalHdg'], fc['pidRateCommandYaw'], key_rates(), off)))
 
     def fed(make, row):
         def made(*state):
@@ -577,7 +586,7 @@ if __name__ == '__main__':
                 + ' | '.join('%+.2f %+.4f %+5.1f %+5.1f' % (u[0][i]['foot'], u[0][i]['ball'], u[0][i]['beta'], u[0][i]['yawRate']) for u in runs))
         if a.hover or a.ntt:
             flight = [(_f(r, 't') - a.t0, _f(r, 'yRateDps'), _f(r, 'hdg')) for r in rows if a.t0 <= _f(r, 't') <= a.t0 + a.secs]
-            print_turns(lambda t: key_of(at(a.t0 + t)), a.secs, A._load('helisim_flightControls.hpp')['rateCommandYaw'],
+            print_turns(lambda t: key_of(at(a.t0 + t)), a.secs, key_rates(),
                         [('flight', flight)] + [(n, track(u)) for n, u in zip(names, runs)])
         if a.stick:
             print('The logged cyclic. pitch / pitch rate / roll rate / yaw rate (deg, deg/s: + nose up, + roll right, + nose right) / kt')
@@ -612,7 +621,7 @@ if __name__ == '__main__':
             print('  %6.1f %6.0f | ' % (o['t'], height(o['t'] + settle)) + ' | '.join(
                 '%+.2f %+.4f %+5.1f %+5.1f' % (u[0][i]['foot'], u[0][i]['ball'], u[0][i]['beta'], u[0][i]['yawRate']) for u in runs))
         if (a.hover or a.ntt) and a.keys:
-            print_turns(key, a.secs, A._load('helisim_flightControls.hpp')['rateCommandYaw'], [(n, track(u)) for n, u in zip(names[1:], runs[1:])])
+            print_turns(key, a.secs, key_rates(), [(n, track(u)) for n, u in zip(names[1:], runs[1:])])
     print('largest yaw rate deg/s | largest sideslip deg | largest ball g | seconds the ball is outside %.3f | foot range | fastest stroke pedal/s' % BALL_BAND)
     for n, u in zip(names, runs):
         print('  %-25s %5.0f | %5.1f | %.3f | %5.1f | %+.2f .. %+.2f | %.2f' % ((n,) + summary(u)))

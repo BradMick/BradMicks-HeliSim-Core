@@ -6735,3 +6735,21 @@ THE LAST FIT OF 2026-12-26, IN PLACE OF THE ONE ABOVE. NOT FLOWN but for a lift-
   neutral, not on an ease of its own; tailfit.py solves it to 1%. The whole order again on each, to where nothing moves past the third decimal. Rates as above: deg/s at the fit weight, OGE, the SAS off.
   21,000 lb, the most its rotor lifts OGE (maximum gross is 23,000): 0.80 left. 18,000 lb: hover 0.565 left, 48 against the torque. Torque within 0.1 of the chart; full stick as above; stability.py: flown stable at every speed
   checked. Yaw rows x1.13; held keys as flown. diagnose.py: at 6,000 and 8,000 ft it runs out of left pedal at max range speed, 117 and 112 kt. Whether the build before did is not checked.
+
+39. 50 PITCH, 100 ROLL, 90 YAW, ON CORE'S NEW ROTOR DAMPING, 2026-12-27. NOT FLOWN
+  THE FLIGHT BEFORE IT, on item 38's last fit, the pack c6a714900, the DLL and the old damping: Arma3_x64_2026-12-27_13-52-31.rpt, table 1, 1,101 rows, 330 airborne, 9,039 kg, the hover only, keys, mouse and HOTAS; table 2 stayed on the ground.
+    The author: the apache is also well under. Keys asked 30 / 53 / 34; most flown with one held 38 / 50 / 26.
+  Core's damping changed the same day: uh60.txt, "THE ROTOR'S DAMPING". On it item 38's tables turned 45 to 53 in pitch and 75 to 155 in roll, hover to 140 kt, for 44 and 78.
+  The rates are the pack's from here, pitchRate, rollRate and yawRate in helisim_simpleRotor.hpp. The author: "50 / 100 / 90". They take the place of the 20% of the pedal left at 21,000 lb, which is a result now.
+  Table D from item 38's tables, in one go, --wings-level-from 40, --extra-cols 140 150 160 180. Logs in the pack, logs/refit_2026-12-27: 01 the start, 31 to 34 cyclic and rotor, 41 to 44 side force and tail, 51 to 58 the order again until nothing
+    moved past 0.0009, 99 the check after the last write.
+  Full stick, level: pitch 48 to 51, roll 97 to 104, 0 to 140 kt. Hover against the torque 90, still building to 95 at 5 s; with it 192 at 3 s and 236 at the most. The pedals' response falls to the tool's setting by about 70 kt.
+  Aft with the collective down 37 / 36 / 36 / 38 / 36 / 35 / 32 / 30 / 32 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt; the start on the new damping 31 / 30 / 30 / 33 / 33 / 34 / 32 / 32 / 34; as flown, on the old, 36 / 35 / 35 / 38 / 38 / 38 / 36 / 38 / 41.
+    STEP 3'S CONDITION NOT MET at 130 and 140 kt, by 2. The rig leaves out cyclicFade[], which halves the stick at or below 0.20 collective.
+  Torque within 0.1 of the chart; the pedal on its curve; nothing left over on the ground. rotortables.py exits 1 on the extrapolated 160 kt column only, out of forward stick.
+  Hover pedal, left remaining, before and now: 18,000 lb 0.565 left, 0.44 -> 0.342, 0.66; 21,000 lb 0.801, 0.20 -> 0.486, 0.51.
+  Nose -5.43 at 90 kt for -5, -7.32 at 120 for -8. Fore-aft stick 0.053 / 0.128 / 0.123 / 0.153 / 0.261 / 0.337 / 0.571 / 0.678 / 0.803 for -0.07 / 0 / 0.02 / 0.15 / 0.26 / 0.33 / 0.50 / 0.59 / 0.68.
+  stability.py: UNSTABLE in pitch at 140 kt, 1.2 deg at 40 s (3.2 at the start). Static pitch positive at 40 kt, +0.54.
+  Gains, old over new, 0 to 130 kt, the old the check on the build that flew (refit_2026-12-26, 805 and 808): pitch 0.8861 (44.3 over 49.9), roll 0.7943 (79.6 over 100.3), yaw 0.6053 (34.5 over 57).
+  Keys ask the rates, a tap a quarter. Rate times kp 1.04 / 1.57 / 2.01, so the control touches its stop as a key is first held, and a held pedal key sits on it at speed, where full pedal gives 27 to 29. That a key reaches its rate is not shown until flown.
+  A climb is still to be flown.

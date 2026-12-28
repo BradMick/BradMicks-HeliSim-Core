@@ -50,6 +50,9 @@ private _numFields = [
    , "tandemPitchLiftCoef"
    , "tandemYawLiftCoef"
    , "lctTime"
+   , "pitchRate"
+   , "rollRate"
+   , "yawRate"
 ];
 private _arrFields   = ["pivot", "rotation", "controlMap"];
 //{airspeed kt, value} rows - optional, held in m/s
@@ -113,6 +116,46 @@ for "_i" from 1 to _numSimpleRotors do {
 
 _heli setVariable ["bmkhs_numSimpleRotors", _numSimpleRotors];
 _heli setVariable ["bmkhs_simpleRotors",    _rotors];
+//The turn rates, deg/s: what the tables are tuned to at full control, and what a held key or full mouse travel asks
+private _rates = [["Pitch", "pitchRate", MAIN], ["Roll", "rollRate", MAIN], ["Yaw", "yawRate", TAIL]] apply {
+    _x params ["_axis", "_field", "_kind"];
+    private _of   = _rotors select { (_x get "type") == _kind };
+    private _rate = if (_of isEqualTo []) then { 0.0 } else { (_of select 0) get _field };
+    if (_rate <= 0.0) then {
+        format ["[BMKHS] ROTOR CONFIG ERROR: the %1 rotor's %2 is missing. The keys and mouse do nothing on that axis.", ["main", "tail"] select (_kind == TAIL), _field] call bmkhs_fnc_utilConfigError;
+    };
+    _heli setVariable ["bmkhs_rateCommand" + _axis + "RateHold", _rate];
+    _heli setVariable ["bmkhs_rateCommand" + _axis + "RateTap",  _rate * RATECMD_TAP_SHARE];
+    _rate
+};
+//Against what is typical of the aircraft's rateClass - to the RPT, once for each aircraft type. An open range has no top.
+private _type = typeOf _heli;
+if (isNil "bmkhs_ratesReported") then { bmkhs_ratesReported = createHashMap };
+if !(_type in bmkhs_ratesReported) then {
+    bmkhs_ratesReported set [_type, true];
+    private _class = toLower getText (_config >> "rateClass");
+    //{pitch low, high}, {roll}, {yaw}, open
+    private _typical = switch (_class) do {
+        case "cargo":   { [[10, 20], [20,  40], [20, 40], false] };
+        case "utility": { [[20, 35], [40,  65], [40, 60], false] };
+        case "light":   { [[30, 45], [50,  80], [50, 80], false] };
+        case "attack":  { [[35, 55], [70, 110], [60, 95], true] };
+        default         { [] };
+    };
+    private _lines = ["pitch", "roll", "yaw"] apply {
+        private _axis = _x;
+        private _rate = _rates select (["pitch", "roll", "yaw"] find _axis);
+        if (_rate <= 0.0) then { format ["%1 not declared", _axis] } else {
+            if (_typical isEqualTo []) then { format ["%1 %2", _axis, _rate] } else {
+                (_typical select (["pitch", "roll", "yaw"] find _axis)) params ["_low", "_high"];
+                private _open = _typical select 3;
+                format ["%1 %2, typical %3 to %4%5: %6", _axis, _rate, _low, _high, ["", "+"] select _open,
+                    if (_rate < _low) then { "under" } else { ["within", "over"] select (!_open && {_rate > _high}) }]
+            }
+        }
+    };
+    diag_log text format ["[BMKHS] TURN RATES %1, class %2, deg/s at full control: %3", _type, [_class, "not declared"] select (_class == ""), _lines joinString "; "];
+};
 //How the controls reach the rotors - conventional when not declared
 _heli setVariable ["bmkhs_controlScheme",   (["conventional", "tandem", "coaxial", "tiltrotor", "compound"] find (toLower getText (_config >> "controlScheme"))) max CONVENTIONAL];
 //{normal low, normal high, high rotor, maximum}

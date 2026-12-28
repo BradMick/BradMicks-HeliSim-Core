@@ -51,6 +51,8 @@ TABLE_COLS = ['kt', 'sideslip', 'bank', 'pedal', 'torque', 'pitch', 'cycFwd', 'c
 # ---------------------------------------------------------------------------------------------
 
 LB_TO_KG = 0.45359237
+RATES = (('pitchRate', 'main'), ('rollRate', 'main'), ('yawRate', 'tail'))  # the turn rates the tools tune to, each in its rotor's class in the pack
+GONE = ('ratePitch', 'rateRoll', 'rateYawHover')  # the targets file's until 2026-12-27
 LISTS = ('hover', 'curve', 'maxRangeAlt', 'maxRangeShare', 'maxRangeTorqueShare', 'pedalCurve')  # conditions that are lists even with one entry
 
 
@@ -83,6 +85,9 @@ def load_targets(path):
                 vals = line.split()
                 row = {c: (None if v == '-' else float(v)) for c, v in zip(cols, vals)}
                 rows[row['kt']] = row
+    moved = [k for k in GONE + tuple(k for k, _ in RATES) if k in cond]
+    if moved:
+        raise SystemExit('%s: %s - the rates are the pack\'s now: pitchRate and rollRate in the main rotor, yawRate in the tail, helisim_simpleRotor.hpp' % (path, ', '.join(moved)))
     if cols and 'torque' in cols:
         raise SystemExit('%s: torque is given by curve = kt:torque%% ..., not a column' % path)
     curve = cond.get('curve')
@@ -306,10 +311,15 @@ def hover_pedal(af, margin):
 
 def setup(a):
     """(airframe, targets or None, gwt, pa, rho) for parsed arguments. The targets' pedalMargin gives the
-    hover's pedal."""
+    hover's pedal, the pack's rotors the turn rates."""
     targets = load_targets(a.targets) if a.targets else None
     gwt, pa, rho, bc, cg = conditions(a, targets)
     af = A.Airframe(bc, cg)
+    if targets:
+        for k, kind in RATES:
+            of = [r for r in af.rotors if r['type'].lower() == kind and k in r]
+            if of:
+                targets['cond'][k] = float(of[0][k])
     if targets and 'pedalMargin' in targets['cond']:
         hover = targets['rows'].get(0.0)
         if hover is None or hover.get('pedal') is not None:

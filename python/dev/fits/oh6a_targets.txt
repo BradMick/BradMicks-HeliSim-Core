@@ -45,12 +45,8 @@ pedalInchesLeft  = 3.65
 pedalInchesRight = 3.95
 yawPowerPerInch  = 0.99     # kNm
 
-# TURN RATES, deg/s, the SAS off, at this file's weight, the pack author's. ratePitch and rateRoll: full stick, the same at every airspeed, half the stick
-# half of it. rateYawHover: the hover against the torque with the pedal held at its stop. rateYaw is the pedals' response at speed, a tool setting.
+# THE TURN RATES ARE THE PACK'S, helisim_simpleRotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail. rateYaw is the pedals' response at speed, a tool setting.
 # The user, 2026-12-26.
-ratePitch    = 75           # full stick
-rateRoll     = 75           # full stick
-rateYawHover = 84.0         # against the torque, the pedal held at its stop, in the OGE hover: what leaves 10% of the pedal in an OGE hover at 2639 lb, the user, 2026-12-26
 rateYaw      = 31           # what it flew with, 2026-12-26, evened out
 
 # By airspeed: CR-3144's cases at 0 / 100 / 130 kt. Torque is curve's, above.

@@ -26,12 +26,8 @@ hover    = 3000lb:47 3500lb:58 3950lb:70
 peak     = 0.85             # collective at the peak: the tool's default, no aircraft source
 maxRange = 94               # kt, the user's, 2026-12-17
 
-# TURN RATES, deg/s, the SAS off, at this file's weight, the pack author's. ratePitch and rateRoll: full stick, the same at every airspeed, half the stick
-# half of it. rateYawHover: the hover against the torque with the pedal held at its stop. rateYaw is the pedals' response at speed, a tool setting.
+# THE TURN RATES ARE THE PACK'S, helisim_simpleRotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail. rateYaw is the pedals' response at speed, a tool setting.
 # The user, 2026-12-26.
-ratePitch    = 75           # full stick
-rateRoll     = 75           # full stick
-rateYawHover = 105.0        # against the torque, the pedal held at its stop, in the OGE hover: what leaves 10% of the left pedal in an OGE hover at 3,950 lb, the user, 2026-12-26
 rateYaw      = 55           # the response at speed, up from 40: a climb at 57% torque and 3,200 lb took 0.98 left (flown 2026-12-26 22:48), so it takes about the hover's 0.75
 
 kt    sideslip  bank    pedal    pitch   cycFwd   cycLeft

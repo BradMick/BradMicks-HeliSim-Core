@@ -23,7 +23,7 @@ moments plus the torque are balanced for seven unknowns:
     tail CL         the tail's thrust coefficient at that pedal, the aircraft's mixing added
 
 Printed: each beside the real number or the pack's value now, and how fast the hover turns at full stick and, the pedal held at its stop, against the torque,
-deg/s, the SAS off, beside the targets' ratePitch, rateRoll and rateYawHover. So one
+deg/s, the SAS off, beside the pack's pitchRate, rollRate and yawRate. So one
 run shows where the aircraft stands on every target, and what-if arguments show where a change would put
 it BEFORE anything is refitted:
 

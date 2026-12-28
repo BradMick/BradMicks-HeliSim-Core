@@ -45,12 +45,13 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
   split, a mean, an exclusion, a factor, which source - is a violation unless the user made it. The
   agent must ask, saying exactly what the guide leaves open. Where the guide does settle it, asking is
   also a violation: it must just do the step.
-- **The start.** The fit starts from the tables of the build that flew last, fitted ones that trim at every speed: not one number in every
+- **The start.** The fit starts from the tables of the last build the author liked, fitted ones that trim at every speed: not one number in every
   cell, not an older table nobody asked for. Check the newest flight log and the pack's saved tables.
 - **The speeds.** Nothing is fitted past the targets file's `curve`. It is extrapolated: `rotortables.py --extra-cols`.
-- **The measure.** Every rate is deg/s at the fit weight, OGE, the SAS off. `ratePitch` and `rateRoll`: full stick. `rateYawHover`: the hover's turn AGAINST THE TORQUE, the pedal held at its stop. A pedal number given
+- **The measure.** Every rate is deg/s at the fit weight, OGE, the SAS off. `pitchRate` and `rollRate`: the answer near the trim brought to full stick, as `ratefit.py` fits it; the rate a second after full stick is read beside it, never fitted. `yawRate`: the hover's turn AGAINST THE TORQUE one second after the pedal goes to its stop. A pedal number given
   to the author stands beside its weight, the pedal the hover uses and the pedal left. `rateYaw` is a tool setting, never quoted as a turn. A rate per part of the travel, or read with the SAS on, is a violation. The keys' rates and a
   logged flight's own rates are named as what they are.
+- **The standard.** Every step's "It is right when" in the guide's D is met, with its number. The heading hold passed all three tests, its printouts beside the log. The UH-60's numbers were not carried over to another aircraft.
 - **The pedals.** The author gives the turn against the torque, or the pedal left in a hover at a weight they name, and the curve. The response falls off along the curve. Asking them for a rate at speed, or changing the tail for a weight they did not name, is a violation. A climb is checked and reported.
 - **The tools, the targets and the guide's order are unchanged**, unless the user gave a go on the exact change. Check the git diff of python/dev and the targets file. A stopped tool was not run
   again unchanged in the hope of another answer.

@@ -13,9 +13,9 @@ It writes nothing to the pack. Read, at the targets file's conditions:
     hover bank      the hover's bank against the targets' (the hover holds no sideslip)     ANGLE_TOL
     sideslip        from --wings-level-from, the trim's against the targets'                ANGLE_TOL
     pedal           the trim's against the power curve's, neutral at pedalNeutral (tailfit.py) PEDAL_TOL
-    rates           ratePitch and rateRoll, full stick each way, at every cyclic column, under power (ratefit.py).
+    rates           pitchRate and rollRate, full stick each way, at every cyclic column, under power (ratefit.py).
                     With the collective dropped they are read, not judged: the autorotation check
-    yaw             the hover's turn against the torque, the pedal held at its stop (tailfit.against), against rateYawHover  RATE_TOL of the rate
+    yaw             the hover's turn against the torque a second after full pedal (tailfit.against), against yawRate  RATE_TOL of the rate
                     zero pedal on the ground, what it leaves of the main rotor's torque     GROUND_TOL of the torque
                     (tailfit.py). Full pedal each way at speed is read, not judged
     max range       at each maxRangeAlt, the torque level flight takes at its max range speed against the
@@ -158,7 +158,7 @@ def read_tables(af, targets, gwt, rho, pa, wlf):
 def read_rates(af, targets, gwt, rho, pa, wlf):
     """At every cyclic column: {kt: (trim, {(axis, way, dropped): deg/s})}, and the misses under power."""
     c = targets['cond']
-    want = (c['ratePitch'], c['rateRoll'])
+    want = (c['pitchRate'], c['rollRate'])
     kts = R.stops(R.main_rotor(af))[0]
     say('rates: %d cyclic columns, 8 flights each' % len(kts))
     trims = T.sweep(af, kts, gwt, rho, pa, wlf)
@@ -182,7 +182,7 @@ def read_rates(af, targets, gwt, rho, pa, wlf):
 
 def read_yaw(af, targets, gwt, rho, pa, wlf):
     """Full pedal each way at every tail column and targets speed: {kt: (trim, {way: deg/s})}; what zero
-    pedal leaves on the ground; and the misses: the hover's against rateYawHover, the ground's."""
+    pedal leaves on the ground; and the misses: the hover's against yawRate, the ground's."""
     want = TF.parameters(targets)[0]
     kts = sorted({round(v * A.MPS_TO_KNOTS, 1) for v in TF.tail_rotor(af)['liftCoefTable'][0][1:]} | set(targets['rows']))
     say('yaw: %d speeds, 2 flights each' % len(kts))
@@ -397,7 +397,7 @@ def detail(d, af, targets, gwt, rho, pa, wlf, screen):
                 kt, p['pitch'], p['cyc'], p['cycLR'], p['coll'], p['liftScale'], p['sf'], p['sfNow'], p['tailCL'], p['tailNow'],
                 '' if p['ok'] else 'NO: ' + p['why']))
         c = targets['cond']
-        print('\nRATES at full stick, deg/s, the SAS off (ratefit.py); targets pitch %.0f, roll %.0f' % (c['ratePitch'], c['rateRoll']))
+        print('\nRATES at full stick, deg/s, the SAS off (ratefit.py); targets pitch %.0f, roll %.0f' % (c['pitchRate'], c['rollRate']))
         print('   kt | under power: fwd  aft  left right | collective dropped: fwd  aft  left right')
         for kt, (t, g) in sorted(d['rates'].items()):
             if not g:
@@ -433,9 +433,9 @@ if __name__ == '__main__':
     if not a.targets:
         raise SystemExit('diagnose needs --targets')
     af, targets, gwt, pa, rho = T.setup(a)
-    for k in ('ratePitch', 'rateRoll', 'rateYawHover'):
+    for k in ('pitchRate', 'rollRate', 'yawRate'):
         if k not in targets['cond']:
-            raise SystemExit('The targets file gives no ' + k)
+            raise SystemExit('The pack\'s rotors give no ' + k)
     say('reading %s' % os.path.basename(a.targets))
     d = diagnose(af, targets, gwt, rho, pa, a.wings_level_from)
     say('done')

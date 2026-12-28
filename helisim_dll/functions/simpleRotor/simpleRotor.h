@@ -42,6 +42,10 @@ struct SimpleRotor {
     double tandemPitchLiftCoef = 0.0;
     double tandemYawLiftCoef = 0.0;
     double lctTime = 0.0;               //s
+    //The turn rates the tables were tuned to, deg/s - pitch and roll a main rotor's, yaw a tail's - and what a held key asks
+    double pitchRate = 0.0;
+    double rollRate = 0.0;
+    double yawRate = 0.0;
 
     Vec3 pivot;                         //hub position, m
     std::array<double, 3> rotation{};   //disc orientation, {pitch, roll, yaw} in deg

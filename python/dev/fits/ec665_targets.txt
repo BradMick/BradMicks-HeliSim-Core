@@ -18,12 +18,8 @@ pedalInchesLeft  = 1
 pedalInchesRight = 1
 yawPowerPerInch  = 59       # kNm
 
-# TURN RATES, deg/s, the SAS off, at this file's weight, the pack author's. ratePitch and rateRoll: full stick, the same at every airspeed, half the stick
-# half of it. rateYawHover: the hover against the torque with the pedal held at its stop. rateYaw is the pedals' response at speed, a tool setting.
+# THE TURN RATES ARE THE PACK'S, helisim_simpleRotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail. rateYaw is the pedals' response at speed, a tool setting.
 # The AH-64D's: the user, 2026-12-26, in line with the 64 for all axes.
-ratePitch    = 44           # full stick
-rateRoll     = 78           # full stick
-rateYawHover = 55.7         # against the torque, the pedal held at its stop, in the OGE hover: what leaves 20% of the pedal in an OGE hover at 13228 lb, the user, 2026-12-26
 rateYaw      = 28           # the AH-64D's
 pedalNeutral = 90           # kt, sets no pedal while pedalCurve is given
 pedalCurve   = 90:0 140:0.25

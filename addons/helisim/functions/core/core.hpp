@@ -86,6 +86,8 @@
 #define VEL_VRS                 24.384
 #define ROTOR_WEIGHT_LIFT_LOSS  0.40    //lift lost per unit of gross weight over the rotor tables' fitted weight
 #define ROTOR_WEIGHT_LIFT_GAIN  0.80    //lift gained per unit of gross weight under it
+#define ROTOR_DAMP_G_GAIN       0.80    //the most a main rotor's damping grows with g, a share of level flight's
+#define ROTOR_DAMP_G_PEAK       2.5     //g over 1 at which it is the most - past it the damping falls off and the nose can dig in
 #define ISA_STD_DAY_AIR_DENSITY 1.225
 
 #define VRS_SCALAR_EXPONENT     0.3
@@ -368,9 +370,10 @@
 #define INPUT_TAKE_TRAVEL             0.01
 //RATE COMMAND, keyboard and mouse cyclic, and the pedal under auto pedal. The control commands a rate and
 //releasing it holds the attitude. It is driven from the error between the commanded rate and the measured body rate.
-//The rates are the pack's rateCommandPitch[] / Roll[] / Yaw[].
+//A held key, and full mouse travel, ask the pack's pitchRate, rollRate and yawRate.
 #define RATECMD_TAP_TIME              0.15    //s - a key down no longer than this is a tap
-#define RATECMD_EASE_YAW              30.0    //deg/s2 - in the hover a held pedal's rate builds from nothing at this, a pilot easing in
+#define RATECMD_TAP_SHARE             0.25    //of the held rate, what a tap asks
+#define RATECMD_EASE_YAW              80.0    //deg/s2 - in the hover a held pedal's rate builds from nothing at this, a pilot easing in
 #define RATECMD_DEADBAND              0.02    //control travel below this is released
 #define RATECMD_HOLD_GAIN             2.0     //deg/s commanded per deg off the held attitude
 #define RATECMD_COAST                 0.2     //s of the rate at release added to the held attitude

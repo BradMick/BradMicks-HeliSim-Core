@@ -155,7 +155,7 @@ Status: IN PROGRESS.
 - Flown (user), 17:54 log: the auto pedal slams in and out, and the hold swings after a turn. The
   log: the foot at its full pace from the first frame of every press and release; a press mid-swing
   took the trim there (-0.976 at 45.98, then +82.6 deg). Core 1.6.2.0, DLL and SQF: in the hover the
-  pedal's rate eases in at `RATECMD_EASE_YAW` 30 deg/s2; the trim is the settled foot in the air; the
+  pedal's rate eases in at `RATECMD_EASE_YAW` (30 deg/s2 then, 80 since 2026-12-27); the trim is the settled foot in the air; the
   hover's hold starts on the trim. The AH-6J's `pidAutoPedalHdg` 0.05/0.0025/0.0125 ->
   0.025/0.0025/0.02. Scratch driver, Core through DCS's entry, out of ground effect, 12 turns of 0.2-3 s
   each way: today 2-6 reversals, two spun; now 0-1, the yaw under 1 deg/s 0.3-3.3 s after release,
@@ -875,8 +875,8 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
     them true, and the DLL holds them true on `Heli` until the systems are ported.
   - The rate command is how the keyboard and the mouse fly: an input asks for a rate, and released
     the attitude is held. Its gains are the pack's `pidRateCommandPitch[]`, `pidRateCommandRoll[]`
-    and `pidRateCommandYaw[]`, and the rates a tap and a held key ask `rateCommandPitch[]`, `Roll[]`
-    and `Yaw[]`; one missing is a config error, and that axis does nothing.
+    and `pidRateCommandYaw[]`, and the rate a held key asks is the rotors' `pitchRate`, `rollRate`
+    and `yawRate`, a tap a quarter of it; one missing is a config error, and that axis does nothing.
   - Auto pedal is the feet of a player without HOTAS pedals: the heading held in the hover, the
     ground track on the nose accelerating low, the ball centred above 50 ft. Its gains are the
     pack's `pidAutoPedalHdg[]`, `pidAutoPedalNtt[]` and `pidAutoPedalAero[]`. In the hover a key's tap
@@ -1562,8 +1562,8 @@ at its next frame.
 - Pack positions are measured from the Arma model's origin; a DCS model has its own. The AH-6J's
   are moved onto its DCS model (3.16).
 - 1.6 requires `pidRateCommandPitch[]`, `pidRateCommandRoll[]` and `pidRateCommandYaw[]`; without
-  them the keyboard and the mouse do not fly. 1.6.2 requires `rateCommandPitch[]`, `Roll[]` and
-  `Yaw[]` with them, and `autoPedalCollective[]` on skids. The AH-6J declares the OH-6A's (3.16).
+  them the keyboard and the mouse do not fly. 1.6.2 requires `pitchRate`, `rollRate` and
+  `yawRate` in the rotors with them, and `autoPedalCollective[]` on skids. The AH-6J declares the OH-6A's (3.16).
 - `frameMotion` gives `Sim.posWorld` and `Sim.posASL` the same point, the game's position: only
   Arma places an aircraft by a second point on the gear animation. The Arma entry gives its
   `getPosASL` apart.

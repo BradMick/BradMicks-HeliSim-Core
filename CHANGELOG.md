@@ -53,9 +53,9 @@
   pedals calls the new one and holds it to -1 to 1. The rotors, force trim, control mixing, sticky keys, auto pedal, the keyboard's rate command, the
   control display and the DLL all use it. With no trim set nothing changes. Flown on the AH-64D on the DLL 2026-12-26: the stick, and the
   keys in pitch, roll and pedals. HOTAS pedals and the SQF side not flown.
-- **One unit for every turn rate: deg/s at the fit weight, out of ground effect, the SAS off** (the author, 2026-12-26). `ratePitch` and `rateRoll` are full stick, the same at every airspeed; `rateYawHover` is how fast the hover
-  turns against the torque with the pedal held at its stop, which `tailfit.py` flies. Or the author gives the pedal left in a hover at maximum gross mass, and it is a result. `ratefit.py`, `tailfit.py`, `windtunnel.py` and `diagnose.py` read them alike. `yawRate`, `rateStick`, `smallPitch` and
-  `smallRoll` are gone from the targets files.
+- **A turn rate is deg/s at the fit weight, out of ground effect, the SAS off.** `pitchRate` and `rollRate` are the answer near the trim brought to full stick, the same at every airspeed; `yawRate` is how fast the hover is turning against the torque one second after the pedal
+  goes to its stop. Or the author gives the pedal left in a hover at maximum gross mass, and it is a result. `ratefit.py`, `tailfit.py`, `windtunnel.py` and `diagnose.py` read them alike. `ratefit.py --check` prints the rate a second after full stick too, and both the net torque it is.
+  `rateStick`, `smallPitch` and `smallRoll` are gone from the targets files.
 - **The pedals fade smoothly out of the hover.** `tailfit.py` solves every airspeed column: the response falls from the hover's to `rateYaw` in the shape of the pedal curve, there at neutral, to 1%. Going straight to the slower one swung the AH-6J at
   20 kt, and too slow a one left it short of left pedal in a climb (both flown 2026-12-26).
 - **The aircraft are fitted ball centered,** `--wings-level-from 40`, and a tail has a column every 10 kt. Fitted at no sideslip, the AH-6J's pedals were neither neutral nor
@@ -69,12 +69,15 @@
   number gave each stick step the same push whatever the trim, so an aircraft trimmed off center
   pitched and rolled faster one way than the other; a table gives each side and each speed its own. The
   tandem numbers (`tandemPitchLiftCoef`, `tandemYawLiftCoef`) stay.
-- **EVERY HELICOPTER NEEDS ITS CYCLIC REFITTED: a stick gives the same rate at any collective.** A main rotor's pitch and roll damping is now the
-  lift that holds `fitGrossMass` level, by the air's density and the rotor's speed, and grows only with the g the rotor pulls over 1. In 1.6.1 it
-  was a share of the lift the rotor made, and earlier in 1.6.2 of the lift the collective asked for: the UH-60 at 70 kt on 0.70 collective rolled at 44 deg/s where its
-  tables were fitted for 80, and felt under water. A rotor pushed over until it has no lift still damps, and so does a flare: an OH-6A at 73 kt had gone nose up at 81 deg/s
-  while the pilot eased the stick. The old damping also grew with airspeed, so a cyclic fitted on it is too quick at speed. The UH-60 is refitted on
-  it; the AH-64D, EC665, OH-6A and AH-6J (Arma and DCS) are not yet. SQF, DLL and rig alike (`simpleRotor`). Flown on the UH-60 on the DLL 2026-12-27, an autorotation from 106 kt in it; the SQF is not flown.
+- **The turn rates are set in the pack's rotors, once.** `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail, deg/s, the SAS off. The tools tune to them, a held key and full mouse travel ask them, and a tap asks a quarter.
+  `rateCommandPitch[]`, `rateCommandRoll[]` and `rateCommandYaw[]` are gone, and so are the targets files' rates: the tools stop on one that still has them. A pack without the rates has no keys on that axis, and Core says so. `rateClass`
+  ("cargo", "utility", "light", "attack") names what is typical, and Core writes the rates beside it to the RPT, `[BMKHS] TURN RATES`. The UH-60, AH-64D, EC665, OH-6A and AH-6J have them. The AH-6J in DCS keeps its old rows with its
+  old DLL until it is refitted. SQF and DLL alike (`simpleRotorVariables`, `inputVariables`). Flown on the UH-60 on the DLL 2026-12-27.
+- **EVERY HELICOPTER NEEDS ITS CYCLIC CHECKED OR REFITTED: a stick gives the same rate at any collective, and a hard pull digs in.** A main rotor's pitch and roll damping is now the lift that holds `fitGrossMass` level, by the air's density and the rotor's speed. In 1.6.1 it was a
+  share of the lift the rotor made, so a stick did less at high power and more pushed over. Over 1 g it grows to 1.8 times that at 3.5 g, then falls off smoothly (`ROTOR_DAMP_G_GAIN`, `ROTOR_DAMP_G_PEAK`, core.hpp): in a break turn the nose keeps coming past about 2.5 g. SQF, DLL and rig
+  alike (`simpleRotor`). The UH-60 is fitted, flown on the DLL 2026-12-27 to 4.9 g, and accepted. The AH-64D, EC665, OH-6A and AH-6J (Arma and DCS) are not done, and the OH-6A's flare, which had gone nose up at 81 deg/s, is not checked. The SQF is not flown.
+- **The guide's refit procedure is the standard for every aircraft, and the UH-60 is its worked example** ("Refitting an aircraft, start to finish"). New in it: the collective to yaw mix, the pedal key, and the heading hold's three tests.
+- **`loopbench.py` flies auto pedal on an aircraft with wheels** that has no `autoPedalCollective[]`, as Core does. It stopped on it.
 - **The gross weight adjustment on the rotor's lift is held as one multiplier.** `_weightLoss` in
   `fn_simpleRotor` is now `_gwtLiftScalar`; the sum is the same.
 - **Swept panels have their true area.** `bmkhs_fnc_mathGetArea` was exact only for a panel whose corners lie
@@ -154,10 +157,10 @@
 ### Flight controls
 - **The keys' and the mouse's rates are the aircraft's.** They were Core's, the same for every aircraft: 15 deg/s
   for a tap, then 60 in pitch, 120 in roll and 45 on the pedals under auto pedal. An aircraft whose full stick gives
-  less than that had its stick put on the stop by a held key. Each pack now declares `rateCommandPitch[]`,
-  `rateCommandRoll[]` and `rateCommandYaw[]`, {tap, held} in deg/s, beside its gains. The held rate is also full mouse
+  less than that had its stick put on the stop by a held key. They are now the rotors' `pitchRate`, `rollRate` and `yawRate`,
+  a tap a quarter of them. The held rate is also full mouse
   travel's, and the fastest the aircraft is brought back to the attitude it holds. **Required in every pack**: a
-  missing row is a config error, and the keys and mouse do nothing on that axis.
+  missing rate is a config error, and the keys and mouse do nothing on that axis.
 - **So is the rate a held pedal turns at on the wheels**, 20 deg/s before: `autoPedalTaxiRate`. **Required in every
   pack with wheels.**
 - **A stick, pedal, lever or mouse has to move to take its control.** It takes an axis from the keys or auto pedal once it has moved 0.01
@@ -167,14 +170,14 @@
   deg/s reached 98 on the second of two quick turns, and the nose swung after the release. This is the DLL branch's auto
   pedal, flown on the AH-6J in DCS. Every aircraft's hover changes; forward flight's keys and the wheels do not. Flown on
   the OH-6A 2026-12-16: a tap did nothing, which the next entry changes.
-  - The rate a held pedal asks builds from nothing at `RATECMD_EASE_YAW`, 30 deg/s2. It was all there at once, with the
+  - The rate a held pedal asks builds from nothing at `RATECMD_EASE_YAW`, 80 deg/s2, so it asks 80 deg/s after a second (30 until the UH-60 flew, 2026-12-27). It was all there at once, with the
     foot stroking at its full pace.
   - The yaw trim is the pedal that holds the heading: in the air the foot settled with the pedal released. It was the foot
     wherever it stood as a key went down, mid-stroke too, and the next turn and its release worked from that.
   - The heading hold starts on the trim, its derivative on the yaw rate, not on the foot mid-ease.
 - **Auto pedal: a tap of a pedal key in the hover moves the heading 1 degree.** A key down no longer than
   `AUTOPEDAL_TAP_TIME`, 0.25 s, moves the heading held by `AUTOPEDAL_TAP_DEG`; three taps move it three. Held longer it is
-  a turn, as before, its rate counted from the press. `rateCommandYaw[]`'s tap rate is now for the keys past the hover.
+  a turn, as before, its rate counted from the press. The tap's rate is now for the keys past the hover.
   The mouse has no tap. Flown on the OH-6A 2026-12-16.
 - **Auto pedal moves with the collective.** The foot waited for the nose to move, so it was late at the pickup and slowing into the
   hover. The pack's `autoPedalCollective[]`, {pedal per unit of collective in the hover, kt}, now moves it with the lever, against
@@ -316,7 +319,7 @@
   along the edges they share and keeps the outline, and passes over a reference line drawn as a face with no
   width. Models made of quads give the same panels as before. The OH-6A's new fm.p3d is the first.
 - **`ratefit.py` solves the cyclic's tables for the same turn rate at full stick at every airspeed.** It fitted the two old numbers in
-  the hover, so pitch fell off with airspeed. Now each airspeed has one number, the same in all three rows, solved on Core's rigid body to within 5% of `ratePitch` and `rateRoll`,
+  the hover, so pitch fell off with airspeed. Now each airspeed has one number, the same in all three rows, solved on Core's rigid body to within 5% of `pitchRate` and `rollRate`,
   the mean of the two ways. It starts from the pack's own tables and writes both. It prints every pass, and `--check` stops at the pack as written: the trim stick and the turn rate each way
   at every airspeed, and full aft with the collective dropped. When a speed loses its trim on the way it says what gave
   out - the control past its travel, or the force or moment left over. A speed only the search loses is walked from the last pass's trim, and the fit goes on if it trims there;

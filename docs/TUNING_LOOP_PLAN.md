@@ -5,7 +5,7 @@ tested by the author: the table writer (`python/dev/hpp.py`, with `write_table` 
 (`python/dev/diagnose.py`), the fitting tools made to write (section 7, row 3; each run on the AH-64D pack 2026-12-19), the no tail rotor trim and the scales (section 7, row 5), the shared-axis solve (row 4), and the loop (row 6). Every piece of section 7 is built. The AH-64D pass on the loop waits for
 section 8's wording and the guide enforcer (rule 27).
 
-Rates are how fast the aircraft turns at full deflection, deg/s, the SAS off (the guide, "How the author gives a rate"): `ratefit.py`, `tailfit.py` and `diagnose.py` read them alike since 2026-12-26.
+Rates are deg/s, the SAS off: the stick's near the trim brought to full stick, the hover's one second after full pedal (the guide, "How the author gives a rate"): `ratefit.py`, `tailfit.py` and `diagnose.py` read them alike since 2026-12-26.
 
 One loop tunes every force generator on the aircraft against the targets file, writing each setting into the pack and running
 the next step on what it wrote, until a full pass changes nothing. It replaces running the guide's table D by hand.
@@ -50,10 +50,10 @@ is shared, and the correction is split between them by sensitivity (section 4).
 |---|---|---|---|
 | Torque at every speed | the performance chart | main rotor | `liftCoefTable`, `dragCoefTable` |
 | Torque at max range speed, every altitude row, 0 ft included | max range is the speed of the most distance per unit of fuel: the pack author's at 0 ft (`maxRange`), its torque the curve's there; each row above, both times its share from the aircraft's data (`maxRangeShare`, `maxRangeTorqueShare`) | fuselage front, shared with the top's and side's drag | front `dragCoefTable[]`; the top's and side's CD |
-| `ratePitch`, `rateRoll`, at full stick; the autorotation check read | the targets file, the author's | cyclic | `pitchLiftCoefTable`, `rollLiftCoefTable` |
+| `pitchRate`, `rollRate`, at full stick; the autorotation check read | the pack's main rotor, the author's | cyclic | `pitchLiftCoefTable`, `rollLiftCoefTable` |
 | Hover bank | the targets file | rotor side force | `sideForceCorrection[]` at 0 kt |
 | Sideslip at speed | the targets file | rotor side force and fuselage side, shared | `sideForceCorrection[]`; the side's CL |
-| `rateYawHover`, `rateYaw`, `rateYawBy`, `pedalCurve` (or `pedalNeutral`) | the targets file | tail rotor | tail `liftCoefTable`, `dragCoefTable` |
+| `yawRate`; `rateYaw`, `rateYawBy`, `pedalCurve` (or `pedalNeutral`) | the pack's tail rotor; the targets file | tail rotor | tail `liftCoefTable`, `dragCoefTable` |
 | Nose attitude at speed | the targets file | fuselage top, stabilator, wings, shared | the top's CL and CM; the stabilator's and wings' lift |
 | No tail rotor: the heading holds from 100 kt up, and not below | the pack author, 2026-12-19 ("in the apache, you have to stay above 100kts if you have no tail rotor or you lose directional control and violently spin"); no document on file | fin and fuselage side, shared | the fin's lift; the side's CM |
 
@@ -116,7 +116,7 @@ The order is the guide's ("Why this order", table D), with the surfaces put wher
    The drag sets the torque.
 5. **Side axis** - rotor side force and fuselage side, to the hover bank and the sideslip. The tail's thrust depends on the
    sideslip (`tailfit.py`: "Run sidefit.py first").
-6. **Yaw axis** - `tailfit.py` to `rateYawHover` and `rateYaw`, the torque on the ground and the power curve's pedal, neutral at `pedalNeutral`; then the fin and the side's moment, to the no tail rotor speed.
+6. **Yaw axis** - `tailfit.py` to `yawRate` and `rateYaw`, the torque on the ground and the power curve's pedal, neutral at `pedalNeutral`; then the fin and the side's moment, to the no tail rotor speed.
 
 Each step solves on the pack's own files, writes its settings into the pack, logs every write (file, table, old value, new value)
 and runs the diagnosis again. It ends on one of:

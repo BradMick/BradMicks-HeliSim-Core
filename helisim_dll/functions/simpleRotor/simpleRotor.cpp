@@ -198,7 +198,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const double bladeDynPressure = 0.5 * airDensity * bladeArea * (bladeVel_75 * bladeVel_75);
 
     //Damping's lift, a blade's. A main rotor's is what holds the fitted weight level, whatever the collective, so the
-    //stick turns the aircraft as fast at any power. It grows only with the g the rotor pulls over 1: a flare does not run away.
+    //stick turns the aircraft as fast at any power. It grows with the g the rotor pulls over 1, then falls off: dig in.
     double dampLift = std::abs(liftCoef * bladeDynPressure * bladeScalar);
     if (type == MAIN) {
         const double gwt       = std::max(heli.mass.gwt, 1.0);
@@ -207,8 +207,10 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         const double nr        = (rpm * gearRatio) / heli.engDesignRpm;
         const double levelLift = GRAVITY / (4.0 * mains);
         const double rotorG    = (dampLift * std::max(viScalar, 1.0) * gndEffScalar) / (gwt * levelLift);
+        const double digIn     = (std::max(rotorG, 1.0) - 1.0) / ROTOR_DAMP_G_PEAK;
         dampLift               = ((fitGrossMass > 0.0) ? fitGrossMass : gwt) * levelLift
-                               * (airDensity / ISA_STD_DAY_AIR_DENSITY) * (nr * nr) * std::max(rotorG, 1.0);
+                               * (airDensity / ISA_STD_DAY_AIR_DENSITY) * (nr * nr)
+                               * (1.0 + (ROTOR_DAMP_G_GAIN * digIn * std::exp(1.0 - digIn)));
     }
 
     //Flap back - the disc tilts aft with speed and sideways with coning, main rotors only

@@ -1,6 +1,6 @@
 """The cyclic's lift tables, so the aircraft turns at the pack author's rate at full stick, the same at every airspeed.
 
-A rate is one thing everywhere: how fast the aircraft turns at full deflection, deg/s, the SAS off. Half the stick is half of it.
+The rate fitted is how strongly the aircraft answers the stick near the trim, brought to full stick, deg/s, the SAS off. Half the stick is half of it. The rate a second after full stick is another number: printed, not fitted.
 
 pitchLiftCoefTable and rollLiftCoefTable (the main rotor's, helisim_simpleRotor.hpp) are the aircraft's pitch
 and roll control power: the cyclic's coefficient by stick (rows) and airspeed (columns). The stick times it is
@@ -12,11 +12,11 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/ratefit.py --targets python/dev/fits/<pack>_targets.txt --log <file>
 
 It starts from the pack's own tables, numbers that have flown. --check prints the pack as written and stops. Otherwise each
-axis the targets file gives a number for is written into the main rotor's class in helisim_simpleRotor.hpp, logged cell by
+axis the pack gives a rate for is written into the main rotor's class in helisim_simpleRotor.hpp, logged cell by
 cell (hpp.write_table).
 
-From the targets file:
-  ratePitch, rateRoll     the rates at full stick, both ways at every airspeed: the pack author's. An axis without one is left as the pack has it.
+From the pack's main rotor, helisim_simpleRotor.hpp:
+  pitchRate, rollRate     the rates at full stick, both ways at every airspeed: the pack author's. An axis without one is left as the pack has it.
 
 How:
 1. A tenth of the stick is fitted to a tenth of the rate, rate(): from level flight the stick goes SMALL past its trim over SMALL_IN seconds,
@@ -245,6 +245,17 @@ def rate(af, t, ax, s, gwt, rho, pa, dropped=False):
     return (max(a - b for a, b in zip(out, fly(0.0))) if dropped else max(out)) / SMALL
 
 
+def full_rate(af, t, ax, s, gwt, rho, pa):
+    """How fast the aircraft is turning TF.RATE_SECS after the stick goes a full 1 from the trim t and is held, deg/s the way the stick goes. Read, not fitted."""
+    trimmed, key = S.held(t, sas=False), ('pitchRate', 'rollRate')[ax]
+
+    def controls(sec, obs, b):
+        c = list(trimmed(sec, obs, b))
+        c[ax] += s
+        return tuple(c)
+    return -s * S.fly(af, S.from_trim(t, t['kt']), controls, gwt, rho, pa, TF.RATE_SECS, every=0.025)[-1][key]
+
+
 def rows_of(cols):
     """A fitted axis as its table's rows, header first."""
     return [['A/S'] + [c['kt'] for c in cols]] + [[key] + [c['coef'][n] for c in cols] for n, key in enumerate(KEYS)]
@@ -277,6 +288,12 @@ def report_check(af, targets, kts, gwt, rho, pa, wingsLevelFrom):
         if t['ok']:
             aft[kt] = rate(af, t, 0, -1.0, *air, dropped=True)
             print('  %3.0f | %7.0f | %3.0f | %4.0f | %5.0f | %4.0f' % ((kt,) + tuple(rate(af, t, ax, s, *air) for ax, s in WAYS) + (aft[kt],)))
+    print('Read, not fitted: one second after a full 1 of stick from the trim, held, deg/s, and the net torque that is, inertia x rate / time, N m:')
+    print('   kt | forward | aft | left | right |  forward |     aft |    left |   right')
+    for kt, t in trims.items():
+        if t['ok']:
+            v = [full_rate(af, t, ax, s, *air) for ax, s in WAYS]
+            print('  %3.0f | %7.0f | %3.0f | %4.0f | %5.0f |  %7.0f | %7.0f | %7.0f | %7.0f' % ((kt,) + tuple(v) + tuple(TF.net_torque(ax, r) for (ax, _), r in zip(WAYS, v))))
     return aft
 
 
@@ -295,12 +312,12 @@ def args(ap):
 
 
 def wanted(targets):
-    """(ratePitch, rateRoll) of the targets file, deg/s at full stick."""
+    """(pitchRate, rollRate) of the pack's main rotor, deg/s at full stick."""
     c = targets['cond']
-    for k in ('ratePitch', 'rateRoll'):
+    for k in ('pitchRate', 'rollRate'):
         if c.get(k) is None:
-            raise SystemExit('The targets file gives no ' + k)
-    return c['ratePitch'], c['rateRoll']
+            raise SystemExit('The pack\'s main rotor gives no ' + k)
+    return c['pitchRate'], c['rollRate']
 
 
 def what_if(a, af, targets, gwt, rho, pa):
@@ -315,13 +332,13 @@ if __name__ == '__main__':
     ap.add_argument('--log', help='the file every write to the pack is logged to; needed unless --check')
     a = ap.parse_args()
     if not a.targets:
-        raise SystemExit('ratefit needs --targets: the rates at full stick')
+        raise SystemExit('ratefit needs --targets: the conditions it is fitted at')
     if not a.check and not a.log:
         raise SystemExit('ratefit writes the pack: give --log, the file every write is logged to')
     af, targets, gwt, pa, rho = T.setup(a)
-    want = tuple(targets['cond'].get(k) for k in ('ratePitch', 'rateRoll'))
+    want = tuple(targets['cond'].get(k) for k in ('pitchRate', 'rollRate'))
     if not a.check and not any(want):
-        raise SystemExit('The targets file gives no ratePitch or rateRoll, how fast the aircraft turns at full stick, deg/s')
+        raise SystemExit('The pack\'s main rotor gives no pitchRate or rollRate, how fast the aircraft turns at full stick, deg/s')
     print('%.0f kg, %.0f ft. %s.' % ((gwt, pa) + ('; '.join('%s: %s' % (AXES[ax][0], '%g deg/s at full stick' % want[ax] if want[ax] else 'no number given, left as it is') for ax in (0, 1)),)))
     kts = stops(main_rotor(af))[0]
     print('\nAs written:')

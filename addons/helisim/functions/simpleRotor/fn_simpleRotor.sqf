@@ -205,7 +205,7 @@ private _pcLiftCoef = if (_pcShares isEqualTo [0.0, 0.0, 0.0, 0.0]) then { 0.0 }
 private _bladeDynPressure = 0.5 * _airDensity * _bladeArea * (_bladeVel_75 * _bladeVel_75);
 
 //Damping's lift, a blade's. A main rotor's is what holds the fitted weight level, whatever the collective, so the
-//stick turns the aircraft as fast at any power. It grows only with the g the rotor pulls over 1: a flare does not run away.
+//stick turns the aircraft as fast at any power. It grows with the g the rotor pulls over 1, then falls off: dig in.
 private _dampLift       = abs (_liftCoef * _bladeDynPressure * _bladeScalar);
 if (_type == MAIN) then {
     private _gwt        = (_heli getVariable "bmkhs_gwt") max 1.0;
@@ -213,8 +213,10 @@ if (_type == MAIN) then {
     private _nr         = _xmsnRpm / (_heli getVariable "bmkhs_engDesignRpm");
     private _levelLift  = GRAVITY / (4.0 * _mains);
     private _rotorG     = (_dampLift * (_viScalar max 1.0) * _gndEffScalar) / (_gwt * _levelLift);
+    private _digIn      = ((_rotorG max 1.0) - 1.0) / ROTOR_DAMP_G_PEAK;
     _dampLift           = ([_gwt, _fitGrossMass] select (_fitGrossMass > 0.0)) * _levelLift
-                          * (_airDensity / ISA_STD_DAY_AIR_DENSITY) * (_nr * _nr) * (_rotorG max 1.0);
+                          * (_airDensity / ISA_STD_DAY_AIR_DENSITY) * (_nr * _nr)
+                          * (1.0 + (ROTOR_DAMP_G_GAIN * _digIn * (exp (1.0 - _digIn))));
 };
 
 //Flap back - the disc tilts aft with speed and sideways with coning, main rotors only

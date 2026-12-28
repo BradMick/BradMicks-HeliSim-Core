@@ -720,3 +720,73 @@ THE ROTOR'S DAMPING, CORE, 2026-12-27. FLOWN THE SAME DAY, 14:54
     The autorotation, t 185 to 207 s: 106 to 30 kt, 1,403 to 182 ft, to 4,283 fpm down, rotor 100.9 to 107.4%, 0.31 to 1.76 g, 0.57 aft at the most, the nose up at 12 deg/s at the most and to 30 deg.
     Roll a full stick, the SAS's share out, 0.70 to 0.71 collective: 77 and 85 in the hover at 1 g; 75 and 55 at 114 kt, 1.2 and 1.4 g; 46 to 64 from 73 to 105 kt pulling 1.6 to 2.1 g, where the damping grows with the g by design.
     Not flown: level flight at 1 g and high power from 60 to 100 kt, a power climb held steady, the SQF, low frame rates.
+
+30 PITCH, 50 ROLL, 60 YAW, 2026-12-27. FLOWN 15:42, NOT ACCEPTED
+  The author, to put it inside what is typical of its class, utility 20 to 35 / 40 to 65 / 40 to 60: "30 / 50 / 60 P R Y". The rates are the pack's from here: pitchRate, rollRate, yawRate in helisim_simpleRotor.hpp. From the 14:54 build's tables,
+    in one go. Logs in the pack, logs/refit_2026-12-27d: 01 the start, 31 to 36 cyclic and rotor, 41 to 44 side force and tail, 51 and 52 the mixing, 61 to 68 and 71 to 77 the order again, 80 and 81 the tail alone, for the last of the pedal, the order not run again after them; 99 the check as built.
+  Full stick, level: pitch 30 to 32 forward and 28 to 31 aft, roll 49 to 51, 0 to 140 kt. Hover against the torque 60.
+  STEP 3'S CONDITION NOT MET, by the author's rate: aft with the collective down 25 / 26 / 25 / 21 / 19 / 20 / 18 / 17 / 17 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt, for the start's 75 / 76 / 73 / 70 / 66 / 62 / 57 / 53 / 50. The autorotation
+    flown at 14:54 used 0.57 aft at the most on the start's; by hand, full aft now gives about half to 0.6 of what that did. cyclicFade[] halves the stick under 0.20 collective on both, and the rig leaves it out.
+  Torque within 0.1 of the curve; zero pedal on the ground 0.012 kNm left over. OGE hover at 18,250 lb: pedal 0.001 left, fore-aft stick 0.000, 0.066 right stick (0.114). rotortables.py exits 1 on the extrapolated 160 kt column only.
+  stability.py: flown stable at every speed checked. Static pitch -2.11 / -2.52 / -2.97 kNm per deg at 120 / 130 / 140 kt (-0.44 / -0.10 / +0.08).
+  MIXING: CollectiveToYaw's end -0.6371 -> -0.6579, CollectiveTailCantToPitch's -0.5513 -> -0.9183.
+  Hovers, pedal, tail rotor left: left travel remaining: 18,000 lb 0.005 right, 1.01; 22,000 lb 0.096 left, 0.90, 51%; 23,500 lb 0.144 left, 0.86, 40%.
+  Nose, 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt: +0.41 / +0.16 / -0.76 / -0.71 / -0.80 / -0.69 / -0.29 / +0.15; fore-aft stick +0.009 / -0.001 / +0.015 / +0.048 / +0.116 / +0.296 / +0.418 / +0.552. The flight test's are above: 3.7 deg
+    high and 0.30 forward at 140, within 1 deg to 120 but at 20 kt.
+  Gains, old over new: pitch 2.657 (80.0 over 30.1), roll 1.609 (80.2 over 49.8), yaw 1.027 (37.5 over 36.5).
+  KEYS: a held key asks the rates, 30 / 50 / 60, a tap a quarter, the author's. rateCommandPitch[], Roll[] and Yaw[] are out, in Core and every pack. Rate times kp is 1.82 / 1.54 / 1.93, so the control touches its stop as a key is first held.
+    They ask all that full control gives, so a long press can sit on the stop, the rate a little under; the pedal key past the hover above all, 60 asked where full pedal gives 26 to 28 from 60 kt.
+  FLOWN, Arma3_x64_2026-12-27_15-42-41.rpt, table 0, 1,584 rows, the UH-60M, 7,915 kg, these builds of 15:31, the DLL, HOTAS and keys, to 134 kt, no script errors, no autorotation. The author: pitch and roll are nothing like a real helicopter's
+    crisp response. Half roll stick, 0.49, gave 30 deg/s, 63% of it 0.46 s after the stick began to move. The RPT's TURN RATES line reads as it should.
+  WHAT THE REAL ONE DOES, NASA TM-85890 (Hilbert), tables 8 and 9, pp. 19-20, read on the page, 16,400 lb, SAS off; 5 in of cyclic a side (NASA CR-166309 fig. 6.3.1). By hand, a full stick, at 1 / 20 / 40 / 60 / 100 / 140 kt:
+    roll   382 / 384 / 381 / 377 / 377 / 382 deg/s2, damping 3.55 / 3.60 / 3.82 / 3.95 / 3.91 / 3.63 per s, so 108 / 106 / 100 / 95 / 96 / 105 deg/s settled, 90 / 90 / 86 / 83 / 84 / 89 as ratefit.py reads a rate
+    pitch  96 / 101 / 107 / 115 / 132 / 150, 0.82 / 0.89 / 1.07 / 1.23 / 1.61 / 2.02, 117 / 113 / 100 / 93 / 82 / 74, and 41 / 43 / 43 / 44 / 47 / 48 as it reads it
+    The rig in the hover, stability.py's damping over the inertia: roll 10.2 per s, pitch 1.28. So ours starts a roll quicker and settles at once; the rate it settles at is the one ratefit.py reads.
+    The chart's "utility", 20 to 35 and 40 to 65, is under the aircraft.
+  The author: the model and the inertia stay as they are; the inputs give the right outputs.
+  A RATE IS NOW THE RATE ONE SECOND AFTER FULL CONTROL GOES IN, the author, 2026-12-27; the guide has it. ratefit.py and tailfit.py fly that. The 15:31 build on it, deg/s, at 0 / 40 / 70 / 100 / 140 kt: forward 52 / 44 / 33 / 28 / 28, aft 41 / 41 / 34 / 27 / 19,
+    roll 44 to 54, pedal left 39 / 24 / 19 / 7 / -1, right 77 / 57 / 38 / 26 / 8. The old reading said 30 and 50 at every speed. Printouts refit_2026-12-27e, 02_*, run with 60 / 110 / 60 set in the pack.
+  THE REAL ONE ON IT, by hand from NASA TM-85890, SAS off: its linear model, tables 5 to 10 (8, 9 and 10 read on the page, 5 to 7 from the scan's text layer), stepped at 1 ms for one second from level flight with 5 in of cyclic or 2.69 of pedal,
+    pitch with the climb and roll with the yaw, not all four together. At 1 / 20 / 40 / 60 / 100 / 140 kt: pitch 66 / 68 / 69 / 72 / 76 / 78, roll 97 / 96 / 91 / 88 / 90 / 95, yaw 80 / 72 / 61 / 59 / 49 / 35. Means 71, 93 and 59.
+  Set in the pack, NOT FITTED: 71 / 93 / 80, rateYaw 50. The tables are still the 30 / 50 / 60 fit's.
+  FITTED FOR 85 / 108 / 80 ON IT, STOPPED, NOTHING WRITTEN (refit_2026-12-27e, 31): ratefit.py, exit 1, 130 and 140 kt have no trim on pass 4. On pass 3 the full stick was already 85 forward and 31 aft at 140 kt, torque 103% for 81. It is what the
+    guide's section G warned of: a rate read on a held control asks far more of the cyclic at speed. The one-second measure went out again the same day, below.
+
+THE 14:54 BUILD PUT BACK, 2026-12-27. Pack 16:18, HEMTT 1.24.0, Core 15:56. NOT FLOWN
+  The author: the 14:54 build is the one to go on from; the model is sound, no change to Core's flight model or the inertia; more authority, if it needs it, goes in the pitch and roll lift tables; one change per flight.
+  Back, nothing fitted: every table, the mixing and the gains, from pack commit 03786422, the same numbers as logs/damping_2026-12-27/99_built_*. The 30 / 50 / 60 fit's files are in logs/refit_2026-12-27d, 99_built_*.
+  Not as flown at 14:54:
+    pitchRate 80, rollRate 80 and yawRate 60 are in the rotors, and the rateCommand*[] rows are out. A held key asks 80 / 80 / 60, where it asked 60 / 60 / 45; a tap 20 / 20 / 15, where it asked 15 on each. Rate times kp is 1.82 / 1.54 / 1.87.
+    The author's edit in helisim_controls.hpp: both battery switches on where the aircraft is placed with its engines running.
+  THE MEASURE IS THE 14:54 BUILD'S AGAIN, ratefit.py, tailfit.py and the guide: a tenth of the stick, the most rate in 0.7 s, brought to full; the hover's turn the mean from 3 to 6 s with the pedal at its stop. rateYaw 27 again in uh60_targets.txt, for 33 on the
+    one-second measure. The one-second numbers above are in that unit and stand beside none of the others.
+  Read on it, ratefit.py --check and tailfit.py --check, logs/restore_2026-12-27: the rates are the 14:54 build's own printout to the digit, the pedal within 0.001 and the torque within 0.1.
+
+100 PITCH, 100 ROLL, 80 YAW, ONE SECOND AFTER FULL THROW, 2026-12-27. NOT FLOWN
+  The author: "i need the full throw to produce 100 deg/s in 1 second", all the axes, no multiplier and no scalar. Pitch 100, roll 100, yaw 80 against the torque in the hover. The net torque that is, inertia x rate / time: 91,132 / 11,025 / 69,658 N m.
+  THE MEASURE IS THE ONE SECOND AGAIN, in place of the one above: full throw, a full 1 from the trim, the pedal to its stop, the rate one second later. Forward, aft, left and right are each solved, within 1 deg/s; the centered row stays as it flew.
+  The start is the 14:54 build's tables. Logs in the pack, logs/refit_2026-12-27f: 00 the files, 01 the start. Read on this measure at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt:
+    forward 130 / 122 / 114 / 107 / 101 / 100 / 103 / 111 / 119, aft 119 / 117 / 110 / 69 / 56 / 52 / 43 / 41 / 39, left 76 / 77 / 70 / 77 / 78 / 79 / 82 / 83 / 84, right 80 / 80 / 76 / 79 / 82 / 83 / 86 / 87 / 87.
+    Aft with the collective down 113 / 114 / 121 / 90 / 71 / 65 / 54 / 49 / 45. The hover against the torque 40.
+  rateYaw 27 -> 33, the same tail's mean of left 24 and right 42 at 60 kt on this measure. It read 19.5 at 90 kt, 10 at 120 and 3.5 at 140, so 33 at every speed from 60 kt asks far more there than flew.
+  ON THE OLD DAMPING IT STOPPED (31): aft from 70 kt up took cells of 79 to 5,869, exit 1, written and then taken out again. Measured (measure_aft_damping.txt), full aft for a second at 100 kt: net 47,018 N m of 91,132; the damping's growth with g took 113,824,
+    level flight's share of it 54,623, the stabilator 27,291. With the growth out the same cells give 124 to 158 at every speed from 40 kt.
+  DIG IN, CORE, THE AUTHOR'S GO: the damping over 1 g is 1 + 0.8 * x * e^(1 - x), where x = (g - 1) / 2.5: 1.8 at 3.5 g, then falling off. Chosen from 21 shapes flown in the rig (growth to growth5) as the closest to the curve the author drew of how much the nose keeps
+    coming after the stick is back, 100 kt, by most g pulled: 1 / 4 / 8 / 16 / 28 deg/s at 2.4 / 2.9 / 3.5 / 4.9 / 6.3 g; the old damping gave 4 at the most.
+  THE FLOWN AUTOROTATION ON IT, the 14:54 log, t 190, 195 and 200 s, 5 s each, on the 14:54 tables (logs/refit_2026-12-27g, 03): the flare 13.3 deg/s and 18.8 deg of nose, the old damping 12.3 and 17.1, flown 12.2 and 17.0. From t 195 the nose holds within 2 deg of the flight's on both.
+    FROM T 190 THE RIG DOES NOT MATCH THE FLIGHT ON EITHER DAMPING: by 195 s the nose is at +11.7 deg, +11.4 on the old, where it flew at -3.0. Not looked into. It says nothing for or against the new damping.
+    That is with the stick's lift halved, as cyclicFade[] does with the collective down, and the old damping put back for the comparison: both in memory, by a one-off run around loopbench.py, which has no option for either. loopbench.py leaves cyclicFade[] out, and without it the replay's nose runs away on either damping, 25 and 28 deg/s: do not read an autorotation off it as it is.
+  THE START AGAIN is the 14:54 build's tables. Logs from here in logs/refit_2026-12-27g.
+  STEPS 1 AND 2 AGAIN, the 14:54 tables on the new damping (refit_2026-12-27g, 01): aft 119 / 117 / 113 / 102 / 115 / 120 / 129 / 132 / 133 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt, forward and roll as before within 1. Aft with the collective down 113 / 114 / 121 / 107 / 101 / 100 / 95 / 89 / 78, full stick, no fade.
+  cyclicFade[] IN THE AIR: the author, "supposed to only effect ground taxi and nothing else". Core applies it at any height. The fit waits on it.
+
+FLOWN AND ACCEPTED, 2026-12-27: "WE ARE THERE". THE WORKED EXAMPLE FOR EVERY AIRCRAFT (docs/AIRCRAFT_GUIDE.md, "Refitting an aircraft, start to finish")
+  80 pitch / 80 roll as ratefit.py fits them, 80 yaw against the torque one second after full pedal. In place of the 100 / 100 / 80 above, which was never fitted: a number for each stop did not solve, and the tables that flew are the 14:54 build's.
+  17:18 flight, dig in alone on the 14:54 tables, keys and HOTAS, to 4.9 g. The author: pitch and roll look right, the yaw does not. After a second: forward 92 deg/s at 117 kt, aft 74 a second into a pull begun at 62 kt in a 73 deg bank, the stick at 0.74 and 31 kt by then, roll left 71 and 68 at 104 kt. Hover yaw on the keys 46 left and 40 right at the most, for 60.
+  THE TAIL (logs/refit_2026-12-27h_yaw): yawRate 80, no rateYaw. Full pedal 80 against the torque and 116 with it at one second; 69,667 N m net for 69,658. Left 28 / 7 / -4 at 60 / 100 / 140 kt. CollectiveToYaw's end -0.6371 -> -0.0468: centered pedals at 18,250 lb. Nose and stick as before; torque up 0.7 points at the most, 48.0 to 48.7% at 40 kt, 81.0 to 81.4 in the hover.
+    Yaw rows x0.443, the tail's old over new lift in the hover, full left less full right: 0.630 over 1.422. SAS authority left.
+  THE KEY: RATECMD_EASE_YAW 30 -> 80. Taking the build-up out was tried in the rig and kicked the pedal the wrong way, then stop to stop. The foot at 2.0 pedal/s flew 17:36 and slammed; back to 1.0. pidRateCommandYaw {0.05, 0.02, 0.01, 1}: left 36 / 69 / 79 / 84 at 1 / 1.5 / 2 / 3 s, right 46 / 93 / 90 / 80, 103 at the most for 80 (logs/standard_2026-12-27, key_L and key_R).
+  THE HEADING HOLD: scaled alone, {0.0203, 0.0041, 0.0203}, the nose trailed the taps by 3 to 4 deg (17:36). Firmed to {0.08, 0.02, 0.04} on taps alone, it swung on its own after a turn, 82 left to 122 right (17:44); the rig shows it on a 2.2 s turn. Now {0.04, 0.01, 0.025}, on all three tests (logs/refit_2026-12-27j_autopedal).
+  17:53 and 18:01 flights, this build (pack 17:51, Core 17:44), auto pedal and the author's own pedals. Ten quick taps, t 92.8 to 94.6: the heading held 265.9 to 275.9, the nose 266.7 to 276.0. No swing after a turn. On the pedals 64 deg/s a second after 0.77 right went in against 51 left. Cruise on auto pedal, t 128 to 146: the ball inside 0.013 g.
+  THE REPLAY OF 187 TO 206 S OF THE 14:54 AUTOROTATION, a second at a time, misses by 0.5 deg/s with the cyclic's lift halved and 5.8 without, so cyclicFade[] was acting. The author flew it, had all the authority needed, and it stays.
+  OPEN: the ball row in a hard turn, 14.6 deg of sideslip out of a 68 deg bank at 2.4 g, for 7 on the author's feet at 82 deg and 2.8 g. The replay of that autorotation from t 190. The SQF. A steady full power climb.

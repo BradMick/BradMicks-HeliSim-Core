@@ -87,21 +87,14 @@ _heli setVariable ["bmkhs_propCollRoom",      1.0];     //room to the nearest co
 //Rate command resting: the FMC has the axis
 _heli setVariable ["bmkhs_rateCommandPitchRest", false];
 _heli setVariable ["bmkhs_rateCommandRollRest",  false];
-//Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the rates a tap and a hold ask, the gains
+//Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains.
+//The rates a tap and a hold ask are the rotors': bmkhs_fnc_simpleRotorVariables
 {
     _heli setVariable ["bmkhs_rateCommand" + _x + "Ref",  0.0];
     _heli setVariable ["bmkhs_rateCommand" + _x + "Held", 0.0];
     _heli setVariable ["bmkhs_rateCommand" + _x + "On",   false];
     _heli setVariable ["bmkhs_rateCommand" + _x + "Rate", 0.0];
     _heli setVariable ["bmkhs_rateCommand" + _x + "Settled", 0.0];
-    private _rates = getArray (_config >> ("rateCommand" + _x));
-    if (count _rates != 2) then {
-        format ["[BMKHS] INPUT CONFIG ERROR: rateCommand%1[] {tap, held} is missing. The keys and mouse do nothing on that axis.", _x] call bmkhs_fnc_utilConfigError;
-        _rates = [0, 0];
-    };
-    _rates params ["_rateTap", "_rateHold"];
-    _heli setVariable ["bmkhs_rateCommand" + _x + "RateTap",  _rateTap];    //deg/s
-    _heli setVariable ["bmkhs_rateCommand" + _x + "RateHold", _rateHold];   //deg/s, and at full mouse travel
     private _gains = getArray (_config >> ("pidRateCommand" + _x));
     if (count _gains != 4) then {
         format ["[BMKHS] INPUT CONFIG ERROR: pidRateCommand%1[] {kp, ki, kd, limit} is missing. The rate command does nothing on that axis.", _x] call bmkhs_fnc_utilConfigError;
