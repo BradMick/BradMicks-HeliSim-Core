@@ -28,9 +28,8 @@ Description:
     _ROLL / _YAW, the speed inside RIGID_BODY_SPEED_MAX, and a frame whose
     result is not a number is thrown away and the aircraft handed to Arma.
 
-    Moved or turned by something else - Zeus, a script - further than its own
-    travel accounts for, it goes on from where it was put: at the speed it had, or
-    stopped if that was under RIGID_BODY_MOVED_SPEED.
+    Moved or turned by Zeus, it goes on from where it was put
+    (bmkhs_fnc_rigidBodyMoved).
 
     Called once a frame, after every force of the frame.
 
@@ -46,6 +45,9 @@ Author:
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
 params ["_heli"];
+
+//The wheels have read it
+_heli setVariable ["bmkhs_rigidBodyMoved", false];
 
 //Arma's while held on its wheels, on the ground without wheels, and for RIGID_BODY_CONTACT_TIME after a contact
 //(bmkhs_fnc_rigidBodyContact)
@@ -70,28 +72,6 @@ if !(_heli getVariable "bmkhs_rigidBodyActive") exitWith {
 };
 
 private _deltaTime     = _heli getVariable "bmkhs_deltaTime";
-
-//Put somewhere else since Core's last frame. On a frame's first step: in the later ones Arma gives the old position
-if ((_heli getVariable "bmkhs_stepStart") == 0.0) then {
-    private _frame  = _deltaTime * (_heli getVariable ["bmkhs_frameSteps", 1]);
-    private _away   = (getPosWorld _heli) vectorDistance (_heli getVariable "bmkhs_rigidBodyPos");
-    private _turned = acos ((((vectorDir _heli) vectorDotProduct (_heli getVariable "bmkhs_rigidBodyDir")) max -1.0) min 1.0);
-    private _speed  = vectorMagnitude (_heli getVariable "bmkhs_rigidBodyVel");
-    private _spin   = deg (vectorMagnitude (_heli getVariable "bmkhs_rigidBodyAngVel"));
-    if (_away > RIGID_BODY_MOVED_DIST + 2.0 * _speed * _frame || {_turned > RIGID_BODY_MOVED_DEG + 2.0 * _spin * _frame}) then {
-        if (CBA_missionTime - (_heli getVariable "bmkhs_rigidBodyMovedLogged") >= 1.0) then {
-            diag_log text format ["[BMKHS] MOVED: something else put the aircraft %1 m and %2 deg from where Core had it, at %3 m/s", _away toFixed 1, _turned toFixed 0, _speed toFixed 1];
-        };
-        _heli setVariable ["bmkhs_rigidBodyMovedLogged", CBA_missionTime];
-        _heli setVariable ["bmkhs_rigidBodyPos", getPosWorld _heli];
-        _heli setVariable ["bmkhs_rigidBodyDir", vectorDir _heli];
-        _heli setVariable ["bmkhs_rigidBodyUp",  vectorUp _heli];
-        if (_speed < RIGID_BODY_MOVED_SPEED) then {
-            _heli setVariable ["bmkhs_rigidBodyVel",    [0.0, 0.0, 0.0]];
-            _heli setVariable ["bmkhs_rigidBodyAngVel", [0.0, 0.0, 0.0]];
-        };
-    };
-};
 private _forceImpulse  = _heli getVariable "bmkhs_rigidBodyForceImpulse";
 private _momentImpulse = _heli getVariable "bmkhs_rigidBodyMomentImpulse";
 _heli setVariable ["bmkhs_rigidBodyForceImpulse",  [0.0, 0.0, 0.0]];

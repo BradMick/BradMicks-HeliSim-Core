@@ -38,7 +38,6 @@ Returns:
 #include "functions/core/core.h"
 
 #include <algorithm>
-#include <cstdio>
 
 #include "functions/core/core.hpp"
 
@@ -81,25 +80,12 @@ void rigidBodyUpdate(Heli& heli) {
 
     const double deltaTime     = heli.state.deltaTime;
 
-    //Put somewhere else since Core's last frame - by Zeus, a script - further than its own travel accounts for: it goes on
-    //from where it was put, at the speed it had, or stopped if that was under RIGID_BODY_MOVED_SPEED. In a frame's later
-    //steps the sim's aircraft is where Core has it.
-    const double frame  = deltaTime * heli.state.frameSteps;
-    const double away   = vectorMagnitude(sim.posWorld - rigidBody.rigidBodyPos);
-    const double turned = acosDeg(std::clamp(vectorDotProduct(sim.vectorDir, rigidBody.rigidBodyDir), -1.0, 1.0));
-    const double had    = vectorMagnitude(rigidBody.rigidBodyVel);
-    const double spin   = deg(vectorMagnitude(rigidBody.rigidBodyAngVel));
-    if (away > RIGID_BODY_MOVED_DIST + 2.0 * had * frame || turned > RIGID_BODY_MOVED_DEG + 2.0 * spin * frame) {
-        if (missionTime - rigidBody.rigidBodyMovedLogged >= 1.0) {
-            char line[200];
-            std::snprintf(line, sizeof(line), "[BMKHS] MOVED: something else put the aircraft %.1f m and %.0f deg from where Core had it, at %.1f m/s", away, turned, had);
-            diagLog(heli, line);
-        }
-        rigidBody.rigidBodyMovedLogged = missionTime;
+    //Moved by Zeus: it goes on from where it was put, at the speed it had, or stopped if that was under RIGID_BODY_MOVED_SPEED
+    if (sim.moved) {
         rigidBody.rigidBodyPos = sim.posWorld;
         rigidBody.rigidBodyDir = sim.vectorDir;
         rigidBody.rigidBodyUp  = sim.vectorUp;
-        if (had < RIGID_BODY_MOVED_SPEED) {
+        if (vectorMagnitude(rigidBody.rigidBodyVel) < RIGID_BODY_MOVED_SPEED) {
             rigidBody.rigidBodyVel    = Vec3{};
             rigidBody.rigidBodyAngVel = Vec3{};
         }

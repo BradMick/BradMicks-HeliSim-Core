@@ -283,6 +283,19 @@ bmkhs_envRainT                   = -1.0;
 //A crew member's control move, sent to the aircraft's owner by bmkhs_fnc_controlCrewSet
 ["bmkhs_controlSet", {_this call bmkhs_fnc_controlSet}] call CBA_fnc_addEventHandler;
 
+//Zeus moved or turned an aircraft: where it was put goes to its owner. On every Zeus module, on every machine - the event
+//runs only on the machine of the Zeus who has it
+["bmkhs_rigidBodyMoved", {_this call bmkhs_fnc_rigidBodyMoved}] call CBA_fnc_addEventHandler;
+["ModuleCurator_F", "init", {
+    params ["_curator"];
+    _curator addEventHandler ["CuratorObjectEdited", {
+        params ["", "_entity"];
+        if (_entity isKindOf "Helicopter") then {
+            ["bmkhs_rigidBodyMoved", [_entity, getPosWorld _entity, vectorDir _entity, vectorUp _entity], _entity] call CBA_fnc_targetEvent;
+        };
+    }];
+}, true, [], true] call CBA_fnc_addClassEventHandler;
+
 //Every aircraft this machine does not own, crewed or not: its sounds read the owner's state
 //too. A pack ticks only what its machine owns, so Core hands these to coreUpdate itself.
 if (hasInterface) then {

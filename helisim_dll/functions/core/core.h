@@ -121,6 +121,7 @@ struct Sim {
     bool timeAccelerated = false;   //accTime over 1
     std::vector<SimWheelGround> wheelGround;    //one to a wheel, in the order declared
     bool wheelsPlaced = false;      //this frame the entry sat the aircraft on its wheels (fn_suspensionPlace)
+    bool moved = false;             //Zeus put it where it is since the last frame (fn_rigidBodyMoved)
 };
 
 //What the caller's sim says of the mission - the same for every helicopter

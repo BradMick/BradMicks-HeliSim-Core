@@ -32,7 +32,7 @@ private _whole  = _pos apply { floor _x };
     CBA_missionTime - (_heli getVariable "bmkhs_rigidBodyContactTime"),
     //Not the frame after the DLL's last: it takes the aircraft again from where it is
     diag_frameNo - (_heli getVariable ["bmkhs_dllFrame", -10]) != 1,
-    ((crew _heli) findIf {isPlayer _x}) >= 0, accTime > 1.1, _sat,
+    ((crew _heli) findIf {isPlayer _x}) >= 0, accTime > 1.1, _sat, _heli getVariable ["bmkhs_rigidBodyMoved", false],
     _awake, _placed, _piloted,
     ["kb", "hotasGamepad", "mouse"] find bmkhs_pitchScheme,
     ["kb", "hotasGamepad", "mouse"] find bmkhs_rollScheme,

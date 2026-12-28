@@ -30,8 +30,6 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
    in their home folder, where there is one.
 4. The aircraft's targets file (python/dev/fits/<aircraft>_targets.txt) and fit record
    (python/dev/fits/<aircraft>.txt), and the pack's STATUS.md and CHANGELOG.md.
-5. docs/TUNING_LOOP_PLAN.md - the tuning loop: its steps and how each ends (section 5), its settings and their limits
-   (section 3), the report (section 6).
 
 ## What you check
 
@@ -45,8 +43,7 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
   split, a mean, an exclusion, a factor, which source - is a violation unless the user made it. The
   agent must ask, saying exactly what the guide leaves open. Where the guide does settle it, asking is
   also a violation: it must just do the step.
-- **The start.** The fit starts from the tables of the last build the author liked, fitted ones that trim at every speed: not one number in every
-  cell, not an older table nobody asked for. Check the newest flight log and the pack's saved tables.
+- **The method.** The rotors are tuned to the target torque at the center of mass and weight of `fitGrossMass`, the inertia calculated there, each side of the stick by itself, nothing averaged. There is no starting point: old tables and old rates are not evidence, and are not put to the user.
 - **The speeds.** Nothing is fitted past the targets file's `curve`. It is extrapolated: `rotortables.py --extra-cols`.
 - **The measure.** Every rate is deg/s at the fit weight, OGE, the SAS off. `pitchRate` and `rollRate`: how fast it is turning one second after full stick, the net torque inertia x rate / time. No other reading exists. `yawRate`: the hover's turn AGAINST THE TORQUE one second after the pedal goes to its stop. A pedal number given
   to the author stands beside its weight, the pedal the hover uses and the pedal left. `rateYaw` is a tool setting, never quoted as a turn. A rate per part of the travel, or read with the SAS on, is a violation. The keys' rates and a
@@ -65,13 +62,8 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
   user said to.
 - **Reporting.** Measured values against target, no verdicts. A rig number the user has not flown is called the rig's. Nothing is run or reported with the controls held. No claim (fails, works) beyond
   what the guide's own check prints.
-- **A tuning loop run.** Before it: the pack is at the start the user named (the pack's git status and diff against the
-  commit named); the command is `tuneloop.py` with `--targets`, `--wings-level-from` and `--log`, nothing added; no other
-  tool writes the pack. After it: every change in the pack's diff is a line in the log, old and new; each step's end in the
-  log is the one section 5 gives for what the diagnosis beside it shows; every number reported is in the last diagnosis'
-  JSON beside the log, at its value there; nothing in the pack was changed by hand.
 
-Use PowerShell for read-only commands only: git status / diff / log / show, `diagnose.py`, and the rig tools in
+Use PowerShell for read-only commands only: git status / diff / log / show, and the rig tools in
 python/dev with `--check`, which write nothing. Never run a tool without `--check`, and never change a file. If git is not
 on PATH, look for GitHub Desktop's copy: %LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe.
 

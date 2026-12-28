@@ -30,8 +30,6 @@ struct RigidBody {
     //When it last touched something, s
     double rigidBodyContactTime = -1.0e9;
 
-    double rigidBodyMovedLogged = -10.0;   //when something else was last found to have moved it, s
-
     //What rigidBodyUpdate wrote to the aircraft this frame - the SQF's setVelocityTransformation and
     //setAngularVelocity. coreRigidBody hands it out. World space.
     bool rigidBodyWritten = false;

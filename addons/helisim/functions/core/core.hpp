@@ -371,9 +371,7 @@
 #define RIGID_BODY_RATE_MAX_PITCH     240.0   //deg/s
 #define RIGID_BODY_RATE_MAX_ROLL      240.0   //deg/s
 #define RIGID_BODY_RATE_MAX_YAW       240.0    //deg/s
-#define RIGID_BODY_MOVED_DIST         1.0     //m - further than this and twice its own travel from where Core put it, something else moved it
-#define RIGID_BODY_MOVED_DEG          5.0     //deg - the same for its heading
-#define RIGID_BODY_MOVED_SPEED        10.0    //m/s - moved while slower than this it is stopped where it was put
+#define RIGID_BODY_MOVED_SPEED        10.0    //m/s - moved by Zeus while slower than this it is stopped where it was put
 #define RIGID_BODY_SPEED_MAX          128.6   //m/s, 250 kt - the rotor and drag tables stop at 180 kt
 //A control's hand-off (inputScheme): the travel, of -1..1, a stick, pedal, lever or mouse has to move from where it rested to take
 //its axis from the keys or auto pedal

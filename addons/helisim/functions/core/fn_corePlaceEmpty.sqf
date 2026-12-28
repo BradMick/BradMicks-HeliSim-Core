@@ -8,7 +8,8 @@ Description:
 
     It is held where it spawned for PLACE_EMPTY_WAIT first, because a mission
     script may create the aircraft and then put the crew in. A crew that boards
-    in that time has it as it was spawned.
+    in that time has it as it was spawned. Moved by Zeus, it waits again from there
+    (bmkhs_fnc_rigidBodyMoved).
 
     The ground is the first surface under it: a roof, a deck or the terrain.
     Over open water there is none, and it falls. An aircraft with wheels is
@@ -44,11 +45,6 @@ if (((crew _heli) findIf {alive _x}) >= 0
 
 if (_held isEqualTo []) then {
     _held = [CBA_missionTime, getPosWorld _heli, vectorDir _heli, vectorUp _heli, velocity _heli];
-    _heli setVariable ["bmkhs_placeEmptyHeld", _held];
-};
-//Put somewhere else while it waits - by Zeus or a script: it waits there, from now
-if ((getPosWorld _heli) vectorDistance (_held select 1) > PLACE_EMPTY_HEIGHT || {(vectorDir _heli) vectorDotProduct (_held select 2) < 0.999}) then {
-    _held = [CBA_missionTime, getPosWorld _heli, vectorDir _heli, vectorUp _heli, _held select 4];
     _heli setVariable ["bmkhs_placeEmptyHeld", _held];
 };
 _held params ["_since", "_pos", "_dir", "_up", "_vel"];

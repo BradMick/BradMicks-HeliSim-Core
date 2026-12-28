@@ -129,9 +129,10 @@ def report_stop(af, kt, n, now, before, steps, trims):
     return why
 
 
-def fit(af, targets, want, gwt, rho, pa, wingsLevelFrom, held=None):
+def fit(af, targets, want, gwt, rho, pa, wingsLevelFrom, held=None, under=None):
     """Per axis, its coefficients by row and airspeed: [{kt, coef}], None for an axis not fitted. want is (pitch, roll), deg/s
-    at full stick, None to leave an axis. held, a dict, gets {kt: why} for each speed held at the last it trims at."""
+    at full stick, None to leave an axis. held, a dict, gets {kt: why} for each speed held at the last it trims at. under: only
+    the speeds below it are solved."""
     main, air = main_rotor(af), (gwt, rho, pa)
     was = {ax[1]: main.get(ax[1]) for ax in AXES}
     axes = [ax for ax in (0, 1) if want[ax]]
@@ -140,14 +141,14 @@ def fit(af, targets, want, gwt, rho, pa, wingsLevelFrom, held=None):
         raise SystemExit('ratefit needs a 0 kt column')
     top = max(TF.powered(targets))
     start = T.sweep(af, kts, *air, wingsLevelFrom)
-    fly = [kt for kt, t in start.items() if t['ok'] and kt <= top]
+    fly = [kt for kt, t in start.items() if t['ok'] and kt <= top and (under is None or kt < under)]
     if 0.0 not in fly:
         raise SystemExit('The hover does not trim: ' + start[0.0]['why'])
     print('\nThe fit. Solved at %s kt.' % ', '.join('%.0f' % kt for kt in fly))
     for kt in kts:
         if kt not in fly:
             print('   %.0f kt is left out and takes the next slower column: %s.' % (
-                kt, 'it is past the targets\' torque curve, extrapolated' if kt > top else 'it has no trim, ' + start[kt]['why']))
+                kt, 'it is past the targets\' torque curve, extrapolated' if kt > top else 'it does not solve' if start[kt]['ok'] else 'it has no trim, ' + start[kt]['why']))
     cells = {k: v for k, v in stops(main)[1].items() if k[0] in fly and k[1] in axes}
     floor = {k: LEAST for k in cells}  # the least each cell may be; a speed that loses its trim raises its own
     trims, got, done = {}, {}, {'n': 0, 'full': None, 'before': None}
@@ -213,6 +214,13 @@ def fit(af, targets, want, gwt, rho, pa, wingsLevelFrom, held=None):
                 held[k[0]] += '%s%s %.0f deg/s for %.0f, its cell at %.4f, the least it may be' % ('; ' if held[k[0]] else '', way(k[1], k[2]), v, want[k[1]], done['full'][k])
         return rounded(done['full'])
     except TF.NotSolved as e:
+        #A top speed that does not solve takes the next slower one's cells; the rest are solved again without it
+        last = fly[-1]
+        if len(fly) > 2 and all(k[0] == last for k, v in got.items() if abs(v - want[k[1]]) >= TF.RATE_TOL * want[k[1]]):
+            main.update(was)
+            print('\n%.0f KT DOES NOT SOLVE, and takes %.0f kt\'s cells. The rest are solved without it.' % (last, fly[-2]))
+            held[last] = 'not solved, it has %.0f kt\'s cells' % fly[-2]
+            return fit(af, targets, want, gwt, rho, pa, wingsLevelFrom, held, last)
         e.fitted = rounded(e.best)
         raise
     finally:

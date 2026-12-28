@@ -25,7 +25,7 @@ namespace bmkhs {
 namespace {
 
 //The numbers before the wheels', which are two to a wheel
-constexpr std::size_t STATE_COUNT = 57;
+constexpr std::size_t STATE_COUNT = 58;
 constexpr std::size_t PER_WHEEL   = 2;
 
 }
@@ -94,6 +94,7 @@ bool armaState(Heli& heli, const std::vector<double>& state) {
     sim.crewHasPlayer   = truth();
     sim.timeAccelerated = truth();
     sim.wheelsPlaced    = truth();
+    sim.moved           = truth();
     sim.isEngineOn      = truth();
     //Placed running, the editor's Hot Start among it
     if (truth()) heli.engFirstFrame = true;

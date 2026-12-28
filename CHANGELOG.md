@@ -31,11 +31,12 @@
   stick, the UH-60: 11.1 and 9.6 deg to 1.8 and 2.7, and 13.4 to 4.4 in a 47 deg bank. No pack change. `inputAutoPedal`, SQF and DLL alike. Flown on the UH-60 2026-12-27, 0.1 to 5.6 g and to 81 deg of bank: 5 deg at the most.
 - **A shutdown no longer repairs the main rotor.** The lock that keeps a stopped rotor from being spun up holds its hitpoint at 0.9, and set it to 0 as it let go, so a destroyed rotor came back whole. Its own damage is kept
   through the lock and put back, and a destroyed one is never locked. With systems on, SQF and DLL alike (`engineUpdate`). A destroyed rotor through a shutdown flown on the UH-60, on the DLL, 2026-12-28; a damaged one, a repair and the SQF NOT FLOWN.
-- **An aircraft can be moved by Zeus or a script.** Core wrote its own position back every frame, so a drag snapped back to where it started. Something else putting it further than its own travel accounts for, it now goes on from
-  there: parked, flying, or in the second an empty one waits in the air. `rigidBodyUpdate`, `suspensionUpdate`, `corePlaceEmpty`. The RPT says `[BMKHS] MOVED`. Aircraft dragged and moved with Zeus 2026-12-28; an empty one waiting in the air not tested.
+- **An aircraft can be moved by Zeus.** Core wrote its own position back every frame, so a drag snapped back to where it started. Arma's `CuratorObjectEdited` event now tells Core when Zeus moves or turns one, and it goes on from
+  where it was put: parked, flying, or in the second an empty one waits in the air. It works with Zeus on another machine. The RPT says `[BMKHS] MOVED`. A mission script that moves an aircraft calls `bmkhs_fnc_rigidBodyMoved`.
+  SQF and DLL alike. Parked aircraft dragged on the SQF 2026-12-28; one in flight, the DLL and another machine's Zeus not tested. An aircraft placed in the editor has to be made editable by the mission before Zeus can select it. The first version went by the position alone and took a bank past about 25 deg at low speed for a move: it stopped the AH-64D in the air, 2026-12-28.
 ### Fitting
 - **`ratefit.py` tunes each side of the stick to the rate by itself,** forward and aft, left and right, at every airspeed. It had one number a speed, on the average of the two ways: the AH-6J came out at 43 forward and 108 aft at 120 kt for 75. Flown on the AH-6J 2026-12-28.
-- **The inertia is calculated at the fit gross mass,** the empty aircraft's with everything aboard at that weight added at its arm. The UH-60's and AH-64D's are not yet.
+- **The inertia is calculated at the fit gross mass,** the empty aircraft's with everything aboard at that weight added at its arm. The AH-64D's flown 2026-12-28, the UH-60's NOT FLOWN.
 - **`loopbench.py` runs on an aircraft on skids.** A missing `helisim_wheels.hpp` stopped it.
 - **The aircraft guide has one procedure,** "Refitting an aircraft, start to finish". The older ones beside it are deleted.
 ### DCS

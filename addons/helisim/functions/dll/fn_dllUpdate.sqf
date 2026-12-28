@@ -108,6 +108,7 @@ if ((_call select 1) != 0 || {(_call select 2) != 0}) exitWith {
 
 (parseSimpleArray (_call select 0)) params ["_body", "_force", "_moment", "_rainRate", "_log", "_held", "_weight", "_fuel", "_animations", "_after"];
 [_heli, _after] call bmkhs_fnc_dllApply;
+_heli setVariable ["bmkhs_rigidBodyMoved", false];
 //The DLL works a long frame in steps, as fn_coreUpdate does: the time of one
 _heli setVariable ["bmkhs_deltaTime", _deltaTime / (_heli getVariable "bmkhs_frameSteps")];
 bmkhs_envRainRate = _rainRate;

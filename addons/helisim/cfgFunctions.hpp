@@ -306,6 +306,7 @@ class CfgFunctions
         class rigidBody {
             file = "\bmkhs_helisim\functions\rigidBody";
             class rigidBodyContact {R;};
+            class rigidBodyMoved {R;};
             class rigidBodyUpdate {R;};
             class rigidBodyVariables {R;};
         };

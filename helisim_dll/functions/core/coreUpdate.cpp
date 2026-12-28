@@ -32,6 +32,7 @@ void moveSim(Heli& heli) {
     sim.pos      = Vec3{body.writtenPosASL.x, body.writtenPosASL.y, sim.pos.z + (body.writtenPosASL.z - sim.posASL.z)};
     sim.posASL   = body.writtenPosASL;
     sim.posWorld = body.rigidBodyPos;
+    sim.moved    = false;
     sim.velocity = body.rigidBodyVel;
     sim.vectorDir = body.rigidBodyDir;
     sim.vectorUp  = body.rigidBodyUp;
