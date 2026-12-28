@@ -1,5 +1,5 @@
 """The main rotor's liftCoefTable and dragCoefTable, generated in the rig - the recipe in
-docs/AIRCRAFT_GUIDE.md, "Fitting the main rotor tables", steps 4 to 6.
+docs/AIRCRAFT_GUIDE.md, "The main rotor's tools".
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/rotortables.py --targets python/dev/fits/<pack>_targets.txt --log <file>

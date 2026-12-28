@@ -22,10 +22,11 @@
     //Its effect on the ground is untested.
     comCorrection[]     = {0.000, 0.000, 0.516};
     //Inertia tensor about the center of mass, model space, kg m2: inertia[] {pitch, roll, yaw},
-    //inertiaProducts[] {xy, xz, yz}. Read with useCoreRigidBody. The user's AH-6J workbook, 2026-12-24:
-    //the fuselage at 720 kg about its empty CG.
-    inertia[]           = {1246.7, 442.3, 961.1};
-    inertiaProducts[]   = {0, 0, 185.4};
+    //inertiaProducts[] {xy, xz, yz}. Read with useCoreRigidBody. At fitGrossMass, calculated 2026-12-28:
+    //the user's workbook figure for the fuselage at 720 kg, {1246.7, 442.3, 961.1} and 185.4, and the crew, the Light load and 21 kg of fuel
+    //at their arms below, about the CG at that weight. Flown in Arma 2026-12-28.
+    inertia[]           = {1575.2, 1154.1, 1592.7};
+    inertiaProducts[]   = {0, 0, 216.4};
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 // Indexed mass items ///////////////////////////////////////////////////////////////////////

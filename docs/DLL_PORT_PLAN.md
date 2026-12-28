@@ -1195,7 +1195,7 @@ of the OH-6A's (user). Flown in DCS 2026-12-24 (user). Written by `dcsconfig.py`
 
 - Panels {0.000, -0.082, -0.516} m, 144 corners; pivots {+0.001, -0.814, +0.555} m, main {0.000, -0.019, 0.601}, tail {0.000, -4.900, 0.059}.
   FS 100 is y 0.082 and WL 49.6 is z 0.516 in that pack; its `boundingCenter` is {0.001, -0.732, 1.071}.
-- `entry.lua`'s inertia is that pack's, {442.3, 961.1, 1246.7, 185.4}.
+- `entry.lua`'s inertia is that pack's, {1154.1, 1592.7, 1575.2, 216.4}.
 - `trim6.py`, 1,361 kg, 0 / 40 / 80 / 100 / 130 kt: the same as the Arma pack to the last digit. The DLLs are the 10:25 build, unchanged.
 
 Fuel, 2026-12-24, flown in DCS 2026-12-25. DCS's mass has no fuel in it, and only the empty tank of a Goliath (V1.4's `FuelSystem.h`, from its own recordings), so

@@ -21,7 +21,7 @@ This is the check to run after every change to the pack: it shows every target a
 The targets file (fits/<pack>_targets.txt) holds the real aircraft's numbers the fit is solved
 against: first the conditions as `name = value` lines, then one table, a row per airspeed. A `-`
 is a number the aircraft's data does not give. See the AH-64D's for the columns; the guide's
-"Fitting the whole aircraft" explains each.
+"The rates, the targets file and the tools" explains each.
 
 Speeds are trimmed in order from the hover, each from the one before, so no starting guess is
 needed. A speed that will not trim prints NO and why: which control is at or past its stop, and

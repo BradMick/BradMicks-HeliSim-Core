@@ -21,8 +21,8 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
 ## The rules, read fresh every time
 
 1. docs/AIRCRAFT_GUIDE.md - the procedure. "Refitting an aircraft, start to finish" (A to I) is the whole
-   job and its order. "Fitting the whole aircraft" (its tools, "The order", steps 1 to 9,
-   "Reading a miss") and "Fitting the main rotor tables" hold each tool's detail. Read those and
+   job and its order. "The rates, the targets file and the tools" (the tools, the tail, the gains,
+   "Reading a miss") and "The main rotor's tools" hold each tool's detail. Read those and
    every section a step points to. The guide is followed exactly as written.
 2. The user's working rules - .claude/CLAUDE.md in their home folder, and any CLAUDE.md in Core or the
    pack.
@@ -40,7 +40,7 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
 - **Nothing added.** No check, weight, altitude, airspeed, flight length, tool run, refactor or step that
   the guide does not prescribe and the user did not ask for - not even one an older fit record did.
 - **Conditions.** The tools run at the targets file's conditions (--targets, no --gwt / --pa / --fat
-  override), except where a guide step names another ("The order", step 9: the logged flight's own weight).
+  override), except where a guide step names another (F: the logged flight's own weight).
 - **No decisions of its own.** Any choice the guide and the user's words do not settle - a threshold, a
   split, a mean, an exclusion, a factor, which source - is a violation unless the user made it. The
   agent must ask, saying exactly what the guide leaves open. Where the guide does settle it, asking is

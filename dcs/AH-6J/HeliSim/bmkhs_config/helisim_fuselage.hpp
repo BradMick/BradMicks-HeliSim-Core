@@ -20,8 +20,8 @@
     fmPlacement[]   = {0, 0.000, 0.000, 0.000, -0.708, -1.326, 0.000};
     numElements     = 1;
     chordLinePos    = 0.50;
-    //Front drag 0.618 at 0 ft: the AH-6J on the OH-6A repo's surface-moment branch, 6.01 deg nose low at 130 kt (2026-12-17), 2.6 times
-    //the OH-6A's on the same panel. Flown there 2026-12-18. The rows above 0 ft are stand-ins: that value raised as the AH-64D's fitted
+    //Front drag 0.775 at 0 ft, calculated 2026-12-28: puts the nose at the mast's tilt, 3.0 deg down, at max range speed, 94 kt (trim6.py). Flown in Arma 2026-12-28.
+    //The rows above 0 ft are stand-ins: that value raised as the AH-64D's fitted
     //rows rise over its own 0 ft row (+20.9, +28.3, +38.7, +54.9 %).
     class FuselagePanels {
         class FuselagePanel01 {
@@ -29,11 +29,11 @@
             facing = "forward";
             dragCoefTable[] =
             {
-             {   0, 0.618}
-            ,{2000, 0.747}
-            ,{4000, 0.793}
-            ,{6000, 0.857}
-            ,{8000, 0.957}
+             {   0, 0.775}
+            ,{2000, 0.937}
+            ,{4000, 0.994}
+            ,{6000, 1.075}
+            ,{8000, 1.200}
             };
             panels[] =
             {

@@ -2,7 +2,7 @@
 // Rotors - Simple //////////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
 //The AH-6J: 5-blade main, 8.34 m diameter, 477 rpm; 2-blade tail rotor on the left, 1.45 m, 2848 rpm.
-//Every table fitted 2026-12-26 for this pack's mass, inertia, balance and speeds. NOT FLOWN. Record: Core's python/dev/fits/ah6j.txt.
+//Every table fitted 2026-12-28 at 1,361 kg to 75 pitch, 80 roll and 60 yaw, one second after full control, each way. Flown in Arma 2026-12-28. Record: Core's python/dev/fits/ah6j.txt.
 //Hubs from fm.p3d's rotor points, not the game's 3D model; gear ratios set from 6016 rpm engine output (all three speeds the user's, 2026-12-24).
 //A rotor is a hub at a position turning blades of a given size, so its geometry, its blade
 //and what it does with the controls are defined together here. Core reads numSimpleRotors
@@ -54,12 +54,19 @@
     //Gross mass the main rotor tables are fitted at - 3,000 lb, the user's for the AH-6J 2026-12-17. Core adjusts lift for weight
     //from it. The tables below are fitted at it.
     fitGrossMass = 1361; //kg
+    //The turn rates, deg/s at full control, the SAS off, at fitGrossMass: pitchRate and rollRate in the main rotor, yawRate, the hover
+    //against the torque, in the tail. The tools tune to them, and a held key asks them, a tap a quarter. A new number needs a refit.
+    //Core writes them to the RPT beside what is typical of the class, pitch / roll / yaw: cargo 10-20 / 20-40 / 20-40,
+    //utility 20-35 / 40-65 / 40-60, light 30-45 / 50-80 / 50-80, attack 35-55+ / 70-110+ / 60-95+.
+    rateClass = "light";
     //The user's: low at the 95% engine-out audio, 99-100% continuous, 106.5% maximum; high rotor the OH-6A's.
     nrLimits[] = {0.95, 1.00, 1.05, 1.065};
     //Pivots moved into the DCS AH-6J model's frame: + {0.001, -0.814, 0.555} m (docs/DLL_PORT_PLAN.md 3.16)
     class SimpleRotors {
         class SimpleRotor01 {
             type             = "main";
+            pitchRate        = 75;        //deg/s
+            rollRate         = 80;
             direction        = "ccw";
             damageRole       = "mainRotor";
             numBlades        = 5;         //the AH-6J's
@@ -87,32 +94,32 @@
             autoTorque       = 0.0399;    //per fpm of descent - the user's value, 2026-12-16. Not flown.
 
             //Rows are the stick, + forward and + left; the blades' lift changes by the stick times the cell.
-            //ratefit.py, --wings-level-from 40, 2026-12-26: full stick turns it 75 deg/s in pitch and roll, no SAS, the same at every speed, 0 to 130 kt; 140 takes 130's. Flown 2026-12-26.
+            //ratefit.py, --wings-level-from 40, 2026-12-28: each side its own number, one second after full stick 75 deg/s in pitch and 80 in roll, no SAS, 0 to 120 kt. Pitch at 130 is not solved, it has 120's; 140 takes 130's. Flown in Arma 2026-12-28.
             pitchLiftCoefTable[] =
             {
              {"A/S",      0,     20,     40,     70,     90,    100,    120,    130,    140}
-            ,{-1.00, 0.0294, 0.0241, 0.0321, 0.0582, 0.0810, 0.0911, 0.1079, 0.1097, 0.1097}
-            ,{ 0.00, 0.0294, 0.0241, 0.0321, 0.0582, 0.0810, 0.0911, 0.1079, 0.1097, 0.1097}
-            ,{ 1.00, 0.0294, 0.0241, 0.0321, 0.0582, 0.0810, 0.0911, 0.1079, 0.1097, 0.1097}
+            ,{-1.00, 0.0232, 0.0346, 0.0314, 0.0490, 0.0335, 0.0331, 0.0060, 0.0060, 0.0060}
+            ,{ 0.00, 0.0020, 0.0131, 0.0314, 0.0490, 0.0335, 0.0331, 0.0060, 0.0060, 0.0060}
+            ,{ 1.00, 0.0020, 0.0131, 0.0397, 0.0525, 0.0562, 0.0610, 0.0643, 0.0643, 0.0643}
             };
             rollLiftCoefTable[] =
             {
              {"A/S",      0,     20,     40,     70,     90,    100,    120,    130,    140}
-            ,{-1.00, 0.0202, 0.0206, 0.0206, 0.0269, 0.0329, 0.0350, 0.0409, 0.0412, 0.0412}
-            ,{ 0.00, 0.0202, 0.0206, 0.0206, 0.0269, 0.0329, 0.0350, 0.0409, 0.0412, 0.0412}
-            ,{ 1.00, 0.0202, 0.0206, 0.0206, 0.0269, 0.0329, 0.0350, 0.0409, 0.0412, 0.0412}
+            ,{-1.00, 0.0254, 0.0243, 0.0311, 0.0284, 0.0273, 0.0273, 0.0246, 0.0248, 0.0248}
+            ,{ 0.00, 0.0254, 0.0243, 0.0311, 0.0284, 0.0273, 0.0273, 0.0246, 0.0248, 0.0248}
+            ,{ 1.00, 0.0329, 0.0330, 0.0327, 0.0338, 0.0343, 0.0346, 0.0339, 0.0333, 0.0333}
             };
 
-            //rotortables.py --targets python/dev/fits/ah6j_targets.txt --wings-level-from 40, 2026-12-26, --extra-cols 140 150 160 180: the user's 3,000 lb
-            //  torque, 0 to 130 kt, and its hovers to 3,950 lb, the peak. Past 130 kt the columns are extrapolated, not fitted. NOT FLOWN.
+            //rotortables.py --targets python/dev/fits/ah6j_targets.txt --wings-level-from 40, 2026-12-28, --extra-cols 140 150 160 180: the user's 3,000 lb
+            //  torque, 0 to 130 kt, and its hovers to 3,950 lb, the peak. Past 130 kt the columns are extrapolated, not fitted. Flown in Arma 2026-12-28.
             liftCoefTable[] =
             {
              {"A/S",      0,     10,     20,     30,     40,     50,     60,     70,     80,     90,    100,    110,    120,    130,    140,    150,    160,    180}
-            ,{0.000, 0.0351, 0.0379, 0.0426, 0.0486, 0.0606, 0.0644, 0.0668, 0.0713, 0.0709, 0.0708, 0.0673, 0.0672, 0.0601, 0.0555, 0.0509, 0.0464, 0.0418, 0.0327}
-            ,{0.850, 0.3307, 0.3571, 0.4020, 0.4585, 0.5713, 0.6079, 0.6299, 0.6727, 0.6687, 0.6679, 0.6348, 0.6341, 0.5666, 0.5237, 0.4807, 0.4377, 0.3947, 0.3087}
-            ,{0.900, 0.3164, 0.3418, 0.3847, 0.4388, 0.5468, 0.5818, 0.6028, 0.6438, 0.6399, 0.6391, 0.6075, 0.6069, 0.5423, 0.5011, 0.4600, 0.4188, 0.3777, 0.2954}
-            ,{0.950, 0.2920, 0.3153, 0.3549, 0.4049, 0.5045, 0.5368, 0.5562, 0.5940, 0.5904, 0.5897, 0.5605, 0.5599, 0.5003, 0.4624, 0.4244, 0.3865, 0.3485, 0.2726}
-            ,{1.000, 0.2533, 0.2735, 0.3079, 0.3512, 0.4376, 0.4657, 0.4825, 0.5153, 0.5122, 0.5116, 0.4863, 0.4857, 0.4341, 0.4011, 0.3682, 0.3352, 0.3023, 0.2364}
+            ,{0.000, 0.0351, 0.0378, 0.0426, 0.0487, 0.0615, 0.0658, 0.0691, 0.0750, 0.0734, 0.0710, 0.0664, 0.0637, 0.0560, 0.0529, 0.0498, 0.0467, 0.0436, 0.0374}
+            ,{0.850, 0.3307, 0.3570, 0.4019, 0.4599, 0.5806, 0.6206, 0.6516, 0.7073, 0.6927, 0.6700, 0.6263, 0.6012, 0.5286, 0.4993, 0.4700, 0.4407, 0.4113, 0.3527}
+            ,{0.900, 0.3164, 0.3417, 0.3847, 0.4401, 0.5556, 0.5940, 0.6236, 0.6769, 0.6629, 0.6412, 0.5994, 0.5753, 0.5059, 0.4778, 0.4498, 0.4217, 0.3937, 0.3375}
+            ,{0.950, 0.2920, 0.3153, 0.3549, 0.4061, 0.5126, 0.5480, 0.5754, 0.6246, 0.6117, 0.5916, 0.5530, 0.5309, 0.4668, 0.4409, 0.4150, 0.3891, 0.3632, 0.3114}
+            ,{1.000, 0.2533, 0.2735, 0.3079, 0.3523, 0.4447, 0.4754, 0.4991, 0.5418, 0.5306, 0.5132, 0.4798, 0.4605, 0.4049, 0.3825, 0.3600, 0.3375, 0.3151, 0.2702}
             };
             dragCoefTable[] =
             {
@@ -126,18 +133,19 @@
             ,{1.000, 0.1013, 0.1001, 0.0978, 0.0962, 0.0962, 0.0962, 0.0962, 0.0962, 0.0962, 0.0962, 0.0986, 0.1025, 0.1064, 0.1103, 0.1103, 0.1103, 0.1103, 0.1103}
             };
 
-            //sidefit.py, --wings-level-from 40, 2026-12-26. Positive: pushes left. NOT FLOWN.
+            //sidefit.py, --wings-level-from 40, 2026-12-28. Positive: pushes left. Flown in Arma 2026-12-28.
             sideForceCorrection[] =
             {
              //{in-plane airspeed kt, fraction of thrust}
-             {  0, 0.02191}
-            ,{100, 0.02153}
-            ,{130, 0.04629}
+             {  0, 0.02117}
+            ,{100, 0.02144}
+            ,{130, 0.04520}
             };
         };
 
         class SimpleRotor02 {
             type             = "tail";
+            yawRate          = 60;         //deg/s
             direction        = "ccw";
             damageRole       = "tailRotor";
             numBlades        = 2;
@@ -165,21 +173,21 @@
             autoTorque       = 0.0;
 
             //Rows are the pedal, -1 full left to 1 full right; left carries the main rotor's torque, full right is reverse thrust.
-            //tailfit.py, --wings-level-from 40, 2026-12-26: an OGE hover at 3,950 lb sits on 0.90 left, 10% remaining, the user's. At 3,000 lb that is 0.58 left, and the pedal held at the left stop turns
-            //  the hover 105 deg/s against the torque, no SAS. Zero cancels the torque on the ground. Level flight, ball centered from 40 kt, on the user's curve: neutral at 80 kt, 0.25 left at 130. NOT FLOWN.
+            //tailfit.py, --wings-level-from 40, 2026-12-28: at 3,000 lb the pedal held at the left stop turns an OGE hover 60 deg/s against the torque one second later, no SAS; the hover sits on 0.60 left, 0.94 at 3,950 lb.
+            //  Zero cancels the torque on the ground. Level flight, ball centered from 40 kt, on the user's curve: neutral at 80 kt, 0.25 left at 130. Flown in Arma 2026-12-28.
             liftCoefTable[] =
             {
              {"A/S",       0,      10,      20,      30,      40,      50,      60,      70,      80,      90,     100,     110,     120,     130,     140}
-            ,{-1.00, -0.4656, -0.4708, -0.4529, -0.4305, -0.5339, -0.5370, -0.5997, -0.6506, -0.7789, -0.9127, -1.1970, -1.2031, -1.4866, -1.8195, -2.6102}
-            ,{ 0.00, -0.0404, -0.0751, -0.0899, -0.1004, -0.1766, -0.1969, -0.2327, -0.2480, -0.2950, -0.3354, -0.4165, -0.3954, -0.4389, -0.4528, -0.5646}
-            ,{ 1.00,  0.3847,  0.3206,  0.2730,  0.2298,  0.1807,  0.1431,  0.1342,  0.1545,  0.1888,  0.2419,  0.3639,  0.4123,  0.6089,  0.9139,  1.4809}
+            ,{-1.00, -0.4494, -0.4544, -0.4371, -0.4155, -0.5153, -0.5183, -0.5788, -0.6279, -0.7518, -0.8809, -1.1553, -1.1612, -1.4348, -1.7561, -2.6102}
+            ,{ 0.00, -0.0404, -0.0761, -0.0905, -0.1006, -0.1651, -0.1864, -0.2206, -0.2272, -0.2732, -0.3141, -0.3868, -0.3825, -0.4373, -0.4584, -0.5646}
+            ,{ 1.00,  0.3685,  0.3021,  0.2560,  0.2143,  0.1850,  0.1455,  0.1375,  0.1734,  0.2053,  0.2527,  0.3818,  0.3962,  0.5602,  0.8393,  1.4809}
             };
             dragCoefTable[] =
             {
              {"A/S",      0,     10,     20,     30,     40,     50,     60,     70,     80,     90,    100,    110,    120,    130,    140}
-            ,{-1.00, 0.1144, 0.1145, 0.1107, 0.1024, 0.1251, 0.1241, 0.1433, 0.1558, 0.1880, 0.2220, 0.2910, 0.2950, 0.3654, 0.4455, 0.6901}
-            ,{ 0.00, 0.0057, 0.0404, 0.0464, 0.0412, 0.0619, 0.0596, 0.0604, 0.0622, 0.0732, 0.0875, 0.1197, 0.1197, 0.1440, 0.1821, 0.4957}
-            ,{ 1.00, 0.0395, 0.0319, 0.0352, 0.0305, 0.0493, 0.0411, 0.0373, 0.0327, 0.0351, 0.0394, 0.0497, 0.0540, 0.0581, 0.0916, 0.4794}
+            ,{-1.00, 0.1103, 0.1114, 0.1079, 0.0996, 0.1218, 0.1206, 0.1386, 0.1505, 0.1816, 0.2146, 0.2818, 0.2859, 0.3545, 0.4333, 0.6901}
+            ,{ 0.00, 0.0057, 0.0405, 0.0465, 0.0412, 0.0615, 0.0590, 0.0599, 0.0610, 0.0723, 0.0865, 0.1179, 0.1197, 0.1454, 0.1838, 0.4957}
+            ,{ 1.00, 0.0382, 0.0323, 0.0357, 0.0310, 0.0493, 0.0411, 0.0374, 0.0330, 0.0358, 0.0401, 0.0508, 0.0556, 0.0623, 0.0969, 0.4794}
             };
         };
     };

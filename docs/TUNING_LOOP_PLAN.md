@@ -162,7 +162,7 @@ An example of the form, its numbers the AH-64D's of 2026-12-19; a "." is a numbe
 
 ## 7. The pieces
 
-All of it is the rig, in `python/dev`. No SQF, so nothing in the DLL. The guide has each one's options ("Fitting the whole aircraft").
+All of it is the rig, in `python/dev`. No SQF, so nothing in the DLL. The guide has each one's options ("The rates, the targets file and the tools").
 
 | Piece | File |
 |---|---|

@@ -21,11 +21,11 @@ From the pack's main rotor, helisim_simpleRotor.hpp:
 
 How:
 1. rate(): from level flight the stick goes a full 1 past its trim, on Core's rigid body (sixdof.py), and the rate TF.RATE_SECS later is read.
-2. One number at every airspeed, the same in all three rows. So the response is a straight line through the trim, wherever the
-   stick is trimmed, and forward and aft are alike.
-3. Each airspeed's number is scaled until the mean of the two ways is within 5% of the target (tailfit.solve_rates). All are
-   solved together with the whole table in place, trimmed again each time.
-4. It starts from the table's value at the stick each airspeed trims at, which leaves that trim where it was.
+2. Three rows: the two stops and the centered stick. Each stop has its own number at every airspeed, and the center takes the
+   smaller of the two.
+3. Each stop's number is scaled until its own way is within 5% of the target (tailfit.solve_rates). All are solved together with
+   the whole table in place, trimmed again each time. Nothing is averaged.
+4. A stop is never under LEAST. One held there and still past the rate is listed as a problem, exit 1.
 5. An airspeed past the targets' torque curve is extrapolated: not fitted, it takes the next slower column.
 
 Before trusting an axis, put the rates of --check beside the flight log's. The rig that does not show the flight's
@@ -37,7 +37,7 @@ problem after the write, exit 1. A fit that runs out of passes writes its best p
 with the collective dropped, the autorotation check, the pack as written beside the new rows.
 
 These tables move everything else the cyclic touches. After changing them: rotortables.py, then sidefit.py and
-tailfit.py, then trim6.py, windtunnel.py and stability.py. See the guide, "Fitting the whole aircraft". One main
+tailfit.py, then trim6.py, windtunnel.py and stability.py. See the guide, "Refitting an aircraft, start to finish". One main
 rotor only. If this file and the SQF ever disagree, the SQF is right.
 """
 import argparse
@@ -98,7 +98,7 @@ def report_pass(n, full, got, trims, want):
     print('\nPass %d. Turn rate one second after full stick, deg/s, for %s, and the trim it starts from:' % (n, ', '.join('%g in %s' % (want[ax], AXES[ax][0]) for ax in axes)))
     print('   kt | ' + ' | '.join('%-24s' % ('%s / %s' % (way(ax, 1.0), way(ax, -1.0))) for ax in axes) + ' | ' + TRIM_HEAD)
     for kt, t in trims.items():
-        print('  %3.0f | ' % kt + ' | '.join('%5.1f / %4.1f on %.4f    ' % (got[kt, ax] + (full[kt, ax],)) for ax in axes) + ' | ' + trim_line(t), flush=True)
+        print('  %3.0f | ' % kt + ' | '.join('%3.0f on %.4f / %3.0f on %.4f' % (got[kt, ax, 1.0], full[kt, ax, 1.0], got[kt, ax, -1.0], full[kt, ax, -1.0]) for ax in axes) + ' | ' + trim_line(t), flush=True)
 
 
 def walk(af, kt, before, now, put, gwt, rho, pa, wingsLevelFrom):
@@ -121,7 +121,7 @@ def report_stop(af, kt, n, now, before, steps, trims):
     why = trims[kt]['why']
     print('\n%.0f KT HAS NO TRIM ON PASS %d: %s.' % (kt, n, why))
     if before:
-        print('   Its cells, pass %d to pass %d: %s' % (n - 1, n, ', '.join('%s %.4f to %.4f' % (AXES[k[1]][0], before[0][k], now[k]) for k in now if k[0] == kt)))
+        print('   Its cells, pass %d to pass %d: %s' % (n - 1, n, ', '.join('%s %.4f to %.4f' % (way(k[1], k[2]), before[0][k], now[k]) for k in now if k[0] == kt)))
         print('   The trim on the way from the one to the other:\n   of the way | ' + TRIM_HEAD)
         for i, (_, t) in enumerate(steps):
             print('      %3.0f%%     | %s%s' % (100.0 * i / STEPS, trim_line(t), '' if t['ok'] else '  NO: ' + t['why']), flush=True)
@@ -148,15 +148,14 @@ def fit(af, targets, want, gwt, rho, pa, wingsLevelFrom, held=None):
         if kt not in fly:
             print('   %.0f kt is left out and takes the next slower column: %s.' % (
                 kt, 'it is past the targets\' torque curve, extrapolated' if kt > top else 'it has no trim, ' + start[kt]['why']))
-    #The table's value at the stick the speed trims at: one number there leaves the trim as it was
-    cells = {(kt, ax): max(E.math_linear_interp(TF.rows_at(was[AXES[ax][1]], kt * A.KNOTS_TO_MPS), start[kt][('cyc', 'cycLR')[ax]])[1], LEAST)
-             for kt in fly for ax in axes}
+    cells = {k: v for k, v in stops(main)[1].items() if k[0] in fly and k[1] in axes}
     floor = {k: LEAST for k in cells}  # the least each cell may be; a speed that loses its trim raises its own
     trims, got, done = {}, {}, {'n': 0, 'full': None, 'before': None}
 
     def table(full):
-        """The fitted axes' columns, one number to all three rows. One not solved takes the next slower one's."""
-        return [[dict(kt=kt, coef=[full[max(k for k in fly if k <= kt), ax]] * 3) for kt in kts] if ax in axes else None for ax in (0, 1)]
+        """The fitted axes' columns, the stops and the smaller of them between. One not solved takes the next slower one's."""
+        ends = lambda kt, ax: [full[max(k for k in fly if k <= kt), ax, s] for s in (-1.0, 1.0)]
+        return [[dict(kt=kt, coef=[lo, min(lo, hi), hi]) for kt in kts for lo, hi in (ends(kt, ax),)] if ax in axes else None for ax in (0, 1)]
 
     def put(full):
         if done['n']:
@@ -183,10 +182,10 @@ def fit(af, targets, want, gwt, rho, pa, wingsLevelFrom, held=None):
             #Each lost speed is held where the walk last trimmed, its cells no lower from here on; the rest go on fitting
             for kt, why in zip(lost, whys):
                 cells_at = steps[kt][max(i for i, (_, t) in enumerate(steps[kt]) if t['ok'])][0]
-                for ax in axes:
-                    full[kt, ax] = floor[kt, ax] = cells_at[kt, ax]
+                for k in [k for k in full if k[0] == kt]:
+                    full[k] = floor[k] = cells_at[k]
                 held[kt] = why
-                print('\n%.0f kt HELD at the last it trims at, %s; the other speeds go on.' % (kt, ', '.join('%s %.4f' % (AXES[ax][0], full[kt, ax]) for ax in axes)))
+                print('\n%.0f kt HELD at the last it trims at, %s; the other speeds go on.' % (kt, ', '.join('%s %.4f' % (way(k[1], k[2]), full[k]) for k in full if k[0] == kt)))
             done['full'] = dict(full)
             rig(full)
             trims.update(T.sweep(af, fly, *air, wingsLevelFrom))
@@ -196,18 +195,23 @@ def fit(af, targets, want, gwt, rho, pa, wingsLevelFrom, held=None):
                 raise SystemExit(1)
 
     def reached(k):
-        """The mean of the two ways' rates at (kt, axis)."""
-        kt, ax = k
-        got[k] = tuple(rate(af, trims[kt], ax, s, *air) for s in (1.0, -1.0))
+        """The rate at (kt, axis, way)."""
+        kt, ax, s = k
+        got[k] = rate(af, trims[kt], ax, s, *air)
         if len(got) == len(cells):
             report_pass(done['n'], done['full'], got, trims, want)
-        return sum(got[k]) / 2.0
+        return got[k]
 
     def rounded(full):
         return [cols and [dict(c, coef=[round(v, 4) for v in c['coef']]) for c in cols] for cols in table(full)]
 
     try:
-        return rounded(TF.solve_rates(cells, lambda k: want[k[1]], put, reached, lambda k: '%.0f kt, %s' % (k[0], AXES[k[1]][0]), low=lambda k: floor[k]))
+        done['full'] = TF.solve_rates(cells, lambda k: want[k[1]], put, reached, lambda k: '%.0f kt, %s' % (k[0], way(k[1], k[2])), low=lambda k: floor[k])
+        for k, v in got.items():
+            if abs(v - want[k[1]]) >= TF.RATE_TOL * want[k[1]]:
+                held.setdefault(k[0], '')
+                held[k[0]] += '%s%s %.0f deg/s for %.0f, its cell at %.4f, the least it may be' % ('; ' if held[k[0]] else '', way(k[1], k[2]), v, want[k[1]], done['full'][k])
+        return rounded(done['full'])
     except TF.NotSolved as e:
         e.fitted = rounded(e.best)
         raise
@@ -341,6 +345,6 @@ if __name__ == '__main__':
     if held:
         print('\n%d PROBLEM%s - written as reached:' % (len(held), '' if len(held) == 1 else 'S'))
         for kt, why in sorted(held.items()):
-            print('  - %.0f kt held at the last it trims at: %s' % (kt, why))
+            print('  - %.0f kt: %s' % (kt, why))
     if stopped or held:
         raise SystemExit(1)

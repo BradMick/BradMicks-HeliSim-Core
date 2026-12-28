@@ -10,25 +10,22 @@ gwt = 1361                  # kg, 3,000 lb, the user's, 2026-12-17; the pack's f
 pa  = 0                     # pressure altitude, ft
 fat = 15                    # C
 bc  = 0.001 -0.732 1.071    # boundingCenter, flight log of 2026-12-24 12:34, RHS_MELB_AH6M
-cg  = 0.000 0.787 -0.555    # worked out at 1,361 kg: two crew, the Light load and 21 kg of fuel on the user's stations (2026-12-24); not read in game yet
+cg  = 0.000 0.787 -0.555    # worked out at 1,361 kg: two crew, the Light load and 21 kg of fuel on the user's stations (2026-12-24), from the pack's helisim_mass.hpp
 
 pedalNeutral = 80           # kt, sets no pedal while pedalCurve is given
 # Level flight's pedal, kt:pedal, + right: the hover's is calculated, one smooth curve to neutral at 80 kt and 0.25 left at 130, the user's, 2026-12-26.
 pedalCurve  = 80:0 130:-0.25
 
 # The power curve, kt:torque %: the user's, to 130 kt. It ends there and nothing is fitted past it: rotortables.py
-# --extra-cols 140 150 160 180. Until 2026-12-26 it ran on, 140:89 150:104 160:119.
+# --extra-cols 140 150 160 180.
 curve = 0:47 10:44 20:38 30:32 40:27 50:26 60:26 70:26 80:29 90:33 100:41 110:47 120:59 130:74
 
-# The main rotor's (rotortables.py), OGE weight:torque %, the user's. 3,950 lb is its last and the aircraft's maximum. 4,277 lb at 80%, worked
-# out past the chart, is dropped (2026-12-24).
+# The main rotor's (rotortables.py), OGE weight:torque %, the user's. 3,950 lb is its last and the aircraft's maximum.
 hover    = 3000lb:47 3500lb:58 3950lb:70
 peak     = 0.85             # collective at the peak: the tool's default, no aircraft source
 maxRange = 94               # kt, the user's, 2026-12-17
 
-# THE TURN RATES ARE THE PACK'S, helisim_simpleRotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail. rateYaw is the pedals' response at speed, a tool setting.
-# The user, 2026-12-26.
-rateYaw      = 55           # the response at speed, up from 40: a climb at 57% torque and 3,200 lb took 0.98 left (flown 2026-12-26 22:48), so it takes about the hover's 0.75
+# THE TURN RATES ARE THE PACK'S, helisim_simpleRotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail.
 
 kt    sideslip  bank    pedal    pitch   cycFwd   cycLeft
 0     0         -3.01   -        1.77    -0.126   0.038

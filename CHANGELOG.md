@@ -32,7 +32,12 @@
 - **A shutdown no longer repairs the main rotor.** The lock that keeps a stopped rotor from being spun up holds its hitpoint at 0.9, and set it to 0 as it let go, so a destroyed rotor came back whole. Its own damage is kept
   through the lock and put back, and a destroyed one is never locked. With systems on, SQF and DLL alike (`engineUpdate`). A destroyed rotor through a shutdown flown on the UH-60, on the DLL, 2026-12-28; a damaged one, a repair and the SQF NOT FLOWN.
 - **An aircraft can be moved by Zeus or a script.** Core wrote its own position back every frame, so a drag snapped back to where it started. Something else putting it further than its own travel accounts for, it now goes on from
-  there: parked, flying, or in the second an empty one waits in the air. `rigidBodyUpdate`, `suspensionUpdate`, `corePlaceEmpty`. The RPT says `[BMKHS] MOVED`. NOT FLOWN.
+  there: parked, flying, or in the second an empty one waits in the air. `rigidBodyUpdate`, `suspensionUpdate`, `corePlaceEmpty`. The RPT says `[BMKHS] MOVED`. Aircraft dragged and moved with Zeus 2026-12-28; an empty one waiting in the air not tested.
+### Fitting
+- **`ratefit.py` tunes each side of the stick to the rate by itself,** forward and aft, left and right, at every airspeed. It had one number a speed, on the average of the two ways: the AH-6J came out at 43 forward and 108 aft at 120 kt for 75. Flown on the AH-6J 2026-12-28.
+- **The inertia is calculated at the fit gross mass,** the empty aircraft's with everything aboard at that weight added at its arm. The UH-60's and AH-64D's are not yet.
+- **`loopbench.py` runs on an aircraft on skids.** A missing `helisim_wheels.hpp` stopped it.
+- **The aircraft guide has one procedure,** "Refitting an aircraft, start to finish". The older ones beside it are deleted.
 ### DCS
 - **Proportional Collective, a check box in the special options,** under the trim modes, on by default. The collective keys climb or descend at 500 fpm inside
   the engine's continuous limits, and level off when released; a lever is not changed. An AH-6J too heavy to hover at 59 psi does not lift off with it on. Flown in DCS 2026-12-27.

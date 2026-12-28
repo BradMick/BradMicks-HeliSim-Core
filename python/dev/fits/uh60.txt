@@ -83,6 +83,7 @@ WHAT DID NOT WORK - do not go back to one without a new reason
 ==============================================================================
 OPEN
 
+- NOT TO THE PROCEDURE: the inertia is published at 16,000 lb, not calculated at the 18,000 lb fit gross mass (the guide, B3). Calculating it means table D again. Found 2026-12-28
 - Auto pedal's ball row in a hard turn: 14.6 deg of sideslip out of a 68 deg bank at 2.4 g, for under 7 on the author's feet at 82 deg and 2.8 g
 - An autorotation on the refit is not flown. With the collective down at 120 / 130 kt 61 / 50 deg/s of aft stick where the accepted build has 94 / 87
 - The SQF is not flown. Nor a steady full power climb, an autorotation on the tail that was accepted, or the holds

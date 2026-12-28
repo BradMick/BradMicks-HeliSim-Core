@@ -547,7 +547,7 @@ def makers(a):
            for row in (tuple(float(v) for v in s.split(',')) for s in a.rows)]
     if a.laws or a.hover or a.ntt:
         fc = A._load('helisim_flightControls.hpp')
-        if A._load('helisim_wheels.hpp').get('Wheels'):
+        if os.path.exists(os.path.join(os.environ['BMKHS_CONFIG'], 'helisim_wheels.hpp')) and A._load('helisim_wheels.hpp').get('Wheels'):
             fc.setdefault('autoPedalCollective', [0.0, 40.0])  # skids need the row; on wheels Core takes none as no feed
         need = ('pidAutoPedalNtt', 'pidAutoPedalAero') + (('pidAutoPedalHdg', 'pidRateCommandYaw', 'autoPedalCollective') if a.hover or a.ntt else ())
         missing = [k for k in need if k not in fc]
