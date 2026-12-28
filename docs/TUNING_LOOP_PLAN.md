@@ -1,14 +1,12 @@
-# HeliSim tuning loop - plan
+# HeliSim tuning loop
 
-Status: BUILDING, 2026-12-19. Agreed with the pack author point by point in the AH-64D session of 2026-12-19. Built, not yet
-tested by the author: the table writer (`python/dev/hpp.py`, with `write_table` and its log), the diagnosis
-(`python/dev/diagnose.py`), the fitting tools made to write (section 7, row 3; each run on the AH-64D pack 2026-12-19), the no tail rotor trim and the scales (section 7, row 5), the shared-axis solve (row 4), and the loop (row 6). Every piece of section 7 is built. The AH-64D pass on the loop waits for
-section 8's wording and the guide enforcer (rule 27).
+`python/dev/tuneloop.py` runs the guide's fitting tools in turn on the pack's own files, each step writing the pack, until a full
+pass changes nothing. **The standard is the guide's table D ("Refitting an aircraft, start to finish"), run a step at a time: the
+UH-60 was fitted and flown that way.** The loop takes the place of its steps 2 to 9 only with the pack author's go for the aircraft.
+It has not finished a pass yet: the AH-64D's, on 2026-12-22, ended STUCK, step 4 sending it back to step 2 twice
+(`python/dev/fits/ah64d.txt`, item 29). Nothing it fitted has flown.
 
-Rates are deg/s, the SAS off: the stick's near the trim brought to full stick, the hover's one second after full pedal (the guide, "How the author gives a rate"): `ratefit.py`, `tailfit.py` and `diagnose.py` read them alike since 2026-12-26.
-
-One loop tunes every force generator on the aircraft against the targets file, writing each setting into the pack and running
-the next step on what it wrote, until a full pass changes nothing. It replaces running the guide's table D by hand.
+Rates are deg/s, the SAS off: the stick's near the trim brought to full stick, the hover's one second after full pedal (the guide, "How the author gives a rate"). `ratefit.py`, `tailfit.py` and `diagnose.py` read them alike.
 
 ## 1. Why
 
@@ -24,12 +22,12 @@ the next step on what it wrote, until a full pass changes nothing. It replaces r
 
 ## 2. The force generators
 
-Core's force sum, as the rig has it (`python/dev/airframe.py` 443-456). Nothing else acts on the aircraft but its weight.
+Core's force sum, as the rig has it (`Airframe.forces` in `python/dev/airframe.py`). Nothing else acts on the aircraft but its weight.
 
 | Generator | Axes | Scales with |
 |---|---|---|
 | Main rotor | vertical; fore-aft and lateral by the disc's tilt; pitch and roll by the cyclic; yaw by its torque | thrust |
-| Rotor side force (`sideForceCorrection[]`) | lateral force only, no moment (`airframe.py` 263-268) | thrust |
+| Rotor side force (`sideForceCorrection[]`) | lateral force only, no moment (`simple_rotor`) | thrust |
 | Tail rotor | lateral, yaw; roll by its height | pedal |
 | Fuselage front | drag; pitch by its height | speed squared |
 | Fuselage top | vertical, drag, pitch | speed squared |
@@ -38,7 +36,7 @@ Core's force sum, as the rig has it (`python/dev/airframe.py` 443-456). Nothing 
 | Stabilator | vertical, pitch | speed squared |
 | Vertical fin | lateral, yaw; roll by its height | speed squared |
 
-The top reads only the angle of attack and the side only the sideslip (`airframe.py` 326). No fuselage set gets rotor
+The top reads only the angle of attack and the side only the sideslip (`fuselage_panels`). No fuselage set gets rotor
 downwash, so in the hover they make nothing, and at 20 kt the dynamic pressure is 1/25 of 100 kt's.
 
 ## 3. What each is tuned to
@@ -65,19 +63,12 @@ is shared, and the correction is split between them by sensitivity (section 4).
 - **Lift of the fin, stabilator and wings**: a section of the pack's own in `helisim_airfoils.hpp` with its lift column scaled, the
   way "AH-64D Vertical Fin" already is. The ±90, ±135 and ±180 rows stay as they are; only the 11 rows between them change
   (the guide, "A section of your own"). The wings share one section, the stabilator gets its own. No Core field is added.
-- **How far**: each scale inside the limits `limits.py` works out from published data, for any aircraft (the guide, `limits.py`):
-  a section's lift slope at zero lift between Report 824's lowest rough section and 2π per rad; the whole fuselage's lift, pitch
-  moment, drag change, side force and yaw moment, over q R² or q R³, inside the span of the published wind tunnel fuselages and the
-  aircraft's own from its targets file. The side's CD has none published and is held.
+- **How far**: each scale inside the limits `limits.py` works out from published data, for any aircraft (the guide, `limits.py`).
 - **Not touched**: the surfaces' geometry (`fm.p3d`), `dynPressureRatio`, the stabilator's area and its schedule
   (`heliSimStabTable[]`), and everything rule 31 of the author's rules leaves alone.
 - **A setting with no airspeed in it** (the fuselage scales, the airfoil lift scales) is one value for every speed, tuned against
   all of them together: "As these parameters are supposed to be constant over the flight envelope, it's important to tune them
   at different flight speeds" (Taghizad, Tischler et al., VFS 2021, p. 13).
-
-**What changes from the guide:** the front drag's 0 ft row was solved for the nose attitude at a cruise speed (`rotortables.py
---cruise-pitch`, the guide's B6). It is now fitted to the torque at max range speed like the rows above it (`drag_trim.py`). The nose attitude goes to
-the fuselage top, stabilator and wings.
 
 ## 4. Splitting a shared axis by sensitivity
 
@@ -129,8 +120,8 @@ and runs the diagnosis again. It ends on one of:
   it (the pack author, 2026-12-22).
 
 **It is done** when a full pass from step 2 to step 6 goes back nowhere. The misses its STOPPED steps left are listed at its end,
-and it exits 1 if there are any. **It is stuck** when the same two steps
-send each other back twice: it stops and prints both, with their numbers. Neither is ever run again hoping for another result.
+and it exits 1 if there are any. **It is stuck** when one step
+sends the loop back to the same step twice: it stops and says which. Nothing is run again hoping for another result.
 
 **Tolerances**, the guide's as they stand: a table "Nothing moves past the third decimal" (D5); a rate within 5% of the target
 either way (`ratefit.py`, `tailfit.py`); a trim closes under 1e-5 of the weight with every control inside its travel (`trim6.py`);
@@ -167,46 +158,26 @@ goes to a second file for the fit record.
     RUN NEXT  side axis
       affects  tail CL, bank, pedal: the yaw axis and the cyclic are checked after
 
-The numbers above are D1's of 2026-12-19; a "." is a number no tool computes yet.
+An example of the form, its numbers the AH-64D's of 2026-12-19; a "." is a number left out of it.
 
-## 7. What gets built
+## 7. The pieces
 
-All of it is the rig, in `python/dev`. No SQF, so nothing in the DLL.
+All of it is the rig, in `python/dev`. No SQF, so nothing in the DLL. The guide has each one's options ("Fitting the whole aircraft").
 
-| Piece | What | From |
-|---|---|---|
-| The table writer | One function every tool writes tables with, in the leading-comma layout, editing the pack's hpp in place. Every pack's tables reformatted to it, values checked unchanged by `parse_hpp` | Pinned 2026-12-10: `hpp_table()` beside `parse_hpp` in `engine.py`, replacing `fm_generateAeroSurfacePoints.fmt_rows` and the printers in `rotortables.py`, `tailfit.py`, `sidefit.py`, `drag_trim.py`, `forces.py`, `tools/compressor_map.py` |
-| The diagnosis | Section 6 | `trim6.py`, `windtunnel.py`, `ratefit.py`, `tailfit.py`, `airframe.py` |
-| Existing solvers made to write | `ratefit.py`, `rotortables.py`, `drag_trim.py`, `sidefit.py`, `tailfit.py` write their tables through `hpp.write_table` (every changed cell logged) and return their result to the loop; every input from the targets file; `drag_trim.py` fits every front drag row, 0 ft included, to the torque at max range speed. BUILT 2026-12-19 | As they are |
-| Shared-axis solve | Section 4: sensitivities, the split, one step for every setting on the axis. BUILT 2026-12-19: `axisfit.py`, steps 3 to 6 | New |
-| Fuselage top and side scales; airfoil lift scales; the no tail rotor trim | The settings of section 3. The no tail rotor trim is `trim6.py` with the tail rotor out (no thrust, no power), the pedal held and the sideslip free. BUILT 2026-12-19: the no tail rotor trim (`trim6.tail_off`, `trim6.no_tail`, `trim6.py --no-tail-rotor`, read by `diagnose.py` against `noTailRotorFrom`) and the scales (`scales.py`) | New, on `trim6.py` |
-| The limits | Section 3, "How far". BUILT 2026-12-22: `limits.py`, read by `axisfit.py` | New |
-| The loop | Section 5, with its log. BUILT 2026-12-19: `tuneloop.py`; `diagnose.py --json` for it. Its log is kept in the pack's own helisim folder, `logs/`, kept out of the build by the pack's `.hemtt/project.toml` (the pack author, 2026-12-22). Not settled: whether the tools rewrite the comments above the tables they write (they leave them as they were) | New |
+| Piece | File |
+|---|---|
+| The table writer every tool uses, each changed cell logged | `hpp.py` |
+| The diagnosis (section 6), `--json` for the loop | `diagnose.py` |
+| The solvers, a table by airspeed each | `ratefit.py`, `rotortables.py`, `drag_trim.py`, `sidefit.py`, `tailfit.py` |
+| The scales (section 3) and how far each may go | `scales.py`, `limits.py` |
+| The shared-axis solve (section 4) | `axisfit.py` |
+| The no tail rotor trim | `trim6.py --no-tail-rotor` |
+| The loop (section 5), its log in the pack's `logs/` | `tuneloop.py` |
 
-## 8. What changes in the guide and the rules
+## 8. Open
 
-Wording for the pack author's go on each, before it is written:
-
-- **The guide, "Refitting an aircraft"**: B5 and B6 set the surfaces' and fuselage's starting values from their sources; the loop
-  tunes them. B6's front drag: the 0 ft row to the max range airspeed. Table D and "Why this order" become section 5. "Have the
-  work checked" takes rule 27's new wording.
-- **The author's rules** (their CLAUDE.md): rule 27 changed 2026-12-19 to the run-level check. Rule 29's "surfaces" and rule 45's
-  "airframe" mean the geometry, mast, mass, inertia and cone, not the surfaces' coefficients, which the loop tunes.
-- **`.claude/agents/guide-enforcer.md`**: checks a run before it starts and its log and report after; checks once that the loop's
-  pass conditions match the guide's wording.
-
-Written 2026-12-22 with the pack author's go on the exact wording: the guide's "The tuning loop in place of steps 2 to 9" after
-table D, and the enforcer's rule 5, its "A tuning loop run" check and its read-only line. B5, B6, table D's rewrite and the
-author's rules 29 and 45 are not changed.
-
-## 9. Shipping
-
-Core's `release/1.6.2` is open (63 commits ahead of master on 2026-12-19). This ships with it. The AH-64D pass waits for it, on
-the flown rotor file `3fabbac95` with the held keys and the targets of 2026-12-19.
-
-## 10. Open
-
-- **How far each setting may go.** Settled 2026-12-22: the tools work it out from published data, for any aircraft
-  (`limits.py`); the pack author has no number to give and the tools are to calculate one. Still open in it: the density Padfield's
-  fuselage data were taken at (sea level assumed); a published measure for the side's CD; groups whose surfaces name more than one
-  section (the EC665's fins).
+- Why that pass got stuck: which of step 4's writes made the AH-64D's rates fall is not proven.
+- `diagnose.py` judges the pedals' rate in the hover only, not the fade with speed.
+- Whether the tools rewrite the comments above the tables they write. They leave them as they were.
+- In `limits.py`: the density Padfield's fuselage data were taken at (sea level assumed); a published measure for the side's CD;
+  groups whose surfaces name more than one section (the EC665's fins).

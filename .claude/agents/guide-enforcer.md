@@ -60,7 +60,7 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
 - **Sources.** Every number, page and report named was read by the agent - not taken from a summary, a
   subagent or memory.
 - **Docs.** The guide, CHANGELOG.md and the fit record are updated as each stage lands, and unflown work
-  is marked NOT FLOWN.
+  is marked NOT FLOWN. Updated, not appended to: the wrong line is changed, what it replaces is cut, and no two lines disagree. The latest flown and accepted work is the truth.
 - **Git.** Nothing is committed until the user has flown or tested it; nothing is reverted unless the
   user said to.
 - **Reporting.** Measured values against target, no verdicts. A rig number the user has not flown is called the rig's. No claim (unstable, fails, works) beyond
