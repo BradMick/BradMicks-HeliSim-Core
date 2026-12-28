@@ -1,4 +1,4 @@
-# UH-60 - the real aircraft's numbers the pack is fitted to. FIRST PASS, to be refined.
+# UH-60 - the numbers the pack is fitted to. Fitted, flown and accepted 2026-12-27.
 # Read by trim6.py, windtunnel.py, ratefit.py, sidefit.py, tailfit.py and stability.py (--targets).
 # A "-" is a number the aircraft's data does not give; nothing is solved against it.
 
@@ -28,10 +28,10 @@ pedalCurve   = 90:0 140:-0.25
 # THE TURN RATES ARE THE PACK'S, helisim_simpleRotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail. rateYaw is the pedals' response at speed, a tool setting.
 # No rateYaw: the pedals past the hover keep the shape that flew, times what the hover's went up by, so they fade with speed. One rate held to 140 kt asks many times the tail there. Flown 2026-12-27.
 
-# The main rotor's (rotortables.py), carried over from its command line in uh60.txt.
+# The main rotor's (rotortables.py).
 #   hover  the OGE hover at sea level, 15 C: weight:torque% per engine, lightest first
-#   curve  the power curve at gwt, kt:torque% per engine. It ends at 140, as the table below does; the 12-10 fit's 150:98 and
-#          160:114 are left out and nothing is fitted there: --extra-cols 150 160 180
+#   curve  the power curve at gwt, kt:torque% per engine. It ends at 140, as the table below does;
+#          past it nothing is fitted: --extra-cols 150 160 180
 #   peak   the collective at which the blade's lift peaks
 hover    = 18000lb:81 22000lb:105 23500lb:115
 curve    = 0:81 10:74 20:63 30:54 40:48 50:46 60:44 68:44 70:44 80:44 90:46 100:50 110:55 120:62 130:70 140:81
@@ -47,7 +47,8 @@ peak     = 0.85
 #             0.6 deg of it). The hover's is the source model's, not a flight point
 #   pedal     -1 = full left, +1 = full right, 0 = centered. Flight test points (USAAEFA RSIS validation
 #             flight test, as plotted in arXiv 2008.09873 fig. 7: percent of travel, 50 = centered),
-#             on the line between the speeds flown: 19, 29, 32, 50, 70, 95, 118, 140 kt. None in the hover
+#             on the line between the speeds flown: 19, 29, 32, 50, 70, 95, 118, 140 kt. None in the hover.
+#             The pack is not fitted to it: level flight's pedal is pedalCurve's, above
 #   torque    % per engine: not a column, read off curve above
 #   pitch     deg, - = nose low. The same flight test, fig. 6
 #   cycFwd    longitudinal cyclic, + = forward, 1 = full throw. The same flight test, fig. 7

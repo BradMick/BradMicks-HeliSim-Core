@@ -750,9 +750,9 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
   the aircraft. A yawing tail rotor's axial flow and a pitching or rolling main rotor's blade inflow
   resist the rate. Until 2026-12-14 both took it only while Core's rigid body moved the aircraft,
   which it never does in DCS (Core 1.6.2.0).
-- The blades' turning inflow is kept apart from the flight's. It works on the lift the collective asks
-  for, before the air down through the disc is taken off, and on a main rotor it grows with the lift an
-  upflow gives, so a flare with the collective down is damped as level flight is (Core 1.6.2.0).
+- The blades' turning inflow is kept apart from the flight's. On a main rotor it is
+  sized by the lift that holds `fitGrossMass` level, by the air's density and the rotor's speed, whatever the collective, and
+  over 1 g it grows to 1.8 times that at 3.5 g, then falls off: the dig in (`ROTOR_DAMP_G_GAIN`, `ROTOR_DAMP_G_PEAK`).
 - The cyclic's lift is the stick times its table, `rollLiftCoefTable[]` and `pitchLiftCoefTable[]`,
   by stick and airspeed, times `cyclicFade[]`'s scale. Main rotors only; a missing table is a config
   error and gives no cyclic lift.

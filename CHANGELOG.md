@@ -56,7 +56,7 @@
 - **A turn rate is deg/s at the fit weight, out of ground effect, the SAS off.** `pitchRate` and `rollRate` are the answer near the trim brought to full stick, the same at every airspeed; `yawRate` is how fast the hover is turning against the torque one second after the pedal
   goes to its stop. Or the author gives the pedal left in a hover at maximum gross mass, and it is a result. `ratefit.py`, `tailfit.py`, `windtunnel.py` and `diagnose.py` read them alike. `ratefit.py --check` prints the rate a second after full stick too, and both the net torque it is.
   `rateStick`, `smallPitch` and `smallRoll` are gone from the targets files.
-- **The pedals fade smoothly out of the hover.** `tailfit.py` solves every airspeed column: the response falls from the hover's to `rateYaw` in the shape of the pedal curve, there at neutral, to 1%. Going straight to the slower one swung the AH-6J at
+- **The pedals fade smoothly out of the hover.** `tailfit.py` solves every airspeed column: with `rateYaw` given, the response falls from the hover's to it in the shape of the pedal curve, there at neutral, to 1%; without it the pack's own fade is kept, as the UH-60's. Going straight to the slower one swung the AH-6J at
   20 kt, and too slow a one left it short of left pedal in a climb (both flown 2026-12-26).
 - **The aircraft are fitted ball centered,** `--wings-level-from 40`, and a tail has a column every 10 kt. Fitted at no sideslip, the AH-6J's pedals were neither neutral nor
   0.25 left at the speeds they should be.
@@ -109,7 +109,7 @@
   autorotation check, how to read the flight and what does not work.
 - **Packs that draw the stick or pedals** have to take the new sum. The AH-64D's `fza_anim_fnc_getEffInput`
   repeats the old one (`fn_rotorAnim.sqf`, `fn_controlsAnim.sqf`): it should call
-  `bmkhs_fnc_inputGetInterp`.
+  `bmkhs_fnc_inputFromTrim` and hold it to -1 to 1.
 - **A simple rotor resists the airframe's turning on every aircraft.** Its hub, and each blade
   position's inflow, took the airframe's turning only while Core's rigid body moved the aircraft.
   On an aircraft Arma's physics turns, and on the AH-64D while a wheel touched, they met the air at
@@ -268,10 +268,10 @@
   trim reads the table at the speed in the rotor disc's plane, a little under the airspeed, so the free trim landed elsewhere:
   3.89 for 3.3 deg at 140 kt on the AH-64D. Each speed is now solved with the whole table in place and every speed again until
   no cell moves, written to five decimals: 40 to 140 kt land on their targets. 20 kt is 19.24 for 20.
-- **The guide runs the tuning loop in place of steps 2 to 9** of "D. The fit, in order", with the pack author's go for the
+- **The guide may run the tuning loop in place of steps 2 to 9** of "D. The fit, in order", with the pack author's go for the
   aircraft; steps 1 and 10 to 12, and E to I, stay. Each pack keeps the loop's logs in its own helisim folder, `logs/`, kept
   out of every build by the same `.hemtt/project.toml` line in every pack, `**/logs/**`. The guide enforcer checks a loop
-  run before it starts and its log after. NOT FLOWN.
+  run before it starts and its log after. The loop has not finished a pass yet, and nothing it fitted has flown: the UH-60 was fitted on steps 2 to 9.
 - **`tuneloop.py` finishes the pass.** A step that ends STOPPED is logged with its misses and the loop goes on to the next
   step; the misses are listed at the end of the pass. It ended the run there before.
 - **`drag_trim.py`'s status lines keep the stall watch quiet** under `axisfit.py`, which printed a stack dump mid-run.
@@ -284,12 +284,11 @@
   `--log`. A fit with problems is written as reached, its problems listed after, exit 1; `ratefit.py` and `tailfit.py` write
   their best pass when the rates do not settle, and `ratefit.py` holds a speed that loses its trim at the lowest it trims at,
   fits the rest and writes them, the held speed listed as a problem (2026-12-22; it wrote nothing before). `--check` writes
-  nothing. The third piece of the tuning loop. NOT FLOWN.
+  nothing. The third piece of the tuning loop. The UH-60's cyclic and tail, written this way, are flown 2026-12-27.
 - **The targets file holds every input.** Torque is no longer a column: `curve = kt:torque% ...` is the power curve and each
   row's torque is read off it. `hover`, `peak`, and the optional `maxEndurance` and `hoverColl`, are the main rotor's.
   `rotortables.py` takes them from `--targets` in place of its command line; `--cruise-pitch` and `--cruise-kt` are gone.
-  A targets file that still has a torque column is refused (the OH-6A's, UH-60's and EC665's, converted when each is next
-  fitted).
+  A targets file that still has a torque column is refused, and is converted when its aircraft is next fitted. The UH-60's is.
 - **`drag_trim.py` fits every front drag row to the torque at max range speed.** Max range is the speed of the most distance
   per unit of fuel, given by the pack author at 0 ft (`maxRange`); its torque is the curve's there. Each row above is both
   times its share of 0 ft's (`maxRangeAlt`, `maxRangeShare`, `maxRangeTorqueShare`; the AH-64D's from `TASTable`'s RNG and
