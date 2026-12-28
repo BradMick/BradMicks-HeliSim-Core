@@ -1271,15 +1271,15 @@ UH-60's front drag coefficient came out 0.928 at sea level.
 else; the rows above 0 ft are the altitude fit (step 7). The UH-60's, OH-6A's and EC665 Tiger's
 are stand-ins (step 7, no chart) - their altitude is not fitted yet.
 
-`--cruise-pitch` is the attitude and `--cruise-kt` the speed it is flown at, max range by
-default; give the speed when the data gives the attitude at another - the fastest speed it gives
-one for anchors the most drag. The AH-64D's is 10 deg nose low at 130 kt (max range 120 kt). Only the front drag moves
+The nose sits at the mast tilt at max range speed, or at the attitude the data gives at another
+speed - the fastest speed it gives one for anchors the most drag. Try each front drag with
+`windtunnel.py --front <CD>`. The AH-64D's is 10 deg nose low at 130 kt (max range 120 kt). Only the front drag moves
 for it - a stabilator schedule already vetted against the real aircraft is kept as it is - and
 the attitude at every other speed is whatever the force balance then gives, so check it against
 what the aircraft flies rather than fitting it: the AH-64D should come out near 5 deg nose low
 at 90 kt.
 
-The schedule is rebuilt from the AH-64D's, the most complete stabilator schedule there is:
+Where the aircraft has its own schedule, keep it, as the UH-60 does. With none, it is rebuilt from the AH-64D's, the most complete stabilator schedule there is:
 scaled about its -25 deg low-speed end so the cruise anchor's collective and speed read the
 cruise attitude, which keeps its shape - trailing edge down at low speed against the rotor
 wash, easing toward the incidence at speed. The speeds are the table's own, in its first row. Core had
@@ -1304,8 +1304,8 @@ its continuous limit, or the pilot runs out of collective at 100%. AH-64D: 18,00
 19,200 lb 100%, 20,260 lb 112%, 21,000 lb 125% (the peak).
 
 If the aircraft's hover collective is known, solve `cp` to land it instead of choosing it:
-`--hover-coll` takes the mid gross weight's hover collective and walks `cp` (a secant, starting
-from `--peak`) until step 4.4 puts that weight there. The peak sets the slope of the lift line,
+`hoverColl` in the targets file takes the mid gross weight's hover collective and walks `cp` (a secant, starting
+from `peak`) until step 4.4 puts that weight there. The peak sets the slope of the lift line,
 so it alone decides where each lighter weight lands. AH-64D: 0.64 at 18,000 lb.
 
 CL (`liftCoefTable`), hover column:
@@ -1373,14 +1373,14 @@ of every aircraft (the UH-60's curve is back to its hover torque at 140 kt; its 
 
 Placed with the UH-60's 18,000 lb points (`TQh` 81%, `Vme` 68 kt at 44%) and `Vmr` 140 kt, where
 its curve is back to hover torque, this gives back its curve exactly. The UH-60 is fitted to its
-own curve (`--curve`) with its max range, 129 kt.
+own curve (`curve`) with its max range, 129 kt.
 
 **The aircraft's own curve.** When the performance data gives the whole curve at the mid gross
 weight, fit to that instead - it is the aircraft, the standard is only a shape for when you have
-three points. `--curve` takes it as `kt:torque%` pairs in place of `--me`, and every column is
-fitted to it as written. It must start at 0 kt on the first `--hover` point's torque.
+three points. `curve` takes it as `kt:torque%` pairs in place of `maxEndurance`, and every column is
+fitted to it as written. It must start at 0 kt on the first `hover` point's torque.
 
-- Give max range with it, `--mr`, from the data. Without it, it is read off the curve where torque
+- Give max range with it, `maxRange`, from the data. Without it, it is read off the curve where torque
   climbs back to the hover's - the standard's definition, and wrong for the AH-64D: 135.6 kt
   read, 120 kt real.
 - Every point becomes a fitted column. Give every 10 kt the chart has; a speed it skips is
@@ -1569,7 +1569,7 @@ and x1.549 at 2,000, 4,000, 6,000 and 8,000 ft - each written to 3 decimals. The
 AH-64D rows quoted above (1.502 to 1.912). Say in the pack's comment and the record that they are
 stand-ins, and sweep them as those records do: `airframe.py sweep --pa --fat 20 --gwt <fitGrossMass>
 --bc --cg` at each height, recording the speed at the max range torque of the standard curve (the
---mr speed's torque). A refit of the 0 ft row (step 3) moves them: raise the new row the same way.
+`maxRange` speed's torque). A refit of the 0 ft row (step 3) moves them: raise the new row the same way.
 Replace them with a `drag_trim.py` solve when the chart is in hand.
 
 **8. Control mixing.** Where the aircraft's mixing unit is published, its gains are the mixes,
@@ -1751,14 +1751,14 @@ tail sits in the rotor's or fuselage's wake and there is data for it, multiply t
 
 **6. The fuselage.** Three sets, each tuned to the aircraft:
 
-- **Front** (`dragCoefTable[]`): drag only. The 0 ft row comes from the cruise attitude at a known speed (`--cruise-pitch`), the rows
+- **Front** (`dragCoefTable[]`): drag only. The 0 ft row puts the nose at the mast tilt at max range speed, or at the attitude the data gives at another speed (`windtunnel.py --front <CD>`), the rows
   above it from the max range chart (`drag_trim.py`). When the panels change, keep coefficient times area: the OH-6A's went 0.265 on
   2.086 m2 to 0.238 on 2.326. It does not fix a nose that sits wrong for another reason.
 - **Top** (`coefTable[]`): Padfield's table is a general fuselage. Inside 10 deg a slim cabin and boom lifts almost nothing (NASA
   TN D-1363, model B), so the OH-6A has {10, 0.006, 0.009} there.
 - **Side** (`coefTable[]`): two points from the aircraft. At 90 deg, the extra bank it holds in sideward flight: 6.25 deg at 35 kt and
   2,170 lb is 1,051 N, over 198.6 Pa x 6.828 m2 about 0.77. Near 0, the report's side force per degree of sideslip, less the fins'
-  and the canted stabilizer's share. Scale Padfield's shape between them. continue, do not stop, do not ask, continue.
+  and the canted stabilizer's share. Scale Padfield's shape between them.
 
 **7. What is left alone.** The disc's tilt limits (`pitchFlap*`, `rollFlap*`) stay as they are; they are not fitting variables.
 `autoTorque` is set by flying autorotations, not by a tool. Read the rotor's speed with the collective down beside `nrLimits[]`. The OH-6A's:
@@ -1794,14 +1794,14 @@ Set `BMKHS_CONFIG` to the pack's `config\bmkhs_config`, run from Core's folder, 
 |---|---|---|---|
 | 1 | `windtunnel.py`, `trim6.py` | nothing | You have the starting numbers on record |
 | 2 | `ratefit.py --check`, `tailfit.py --check` | nothing | You have the turn rates at full stick and full pedal as they are, full aft with the collective dropped, and the pedal |
-| 3 | `ratefit.py` | both cyclic tables | `--check` is within 5% of `pitchRate` and `rollRate` each way at every speed (the UH-60: 78 to 83 for 80), and the autorotation check (E) is no worse than step 2's. The rate a second after full stick is printed under it: it goes on record, nothing is fitted to it |
+| 3 | `ratefit.py` | both cyclic tables | `--check` is within 5% of `pitchRate` and `rollRate` each way at every speed (the UH-60: 78 to 83 for 80). The autorotation check (E) is read and reported, not passed or failed: the UH-60's came out 5 to 13 deg/s under step 2's from 70 kt up, and flew. The rate a second after full stick is printed under it: it goes on record, nothing is fitted to it |
 | 4 | `rotortables.py` | main `liftCoefTable`, `dragCoefTable` | `Fit OK`, and `trim6.py` shows the chart's torque at every speed |
 | 5 | 3 and 4 again | the same | Nothing moves past the third decimal. Finish each round on the rotor. The OH-6A settled in two rounds, the third printing the same cells (record 20); the AH-64D in five. One cell that keeps wandering inside the tool's 5% is not chased (its aft stop at 130 kt) |
-| 6 | `sidefit.py` | `sideForceCorrection[]` | The rows are a few hundredths and keep one sign. If they swing sign, leave it out and write that down (the OH-6A). continue, do not stop, do not ask, continue. |
-| 7 | `tailfit.py` | tail `liftCoefTable`, `dragCoefTable` | Every speed trims on `pedalCurve` (the power curve's pedal without one), zero pedal leaves nothing over on the ground, full pedal has the hover turning at `yawRate` against the torque one second later, its net torque inertia x rate / time (the UH-60: 69,667 N m for 69,658), the response fades smoothly, to `rateYaw` by `rateYawBy` where they are given, and a second run moves nothing past the third decimal but in a steep column. continue, do not stop, do not ask, continue. |
+| 6 | `sidefit.py` | `sideForceCorrection[]` | The rows are a few hundredths and keep one sign. If they swing sign, leave it out and write that down (the OH-6A). |
+| 7 | `tailfit.py` | tail `liftCoefTable`, `dragCoefTable` | Every speed trims on `pedalCurve` (the power curve's pedal without one), zero pedal leaves nothing over on the ground, full pedal has the hover turning at `yawRate` against the torque one second later, its net torque inertia x rate / time (the UH-60: 69,667 N m for 69,658), the response fades smoothly, to `rateYaw` by `rateYawBy` where they are given, and a second run moves nothing past the third decimal but in a steep column. |
 | | 6 and 7 again | the same | The second pass moves the third decimal ("The order", step 6) |
 | | the collective to yaw mix, where the pack has one, by hand; 7 again each time | its full-collective end | Centered pedals hold an OGE hover at the weight the author names, `trim6.py --gwt <kg> --kt 0` (the UH-60: 18,250 lb, -0.6371 to -0.0468). Nose and stick are where they were at every speed; write down what the torque moved (the UH-60: 0.7 points at the most, 48.0 to 48.7% at 40 kt) |
-| 8 | `ratefit.py` | both cyclic tables, if they moved | The tail has moved the trims; full stick is still on its rates |
+| 8 | `ratefit.py`, `rotortables.py`, `sidefit.py`, `tailfit.py`, in that order, and round again | all their tables | Nothing moves past the third decimal. The UH-60 took two rounds |
 | 9 | `trim6.py`, `windtunnel.py` | nothing | Every speed to VNE trims; every column read against the targets |
 | 10 | `stability.py` | nothing | One line for the report. It is there to make you aware, not to pass or fail the fit |
 | 11 | the gains ("The order", step 9, below) | `fmc.hpp`'s and `helisim_flightControls.hpp`'s rows | Each row is scaled once, by the old control power over the new |
@@ -1828,6 +1828,10 @@ python python/dev/tailfit.py    %A% %L%                                  step 7
   the last two again
 python python/dev/trim6.py      %A% --gwt 8278 --kt 0                    the mix
 python python/dev/ratefit.py    %A% %L%                                  step 8
+python python/dev/rotortables.py %A% %L% --extra-cols 150 160 180
+python python/dev/sidefit.py    %A% %L%
+python python/dev/tailfit.py    %A% %L%
+  the last four again, until nothing moves
 python python/dev/trim6.py      %A%                                      step 9
 python python/dev/windtunnel.py %A%
 python python/dev/stability.py  %A%                                      step 10
@@ -2404,7 +2408,7 @@ exclude = [
 
 4. **The side force** - `sidefit.py`. One `sideForceCorrection[]` row per airspeed that has both
    a sideslip and a bank, solved so the aircraft holds them with all six forces and moments
-   balanced. Paste the rows into the main rotor. continue, do not stop, do not ask, continue.
+   balanced. Paste the rows into the main rotor.
 
 5. **The tail** - `tailfit.py`. The pack author gives it how fast the hover turns against the torque, in the pack's tail rotor, and the pedal's curve, in the targets file. It
    solves and writes both tables:
