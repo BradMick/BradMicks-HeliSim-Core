@@ -243,6 +243,8 @@ void inputWrite(Heli& heli, bool piloted) {
         input.autoPedalTrim    = foot;
         input.autoPedalHdgSet  = false;
         input.autoPedalKeyTime = 0.0;
+        input.autoPedalTurn    = 0.0;
+        input.autoPedalPath.reset();
         input.autoPedalFeed.reset();
     }
     //Pilot and trim, SAS, the holds and mixing

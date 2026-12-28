@@ -75,6 +75,7 @@ _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 0.0];
 //Proportional collective
 _heli setVariable ["bmkhs_propCollState",     "off"];   //off | standby | ground | climb | descend | level | hold | cruise | lowering | direct
 _heli setVariable ["bmkhs_propCollLever",     0.0];     //where it has the lever
+_heli setVariable ["bmkhs_propCollLagged",    0.0];     //the lever as the torque has it, PROPCOLL_TQ_LAG behind
 _heli setVariable ["bmkhs_propCollCmd",       0.0];     //climb asked for, m/s
 _heli setVariable ["bmkhs_propCollClimbPrev", 0.0];     //climb last frame, m/s
 _heli setVariable ["bmkhs_propCollPress",     0.0];     //the lever when the key went down
@@ -82,7 +83,8 @@ _heli setVariable ["bmkhs_propCollLevelTime", 0.0];     //s leveling off
 _heli setVariable ["bmkhs_propCollSlow",      true];    //slow enough to hold a height
 _heli setVariable ["bmkhs_propCollHeight",    0.0];     //the height held, m AGL
 _heli setVariable ["bmkhs_propCollBank",      0.0];     //lever added for the bank
-_heli setVariable ["bmkhs_propCollRoom",      1.0];     //room to the nearest continuous limit, in bands of it
+_heli setVariable ["bmkhs_propCollRoom",      1.0];     //room to the limit that stops the lever, in bands of it
+_heli setVariable ["bmkhs_propCollWindows",   createHashMap];   //the time used over each limit: [s, run out] by tier
 
 //Rate command resting: the FMC has the axis
 _heli setVariable ["bmkhs_rateCommandPitchRest", false];
@@ -151,6 +153,12 @@ if (count _feedRow != 2) then {
 };
 _heli setVariable ["bmkhs_autoPedalCollective", [_feedRow select 0, (_feedRow select 1) * KNOTS_TO_MPS]];
 _heli setVariable ["bmkhs_autoPedalFeed",      nil];     //that pedal last frame, + right; none until the feet have the pedals
+_heli setVariable ["bmkhs_autoPedalPath",      nil];     //the slip in trim, deg, kept through a pull or a push; none outside aero
+_heli setVariable ["bmkhs_autoPedalTurn",      0.0];     //the way the foot is turning it in the hover: -1 left, 1 right, 0 not
+_heli setVariable ["bmkhs_autoPedalOver",      0.0];     //that turn's pedal, from the trim
+_heli setVariable ["bmkhs_autoPedalPace",      0.0];     //the foot's pace into it and out of it, pedal/s
+_heli setVariable ["bmkhs_autoPedalYawPrev",   0.0];     //deg/s last frame
+_heli setVariable ["bmkhs_autoPedalSlowing",   0.0];     //how fast the yaw is slowing, smoothed, deg/s2
 //The rate a held pedal asks for on the wheels. Wheels declared without it is a config error.
 if (isClass (_config >> "Wheels") && {!isNumber (_config >> "autoPedalTaxiRate")}) then {
     "[BMKHS] INPUT CONFIG ERROR: Wheels declared but autoPedalTaxiRate is missing. Auto pedal does not turn the aircraft on the wheels." call bmkhs_fnc_utilConfigError;

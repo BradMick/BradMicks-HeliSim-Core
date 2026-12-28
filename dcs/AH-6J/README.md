@@ -82,7 +82,7 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
   | Pitch forward, back | W, S |
   | Roll left, right | A, D |
   | Pedal left, right | Q, E |
-  | Collective up, down | R, F - 500 fpm up or down; with Proportional Collective off, a quarter of its travel a second |
+  | Collective up, down | R, F - 1000 fpm up or down; with Proportional Collective off, a quarter of its travel a second |
   | Engines Start, Stop | RShift+Home, RShift+End |
   | Force Trim, Force Trim Reset, Sticky Control Interrupt | unbound, as in Arma |
 
@@ -97,7 +97,7 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
     get in.
   - "Enable Cyclic Force Feedback [INOP]" does nothing: the flight model has no force feedback.
 - **Proportional collective.** On the same page, the "Proportional Collective (keyboard)" check box, on by default. A held collective key climbs
-  or descends at 500 fpm; released, the aircraft levels off: under 40 kt it holds its height, faster the collective stays where it is. It stays
+  or descends at 1000 fpm; released, the aircraft levels off: under 40 kt it holds its height, faster the collective stays where it is. It stays
   inside the engine's continuous limits, 59 psi of torque, so a heavy AH-6J may not lift off: clear the box for 59 to 80 psi. A lever is not
   changed. A change is taken the next time you get in. Not flown yet.
 - **The flight log.** "Flight Log", under "HeliSim Debug" in DCS's controls, is unbound: bind a key.

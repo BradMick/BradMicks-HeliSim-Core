@@ -51,6 +51,7 @@ _heli setVariable ["bmkhs_rigidBodyForceImpulse",  [0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyMomentImpulse", [0.0, 0.0, 0.0]];
 //State: model center ASL m, velocity world m/s, attitude world, body rates model space rad/s in Arma's own sense
 _heli setVariable ["bmkhs_rigidBodyPos",           [0.0, 0.0, 0.0]];
+_heli setVariable ["bmkhs_rigidBodyMovedLogged",   -10.0];
 _heli setVariable ["bmkhs_rigidBodyVel",           [0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyDir",           [0.0, 1.0, 0.0]];
 _heli setVariable ["bmkhs_rigidBodyUp",            [0.0, 0.0, 1.0]];

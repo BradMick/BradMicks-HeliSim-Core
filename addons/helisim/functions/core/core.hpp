@@ -324,6 +324,9 @@
 //is subtracted outside it so the response has no step at the edge. The slip channels only: a held
 //heading has no band, in the hover or on the wheels.
 #define AUTOPEDAL_AERO_DEADBAND_G     0.004
+#define AUTOPEDAL_AERO_G_IN           0.15    //g off 1 - inside this the ball has all of the pedal
+#define AUTOPEDAL_AERO_G_OUT          0.40    //and past this none: the nose is kept on its trimmed slip
+#define AUTOPEDAL_AERO_PATH_TIME      2.0     //s the trimmed slip is smoothed over
 #define AUTOPEDAL_NTT_DEADBAND_DEG    0.750
 //Forward speed at which the pedals hand over from heading hold to nose-to-tail trim
 #define AUTOPEDAL_NTT_SPD             5.144   //10kt forward
@@ -336,6 +339,10 @@
 #define AUTOPEDAL_FOOT_RATE_PER       8.0     //pedal/s per unit of pedal still to go
 #define AUTOPEDAL_FOOT_RATE_MAX       1.0     //pedal/s - a full stroke
 #define AUTOPEDAL_FEEL               0.01    //pedal per deg/s of yaw left - foot settles where the yaw stops
+#define AUTOPEDAL_PUSH_TIME           0.2     //s the foot takes to a turn's pedal in the hover
+#define AUTOPEDAL_RELEASE_TIME        0.25    //s it takes back to the trim, let go
+#define AUTOPEDAL_COAST_DPS           10.0    //deg/s - let go, a turn slower than this that has stopped slowing is over
+#define AUTOPEDAL_COAST_DPS2          3.0     //deg/s2 - slowing by less than this it has stopped slowing
 #define AUTOPEDAL_FOOT_ARRIVED        0.01    //foot this close to the pedal it eases to is on it
 #define AUTOPEDAL_HDG_SETTLE_DPS      2.0     //deg/s - under it the yaw has stopped
 //A pedal key's tap in the hover moves the heading held; down longer than TAP_TIME it is a turn
@@ -364,6 +371,9 @@
 #define RIGID_BODY_RATE_MAX_PITCH     240.0   //deg/s
 #define RIGID_BODY_RATE_MAX_ROLL      240.0   //deg/s
 #define RIGID_BODY_RATE_MAX_YAW       240.0    //deg/s
+#define RIGID_BODY_MOVED_DIST         1.0     //m - further than this and twice its own travel from where Core put it, something else moved it
+#define RIGID_BODY_MOVED_DEG          5.0     //deg - the same for its heading
+#define RIGID_BODY_MOVED_SPEED        10.0    //m/s - moved while slower than this it is stopped where it was put
 #define RIGID_BODY_SPEED_MAX          128.6   //m/s, 250 kt - the rotor and drag tables stop at 180 kt
 //A control's hand-off (inputScheme): the travel, of -1..1, a stick, pedal, lever or mouse has to move from where it rested to take
 //its axis from the keys or auto pedal
@@ -406,8 +416,8 @@
 #define PLACE_EMPTY_RANGE             5000.0  //m - how far below it a roof or a deck is looked for
 
 //PROPORTIONAL COLLECTIVE, the keyboard's: a key is a climb rate, held inside the engines' continuous limits.
-#define PROPCOLL_CLIMB                2.54    //m/s - 500 fpm, up or down
-#define PROPCOLL_CLIMB_ACC            2.54    //m/s2 - the climb asked for is reached, and left, in 1 s
+#define PROPCOLL_CLIMB                5.08    //m/s - 1000 fpm, up or down
+#define PROPCOLL_CLIMB_ACC            2.54    //m/s2 - the climb asked for is reached, and left, in 2 s
 #define PROPCOLL_KP                   2.0     //m/s2 of lift per m/s off the climb asked for
 #define PROPCOLL_KI                   1.0     //and per m/s off it, each second
 #define PROPCOLL_ACC_MIN              5.0     //m/s2 per unit of lever - the least the rotor is taken to give
@@ -420,10 +430,15 @@
 #define PROPCOLL_HOLD_IN_KTS          35.0    //and under this held again
 #define PROPCOLL_HOLD_GAIN            0.5     //m/s of climb per m off the height
 #define PROPCOLL_TURN_RATE            3.0     //deg/s - standard rate, past its bank no more lift is added
+#define PROPCOLL_TQ_LAG               0.5     //s the torque trails the lever by (UH-60, 2026-12-27 23:02 log)
 #define PROPCOLL_TQ_BAND              0.10    //share of a limit inside which the lever rises slower
 #define PROPCOLL_TGT_BAND             0.05
 #define PROPCOLL_NG_BAND              0.02
 #define PROPCOLL_LIMIT_RATE           0.1     //lever/s a band from the limit, up under it and down over it
+#define PROPCOLL_WINDOW_MIN           150.0   //s - time allowed over a limit is used from this long up; a shorter transient is not
+#define PROPCOLL_WINDOW_LEAD          20.0    //s before a window runs out that the lever starts down
+#define PROPCOLL_WINDOW_EASE          0.01    //lever/s, down out of a window that has run out
+#define PROPCOLL_WINDOW_UNDER         0.01    //share of a limit it stays under it by, its window run out or nothing allowed over it
 #define PROPCOLL_DROP_MAX             1.0     //lever/s, no engine driving the rotor
 #define PROPCOLL_DROP_PER             4.0     //lever/s per unit of lever still to go
 #define PROPCOLL_DROP_MIN             0.2

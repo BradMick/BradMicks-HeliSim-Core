@@ -112,8 +112,9 @@ for "_i" from 0 to (_engines - 1) do {
 (getAllHitPointsDamage _heli) params [["_names", []], "", ["_dmg", []]];
 private _full = true;
 {
-    private _heldByLock = _locked && {(toLower (_names select _forEachIndex)) in _rotorHp};
-    if (!_heldByLock && {_x > GSTRESS_REPAIR_MARK}) exitWith { _full = false };
+    //Under the lock the rotor's own damage, unless the repair has reached its hitpoint
+    private _value = if (_locked && {(toLower (_names select _forEachIndex)) in _rotorHp}) then { _x min (_heli getVariable "bmkhs_rtrLockDmg") } else { _x };
+    if (_value > GSTRESS_REPAIR_MARK) exitWith { _full = false };
 } forEach _dmg;
 diag_log text format ["[BMKHS] repair on %1: full %2, fatigue %3", typeOf _heli, _full, _heli getVariable "bmkhs_gFatigue"];
 if (_full) then {

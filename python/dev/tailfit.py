@@ -14,7 +14,7 @@ From the targets file:
 The fit is at the pack's fitGrossMass on a standard day, sea level and 15 C, out of ground effect: it stops if the targets file
 is at another weight or in other air. The power curve (curve) is the targets file's.
 
-What is flown is what is meant: the pedal goes to its stop and is held, and the yaw rate RATE_SECS later is read. Nothing is scaled. At speed
+What is flown is what is meant: the pedal goes to its stop, and the yaw rate RATE_SECS later is read. Nothing is scaled. At speed
 it is the mean of left and right, the pedal having more travel one way than the other.
 
 How, for a counter-clockwise main rotor; a clockwise one is mirrored:
@@ -111,7 +111,7 @@ class FreeTail:
 
 def pedal_rate(af, t, s, gwt, rho, pa):
     """How fast the aircraft is turning RATE_SECS after the pedal goes to its stop from the trim t, deg/s the way the pedal goes, s + right,
-    everything else held, the SAS off."""
+    everything else at its trim, the SAS off."""
     return stop_turn(af, t, s, gwt, rho, pa, RATE_SECS)[-1][1]
 
 
@@ -121,8 +121,8 @@ def net_torque(axis, degs):
 
 
 def stop_turn(af, t, s, gwt, rho, pa, secs=8.0):
-    """[(seconds, deg/s the way the pedal goes)] with the pedal pushed to its stop from the trim t and held there, s + right, everything
-    else held, the SAS off."""
+    """[(seconds, deg/s the way the pedal goes)] with the pedal pushed to its stop from the trim t, s + right, everything
+    else at its trim, the SAS off."""
     trimmed = S.held(t, sas=False)
 
     def controls(sec, obs, b):
@@ -457,7 +457,7 @@ def report_flat_pitch(af, gwt, rho, pa):
 
 def report_stop(af, t, gwt, rho, pa):
     """The hover's turn with the pedal at the stop, second by second, each way."""
-    print('Hover, the pedal to its stop and held, deg/s, the SAS off:')
+    print('Hover, turn rate after the pedal goes to its stop, second by second, deg/s, the SAS off:')
     for s, way in ((-1.0, 'left'), (1.0, 'right')):
         o = stop_turn(af, t, s, gwt, rho, pa)
         print('  %-5s ' % way + '  '.join('%.1f s %.0f' % (v[0], v[1]) for v in o if abs(v[0] * 2 - round(v[0] * 2)) < 1e-3) + '  | nose and bank off trim at the end %+.0f %+.0f deg' % (o[-1][2], o[-1][3]))

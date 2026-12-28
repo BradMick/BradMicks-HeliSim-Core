@@ -28,6 +28,7 @@ Returns:
 
 #include "functions/core/core.hpp"
 #include "functions/engine/engine.hpp"
+#include "functions/systems/systems.hpp"
 
 namespace bmkhs {
 
@@ -62,7 +63,8 @@ void engineUpdate(Heli& heli) {
     const auto unlockRotor = [&heli] {
         if (!heli.damage.shiftLocked) return;
         heli.damage.shiftLocked = false;
-        damageSet(heli, "mainRotor", 0.0);
+        //The damage it had, back on it
+        damageSet(heli, "mainRotor", heli.damage.rtrLockDmg);
     };
     const auto lever = [&heli](std::size_t e, int position) { controlSet(heli, "eng" + std::to_string(e + 1) + "PwrLvr", position); };
 
@@ -113,8 +115,21 @@ void engineUpdate(Heli& heli) {
         //what stops the player spinning it up with the throttle.
         if (allOff && rtrRpm < 0.1) {
             engineOn(false);
-            damageSet(heli, "mainRotor", 0.9);
-            heli.damage.shiftLocked = true;
+            const double rtrDmg = damageGet(heli, "mainRotor");
+            if (rtrDmg >= 1.0) {
+                //Destroyed: it cannot turn, and stays so until it is repaired
+                heli.damage.shiftLocked = false;
+            } else {
+                //Its own damage is kept while the lock has the hitpoint. Off 0.9 with the lock on, it has been hit or repaired
+                const double off = rtrDmg - 0.9;
+                if (!heli.damage.shiftLocked || off < -SYS_RTR_LOCK_TOL) {
+                    heli.damage.rtrLockDmg = rtrDmg;
+                } else if (off > SYS_RTR_LOCK_TOL) {
+                    heli.damage.rtrLockDmg = std::min(heli.damage.rtrLockDmg + off, 1.0);
+                }
+                heli.damage.shiftLocked = heli.damage.rtrLockDmg < 1.0;
+                damageSet(heli, "mainRotor", heli.damage.shiftLocked ? 0.9 : 1.0);
+            }
         } else {
             engineOn(damageGet(heli, "mainRotor") <= 0.9 && (!allOff || rtrRpm >= 0.5));
             unlockRotor();

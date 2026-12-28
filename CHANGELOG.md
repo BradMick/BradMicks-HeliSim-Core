@@ -16,6 +16,23 @@
 - **A new mission starts with an undamaged aircraft on the DLL.** Arma keeps the DLL loaded from one mission to the next, and the aircraft are numbered from 1 again in
   each, so a new one got what was left of the last one's: after a crash that emptied a reservoir, every mission after it began with both hydraulic levels at 0 (the AH-64D,
   2026-12-27 19:24 log). `fn_dllStart` now has the DLL wipe the number first, as DCS does at every start. Flown on the AH-64D 2026-12-27: crashed, restarted, both levels full.
+- **The proportional collective uses the time a limit allows.** It stopped at the first line of every limit, so the UH-60 hovered at 92 to 94% torque, held by a TGT that is good for 30 minutes. A limit
+  that may be exceeded for 2.5 minutes or more no longer stops it; the first that allows less does, torque, TGT or Ng. The UH-60 goes to 120% under 80 kt and 100% over it. 20 s before the time runs out the lever
+  eases back under the line, and the time returns as long as the aircraft stays under it. Every aircraft's own tables, no pack change. The flight director still stops at the first torque line. SQF and DLL alike
+  (`inputProportionalCollective`). Flown on the UH-60 2026-12-27.
+- **The proportional collective climbs and descends at 1000 fpm,** in place of 500, and no longer runs past the torque limit. The torque trails the lever by about half a second, so from a hover the lever was past 120% before the
+  limit saw it: the UH-60 reached 135% for 1.5 s and its rotor 90%. The limit is met on the torque the lever is heading for, from the rotor's drag table. SQF and DLL alike. Flown on the UH-60 2026-12-28: 111% at the most and the rotor 97%; the stop at 120% itself was not reached.
+- **Auto pedal turns the hover the way a pilot's feet do.** A held key puts the foot on one pedal and leaves it there, where it chased the rate from stop to stop: the pedal whose yaw moment is zero at the tail rotor's
+  `yawRate`, the SAS off, with what the SAS takes out added. The turn flown on the UH-60 2026-12-27, "acts much better". Let go, the foot goes to the same pedal the other way, by the share of `yawRate` the nose still has, and eases back to the trim as it stops. Flown on the UH-60 2026-12-27.
+  Taps are the same, and so are the keys past the hover and on the wheels. No pack change. `inputTurnPedal`, `inputAutoPedal`, SQF and DLL alike.
+- **Auto pedal no longer takes a moving foot as the hover's trim.** In a press's first quarter second, before it is known for a tap or a turn, the foot was already on its way and was stored as the pedal that holds the heading. Flown on the UH-60 2026-12-27.
+- **Auto pedal keeps the nose on the flight path through a pull or a push.** On a cyclic climb and pushover it put 10 to 14 deg of slip on an aircraft that had none: the rotor's side force goes with g, the ball moves with it, and
+  the foot chased the ball. Over 50 ft and 50 kt it steers by the ball within 0.15 g of 1 g, and past 0.4 g off it not at all: it keeps the slip it had in trim, on `pidAutoPedalNtt[]`'s kp, the yaw damped. In the rig on the flown
+  stick, the UH-60: 11.1 and 9.6 deg to 1.8 and 2.7, and 13.4 to 4.4 in a 47 deg bank. No pack change. `inputAutoPedal`, SQF and DLL alike. Flown on the UH-60 2026-12-27, 0.1 to 5.6 g and to 81 deg of bank: 5 deg at the most.
+- **A shutdown no longer repairs the main rotor.** The lock that keeps a stopped rotor from being spun up holds its hitpoint at 0.9, and set it to 0 as it let go, so a destroyed rotor came back whole. Its own damage is kept
+  through the lock and put back, and a destroyed one is never locked. With systems on, SQF and DLL alike (`engineUpdate`). A destroyed rotor through a shutdown flown on the UH-60, on the DLL, 2026-12-28; a damaged one, a repair and the SQF NOT FLOWN.
+- **An aircraft can be moved by Zeus or a script.** Core wrote its own position back every frame, so a drag snapped back to where it started. Something else putting it further than its own travel accounts for, it now goes on from
+  there: parked, flying, or in the second an empty one waits in the air. `rigidBodyUpdate`, `suspensionUpdate`, `corePlaceEmpty`. The RPT says `[BMKHS] MOVED`. NOT FLOWN.
 ### DCS
 - **Proportional Collective, a check box in the special options,** under the trim modes, on by default. The collective keys climb or descend at 500 fpm inside
   the engine's continuous limits, and level off when released; a lever is not changed. An AH-6J too heavy to hover at 59 psi does not lift off with it on. Flown in DCS 2026-12-27.

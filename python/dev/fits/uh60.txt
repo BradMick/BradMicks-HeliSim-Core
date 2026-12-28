@@ -1,35 +1,41 @@
-UH-60 - fit record. What the aircraft is now, and why. Flown and accepted 2026-12-27, "we are there".
+UH-60 - fit record. What the aircraft is now, and why. Refitted 2026-12-27 to a true 80 / 80 / 80, one second after full control, and flown that evening and 2026-12-28 with no fault put to it. The build before it was accepted the same day, "we are there".
 Updated in place: a line that stops being true is changed or cut. Git holds what it said before (the full log to 2026-12-27 is at eabd304).
 
-Pack      G:\H-60, addons\h60_helisim. Flown build: pack 17:51, Core 17:44, the DLL, 2026-12-27; pack commit e5f04f17, Core eabd304
+Pack      G:\H-60, addons\h60_helisim. Accepted build: pack 17:51, Core 17:44, the DLL, 2026-12-27; pack commit e5f04f17, Core eabd304. The refit on it: pack 20:52, 2026-12-27
 Targets   python/dev/fits/uh60_targets.txt, the real aircraft's numbers and their sources
-Printouts and the tables as flown: logs/standard_2026-12-27 in the pack. The method: the guide, "Refitting an aircraft, start to finish"
+Printouts and tables: the refit's in the pack's logs/refit_2026-12-27k, the accepted build's in logs/standard_2026-12-27. The method: the guide, "Refitting an aircraft, start to finish"
 
 ==============================================================================
 AS IT STANDS, 18,000 lb, sea level, 15 C, OGE, the SAS off, on the rig
 
-Rates     pitchRate 80, rollRate 80, yawRate 80, deg/s: the author's
-  a second after full stick (ratefit.py)               pitch 101 to 133 for the 80, roll 71 to 88, 0 to 140 kt. It was fitted on an older reading of the stick, gone since, and flown and accepted so
-  a second after full pedal in the hover               80 against the torque, 116 with it. Net torque 69,667 N m for 69,658 (inertia x rate / time)
-  full left pedal at speed, a second after             28 at 60 kt, 7 at 100, -4 at 140
-  full aft, the collective dropped, the same           112 / 120 / 107 / 100 / 94 / 75 at 0 / 40 / 70 / 100 / 120 / 140 kt, without cyclicFade[], which halves it in the game
+Rates     pitchRate 80, rollRate 80, yawRate 80, deg/s one second after full control: the author's
+  pitch                                                79 to 87 forward, 75 to 83 aft, 0 to 140 kt, the mean 81.0. 68,500 to 79,222 N m for 72,906 (inertia x rate / time). The accepted build 101 to 133, the mean 116.0
+  roll                                                 77 to 79 left, 81 to 83 right, the mean 80.2. 8,533 to 9,183 N m for 8,820. The accepted build 71 to 88
+  the hover, full pedal                                80 against the torque, 115 with it. 69,666 N m for 69,658
+  full left pedal at speed                             28 at 60 kt, 7 at 100, -4 at 140
+  Over 5% off a way: pitch in the hover 86 / 75, at 20 kt 85 / 76, at 140 kt 87 forward. The tool goes by the mean of the two ways
+  full aft, the collective dropped, without cyclicFade[], which halves it in the game:
+                          kt    0     20     40     70     90    100    120    130    140
+    the refit                  70     69     79     81     79     76     61     50     37
+    the accepted build        112    114    120    107    101    100     94     87     75
 
 Trim, trim6.py          kt    0     20     40     70     90    100    120    130    140
-  torque, %                81.4   63.5   48.7   44.3   46.2   50.1   62.0   70.0   81.0     the chart: 81 63 48 44 46 50 62 70 81
-  nose, deg               +1.39  +1.50  +0.83  -1.13  -2.19  -2.86  -3.93  -4.18  -4.25     real: - +2.0 +0.2 -0.2 -0.2 -0.3 -0.8 -2.2 -3.5
-  stick, + forward         0.00  -0.02  -0.02  -0.04  -0.04  -0.01  +0.09  +0.16  +0.25     real: - -0.05 -0.11 +0.02 +0.12 +0.17 +0.26 +0.25 +0.25
-  stick, + left           -0.11  -0.08  -0.08  -0.06  -0.07  -0.08  -0.11  -0.12  -0.13     no real value
+  torque, %                80.9   63.1   48.1   44.0   46.1   50.1   62.1   70.0   80.9     the chart: 81 63 48 44 46 50 62 70 81
+  nose, deg               +0.68  +1.14  +0.67  -1.06  -1.86  -2.34  -2.95  -2.84  -2.69     real: - +2.0 +0.2 -0.2 -0.2 -0.3 -0.8 -2.2 -3.5
+  stick, + forward         0.00  -0.01  -0.01  -0.03  -0.02  +0.03  +0.15  +0.25  +0.36     real: - -0.05 -0.11 +0.02 +0.12 +0.17 +0.26 +0.25 +0.25
+  stick, + left           -0.12  -0.08  -0.08  -0.06  -0.07  -0.08  -0.10  -0.12  -0.13     no real value
   pedal, + right           0.00  +0.03  +0.05  +0.05   0.00  -0.04  -0.14  -0.19  -0.25     the author's curve, 90:0 140:-0.25, not the flight test's
-Hover     18,250 lb pedal and fore-aft stick 0.000. 22,000 lb 0.04 left, 105% torque. 23,500 lb 0.06 left, 115%
-Zero pedal on the ground, collective down: 0.003 kNm left over
-stability.py: UNSTABLE in pitch at 70, 130 and 140 kt with the controls held 40 s: 25, 1.6 and 3.4 deg. Static pitch +0.08 kNm per deg at 140 kt. Flown, not felt
+Hover     18,250 lb pedal and fore-aft stick 0.000. 23,500 lb 0.06 left, 115% torque
+Zero pedal on the ground, collective down: 0.000 kNm left over
+The run   table D from the accepted tables, logs/refit_2026-12-27k: 01 the start, 31 to 34 cyclic and rotor, 41 to 44 side force and tail, 51 the mix, 811 to 824 step 8, two rounds, the second moving 0.0002 at the most, 90 the check, 91 the gains,
+  92 to 94 the bench, 99 as built. No step stopped, no speed lost its trim
 
 ==============================================================================
 WHAT IT STANDS ON
 
-Hovers    18,000 / 22,000 / 23,500 lb at 81 / 105 / 115% torque, collective 0.603 / 0.759 / 0.818
+Hovers    18,000 / 22,000 / 23,500 lb at 81 / 105 / 115% torque, collective 0.603 / 0.760 / 0.818
 Curve     the author: "that is the curve for the uh-60, that's accurate data". It ends at 140 kt; 150 and up is extrapolated, --extra-cols 150 160 180
-Max range 129 kt, the author. The front drag's 0 ft row, 0.928, was solved to put the nose at the mast's tilt, 3.0 deg down, there. On today's cyclic and tail it trims about 4.2 down; the drag has not been solved again
+Max range 129 kt, the author. The front drag's 0 ft row, 0.928, was solved to put the nose at the mast's tilt, 3.0 deg down, there. On today's cyclic and tail it trims about 2.9 down; the drag has not been solved again
   The rows above 0 ft are a stand-in, 1.122 / 1.191 / 1.287 / 1.437 at 2,000 to 8,000 ft: the 0 ft row raised as the AH-64D's fitted rows rise over its own. No max range chart is in hand
 Inertia   52215 / 6317 / 49889, yz 2552 kg m2: published at 16,000 lb, 38,512 / 4,659 / 36,796 slug ft2, Ixz 1,882
   NASA TM-85890 table 1 gives 37,200 in yaw at 16,400 lb; CR-166309 table 4.2 36,887 at 16,001 lb
@@ -41,16 +47,18 @@ Fin       its scale has not been checked since Core 1.6.2 measured swept panels 
 Mixing    the mixing unit's: NASA CR-166309 figs. 5.1.6(a)-(d), fig. 6.3.1 and p. 5.5-20, NASA TM-85890 table 2. Collective 10 in = 0..1, cyclic +/-5 in, pedal +/-2.69 in = -1..1, head stops 36.5 / 4.5 deg
   CollectiveToPitch 0.328, CollectiveToRoll 0.320, PedalToYaw 0.069 as published
   CollectiveToYaw 0.422 to -0.0468, not the unit's 0.844 to -0.156: centered pedals hold an OGE hover at 18,250 lb, the author
-  CollectiveTailCantToPitch -0.5513 at full, gone by 90 kt: the canted tail rotor pushes the nose down 22.5 kNm in the hover, and without it the aircraft nosed over at lift-off
+  CollectiveTailCantToPitch -0.6736 at full (-0.5513 on the accepted build, whose stick was stronger: left there the hover took 0.075 aft), gone by 90 kt: the canted tail rotor pushes the nose down 22.5 kNm in the hover, and without it the aircraft nosed over at lift-off
   YawToPitch 0.060, not the unit's 0.309: at full value auto pedal's stroke through 50 kt pitched the nose up past the attitude hold
   CollectiveAirspeedToYaw zero, not sourced
 
-Yaw rows  sized by the tail's lift in the hover, full left less full right: 1.422. The rows that flew before were sized for 0.630, x0.443
-  pidRateCommandYaw {0.05, 0.02, 0.01, 1} and pidAutoPedalHdg {0.04, 0.01, 0.025, 1} are tuned on loopbench.py, not scaled
-  The key, for 80: left 36 / 69 / 79 / 84 at 1 / 1.5 / 2 / 3 s; right 46 / 93 / 90 / 80, 103 at the most
+Gains     old over new, the accepted build's rows and rates the old, both from ratefit.py --check: pitch 1.4325 (116.0 over 81.0), roll 1.0024 (80.4 over 80.2), yaw 1.0057 (the tail's lift in the hover, full left less full right, 1.422 over 1.414)
+  pidRateCommandYaw {0.05, 0.02, 0.01, 1}, as flown, and pidAutoPedalHdg {0.035, 0.00875, 0.022, 1} are tuned on loopbench.py, not scaled
+  The key, for 80: left 36 / 68 / 79 / 84 at 1 / 1.5 / 2 / 3 s; right 45 / 93 / 90 / 80, 103 at the most
+  The heading hold: the accepted row, 0.04 / 0.01 / 0.025, at 1.5 times itself still swung at 14.6 deg/s 8 s after a 3.2 s left turn. The new one: turns of 1, 1.5, 2.2 and 3.2 s each way, 0.5 deg/s or less 5 s after; at 1.5 times the row 0.6 or less, but for the 3.2 s left turn, 3.0 at 4.8 s and 0.7 at 5.3;
+    the nose comes back up to 12 deg after a left turn; one tap 0.8 deg at half a second and 1 in all, ten quick ones 10.2 each way
 
 ==============================================================================
-FLOWN, 2026-12-27, the MH-60M DAP, about 8,680 kg, the DLL, the SAS on
+FLOWN, 2026-12-27, before the refit, the MH-60M DAP, about 8,680 kg, the DLL, the SAS on
 
 17:18   the dig in alone on these pitch and roll tables, to 4.9 g. "The pitch and roll response looked right"
   Forward 92 deg/s a second after a full key at 117 kt. Aft 74 a second into a pull begun at 62 kt in a 73 deg bank, the stick at 0.74 and 31 kt by then
@@ -76,7 +84,8 @@ WHAT DID NOT WORK - do not go back to one without a new reason
 OPEN
 
 - Auto pedal's ball row in a hard turn: 14.6 deg of sideslip out of a 68 deg bank at 2.4 g, for under 7 on the author's feet at 82 deg and 2.8 g
-- The SQF is not flown. Nor a steady full power climb, an autorotation on this build, or the holds
-- The nose is 2 to 3 deg low from 90 to 120 kt against the flight test, the price of the 3.0 deg at max range
+- An autorotation on the refit is not flown. With the collective down at 120 / 130 kt 61 / 50 deg/s of aft stick where the accepted build has 94 / 87
+- The SQF is not flown. Nor a steady full power climb, an autorotation on the tail that was accepted, or the holds
+- The nose is about 2 deg low from 90 to 120 kt against the flight test, the price of the 3.0 deg at max range
 - loopbench.py replays the 14:54 autorotation from t 195 on, and not from t 190: 11.7 deg nose up where it flew 3.0 down. Not looked into
 - The front drag above 0 ft, the fin's scale, and one stabilator surface across both sides: above

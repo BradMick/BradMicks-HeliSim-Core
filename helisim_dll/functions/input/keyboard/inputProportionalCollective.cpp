@@ -4,9 +4,16 @@ Function: inputProportionalCollective
 Description:
     The keyboard's proportional collective: a held key asks for a climb or a
     descent of PROPCOLL_CLIMB and the lever is moved to give it, inside the
-    engines' continuous limits. Released, the aircraft levels off - slow, it
-    holds its height; fast, the lever stays where it is. The states are
-    PropCollState's.
+    engines' limits. Released, the aircraft levels off - slow, it holds its
+    height; fast, the lever stays where it is. The states are PropCollState's.
+
+    A limit that may be exceeded for PROPCOLL_WINDOW_MIN or more does not stop
+    the lever until that time is used; the first that allows less does. Its time
+    used, the lever comes back under it, and the time returns second for second.
+
+    The torque trails the lever, so its limit is met on the torque the lever is
+    heading for: the reading, by what the main rotors' drag tables give for the
+    lever over what they gave for it PROPCOLL_TQ_LAG ago.
 
     The climb loop works in vertical acceleration, over what the main rotors'
     lift tables give for the lever at this weight, speed, rpm and air.
@@ -46,6 +53,7 @@ double inputProportionalCollective(Heli& heli, double deltaTime) {
     if (was == PropCollState::off || was == PropCollState::standby) {
         lever     = input.collectiveOutput;
         climbPrev = climb;
+        input.propCollLagged = lever;
     }
 
     //Under this speed the height is held
@@ -104,33 +112,77 @@ double inputProportionalCollective(Heli& heli, double deltaTime) {
     const double low   = std::max(coll - PROPCOLL_SLOPE_STEP, 0.0);
     const double high  = std::min(coll + PROPCOLL_SLOPE_STEP, 1.0);
     double lift        = 0.0;
+    //The rotors' drag at the lever and at the one the torque has yet to leave
+    input.propCollLagged += (lever - input.propCollLagged) * (1.0 - std::exp(-deltaTime / PROPCOLL_TQ_LAG));
+    double dragLever  = 0.0;
+    double dragLagged = 0.0;
     for (const SimpleRotor& rotor : heli.simpleRotors) {
         if (rotor.type != MAIN) continue;
         const auto liftCoef = [&](double control) {
             const double tableKey = rotor.controlMap.empty() ? control : mathLinearInterp(rotor.controlMap, control)[1];
             return mathLinearInterp2D(rotor.liftCoefTable, tableKey, velXY);
         };
+        const auto dragCoef = [&](double control) {
+            const double tableKey = rotor.controlMap.empty() ? control : mathLinearInterp(rotor.controlMap, control)[1];
+            return mathLinearInterp2D(rotor.dragCoefTable, tableKey, velXY);
+        };
+        dragLever  += dragCoef(lever);
+        dragLagged += dragCoef(input.propCollLagged);
         const double bladeVel = (2.0 * std::numbers::pi) * ((heli.xmsnOutputRpm / rotor.gearRatio) / 60.0) * rotor.bladeRadius * 0.75;
         const double bladeDyn = 0.5 * heli.environment.rho * rotor.bladeRadius * rotor.bladeChord * (bladeVel * bladeVel);
         lift += rotor.numBlades * bladeDyn * ((liftCoef(high) - liftCoef(low)) / (high - low));
     }
+    const double ahead       = (dragLagged > 0.0) ? dragLever / dragLagged : 1.0;
     const double accPerLever = std::max(lift / std::max(heli.mass.gwt, 1.0), PROPCOLL_ACC_MIN);
 
     /////////////////////////////////////////////////////////////////////////////////////////////
-    // Continuous limits    /////////////////////////////////////////////////////////////////////
+    // Limits               /////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////////////////////
-    //The least room to a first book limit on any engine driving the rotor, in bands of it: 1 and over is clear of it, 0 is on it
+    //The least room to the limit that stops the lever, on any engine driving the rotor, in bands of it: 1 and over is clear of it, 0 is on it
     double room = 1.0;
-    const auto limited = [&room](const std::vector<std::array<double, 3>>& tiers, double reading, double band) {
-        if (!tiers.empty()) room = std::min(room, (1.0 - (reading / tiers[0][0])) / band);
+    bool easing = false;
+    const auto limited = [&](const std::vector<std::array<double, 3>>& tiers, double value, double band, std::vector<PropCollWindow>& clock, double heading = 1.0) {
+        if (tiers.empty()) return;
+        const std::size_t last = tiers.size() - 1;
+        if (clock.size() < tiers.size()) clock.resize(tiers.size());
+
+        //The time used in each tier, and the first tier that stops the lever
+        std::size_t stop = tiers.size();
+        for (std::size_t t = 0; t < tiers.size(); ++t) {
+            const double limit     = tiers[t][0];
+            const double seconds   = tiers[t][1];
+            const double ceiling   = (t == last) ? 1e10 : tiers[t + 1][0];
+            PropCollWindow& window = clock[t];
+            if (value > limit) {
+                if (value <= ceiling) window.used = std::min(window.used + deltaTime, seconds);
+                window.spent = window.spent || window.used >= (seconds - PROPCOLL_WINDOW_LEAD);
+            } else {
+                window.used  = std::max(window.used - deltaTime, 0.0);
+                window.spent = window.spent && window.used > 0.0;
+            }
+            if (stop > last && (window.spent || seconds < PROPCOLL_WINDOW_MIN)) stop = t;
+        }
+        stop = std::min(stop, last);
+
+        double line          = tiers[stop][0];
+        const double allowed = tiers[stop][1];
+        const bool runOut    = allowed >= PROPCOLL_WINDOW_MIN && clock[stop].spent;
+        if (runOut || (stop > 0 && allowed <= 0.0)) line *= 1.0 - PROPCOLL_WINDOW_UNDER;
+        const double left = (1.0 - ((value * heading) / line)) / band;
+        if (left < room) {
+            room   = left;
+            easing = runOut;
+        }
     };
+    if (input.propCollWindows.size() < heli.engines.size()) input.propCollWindows.resize(heli.engines.size());
     for (std::size_t i = 0; i < heli.engines.size() && i < heli.engineRuntime.size(); ++i) {
         const Engine& engine         = heli.engines[i];
         const EngineRuntime& runtime = heli.engineRuntime[i];
         if (!drives(runtime)) continue;
-        limited(heli.isSingleEng ? engine.tqLimitsSe  : engine.tqLimits,  runtime.engPctTq, PROPCOLL_TQ_BAND);
-        limited(heli.isSingleEng ? engine.tgtLimitsSe : engine.tgtLimits, runtime.engTgt,   PROPCOLL_TGT_BAND);
-        limited(engine.ngLimits, runtime.engPctNg, PROPCOLL_NG_BAND);
+        auto& windows = input.propCollWindows[i];
+        limited(heli.isSingleEng ? engine.tqLimitsSe  : engine.tqLimits,  runtime.engPctTq, PROPCOLL_TQ_BAND,  windows[0], ahead);
+        limited(heli.isSingleEng ? engine.tgtLimitsSe : engine.tgtLimits, runtime.engTgt,   PROPCOLL_TGT_BAND, windows[1]);
+        limited(engine.ngLimits, runtime.engPctNg, PROPCOLL_NG_BAND, windows[2]);
     }
 
     /////////////////////////////////////////////////////////////////////////////////////////////
@@ -169,9 +221,9 @@ double inputProportionalCollective(Heli& heli, double deltaTime) {
         step = std::clamp(bankLift - bank, -stepMax, stepMax);
     }
 
-    //Inside a band of a limit the lever rises slower, not at all on it, and comes down over it
+    //Inside a band of a limit the lever rises slower, not at all on it, and comes down over it - slowly out of a window that has run out
     if (driving && state != PropCollState::standby && room < 1.0) {
-        step = std::min(step, std::max(room * PROPCOLL_LIMIT_RATE, -PROPCOLL_KEY_RATE) * deltaTime);
+        step = std::min(step, std::max(room * PROPCOLL_LIMIT_RATE, easing ? -PROPCOLL_WINDOW_EASE : -PROPCOLL_KEY_RATE) * deltaTime);
     }
 
     //No engine: down fast, easing onto the bottom

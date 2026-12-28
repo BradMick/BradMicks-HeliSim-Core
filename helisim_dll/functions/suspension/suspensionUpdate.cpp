@@ -75,7 +75,11 @@ void suspensionUpdate(Heli& heli) {
         if (steady >= SUSP_LOAD_STEADY_TIME || missionTime > suspension.suspLoadUntil) steady = -1.0;
     }
 
-    if (isHeld && (timeAccel || idle || steady >= 0.0 || (brake && collDown && !moved))) {
+    //Put somewhere else - by Zeus or a script - further than a frame's fall accounts for: let go, to settle where it is
+    const bool carried = isHeld
+        && (vectorMagnitude(sim.posWorld - suspension.suspHeldPose->posWorld) > SUSP_MOVED_DIST + GRAVITY * deltaTime * deltaTime
+            || vectorDotProduct(sim.vectorDir, suspension.suspHeldPose->vectorDir) < cosDeg(SUSP_MOVED_DEG));
+    if (isHeld && !carried && (timeAccel || idle || steady >= 0.0 || (brake && collDown && !moved))) {
         //The velocities the sim's physics gave it since the last hold - what is pushing on a held aircraft
         if (coreSettings().flightLog && missionTime - suspension.suspHeldLogged >= 1.0) {
             suspension.suspHeldLogged = missionTime;

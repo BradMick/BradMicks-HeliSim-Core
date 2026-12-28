@@ -201,6 +201,7 @@ _heli setVariable ["bmkhs_pid_engine", _engines apply {(_x get "pid") call bmkhs
 
 //RUNTIME STATE - what the model carries frame to frame.
 _heli setVariable ["bmkhs_shiftLocked",           false];
+_heli setVariable ["bmkhs_rtrLockDmg",            0.0];     //the main rotor's own damage while the lock has its hitpoint
 _heli setVariable ["bmkhs_isSingleEng",           false];
 
 //Latched by either hard trip, cleared by a repair. Seeded here rather than in

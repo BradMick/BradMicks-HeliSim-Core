@@ -3,8 +3,10 @@
 
 #include "functions/pid/pid.h"
 
+#include <array>
 #include <optional>
 #include <string_view>
+#include <vector>
 
 namespace bmkhs {
 
@@ -60,6 +62,12 @@ enum class AutoTaxiRegime { off, taxi, takeoff, climb };
 //  cruise    fast and level: the lever stays, but for the lift a bank costs
 //  lowering  no engine drives the rotor: the lever is going to the bottom
 //  direct    it is there: the keys move the lever
+//The time used over one tier of a limit, s, and whether it has run out
+struct PropCollWindow {
+    double used = 0.0;
+    bool spent  = false;
+};
+
 enum class PropCollState { off, standby, ground, climb, descend, level, hold, cruise, lowering, direct };
 inline const char* propCollStateName(PropCollState state) {
     constexpr const char* NAMES[] = {"off", "standby", "ground", "climb", "descend", "level", "hold", "cruise", "lowering", "direct"};
@@ -142,6 +150,7 @@ struct Input {
     //Proportional collective
     PropCollState propCollState = PropCollState::off;
     double propCollLever = 0.0;         //where it has the lever
+    double propCollLagged = 0.0;        //the lever as the torque has it, PROPCOLL_TQ_LAG behind
     double propCollCmd = 0.0;           //climb asked for, m/s
     double propCollClimbPrev = 0.0;     //climb last frame, m/s
     double propCollPress = 0.0;         //the lever when the key went down
@@ -149,7 +158,8 @@ struct Input {
     bool propCollSlow = true;           //slow enough to hold a height
     double propCollHeight = 0.0;        //the height held, m AGL
     double propCollBank = 0.0;          //lever added for the bank
-    double propCollRoom = 1.0;          //room to the nearest continuous limit, in bands of it
+    double propCollRoom = 1.0;          //room to the limit that stops the lever, in bands of it
+    std::vector<std::array<std::vector<PropCollWindow>, 3>> propCollWindows;    //the time used over each limit, by engine: torque, TGT, Ng, each by tier
 
     //Auto pedal
     double autoPedalHdg = 0.0;          //the heading held, deg
@@ -166,6 +176,12 @@ struct Input {
     double autoPedalFeedGain = 0.0;     //the collective's pedal: per unit of collective in the hover
     double autoPedalFeedSpd = 0.0;      //m/s forward it has faded out by
     std::optional<double> autoPedalFeed;    //that pedal last frame, + right; none until the feet have the pedals
+    std::optional<double> autoPedalPath;    //the slip in trim, deg, kept through a pull or a push; none outside aero
+    double autoPedalTurn = 0.0;         //the way the foot is turning it in the hover: -1 left, 1 right, 0 not
+    double autoPedalOver = 0.0;         //that turn's pedal, from the trim
+    double autoPedalPace = 0.0;         //the foot's pace into it and out of it, pedal/s
+    double autoPedalYawPrev = 0.0;      //deg/s last frame
+    double autoPedalSlowing = 0.0;      //how fast the yaw is slowing, smoothed, deg/s2
     double autoPedalTaxiRate = 0.0;     //deg/s a held pedal asks on the wheels
 };
 
@@ -186,6 +202,7 @@ double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double k
     double attitude, bool onGround, double share = 1.0, double rest = 0.0, double ease = 0.0, double start = 0.0);
 double inputAutoTaxi(Heli& heli, double deltaTime, double key);
 double inputWeightOnWheels(const Heli& heli);
+double inputTurnPedal(const Heli& heli, double rate);
 double inputProportionalCollective(Heli& heli, double deltaTime);
 double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, double climbShare);
 

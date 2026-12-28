@@ -153,6 +153,7 @@ void netState(NetBits& net, Heli& heli) {
     //The structure
     net.number(heli.damage.gFatigue, 0.0, 1.0, 0.0005);
     net.truth(heli.damage.shiftLocked);
+    net.number(heli.damage.rtrLockDmg, 0.0, 1.0, 0.005);
     std::vector<std::string> lost;
     for (const char* part : {"stabilator", "verticalFin", "tailboom"}) {
         bool gone = std::find(heli.partsLost.begin(), heli.partsLost.end(), part) != heli.partsLost.end();

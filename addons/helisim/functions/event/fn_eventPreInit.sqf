@@ -86,7 +86,7 @@
 [
     "bmkhs_proportionalCollective",
     "CHECKBOX",
-    ["Keyboard Proportional Collective", "Keyboard collective only. When enabled, a held collective key climbs or descends at 500 fpm, inside the engines' continuous limits. Released, the aircraft levels off: slow, it holds its height; fast, the collective stays where it is"],
+    ["Keyboard Proportional Collective", "Keyboard collective only. When enabled, a held collective key climbs or descends at 1000 fpm, inside the engines' limits and the time they allow over them. Released, the aircraft levels off: slow, it holds its height; fast, the collective stays where it is"],
     [BMKHS_SETTINGS_CATEGORY, "Keyboard"],
     [true],
     2

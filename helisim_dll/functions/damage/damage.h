@@ -14,6 +14,7 @@ struct Heli;
 struct Damage {
     double gFatigue = 0.0;              //g-stress fatigue, 0..1
     bool shiftLocked = false;           //the main rotor's hitpoint held at 0.9, so the sim cannot turn the rotor
+    double rtrLockDmg = 0.0;            //the main rotor's own damage while the lock has its hitpoint
     int engFailureResult = -1;          //useSystems = 0: the engine given the first fault, -1 until one is
 
     //repair - the hitpoints when they were last read, about once a second

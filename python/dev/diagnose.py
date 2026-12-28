@@ -405,7 +405,7 @@ def detail(d, af, targets, gwt, rho, pa, wlf, screen):
                 continue
             print('  %3.0f |             %4.0f %4.0f %4.0f %4.0f  |                     %4.0f %4.0f %4.0f %4.0f' % ((kt,) + tuple(
                 g[ax, s, dr] for dr in (False, True) for ax, s in R.WAYS)))
-        print('\nYAW at full pedal, deg/s, the SAS off (tailfit.py); the hover against the torque, the pedal held at its stop, for %.0f, is in the misses' % TF.parameters(targets)[0])
+        print('\nYAW one second after full pedal, deg/s, the SAS off (tailfit.py); the hover against the torque, the pedal at its stop, for %.0f, is in the misses' % TF.parameters(targets)[0])
         for kt, (t, g) in sorted(d['yaw'].items()):
             print('  %3.0f | %s' % (kt, 'left %.1f  right %.1f' % (g['left'], g['right']) if g else 'does not trim: ' + t['why']))
         h = d['ground']

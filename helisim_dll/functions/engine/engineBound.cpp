@@ -20,6 +20,8 @@ std::span<const BoundVar> engineBound() {
             [](const Heli& h) { return VarValue(h.engFirstFrame); }, [](Heli& h, const VarValue& v) { h.engFirstFrame = varAsTrue(v); }},
         {"bmkhs_shiftLocked", false,
             [](const Heli& h) { return VarValue(h.damage.shiftLocked); }, [](Heli& h, const VarValue& v) { h.damage.shiftLocked = varAsTrue(v); }},
+        {"bmkhs_rtrLockDmg", 0.0,
+            [](const Heli& h) { return VarValue(h.damage.rtrLockDmg); }, [](Heli& h, const VarValue& v) { h.damage.rtrLockDmg = varAsNumber(v); }},
         {"bmkhs_isSingleEng", false,
             [](const Heli& h) { return VarValue(h.isSingleEng); }, [](Heli& h, const VarValue& v) { h.isSingleEng = varAsTrue(v); }},
         {"bmkhs_gFatigue", false,

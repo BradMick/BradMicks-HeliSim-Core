@@ -221,6 +221,7 @@ class CfgFunctions
             class inputAutoPedal {R;};
             class inputAutoTaxi {R;};
             class inputProportionalCollective {R;};
+            class inputTurnPedal {R;};
             class inputRateCommand {R;};
         };
         class mass {

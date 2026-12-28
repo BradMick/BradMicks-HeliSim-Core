@@ -283,6 +283,7 @@
     <ClCompile Include="functions\input\inputWrite.cpp" />
     <ClCompile Include="functions\input\keyboard\inputAutoPedal.cpp" />
     <ClCompile Include="functions\input\keyboard\inputProportionalCollective.cpp" />
+    <ClCompile Include="functions\input\keyboard\inputTurnPedal.cpp" />
     <ClCompile Include="functions\input\keyboard\inputRateCommand.cpp" />
     <ClCompile Include="functions\input\stickyInterrupt.cpp" />
     <ClCompile Include="functions\mass\massGiven.cpp" />

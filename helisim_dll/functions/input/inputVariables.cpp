@@ -68,6 +68,7 @@ void inputVariables(Heli& heli, const Config& config) {
     //Proportional collective
     input.propCollState     = PropCollState::off;
     input.propCollLever     = 0.0;
+    input.propCollLagged    = 0.0;
     input.propCollCmd       = 0.0;
     input.propCollClimbPrev = 0.0;
     input.propCollPress     = 0.0;
@@ -76,6 +77,7 @@ void inputVariables(Heli& heli, const Config& config) {
     input.propCollHeight    = 0.0;
     input.propCollBank      = 0.0;
     input.propCollRoom      = 1.0;
+    input.propCollWindows.clear();
 
     //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains.
     //The rates a tap and a hold ask are the rotors': simpleRotorVariables.
@@ -144,6 +146,12 @@ void inputVariables(Heli& heli, const Config& config) {
     input.autoPedalFeedGain = feedRow[0];
     input.autoPedalFeedSpd  = feedRow[1] * KNOTS_TO_MPS;
     input.autoPedalFeed.reset();
+    input.autoPedalPath.reset();
+    input.autoPedalTurn    = 0.0;
+    input.autoPedalOver    = 0.0;
+    input.autoPedalPace    = 0.0;
+    input.autoPedalYawPrev = 0.0;
+    input.autoPedalSlowing = 0.0;
     //The rate a held pedal asks for on the wheels. Wheels declared without it is a config error.
     if (isClass(config, "Wheels") && !isNumber(config, "autoPedalTaxiRate")) {
         utilConfigError(heli, "[BMKHS] INPUT CONFIG ERROR: Wheels declared but autoPedalTaxiRate is missing."

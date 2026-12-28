@@ -13,16 +13,25 @@ Description:
         HDG  (hover)        - hold HEADING (deg); the ball is meaningless without airflow
         NTT  (accel, <50ft) - NOSE-TO-TAIL: drive the ground track's angle off the nose to zero
         AERO (>50ft AGL)    - AERODYNAMIC: drive lateral accel (beta_g) to zero, ball centred;
-                              on Core's rigid body the row's kd is pedal per deg/s of yaw rate
+                              on Core's rigid body the row's kd is pedal per deg/s of yaw rate. A pull
+                              or a push moves the ball with no slip there, the rotor's side force going
+                              with its thrust, so away from 1 g the ball is not steered by: the nose is
+                              kept on the slip it had in trim, on the nose-to-tail row's kp
 
     The foot moves at a pilot's pace - brisk for a nudge, faster the further it has to go, a
     full stroke in about a second - and stops on the pedal without overshooting. It is the
     pedal: a held pedal asks for a rate of yaw (inputRateCommand) and the foot
-    strokes toward the pedal that gives it - in the hover a rate that builds from nothing at
-    RATECMD_EASE_YAW, as a pilot eases a pedal in. On release it strokes toward the loop's - in the
-    hover and on the wheels, the pedal that stops the yaw, then the heading hold on the heading
-    the turn stopped on: in the hover once the yaw is under AUTOPEDAL_HDG_SETTLE_DPS or the foot
-    is on that pedal; on the wheels once both, or AUTOPEDAL_TAXI_STOP_TIME after the release. An
+    strokes toward the pedal that gives it.
+
+    In the hover the foot does what a pilot's does. A held pedal puts it on one pedal, in
+    AUTOPEDAL_PUSH_TIME, and it stays there: the pedal whose yaw moment is zero at the tail rotor's
+    yawRate (inputTurnPedal), and with it what the SAS is taking out. The nose builds to that
+    rate by itself. Let go, the foot goes over in AUTOPEDAL_RELEASE_TIME to the same pedal the other way,
+    times the share of yawRate the nose still has, so it eases back to the trim as the turn stops. The
+    heading is held there: under AUTOPEDAL_HDG_SETTLE_DPS, or slow and no longer slowing.
+
+    On the wheels a released foot goes to the pedal that stops the yaw, and the heading is held with
+    the foot on it and the yaw stopped, or AUTOPEDAL_TAXI_STOP_TIME after the release. An
     analog pedal springing back faster than a foot moves is a release, the same as a key.
 
     The foot works the primary pedal. Settled with the pedal released, its position becomes the
@@ -135,6 +144,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         pidReset(pidAutoPedalAero);
     }
     input.autoPedalRegime = regime;
+    if (regime != AutoPedalRegime::aero) input.autoPedalPath.reset();
 
     //On skids nothing holds a heading
     const bool onSkids = onGround && !wheels && regime == AutoPedalRegime::hdg;
@@ -152,6 +162,10 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     input.autoPedalFeed   = feed;
 
     const double yawRate = deg(heli.state.angVelModelSpace.z);
+    if (deltaTime > 0.0) {
+        input.autoPedalSlowing += (((std::abs(input.autoPedalYawPrev) - std::abs(yawRate)) / deltaTime) - input.autoPedalSlowing) * std::min(deltaTime / 0.25, 1.0);
+    }
+    input.autoPedalYawPrev = yawRate;
     double ftYaw         = fmc.forceTrimPosYaw;
     double pos           = input.autoPedalPos;
     //The pedal that holds the heading and the one the running loop carries move with it
@@ -162,6 +176,13 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
             pid->integral = std::clamp(pid->integral + feedMove / pid->ki, -pid->ki_clamp, pid->ki_clamp);
         }
     }
+
+    //The pedal that catches a turn let go in the hover: the turn's own, the other way, by the share of its rate still there
+    const auto caught = [&]() -> double {
+        const double yawRateHold = input.rateCommandYaw.rateHold;
+        if (yawRateHold <= 0.0) return trim;
+        return std::clamp(trim - std::abs(input.autoPedalOver) * (yawRate / yawRateHold), -1.0, 1.0);
+    };
 
     //The foot's gain, by weight on wheels, so the gain is continuous through the switch: 1 as the wheel lifts and in the air
     const double footGain = wheels ? 1.0 + ((AUTOPEDAL_TAXI_FOOT_GAIN - 1.0) * inputWeightOnWheels(heli)) : 1.0;
@@ -209,15 +230,16 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         }
     } else {
         if (!input.autoPedalHdgSet) {
-            //Released, the foot is easing the turn to a stop
-            const double feel   = std::clamp(trim - AUTOPEDAL_FEEL * footGain * yawRate, -1.0, 1.0);
+            //Released: on the wheels the foot is easing the turn to a stop, in the hover it is catching the nose
+            const double feel   = onWheels ? std::clamp(trim - AUTOPEDAL_FEEL * footGain * yawRate, -1.0, 1.0) : caught();
             const bool slow     = std::abs(yawRate) < AUTOPEDAL_HDG_SETTLE_DPS;
             const bool arrived  = std::abs(pos - feel) < AUTOPEDAL_FOOT_ARRIVED;
             const double easing = input.autoPedalEaseTime + deltaTime;
             input.autoPedalEaseTime = easing;
-            //Hold where the turn stopped. In the hover: the yaw stopped, or the foot on the pedal it was easing to.
+            //Hold where the turn stopped. In the hover: the yaw stopped, or slow and no longer slowing on a trim that is a little off.
             //On the wheels both - or a turn that pedal has not stopped by AUTOPEDAL_TAXI_STOP_TIME is held where it is.
-            const bool stopped = onWheels ? ((slow && arrived) || easing > AUTOPEDAL_TAXI_STOP_TIME) : (slow || arrived);
+            const bool stopped = onWheels ? ((slow && arrived) || easing > AUTOPEDAL_TAXI_STOP_TIME)
+                : (slow || (arrived && std::abs(yawRate) < AUTOPEDAL_COAST_DPS && input.autoPedalSlowing < AUTOPEDAL_COAST_DPS2));
             if (stopped) {
                 desiredHdg = heli.sim.direction;
                 input.autoPedalHdg    = desiredHdg;
@@ -292,8 +314,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
                 hdgOut = pidRun(pidAutoPedalHdg, deltaTime, 0.0, hdgError);
                 hdgOut = std::clamp(hdgOut, -1.0, 1.0);
             } else {
-                //Ease toward the pedal that stops the yaw - settles where the yaw stops
-                hdgOut = std::clamp(trim - AUTOPEDAL_FEEL * footGain * yawRate, -1.0, 1.0);
+                hdgOut = caught();
             }
             break;
         case AutoPedalRegime::ntt:
@@ -302,8 +323,18 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
             nttOut = std::clamp(nttOut, -1.0, 1.0);
             break;
         case AutoPedalRegime::aero:
+        {
+            //The ball's share, by the load factor, and the slip in trim: it follows the aircraft while the ball has the pedal, and a held pedal
+            const double slip = heli.state.aero_beta_deg;
+            const double ball = heli.useCoreRigidBody
+                ? linearConversion(AUTOPEDAL_AERO_G_IN, AUTOPEDAL_AERO_G_OUT, std::abs(heli.state.loadFactor.z - 1.0), 1.0, 0.0, true) : 1.0;
+            double path = input.autoPedalPath.value_or(slip);
+            path = engaged ? slip : path + ((slip - path) * std::min(deltaTime / AUTOPEDAL_AERO_PATH_TIME, 1.0) * ball);
+            input.autoPedalPath = path;
+            aeroError = aeroError * ball;
             takeOver(pidAutoPedalAero, -aeroError);
             aeroOut = pidRun(pidAutoPedalAero, deltaTime, 0.0, aeroError);
+            aeroOut = aeroOut + ((1.0 - ball) * pidAutoPedalNtt.kp * (slip - path));
             //On Core's rigid body the row's kd damps the yaw, as the heading rows' does: off the ball's rate, onto
             //the yaw rate. There the ball answers the pedal late and the wrong way first; the yaw rate at once.
             if (heli.useCoreRigidBody) {
@@ -311,6 +342,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
             }
             aeroOut = std::clamp(aeroOut, -1.0, 1.0);
             break;
+        }
         case AutoPedalRegime::taxi:
             //The air's loops
             if (velFwd > AUTOPEDAL_NTT_SPD) {
@@ -342,7 +374,25 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     double target = engaged ? pedalLeftRight : yawOutput;
     //A held pedal asks for a rate of yaw
     const bool asksRate = engaged && pedalLeftRight != 0.0;
-    if (asksRate) {
+    //In the hover it is one pedal, found as the foot goes in: the one that holds the tail rotor's yawRate, a mouse's travel its share of it
+    double turn = 0.0;
+    if (asksRate && regime == AutoPedalRegime::hdg && !onGround && !climb) turn = (pedalLeftRight > 0.0) ? 1.0 : -1.0;
+    if (turn != 0.0) {
+        const double yawRateHold = input.rateCommandYaw.rateHold;
+        const double travel      = std::min(std::abs(pedalLeftRight), 1.0);
+        if (turn != input.autoPedalTurn) {
+            input.autoPedalOver = (yawRateHold > 0.0) ? inputTurnPedal(heli, turn * yawRateHold) - trim : 0.0;
+            input.autoPedalPace = std::abs(trim + input.autoPedalOver * travel - pos) / AUTOPEDAL_PUSH_TIME;
+        }
+        //What the SAS takes out, put back
+        target = std::clamp(trim + input.autoPedalOver * travel - fmc.fmcSasYawOut, -1.0, 1.0);
+        input.rateCommandYaw.rate = pedalLeftRight * yawRateHold;
+        input.rateCommandYaw.on   = true;
+    } else if (input.autoPedalTurn != 0.0) {
+        input.autoPedalPace = std::abs(caught() - pos) / AUTOPEDAL_RELEASE_TIME;
+    }
+    input.autoPedalTurn = turn;
+    if (asksRate && turn == 0.0) {
         //The rate command releases under its deadband; the foot is on the pedal
         const double key   = std::max(std::abs(pedalLeftRight), RATECMD_DEADBAND) * ((pedalLeftRight < 0.0) ? -1.0 : 1.0);
         //On the wheels the pedal is all the taxi rate; climbing out of a rolling takeoff it blends into the air's
@@ -354,7 +404,8 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         const double out   = inputRateCommand(heli, deltaTime, ControlAxis::yaw, key, input.pedalScheme == PedalScheme::kbGamepad,
             yawRate, -curHdg, onGround, share, key * input.autoPedalTaxiRate, ease, start);
         target = std::clamp(trim + out, -1.0, 1.0);
-    } else {
+    }
+    if (!asksRate) {
         input.rateCommandYaw.on   = false;
         input.rateCommandYaw.held = 0.0;
     }
@@ -364,14 +415,18 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         pidReset(pidAutoPedalAero);
     }
     const double toGo = target - pos;
-    const double rate = footGain * std::clamp(AUTOPEDAL_FOOT_RATE_PER * std::abs(toGo), AUTOPEDAL_FOOT_RATE_MIN, AUTOPEDAL_FOOT_RATE_MAX);
+    double rate       = footGain * std::clamp(AUTOPEDAL_FOOT_RATE_PER * std::abs(toGo), AUTOPEDAL_FOOT_RATE_MIN, AUTOPEDAL_FOOT_RATE_MAX);
+    //Into a turn in the hover and out of it, at its own pace
+    if (turn != 0.0 || (!engaged && regime == AutoPedalRegime::hdg && !onGround && !input.autoPedalHdgSet)) {
+        rate = std::max(input.autoPedalPace, AUTOPEDAL_FOOT_RATE_MIN);
+    }
     pos = pos + (std::min(rate * deltaTime, std::abs(toGo)) * ((toGo < 0.0) ? -1.0 : 1.0));
     input.autoPedalPos = pos;
 
     //Trim - where a centred pedal rests, so another crew member takes the controls without a jump
     double settled = input.rateCommandYaw.settled;
-    settled = (!engaged && !onGround && std::abs(yawRate) < RATECMD_TRIM_RATE) ? settled + deltaTime : 0.0;
-    //Settled, the foot holds the heading
+    settled = (keyTime == 0.0 && !onGround && std::abs(yawRate) < RATECMD_TRIM_RATE) ? settled + deltaTime : 0.0;
+    //Settled, the foot holds the heading - not while a pedal is down, a tap's foot is on its way
     if (settled > RATECMD_TRIM_TIME) input.autoPedalTrim = pos;
     if (fmc.fmcTrimOn) {
         //Neutral on the ground

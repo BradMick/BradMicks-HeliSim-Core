@@ -54,6 +54,8 @@
 //A crewed aircraft sleeps with the brake on and the collective at or below this
 #define SUSP_SLEEP_COLLECTIVE   0.1
 #define SUSP_WAKE_MASS_FRAC     0.01
+#define SUSP_MOVED_DIST          0.25    //m - a held aircraft further than this from its hold was moved by something else
+#define SUSP_MOVED_DEG           2.0     //deg - the same for its heading
 #define SUSP_WAKE_SPEED         0.5     //m/s
 
 #endif

@@ -238,6 +238,8 @@ if (!_piloted || !_autoPedal) then {
     _heli setVariable ["bmkhs_autoPedalTrim",    _foot];
     _heli setVariable ["bmkhs_autoPedalHdgSet",  false];
     _heli setVariable ["bmkhs_autoPedalKeyTime", 0.0];
+    _heli setVariable ["bmkhs_autoPedalTurn",    0.0];
+    _heli setVariable ["bmkhs_autoPedalPath",    nil];
     _heli setVariable ["bmkhs_autoPedalFeed",    nil];
 };
 [_heli, _tailFrozen] call bmkhs_fnc_inputToRotors;

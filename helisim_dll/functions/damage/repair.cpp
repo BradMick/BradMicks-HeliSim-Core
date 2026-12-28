@@ -109,7 +109,8 @@ void repair(Heli& heli) {
 
     //G-stress - only a full repair replaces the structure
     const bool full = std::none_of(now.begin(), now.end(), [&](const auto& hit) {
-        return !(damage.shiftLocked && isRotor(hit.first)) && hit.second > GSTRESS_REPAIR_MARK;
+        //Under the lock the rotor's own damage, unless the repair has reached its hitpoint
+        return ((damage.shiftLocked && isRotor(hit.first)) ? std::min(hit.second, damage.rtrLockDmg) : hit.second) > GSTRESS_REPAIR_MARK;
     });
     diagLog(heli, std::string("[BMKHS] repair: full ") + (full ? "true" : "false") + text(", fatigue %g", damage.gFatigue));
     if (!full) return;

@@ -1,4 +1,4 @@
-# UH-60 - the numbers the pack is fitted to. Fitted, flown and accepted 2026-12-27.
+# UH-60 - the numbers the pack is fitted to. Refitted 2026-12-27 on the same targets, and flown.
 # Read by trim6.py, windtunnel.py, ratefit.py, sidefit.py, tailfit.py and stability.py (--targets).
 # A "-" is a number the aircraft's data does not give; nothing is solved against it.
 

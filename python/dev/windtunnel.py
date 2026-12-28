@@ -22,7 +22,7 @@ moments plus the torque are balanced for seven unknowns:
     side force      the sideForceCorrection fraction that holds that sideslip and bank
     tail CL         the tail's thrust coefficient at that pedal, the aircraft's mixing added
 
-Printed: each beside the real number or the pack's value now, and how fast the hover turns at full stick and, the pedal held at its stop, against the torque,
+Printed: each beside the real number or the pack's value now, and how fast the hover turns one second after full stick and, the pedal at its stop, against the torque,
 deg/s, the SAS off, beside the pack's pitchRate, rollRate and yawRate. So one
 run shows where the aircraft stands on every target, and what-if arguments show where a change would put
 it BEFORE anything is refitted:
@@ -153,7 +153,7 @@ if __name__ == '__main__':
     hover = T.sweep(af, [0.0], gwt, rho, pa, a.wings_level_from)[0.0]
     if hover['ok']:
         p, q, l, r = (R.rate(af, hover, ax, s, gwt, rho, pa) for ax, s in R.WAYS)
-        print('Hover, turn rate at full deflection, deg/s, the SAS off: pitch %.0f forward / %.0f aft (asked %.0f), roll %.0f left / %.0f right (%.0f), %.0f against the torque, the pedal held at its stop (%.0f)' % (
+        print('Hover, turn rate one second after full control, deg/s, the SAS off: pitch %.0f forward / %.0f aft (asked %.0f), roll %.0f left / %.0f right (%.0f), %.0f against the torque, the pedal at its stop (%.0f)' % (
             p, q, want[0], l, r, want[1], TF.against(af, hover, gwt, rho, pa), TF.parameters(targets)[0]))
     else:
         print('No hover rates: the hover does not trim, ' + hover['why'])

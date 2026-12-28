@@ -40,6 +40,9 @@ aircraft's control mixing acts on it as in Core: the foot is the pilot's pedal t
                     B        candidate: the same weight on one integral - each frame the pedal moves
                              by each loop's push, weighted, and both carry on from the pedal the
                              blend gave, so a change of weight never steps the pedal
+                    P        as Core flies it: 'switch', but the ball is only steered by near 1 g. A pull or a push moves the
+                             ball with no slip there, so away from 1 g its loop waits, and the nose is kept on the
+                             flight path it had in trim: pidAutoPedalNtt's kp on the slip off it, the yaw damped
                     A:T B:T  the same, the weight crossing the band no faster than T seconds
                   The speed gate is today's in every law: under AUTOPEDAL_AERO_OUT_KTS nose-to-tail
                   alone. The height and ground speed the laws schedule on are the flight's (the rig
@@ -49,7 +52,10 @@ aircraft's control mixing acts on it as in Core: the foot is the pilot's pedal t
                   (fn_inputRateCommand), the stroke that stops the turn and the heading taken after
                   it, then nose-to-tail and the ball as 'switch'. 'pack' is the pack's rows;
                   YAW/HDG is a row for pidRateCommandYaw[] and one for pidAutoPedalHdg[], {kp, ki, kd,
-                  limit}, either of them 'pack'. The rates are the tail rotor's yawRate. The key
+                  limit}, either of them 'pack'. 'set' for YAW is a candidate for the hover: a held key puts the foot
+                  on one pedal and leaves it there, the pedal whose yaw moment is zero with the aircraft turning at
+                  yawRate, the SAS off, and what the SAS takes out added to it; let go, the foot goes to the same pedal the other way, by the share of
+                  yawRate the nose still has, and so back to the trim as it stops. The rates are the tail rotor's yawRate. The key
                   is the log's, or --keys with --trim. Start it where the heading is held and the
                   aircraft steady: the log does not carry the loop's state. It prints the yaw rate,
                   then for each press what it asked, the most it reached, what the nose did after
@@ -116,7 +122,11 @@ TAP_TIME = 0.15  # core.hpp RATECMD_TAP_TIME
 TAP_SHARE = 0.25  # core.hpp RATECMD_TAP_SHARE
 HDG_TAP = (1.0, 0.25)  # core.hpp AUTOPEDAL_TAP_DEG / _TIME - in the hover a key down no longer moves the heading held
 EASE_YAW = 80.0  # core.hpp RATECMD_EASE_YAW, deg/s2 - in the hover a held key's rate builds from nothing at this
+SET_SECS = (0.2, 0.25)  # candidate: s the foot takes to the set pedal, and back to the trim
+COASTED = (10.0, 3.0)  # candidate: under the first, deg/s, and slowing by less than the second, deg/s2, a coast is over: the heading is held
 TRIM_SETTLED = (1.0, 0.5)  # core.hpp RATECMD_TRIM_RATE / _TIME - the foot is the trim once the yaw is under the first for the second
+G_BAND = (0.15, 0.40)  # candidate P: g off 1, the ball's loop whole inside the first, none of it past the second
+PATH_SECS = 2.0  # candidate P: s the trimmed slip is smoothed over, near 1 g
 D_COEF = 0.3  # fn_pidRun's derivative low-pass
 BALL_BAND = 0.006  # g - the ball counted as out past this
 STROKE_SECS = 0.1  # s - the foot's stroke measured over this, about the flight log's interval
@@ -208,11 +218,16 @@ class Feet:
         self.trim, self.off, self.held = foot, off, None  # the pedal that holds the heading; the heading held
         self.hdgSet, self.settled = True, 0.0
         self.keyOn, self.keyTime, self.ask = False, 0.0, 0.0  # ask: the rate the key asks for, deg/s
+        self.set, self.balance, self.over, self.pace = False, None, 0.0, 0.0  # 'set': on; the pedal that balances a turn; that pedal over the trim; pedal/s
+        self.catch = 0.0  # 'set': pedal per deg/s of yaw left, against it, as a turn is let go: the turn's own over its rate
+        self.sas = 0.0  # the SAS's pedal this frame
+        self.yawWas, self.slowing = 0.0, 0.0  # yaw rate last frame; how fast the turn is slowing, smoothed, deg/s2
         self.down, self.tapDeg = 0.0, 0.0  # s the key has been down; deg tapped, not yet in the heading held
         if self.hdg and regime not in ('hdg', 'ntt', 'aero') and gs * A.KNOTS_TO_MPS < NTT_SPD:
             regime = 'hdg'
         self.regime = regime if regime in ('hdg', 'ntt', 'aero') else ('aero' if ft > AERO_IN[0] and gs > AERO_IN[1] else 'ntt')
         self.fast = gs > AERO_IN[1] or regime == 'aero'
+        self.path, self.g = None, 1.0  # candidate P: the slip in trim, deg; the load factor
         self.w = weight(ft) if self.fast else 0.0
         self.pedal = foot  # the loops' pedal last frame
         self.feedRow, self.side, self.feed = (0.0, 0.0), 1.0, None  # autoPedalCollective[]; the pedal against the torque; last frame's feed
@@ -234,6 +249,14 @@ class Feet:
     def _aero(self, err, yaw, dt, pedal, carry):
         """The ball's loop. On the rigid body its kd damps the yaw rate, not the ball's rate."""
         p = self.aero
+        if self.law == 'P':
+            w = _clamp((G_BAND[1] - abs(self.g - 1.0)) / (G_BAND[1] - G_BAND[0]), 0.0, 1.0)
+            if self.path is None:
+                self.path = self.slip
+            self.path += (self.slip - self.path) * min(dt / PATH_SECS, 1.0) * w
+            p.take_over(pedal, err * w)
+            p.out = p.run(err * w, dt) - p.kd * (p.d + yaw) + (1.0 - w) * self.ntt.kp * (self.slip - self.path)
+            return p.out
         (p.carry_on if carry else p.take_over)(pedal, err)
         p.out = p.run(err, dt) - p.kd * (p.d + yaw)
         return p.out
@@ -280,8 +303,8 @@ class Feet:
                 self.trim = self.foot
             self.held, self.hdgSet, self.tapDeg = hdg, not on, 0.0
         elif not self.hdgSet:
-            slow = abs(yaw) < HDG_SETTLE_DPS
-            arrived = abs(self.foot - _clamp(self.trim - FEEL * yaw, -1.0, 1.0)) < FOOT_ARRIVED
+            slow = abs(yaw) < HDG_SETTLE_DPS or (self.set and abs(self.foot - self.trim + self.catch * yaw) < FOOT_ARRIVED and abs(yaw) < COASTED[0] and self.slowing < COASTED[1])
+            arrived = not self.set and abs(self.foot - _clamp(self.trim - FEEL * yaw, -1.0, 1.0)) < FOOT_ARRIVED
             if slow or arrived:
                 self.held, self.hdgSet = hdg, True
                 self.hdg.i = _clamp(self.trim / self.hdg.ki if self.hdg.ki else 0.0, -self.hdg.clamp, self.hdg.clamp)
@@ -293,7 +316,7 @@ class Feet:
     def _heading(self, yaw, hdg, dt):
         """The heading held, or the pedal that eases the turn to a stop."""
         if not self.hdgSet:
-            return self.trim - FEEL * yaw
+            return self.trim - self.catch * yaw if self.set else self.trim - FEEL * yaw
         err = -wrap(hdg - self.held)
         self.hdg.take_over(self.foot, err)
         return self.hdg.run(err, dt)
@@ -301,6 +324,10 @@ class Feet:
     def _key(self, yaw, key, dt):
         """fn_inputRateCommand on the pedal, over the trim, its rate eased in when the heading's regime has it. The holds
         start afresh after it."""
+        if self.set and self.regime == 'hdg':
+            for p in (self.hdg, self.ntt, self.aero):
+                p.reset()
+            return self.trim + self.over - self.sas
         if not self.keyOn:
             self.yaw.reset()
             #A key held past a tap is as far along as if it had eased in from the press
@@ -322,9 +349,12 @@ class Feet:
         eN = band(math.degrees(math.asin(vm[0] / h)) if h > 0.0 else 0.0, NTT_DEADBAND_DEG)
         eA = -band(obs['ball'], AERO_DEADBAND_G)
         yaw = obs['yawRate']
+        self.slip, self.g = math.degrees(math.asin(vm[0] / h)) if h > 0.0 else 0.0, obs['g']
+        self.slowing += ((abs(self.yawWas) - abs(yaw)) / dt - self.slowing) * min(dt / 0.25, 1.0)
+        self.yawWas = yaw
         if self.law == 'aero':
             pedal = self._aero(eA, yaw, dt, self.foot, False)
-        elif self.law == 'switch':
+        elif self.law in ('switch', 'P'):
             if self.hdg:
                 key = self._hover(yaw, obs['hdg'], vm[1], key, dt)
             if self.regime == 'ntt' and ft > AERO_IN[0] and gs > AERO_IN[1]:
@@ -338,6 +368,12 @@ class Feet:
             else:
                 pedal = self._aero(eA, yaw, dt, self.foot, False) if self.regime == 'aero' else self._ntt(eN, dt, self.foot, False)
             if self.hdg:
+                if self.set and self.regime == 'hdg' and (key != 0.0) != self.keyOn:
+                    #Taken or let go: where the foot is to go, and its pace there
+                    if key:
+                        self.over = self.balance(body, coll, key * self.rates[1]) - self.trim
+                        self.catch = abs(self.over) / self.rates[1]
+                    self.pace = abs(self.trim + (self.over if key else -self.catch * yaw) - self.foot) / SET_SECS[0 if key else 1]
                 if key:
                     pedal = self._key(yaw, key, dt)
                 self.keyOn = key != 0.0
@@ -362,23 +398,35 @@ class Feet:
         #The foot strokes to it, faster the further it has to go, and stops on it
         toGo = self.pedal - self.foot
         rate = _clamp(FOOT_RATE[0] * abs(toGo), FOOT_RATE[1], FOOT_RATE[2])
+        if self.set and self.regime == 'hdg' and (self.keyOn or not self.hdgSet):
+            rate = max(self.pace, FOOT_RATE[1])
         self.foot += math.copysign(min(rate * dt, abs(toGo)), toGo)
         #Settled with no key, the foot is the trim
-        self.settled = self.settled + dt if not key and abs(yaw) < TRIM_SETTLED[0] else 0.0
+        self.settled = self.settled + dt if not key and not (self.set and self.down) and abs(yaw) < TRIM_SETTLED[0] else 0.0
         if self.settled > TRIM_SETTLED[1]:
             self.trim = self.foot
         return self.foot
 
 
-def bench(af, b, gwt, rho, pa, secs, sched, cyc0, lat0, feet=None, settle=0.0, dt=0.025, every=0.5, ball0=None, stick=False):
+def bench(af, b, gwt, rho, pa, secs, sched, cyc0, lat0, feet=None, settle=0.0, dt=0.025, every=0.5, ball0=None, stick=False, sas=True):
     """Flies settle + secs. sched(t) gives the hands' pitch and bank, the collective, the height (ft) and ground
     speed (kt) the laws schedule on, and the logged foot. feet None: that foot. stick: sched's own cyclic, cyc and
     cycLR, in place of the hands. Returns the observations from settle on, t counted from there, and the foot's
     fastest stroke over STROKE_SECS from settle on."""
-    gain, auth = S.sas_rows()
+    gain, auth = S.sas_rows() if sas else ((0.0,) * 3, (0.0,) * 3)
     st = dict(pInt=0.0, rInt=0.0, feet=[])
     if feet is not None:
         feet.side = T.torque_side(af)
+
+        def balance(body, coll, rate):
+            """The pedal whose yaw moment is zero turning at rate deg/s, + nose right, the SAS off."""
+            left = lambda p: af.forces(body.vel_model(), cyc0, lat0, p, coll, rho, pa, gwt=gwt, angVel=[0.0, 0.0, math.radians(rate)], mixPedal=p)[1][2]
+            lo, hi = -1.0, 1.0
+            for _ in range(20):
+                p = 0.5 * (lo + hi)
+                lo, hi = (p, hi) if left(p) > 0.0 else (lo, p)
+            return 0.5 * (lo + hi)
+        feet.balance = balance
 
     def controls(t, obs, body):
         s = sched(t)
@@ -392,9 +440,11 @@ def bench(af, b, gwt, rho, pa, secs, sched, cyc0, lat0, feet=None, settle=0.0, d
             st['rInt'] += er * dt
             cyc = cyc0 + 0.06 * ep + 0.06 * st['pInt'] + 0.012 * math.degrees(body.rate[0])
             lat = lat0 + 0.02 * er + 0.02 * st['rInt'] + 0.01 * math.degrees(body.rate[1])
+        sas = _clamp(gain[2] * math.degrees(body.rate[2]), -auth[2], auth[2])
+        if feet is not None:
+            feet.sas = sas
         foot = s['foot'] if feet is None else feet.step(obs, body, s['ft'], s['gs'], dt, s.get('key', 0.0), s['coll'])
         st['feet'].append((t, foot))
-        sas = _clamp(gain[2] * math.degrees(body.rate[2]), -auth[2], auth[2])
         obs['foot'] = foot
         return cyc, lat, foot + sas, s['coll'], foot
     out = S.fly(af, b, controls, gwt, rho, pa, settle + secs, dt=dt, every=every, ball0=ball0)
@@ -505,28 +555,28 @@ def makers(a):
             raise SystemExit('The pack declares no ' + ' or '.join(k + '[]' for k in missing) + ' (helisim_flightControls.hpp)')
     for s in a.laws:
         law, _, floor = s.partition(':')
-        if law not in ('switch', 'A', 'B') or (floor and law == 'switch'):
+        if law not in ('switch', 'P', 'A', 'B') or (floor and law in ('switch', 'P')):
             raise SystemExit('--laws takes switch, A, B, A:T or B:T, not ' + s)
         out.append((s, lambda foot, ft, gs, regime, off, law=law, floor=float(floor or 0.0):
                     Feet(law, foot, fc['pidAutoPedalAero'], fc['pidAutoPedalNtt'], floor, ft, gs, regime)))
     for s in a.hover:
         yaw, _, hdg = s.partition('/')
-        row = lambda v, k: fc[k] if v in ('', 'pack') else [float(x) for x in v.split(',')]
+        row = lambda v, k: fc[k] if v in ('', 'pack') or v.startswith('set') else [float(x) for x in v.split(',')]
         out.append((s, lambda foot, ft, gs, regime, off, yaw=row(yaw, 'pidRateCommandYaw'), hdg=row(hdg, 'pidAutoPedalHdg'):
                     Feet('switch', foot, fc['pidAutoPedalAero'], fc['pidAutoPedalNtt'], 0.0, ft, gs, regime, hdg, yaw, key_rates(), off)))
     for s in a.ntt:
         out.append(('ntt ' + s, lambda foot, ft, gs, regime, off, ntt=[float(x) for x in s.split(',')]:
                     Feet('switch', foot, fc['pidAutoPedalAero'], ntt, 0.0, ft, gs, regime, fc['pidAutoPedalHdg'], fc['pidRateCommandYaw'], key_rates(), off)))
 
-    def fed(make, row):
+    def fed(make, row, onSet):
         def made(*state):
             feet = make(*state)
-            feet.feedRow = row
+            feet.feedRow, feet.set = row, onSet
             return feet
         return made
     whole = [(n, m) for n, m in out if n in a.hover or n.startswith('ntt ')]
-    out = [(n, fed(m, fc['autoPedalCollective']) if (n, m) in whole else m) for n, m in out]
-    out += [('%s feed %s' % (n, s), fed(m, [float(x) for x in s.split(',')])) for s in a.feed for n, m in whole]
+    out = [(n, fed(m, fc['autoPedalCollective'], n.startswith('set')) if (n, m) in whole else m) for n, m in out]
+    out += [('%s feed %s' % (n, s), fed(m, [float(x) for x in s.split(',')], n.startswith('set'))) for s in a.feed for n, m in whole]
     return out
 
 def key_plan(items):
@@ -556,6 +606,7 @@ if __name__ == '__main__':
     ap.add_argument('--keys', nargs='*', default=[], help='with --trim and --hover or --ntt: the pedal key, L:S, R:S or 0:S in turn')
     ap.add_argument('--stick', action='store_true', help='with --t0: the pilot\'s logged cyclic in place of the hands, from the logged rates')
     ap.add_argument('--trim', type=float, default=None, help='kt: fly from the rig\'s level trim, not a log')
+    ap.add_argument('--no-sas', action='store_true', help='with --trim: the SAS off, as the rates are read')
     ap.add_argument('--hold-ft', type=float, default=120.0, help='with --trim: the radar altitude held, ft')
     ap.add_argument('--ramp-ft', type=float, nargs=2, default=None, help='with --trim: the radar altitude run FROM TO, ft')
     ap.add_argument('--fpm', type=float, default=1000.0, help='with --ramp-ft: how fast, ft/min')
@@ -608,7 +659,7 @@ if __name__ == '__main__':
         key = key_plan(a.keys)
         sched = lambda s: dict(pitch=t['pitch'], bank=t['bank'], coll=t['coll'], ft=height(s), gs=a.trim, foot=t['pedal'], key=key(s - settle))
         runs = [bench(af, S.from_trim(t, a.trim), gwt, rho, pa, a.secs, sched, t['cyc'], t['cycLR'],
-                      None if m is None else m(t['pedal'], ft0, a.trim, '', 0.0), settle, every=fine, ball0=t['ball']) for m in [None] + [m for _, m in made]]
+                      None if m is None else m(t['pedal'], ft0, a.trim, '', 0.0), settle, every=fine, ball0=t['ball'], sas=not a.no_sas) for m in [None] + [m for _, m in made]]
         print('From the %.0f kt trim, %s: pitch %+.2f bank %+.2f sideslip %+.2f pedal %+.3f.' % (
             a.trim, 'held at %.0f ft' % ft0 if ft0 == ft1 else '%.0f to %.0f ft at %.0f ft/min' % (ft0, ft1, a.fpm),
             t['pitch'], t['bank'], t['beta'], t['pedal']))
