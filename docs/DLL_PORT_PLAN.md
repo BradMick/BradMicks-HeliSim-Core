@@ -1381,6 +1381,9 @@ at its next frame.
   in Arma. Nothing past `inputRead` may read them. Auto pedal did, and the pedal keys did nothing on the DLL in Arma until 2026-12-26: it needs the pedal before mouse sensitivity,
   so `inputPedalBind` is read once, in `inputRead` or `fn_inputRead`, and sent. A number added to what Arma sends goes in `fn_dllState` and `armaState` at the same place, with
   `STATE_COUNT` one up: a count that does not match is refused.
+- **An aircraft's number is wiped before anything is told of it** (`fn_dllStart`, the call `new`). Arma keeps the DLL loaded into the next mission, where the SQF numbers its aircraft from 1
+  again. `config` starts the aircraft afresh but keeps the damage, the load and the variables it was told ahead of it, so without the wipe the last mission's variables came through: its
+  empty reservoirs, 2026-12-27. DCS wipes its one aircraft in `dcsStart`.
 - **The declarations** come from the game's config, written out as a pack writes them (`fn_dllConfigText`), and go through the DLL's own reader.
 - **The running state is one list** (`functions/net/carry.h`: each group's `Carried`, and the loops), for a switch between the SQF and the DLL. Core's
   rigid body is in it: taking the aircraft again from Arma, as it first did, lost 47 fpm a switch (flown 2026-12-25). Not carried: the director's one

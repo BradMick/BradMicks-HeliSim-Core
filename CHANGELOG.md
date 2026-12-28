@@ -13,6 +13,9 @@
   does not fill, so it held the heading through it. `fn_inputRead` publishes the pedal as the binds have it, `bmkhs_inputPedalBind`, and sends it. The keys flown on the AH-64D 2026-12-26; the mouse pedals not flown.
 - **The DLL has 1.6.1.1's proportional collective and low frame rate fix.** The same loop, limits and settings as the SQF, and a long frame worked in the same steps
   (`inputProportionalCollective`, `coreUpdate`). Flown on the DLL in Arma on the UH-60 2026-12-27; low frame rates and the merged SQF are not flown.
+- **A new mission starts with an undamaged aircraft on the DLL.** Arma keeps the DLL loaded from one mission to the next, and the aircraft are numbered from 1 again in
+  each, so a new one got what was left of the last one's: after a crash that emptied a reservoir, every mission after it began with both hydraulic levels at 0 (the AH-64D,
+  2026-12-27 19:24 log). `fn_dllStart` now has the DLL wipe the number first, as DCS does at every start. Flown on the AH-64D 2026-12-27: crashed, restarted, both levels full.
 ### DCS
 - **Proportional Collective, a check box in the special options,** under the trim modes, on by default. The collective keys climb or descend at 500 fpm inside
   the engine's continuous limits, and level off when released; a lever is not changed. An AH-6J too heavy to hover at 59 psi does not lift off with it on. Flown in DCS 2026-12-27.
@@ -53,8 +56,8 @@
   pedals calls the new one and holds it to -1 to 1. The rotors, force trim, control mixing, sticky keys, auto pedal, the keyboard's rate command, the
   control display and the DLL all use it. With no trim set nothing changes. Flown on the AH-64D on the DLL 2026-12-26: the stick, and the
   keys in pitch, roll and pedals. HOTAS pedals and the SQF side not flown.
-- **A turn rate is deg/s at the fit weight, out of ground effect, the SAS off.** `pitchRate` and `rollRate` are the answer near the trim brought to full stick, the same at every airspeed; `yawRate` is how fast the hover is turning against the torque one second after the pedal
-  goes to its stop. Or the author gives the pedal left in a hover at maximum gross mass, and it is a result. `ratefit.py`, `tailfit.py`, `windtunnel.py` and `diagnose.py` read them alike. `ratefit.py --check` prints the rate a second after full stick too, and both the net torque it is.
+- **A turn rate is deg/s at the fit weight, out of ground effect, the SAS off.** `pitchRate` and `rollRate` are how fast the aircraft is turning one second after full stick, the same at every airspeed, the net torque inertia x rate / time; `yawRate` is how fast the hover is turning against the torque one second after the pedal
+  goes to its stop. Or the author gives the pedal left in a hover at maximum gross mass, and it is a result. `ratefit.py`, `tailfit.py`, `windtunnel.py` and `diagnose.py` read them alike. Both print the net torque.
   `rateStick`, `smallPitch` and `smallRoll` are gone from the targets files.
 - **The pedals fade smoothly out of the hover.** `tailfit.py` solves every airspeed column: with `rateYaw` given, the response falls from the hover's to it in the shape of the pedal curve, there at neutral, to 1%; without it the pack's own fade is kept, as the UH-60's. Going straight to the slower one swung the AH-6J at
   20 kt, and too slow a one left it short of left pedal in a climb (both flown 2026-12-26).
@@ -75,7 +78,7 @@
   old DLL until it is refitted. SQF and DLL alike (`simpleRotorVariables`, `inputVariables`). Flown on the UH-60 on the DLL 2026-12-27.
 - **EVERY HELICOPTER NEEDS ITS CYCLIC CHECKED OR REFITTED: a stick gives the same rate at any collective, and a hard pull digs in.** A main rotor's pitch and roll damping is now the lift that holds `fitGrossMass` level, by the air's density and the rotor's speed. In 1.6.1 it was a
   share of the lift the rotor made, so a stick did less at high power and more pushed over. Over 1 g it grows to 1.8 times that at 3.5 g, then falls off smoothly (`ROTOR_DAMP_G_GAIN`, `ROTOR_DAMP_G_PEAK`, core.hpp): in a break turn the nose keeps coming past about 2.5 g. SQF, DLL and rig
-  alike (`simpleRotor`). The UH-60 is fitted, flown on the DLL 2026-12-27 to 4.9 g, and accepted. The AH-64D, EC665, OH-6A and AH-6J (Arma and DCS) are not done, and the OH-6A's flare, which had gone nose up at 81 deg/s, is not checked. The SQF is not flown.
+  alike (`simpleRotor`). The UH-60 is fitted, flown on the DLL 2026-12-27 to 4.9 g, and accepted. The AH-64D is fitted at 80 / 100 / 60, flown on the DLL 2026-12-27 and accepted. The EC665, OH-6A and AH-6J (Arma and DCS) are not done, and the OH-6A's flare, which had gone nose up at 81 deg/s, is not checked. The SQF is not flown.
 - **The guide's refit procedure is the standard for every aircraft, and the UH-60 is its worked example** ("Refitting an aircraft, start to finish"). New in it: the collective to yaw mix, the pedal key, and the heading hold's three tests.
 - **`loopbench.py` flies auto pedal on an aircraft with wheels** that has no `autoPedalCollective[]`, as Core does. It stopped on it.
 - **The gross weight adjustment on the rotor's lift is held as one multiplier.** `_weightLoss` in

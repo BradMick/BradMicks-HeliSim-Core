@@ -6,7 +6,7 @@ UH-60 was fitted and flown that way.** The loop takes the place of its steps 2 t
 It has not finished a pass yet: the AH-64D's, on 2026-12-22, ended STUCK, step 4 sending it back to step 2 twice
 (`python/dev/fits/ah64d.txt`, item 29). Nothing it fitted has flown.
 
-Rates are deg/s, the SAS off: the stick's near the trim brought to full stick, the hover's one second after full pedal (the guide, "How the author gives a rate"). `ratefit.py`, `tailfit.py` and `diagnose.py` read them alike.
+Rates are deg/s, the SAS off: one second after full stick or full pedal (the guide, "How the author gives a rate"). `ratefit.py`, `tailfit.py` and `diagnose.py` read them alike.
 
 ## 1. Why
 

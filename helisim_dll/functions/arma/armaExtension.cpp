@@ -92,6 +92,8 @@ extern "C" __declspec(dllexport) int __stdcall RVExtensionArgs(char* output, uns
             fuelSet(coreHeli(id));
             return after(true);
         }
+        //Arma keeps the DLL loaded into the next mission, where the numbers start again: nothing of the last aircraft's stays
+        if (asked == "new" && argsCount == 1) { coreHeli(id) = Heli{}; return answer(output, outputSize, "", 0); }
         if (asked == "load" && argsCount == 2) { armaLoad(id, armaArray(args[1])); return answer(output, outputSize, "", 0); }
         if (asked == "damage" && argsCount == 2) { armaDamage(id, armaArray(args[1])); return answer(output, outputSize, "", 0); }
         if (asked == "vars" && argsCount == 2) { armaVars(id, armaArray(args[1])); return answer(output, outputSize, "", 0); }

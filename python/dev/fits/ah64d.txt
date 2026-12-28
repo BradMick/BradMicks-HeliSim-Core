@@ -6736,7 +6736,7 @@ THE LAST FIT OF 2026-12-26, IN PLACE OF THE ONE ABOVE. NOT FLOWN but for a lift-
   21,000 lb, the most its rotor lifts OGE (maximum gross is 23,000): 0.80 left. 18,000 lb: hover 0.565 left, 48 against the torque. Torque within 0.1 of the chart; full stick as above; stability.py: flown stable at every speed
   checked. Yaw rows x1.13; held keys as flown. diagnose.py: at 6,000 and 8,000 ft it runs out of left pedal at max range speed, 117 and 112 kt. Whether the build before did is not checked.
 
-39. 50 PITCH, 100 ROLL, 90 YAW, ON CORE'S NEW ROTOR DAMPING, 2026-12-27. NOT FLOWN
+39. 50 PITCH, 100 ROLL, 90 YAW, ON CORE'S NEW ROTOR DAMPING, 2026-12-27. NEVER FLOWN, REPLACED BY ITEM 40
   THE FLIGHT BEFORE IT, on item 38's last fit, the pack c6a714900, the DLL and the old damping: Arma3_x64_2026-12-27_13-52-31.rpt, table 1, 1,101 rows, 330 airborne, 9,039 kg, the hover only, keys, mouse and HOTAS; table 2 stayed on the ground.
     The author: the apache is also well under. Keys asked 30 / 53 / 34; most flown with one held 38 / 50 / 26.
   Core's damping changed the same day: uh60.txt, "THE ROTOR'S DAMPING". On it item 38's tables turned 45 to 53 in pitch and 75 to 155 in roll, hover to 140 kt, for 44 and 78.
@@ -6753,3 +6753,53 @@ THE LAST FIT OF 2026-12-26, IN PLACE OF THE ONE ABOVE. NOT FLOWN but for a lift-
   Gains, old over new, 0 to 130 kt, the old the check on the build that flew (refit_2026-12-26, 805 and 808): pitch 0.8861 (44.3 over 49.9), roll 0.7943 (79.6 over 100.3), yaw 0.6053 (34.5 over 57).
   Keys ask the rates, a tap a quarter. Rate times kp 1.04 / 1.57 / 2.01, so the control touches its stop as a key is first held, and a held pedal key sits on it at speed, where full pedal gives 27 to 29. That a key reaches its rate is not shown until flown.
   A climb is still to be flown.
+
+40. 120 PITCH, 120 ROLL, 60 YAW, ON THE UH-60'S PROCEDURE, 2026-12-27. FLOWN 19:26 AND 19:44, NOT ACCEPTED
+  The author's rates: "120 p/r, 60 y". The guide's table D. The start is the pack c6a714900's tables and gains; item 39's were never flown. Airframe, front drag 1.528, cone 12, stabilator and cyclicFade[] unchanged. Core 037a1db.
+  Every tool --wings-level-from 40; rotortables.py --extra-cols 140 150 160 180. Logs in the pack, logs/refit_2026-12-27b: 01 the start, 31 the stop, 41 to 64 the 80 stage, 71 to 78 and 811 to 834 the 120, 90 the check, 91 to 93 the gains, 99 as built.
+  STRAIGHT TO 120 IT STOPPED (31), nothing written: 130 kt out of left pedal on pass 3, 109 to 111% torque for 85, the rotor still the old one. So 80 / 120 / 60 first, to settled, then 120, the author's go, as the UH-60 went by 60 to 80. The guide has it now.
+  rateYaw = 28 BROKE THE TAIL (52): the old 3 to 6 s mean, asked of the rate at one second, put full left at 120 kt at 8,589. Claude had kept it; the author never gave it. It is out of the targets, as the UH-60, and the tail solved.
+  Near the trim, brought to full stick, 0 to 130 kt: pitch 120 to 124 forward, 118 to 123 aft; roll 113 to 118 left, 121 to 123 right. 130 kt roll left 113, 6% under; the tool goes by the mean of the two ways. 140 kt, not fitted: 134 / 132 / 113 / 119.
+  A second after full stick, read only: pitch 179 to 219 forward, 173 to 240 aft, 240 being Core's limit, met aft from 120 kt; roll 91 to 121 left, 122 to 134 right.
+  Aft with the collective down 107 / 106 / 107 / 102 / 95 / 91 / 94 / 92 / 102 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt; the start 31 / 30 / 30 / 33 / 33 / 34 / 32 / 32 / 34. The rig leaves out cyclicFade[].
+  Hover against the torque 60 at one second, 100 at 8 s; with it 116. Full left a second on: 35 at 60 kt, 12 at 100, -2 at 120, -10 at 130 and 140; right 57 / 32 / 15 / 1 / -11. Zero pedal on the ground 0 left over.
+  Torque within 0.1 of the chart to 130 kt, the pedal within 0.001 of its curve. Hover pedal, left remaining: 18,000 lb 0.296 left, 0.70; 21,000 lb 0.420, 0.58, 125% torque.
+  Nose -7.4 at 90 kt for -5, -10.1 at 120 for -8, -11.1 at 130: it goes lower as the cyclic gets stronger. Fore-aft stick 0.02 / 0.05 / 0.05 / 0.07 / 0.14 / 0.18 / 0.34 / 0.42 / 0.51 for -0.07 / 0 / 0.02 / 0.15 / 0.26 / 0.33 / 0.50 / 0.59 / 0.68.
+  Gains, old over new, 0 to 130 kt, both from today's tools: pitch 0.3879 (46.9 over 121.0), roll 0.8533 (101.8 over 119.3), yaw 0.5239 (0.9157 over 1.7479).
+  THE PEDAL KEY: scaled it gave 33 to 43 of the 60 from 1.5 to 2 s on. pidRateCommandYaw {0.03, 0.01, 0.01, 1}: left 29 / 47 / 55 / 61 at 1 / 1.5 / 2 / 3 s, right 35 / 59 / 61 / 62.
+  THE HEADING HOLD {0.03, 0.0075, 0.02, 1}: turns of 1, 1.5, 2.2 and 3.2 s each way, 0.6 deg/s or less 5 s after, 0.5 at 1.5 times the row; ten taps 9.6 right and 9.7 left half a second after the last; one tap 0.6 deg at half a second for about 0.8, 0.9 at one for 1. The scaled row gave 8.7 and 9.0 on ten.
+  A climb is still to be flown.
+  FLOWN, the DLL, 9,039 kg, keys, mouse and HOTAS, the SAS on. The author: "i was hitting 120 easy, the aircraft was not very stable in pitch", small inputs too immediate.
+    19:26, Arma3_x64_2026-12-27_19-24-43.rpt, table 0, the hover only: a forward key held about a third of a second at 5 ft reached 61 deg/s and put the nose in the ground.
+    19:44, Arma3_x64_2026-12-27_19-44-01.rpt, 3,020 rows, to 123 kt and 5.2 g. No control was held full for a second. Full keys in the hover, under half a second: pitch 58 to 87, roll 82 to 92.
+      0.55 forward at 67 kt 62, 0.52 aft at 120 kt 66, 0.72 left at 121 kt 61. Pedal key in the hover: left 43 after a second for 60, right 73. At 116 to 120 kt the nose went between -9 and -16 deg over about 10 s, the stick near trim.
+
+41. 80 PITCH, 100 ROLL, 60 YAW ON THE WRONG STICK READING, 2026-12-27. FLOWN 20:01, PITCH NOT ACCEPTED, ROLL "FEELS GOOD"
+  The author, after flying item 40: "let's do 80, 100, 60". Table D from item 40's settled 80 / 120 / 60 stage. Airframe, targets and the tail's rate as item 40. Logs in the pack, logs/refit_2026-12-27c: 01 the start, 31 to 44 steps 3 to 7,
+    811 to 834 step 8, three rounds, the last moving 0.0002, 90 the check, 92 and 93 the bench, 99 as built. No step stopped.
+  Near the trim, brought to full stick, 0 to 130 kt: pitch 79 to 82 forward, 77 to 81 aft; roll 100 to 101 left, 104 to 106 right. 40 kt roll right 106, 6% over; the tool goes by the mean of the two ways.
+  A second after full stick, read only: pitch 111 to 140 forward, 111 to 177 aft; roll 85 to 103 left, 104 to 115 right.
+  Aft with the collective down 67 / 65 / 65 / 65 / 61 / 59 / 57 / 59 / 58 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt; the 120 build 107 / 106 / 107 / 102 / 95 / 91 / 94 / 92 / 102.
+  Hover against the torque 60 at one second, with it 116. A second after full left pedal the nose still goes right from 120 kt up, 2 / 9 / 10 deg/s at 120 / 130 / 140. Torque within 0.1 of the chart to 130 kt, the pedal within 0.001 of its curve. Hover pedal 0.296 left at 18,000 lb, 0.420 at 21,000.
+  Nose -6.6 at 90 kt for -5, -8.9 at 120 for -8, -9.8 at 130. Fore-aft stick 0.03 / 0.08 / 0.08 / 0.10 / 0.19 / 0.25 / 0.44 / 0.53 / 0.64.
+  Gains, old over new, item 40's rows and rates the old, 0 to 130 kt: pitch 1.5149 (121.0 over 79.9), roll 1.1619 (119.3 over 102.7), yaw 1.0001, left.
+  The pedal key and the heading hold as item 40's, tested again: left 29 / 47 / 55 / 61 at 1 / 1.5 / 2 / 3 s, right 35 / 58 / 61 / 62; every turn 0.6 deg/s or less 5 s after, 0.3 at 1.5 times the row; ten taps 9.7 each way; one tap 0.6 deg at half a second for about 0.8, 0.9 at one for 1.
+  A climb is still to be flown.
+  FLOWN, Arma3_x64_2026-12-27_19-59-03.rpt, the DLL, to 128 kt and 4.2 g. The author: "roll feels good, pitch is still very aggressive". The most nose up 94 deg/s, the SAS on.
+  WHY: ratefit.py read a tenth of the stick in its first 0.7 s, times ten. One second after full stick this build turns at 111 to 177 in pitch, 127,867 to 205,027 N m for the 92,468 that 80 deg/s is (inertia x rate / time), and at 85 to 115 in roll.
+    Item 40's 120 was 173 to 240 the same way. The author: one method, deg/s, the moment of inertia, as the pedals. ratefit.py has that one reading now, and the guide.
+
+42. 80 PITCH, 100 ROLL, 60 YAW, ONE SECOND AFTER FULL CONTROL, 2026-12-27. FLOWN 20:26, ACCEPTED
+  The same rates on the one reading. Table D from item 41's flown tables. Airframe, targets and tail rate as before. Logs in the pack, logs/refit_2026-12-27d: 01 the start, 31 to 44 steps 3 to 7, 811 to 824 step 8, two rounds, the last moving 0.0005,
+    90 the check, 92 and 93 the bench, 99 as built. rotortables.py exits 1 on the extrapolated 160 kt column only, out of forward stick.
+  Pitch 72 to 86 forward, 75 to 86 aft, 0 to 130 kt, the mean 79.9; 83,260 to 99,859 N m for 92,468. Roll 88 to 98 left, 102 to 112 right, the mean 99.9; 15,298 to 19,368 for 17,336. The two ways part most at 130 kt, 72 / 86 and 88 / 112.
+  Hover against the torque 60, 71,593 N m for 71,551; with it 116. Full left a second on 36 at 60 kt, 12 at 100, -2 at 120, -9 at 130.
+  Aft with the collective down 66 / 67 / 72 / 72 / 59 / 48 / 22 / 16 / 13 at 0 / 20 / 40 / 70 / 90 / 100 / 120 / 130 / 140 kt; the last build 108 / 107 / 107 / 109 / 104 / 97 / 68 / 48 / 33; the UH-60 112 / 114 / 120 / 107 / 101 / 100 / 94 / 87 / 75.
+    The rig leaves out cyclicFade[], which halves the stick at or below 0.20 collective.
+  Torque within 0.1 of the chart to 130 kt, the pedal within 0.001 of its curve. Hover pedal 0.296 left at 18,000 lb, 0.420 at 21,000.
+  Nose -5.6 at 90 kt for -5, -7.2 at 120 for -8, -8.1 at 130. Fore-aft stick 0.05 / 0.11 / 0.10 / 0.14 / 0.25 / 0.33 / 0.58 / 0.69 / 0.82 for -0.07 / 0 / 0.02 / 0.15 / 0.26 / 0.33 / 0.50 / 0.59 / 0.68.
+  Gains, old over new, item 41's rows and rates the old, both on this reading: pitch 1.6396 (131.1 over 79.9), roll 1.0325 (103.2 over 99.9), yaw 0.9999, left. The pedal key and heading hold as items 40 and 41, tested again, the same.
+  The UH-60 on this reading, its tables as accepted: pitch 101 to 133 for its 80, roll 71 to 88, yaw 80 (its pack, logs/standard_2026-12-27/ratefit_check_one_second.txt).
+  An autorotation and a climb are still to be flown.
+  FLOWN, Arma3_x64_2026-12-27_20-25-26.rpt, 1,805 rows, the DLL, to 127 kt, 2.4 g and 92 deg of bank, no errors. The author: "this flew well". The most reached, the SAS on: pitch 31 up and 33 down, roll 94 right and 80 left, yaw 58 right and 41 left.
+    No autorotation in it, so the weak aft stick with the collective down at speed is not flown.

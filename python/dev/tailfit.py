@@ -4,7 +4,7 @@ Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/tailfit.py --targets python/dev/fits/<pack>_targets.txt --wings-level-from <kt> --log <file>
          python python/dev/tailfit.py --targets <file> --check    nothing fitted: the check on the pack as written
 
-The pedals' turn rate is how fast the aircraft is turning one second after full pedal goes in, deg/s, the SAS off. The stick's is ratefit.py's, near the trim.
+The pedals' turn rate is how fast the aircraft is turning one second after full pedal goes in, deg/s, the SAS off. The stick's is the same, ratefit.py.
 From the pack's tail rotor:
   yawRate       how fast the hover is turning AGAINST THE TORQUE one second after the pedal goes to its stop, out of ground effect: the pack author's number
 From the targets file:

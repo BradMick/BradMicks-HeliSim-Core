@@ -9,11 +9,10 @@ Printouts and the tables as flown: logs/standard_2026-12-27 in the pack. The met
 AS IT STANDS, 18,000 lb, sea level, 15 C, OGE, the SAS off, on the rig
 
 Rates     pitchRate 80, rollRate 80, yawRate 80, deg/s: the author's
-  stick, near the trim, brought to full (ratefit.py)   pitch 78 to 82, roll 79 to 83, 0 to 140 kt
-  a second after full stick, read only                 pitch 101 to 133, roll 71 to 88
+  a second after full stick (ratefit.py)               pitch 101 to 133 for the 80, roll 71 to 88, 0 to 140 kt. It was fitted on an older reading of the stick, gone since, and flown and accepted so
   a second after full pedal in the hover               80 against the torque, 116 with it. Net torque 69,667 N m for 69,658 (inertia x rate / time)
   full left pedal at speed, a second after             28 at 60 kt, 7 at 100, -4 at 140
-  full aft, the collective dropped, near the trim      74 / 73 / 70 / 63 / 58 / 51 at 0 / 40 / 70 / 100 / 120 / 140 kt, without cyclicFade[], which halves it in the game
+  full aft, the collective dropped, the same           112 / 120 / 107 / 100 / 94 / 75 at 0 / 40 / 70 / 100 / 120 / 140 kt, without cyclicFade[], which halves it in the game
 
 Trim, trim6.py          kt    0     20     40     70     90    100    120    130    140
   torque, %                81.4   63.5   48.7   44.3   46.2   50.1   62.0   70.0   81.0     the chart: 81 63 48 44 46 50 62 70 81

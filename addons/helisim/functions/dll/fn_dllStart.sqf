@@ -20,6 +20,8 @@ if (isNil {_heli getVariable "bmkhs_dllId"}) then {
     _heli setVariable ["bmkhs_dllId", bmkhs_dllLastId];
 };
 private _id = _heli getVariable "bmkhs_dllId";
+//The DLL may still have the last mission's aircraft under this number
+["new", [_id]] call bmkhs_fnc_dllCall;
 
 //Told ahead of its declarations: a tank is fitted before the fuel is shared out
 _heli setVariable ["bmkhs_dllNames",   []];

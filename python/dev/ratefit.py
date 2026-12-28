@@ -1,6 +1,7 @@
 """The cyclic's lift tables, so the aircraft turns at the pack author's rate at full stick, the same at every airspeed.
 
-The rate fitted is how strongly the aircraft answers the stick near the trim, brought to full stick, deg/s, the SAS off. Half the stick is half of it. The rate a second after full stick is another number: printed, not fitted.
+A rate is how fast the aircraft is turning one second after full stick goes in from level flight, deg/s, the SAS off, as
+tailfit.py's is for the pedals. The net torque that takes is inertia x rate / time. There is no other reading of it.
 
 pitchLiftCoefTable and rollLiftCoefTable (the main rotor's, helisim_simpleRotor.hpp) are the aircraft's pitch
 and roll control power: the cyclic's coefficient by stick (rows) and airspeed (columns). The stick times it is
@@ -19,8 +20,7 @@ From the pack's main rotor, helisim_simpleRotor.hpp:
   pitchRate, rollRate     the rates at full stick, both ways at every airspeed: the pack author's. An axis without one is left as the pack has it.
 
 How:
-1. A tenth of the stick is fitted to a tenth of the rate, rate(): from level flight the stick goes SMALL past its trim over SMALL_IN seconds,
-   and the most rate within SMALL_SECS of the start is read, on Core's rigid body (sixdof.py). What is printed is brought to full deflection.
+1. rate(): from level flight the stick goes a full 1 past its trim, on Core's rigid body (sixdof.py), and the rate TF.RATE_SECS later is read.
 2. One number at every airspeed, the same in all three rows. So the response is a straight line through the trim, wherever the
    stick is trimmed, and forward and aft are alike.
 3. Each airspeed's number is scaled until the mean of the two ways is within 5% of the target (tailfit.solve_rates). All are
@@ -57,9 +57,7 @@ AXES = (('pitch', 'pitchLiftCoefTable', 'cycFwd', 'forward', 'aft'), ('roll', 'r
 KEYS = (-1.0, 0.0, 1.0)  # the rows: the stops and the centered stick
 LEAST = 0.002  # the least a stop's cell may be
 WAYS = ((0, 1.0), (0, -1.0), (1, 1.0), (1, -1.0))  # axis and stick: forward, aft, left, right
-SMALL = 0.1  # what is flown: this much of the stick, past the trim
-SMALL_IN = 1.0 / 3.0  # going in over this many seconds
-SMALL_SECS = 0.7  # and the most rate the aircraft picks up this soon after it starts
+
 STEPS = 10  # the steps a lost trim is walked to
 TRIM_HEAD = ' coll  | fwd stick | left stick | pedal  |  nose  | torque'
 
@@ -97,7 +95,7 @@ def way(ax, s):
 
 def report_pass(n, full, got, trims, want):
     axes = [ax for ax in (0, 1) if want[ax]]
-    print('\nPass %d. Turn rate at full stick, deg/s, for %s, and the trim it starts from:' % (n, ', '.join('%g in %s' % (want[ax], AXES[ax][0]) for ax in axes)))
+    print('\nPass %d. Turn rate one second after full stick, deg/s, for %s, and the trim it starts from:' % (n, ', '.join('%g in %s' % (want[ax], AXES[ax][0]) for ax in axes)))
     print('   kt | ' + ' | '.join('%-24s' % ('%s / %s' % (way(ax, 1.0), way(ax, -1.0))) for ax in axes) + ' | ' + TRIM_HEAD)
     for kt, t in trims.items():
         print('  %3.0f | ' % kt + ' | '.join('%5.1f / %4.1f on %.4f    ' % (got[kt, ax] + (full[kt, ax],)) for ax in axes) + ' | ' + trim_line(t), flush=True)
@@ -230,30 +228,17 @@ def apply(af, fitted):
 # ---------------------------------------------------------------------------------------------
 
 def rate(af, t, ax, s, gwt, rho, pa, dropped=False):
-    """How fast the aircraft turns at full stick from the trim t, deg/s the way the stick goes, s + forward or left, everything else held,
-    the SAS off. Read at SMALL of the stick, in over SMALL_IN, the most within SMALL_SECS, and brought to full. dropped: with the
-    collective on the floor, what the stick adds to what the nose does by itself."""
+    """How fast the aircraft is turning TF.RATE_SECS after the stick goes a full 1 from the trim t, deg/s the way the stick goes,
+    s + forward or left, the SAS off. dropped: with the collective on the floor, what the stick adds to what the nose does by itself."""
     trimmed, key = S.held(dict(t, coll=0.0) if dropped else t, sas=False), ('pitchRate', 'rollRate')[ax]
 
     def fly(size):
         def controls(sec, obs, b):
             c = list(trimmed(sec, obs, b))
-            c[ax] += s * size * min(sec / SMALL_IN, 1.0)
+            c[ax] += s * size
             return tuple(c)
-        return [-s * o[key] for o in S.fly(af, S.from_trim(t, t['kt']), controls, gwt, rho, pa, SMALL_SECS, every=0.025)]
-    out = fly(SMALL)
-    return (max(a - b for a, b in zip(out, fly(0.0))) if dropped else max(out)) / SMALL
-
-
-def full_rate(af, t, ax, s, gwt, rho, pa):
-    """How fast the aircraft is turning TF.RATE_SECS after the stick goes a full 1 from the trim t and is held, deg/s the way the stick goes. Read, not fitted."""
-    trimmed, key = S.held(t, sas=False), ('pitchRate', 'rollRate')[ax]
-
-    def controls(sec, obs, b):
-        c = list(trimmed(sec, obs, b))
-        c[ax] += s
-        return tuple(c)
-    return -s * S.fly(af, S.from_trim(t, t['kt']), controls, gwt, rho, pa, TF.RATE_SECS, every=0.025)[-1][key]
+        return -s * S.fly(af, S.from_trim(t, t['kt']), controls, gwt, rho, pa, TF.RATE_SECS, every=0.025)[-1][key]
+    return fly(1.0) - (fly(0.0) if dropped else 0.0)
 
 
 def rows_of(cols):
@@ -282,18 +267,14 @@ def report_check(af, targets, kts, gwt, rho, pa, wingsLevelFrom):
         t, r0 = trims[kt], targets['rows'].get(kt)
         print('  %3.0f | does not trim: %s' % (kt, t['why']) if not t['ok'] else '  %3.0f | %+.3f    (%s) | %+.3f     (%s)' % (
             kt, t['cyc'], T._real(r0, 'cycFwd', '%+.2f'), t['cycLR'], T._real(r0, 'cycLeft', '%+.2f')))
-    print('Turn rate at full stick, deg/s, the SAS off:')
-    print('   kt | forward | aft | left | right | aft, the collective on the floor')
+    want = [targets['cond'].get(k) for k in ('pitchRate', 'rollRate')]
+    print('Turn rate one second after full stick, deg/s, the SAS off, and the net torque that is, inertia x rate / time, N m%s:' % (
+        '. Asked: %s' % ', '.join('%s %.0f N m' % (AXES[ax][0], TF.net_torque(ax, want[ax])) for ax in (0, 1) if want[ax]) if any(want) else ''))
+    print('   kt | forward | aft | left | right | aft, the collective on the floor |  forward |     aft |    left |   right')
     for kt, t in trims.items():
         if t['ok']:
-            aft[kt] = rate(af, t, 0, -1.0, *air, dropped=True)
-            print('  %3.0f | %7.0f | %3.0f | %4.0f | %5.0f | %4.0f' % ((kt,) + tuple(rate(af, t, ax, s, *air) for ax, s in WAYS) + (aft[kt],)))
-    print('Read, not fitted: one second after a full 1 of stick from the trim, held, deg/s, and the net torque that is, inertia x rate / time, N m:')
-    print('   kt | forward | aft | left | right |  forward |     aft |    left |   right')
-    for kt, t in trims.items():
-        if t['ok']:
-            v = [full_rate(af, t, ax, s, *air) for ax, s in WAYS]
-            print('  %3.0f | %7.0f | %3.0f | %4.0f | %5.0f |  %7.0f | %7.0f | %7.0f | %7.0f' % ((kt,) + tuple(v) + tuple(TF.net_torque(ax, r) for (ax, _), r in zip(WAYS, v))))
+            v, aft[kt] = [rate(af, t, ax, s, *air) for ax, s in WAYS], rate(af, t, 0, -1.0, *air, dropped=True)
+            print('  %3.0f | %7.0f | %3.0f | %4.0f | %5.0f | %32.0f |  %7.0f | %7.0f | %7.0f | %7.0f' % ((kt,) + tuple(v) + (aft[kt],) + tuple(TF.net_torque(ax, r) for (ax, _), r in zip(WAYS, v))))
     return aft
 
 
