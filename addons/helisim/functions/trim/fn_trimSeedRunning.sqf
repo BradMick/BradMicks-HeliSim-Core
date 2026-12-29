@@ -29,7 +29,7 @@ Author:
 params ["_heli"];
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
-//The blade element rotor [INOP] applies its forces itself - a run cannot be tallied, so the engines idle
+//The trim solve runs the simple rotor only - with the blade element rotor the engines idle
 if (bmkhs_rotorModel == 1) exitWith { [0.0, _heli getVariable "bmkhs_reqEngTorque"] };
 if ([_heli] call bmkhs_fnc_stateOnGround) exitWith {
     ([_heli, [_heli getVariable "bmkhs_collectiveOutput", 0.0, 0.0, 0.0]] call bmkhs_fnc_trimForces) params ["", "", "_torque", "_rotorTq"];

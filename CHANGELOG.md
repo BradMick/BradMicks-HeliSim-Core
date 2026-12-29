@@ -41,6 +41,9 @@
   half left pedal in and 18 deg of sideslip, flown 2026-12-28. From 30 deg of bank the ball fades out, at 44 it is gone and the trimmed slip is held, and only the yaw over a level turn's is damped. On the rig, 60 deg banks at 75 and 90 kt:
   9 deg of slip off trim at the most once level, 43 before. Flown on the DLL with the AH-64D 2026-12-28, four banks of 67 to 98 deg: 3.6 to 6.1 deg of slip as it levels, 14.5 to 18.5 on the flight before. No pack change.
   SQF and DLL alike (`inputAutoPedal`).
+- **The BET rotor's blades are worked at one point, 75% radius,** in place of four elements each (`rotorBlade`). Blade pitch, the blade's own velocity, induced velocity, lift and drag give its thrust and torque, applied there, through
+  `bmkhs_fnc_utilAddForce`, so it flies on Core's rigid body. Induced velocity is kept per blade and takes one Newton step a frame. The engines get the blades' own torque. The maths is `fn_exampleRotor`'s, checked against the author's
+  spreadsheet. `helisim_rotor.hpp` needs `rotorBladeRootAngle[]`; `rotorNumElements[]` is no longer read. Only the AH-64D has it. SQF only. Flown with the AH-64D 2026-12-29 to 102 kt and in an autorotation: "flies extremely well", but very sensitive to the stick.
 ### Fitting
 - **`ratefit.py` solves the cyclic's tables at every collective and airspeed,** each side of the stick by itself, on Core's rigid body, to within 1 deg/s of `pitchRate` and `rollRate` one second after full stick,
   the disc's tilt counted. It marks where a blade stalls, `--check` reads the pack as written, and nothing is written if the collective on the floor would lose control. It solved level flight's collective only, where the tilt is

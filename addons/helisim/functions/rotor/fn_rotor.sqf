@@ -2,7 +2,7 @@
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 #include "\bmkhs_helisim\functions\systems\systems.hpp"
 
-params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_numElements", "_mastLength", "_gearRatio", "_flapTimeConst", "_inflowAlpha", "_delta3", "_airfoilTable", "_bladeCutout", "_bladeLength", "_bladeChord", "_bladeTwist", "_bladeMass", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold"];
+params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_flapTimeConst", "_delta3", "_airfoilTable", "_bladeCutout", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold"];
 
 if (!local _heli) exitWith {};
 
@@ -42,9 +42,6 @@ if (_heli getHitPointDamage _hitPoint < _dmgThreshold) then {
 // Reset accumulators before blade loop
 [_heli, "bmkhs_rotorReactionTorque", _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable;
 [_heli, "bmkhs_rotorThrustAccum",    _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable;
-for "_ei" from 0 to (_numElements - 1) do {
-    [_heli, "bmkhs_rotorInducedFlowAccum", _rotorIndex, _ei, 0.0] call bmkhs_fnc_utilSetMultiArrayVariable;
-};
 
 // Blade flapping dynamics
 ([ _heli
@@ -79,85 +76,49 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 	// a1 (longitudinal): blade contribution proportional to its forward component
 	// b1 (lateral):      blade contribution proportional to its rightward component
 	private _flapAngle    = _beta0 + (_a1 * (_bladeDir vectorDotProduct _fVec)) + (_b1 * (_bladeDir vectorDotProduct _rVec));
-	private _featherAngle = _dirSign * (_rollFeather * cos(_psi) + _pitchFeather * sin(_psi) + _collFeather - (_flapAngle * _delta3));
+	//The blade's azimuth from the tail along the rotation, 90 the advancing side
+	private _psiBlade     = [90.0 - _psi, _psi - 90.0] select (_dir == CW);
 
-	private _tipTwist = _bladeTwist * _dirSign;
-
-	// ROOT INCIDENCE: reference the commanded collective at 75%R (the standard rotor convention -
-	// nominal blade twist = 0 at 75%R), not at the root. Linear twist -> the root sits +0.75*twist
-	// ABOVE the 75%R value, the tip 0.25*twist below. So shift every feather anchor UP by
-	// -_tipTwist*0.75 (= +6.75 deg for the -9 main twist) - the root becomes collective+6.75, 75%R
-	// = collective, tip = collective-2.25. Without this the whole productive span sat ~0.75*twist
-	// BELOW the commanded pitch, stalling the root before making enough thrust/power.
-	// MAIN ROTOR ONLY: the TAIL's collective range (-15..+27) was already calibrated for ROOT-
-	// referenced pitch; adding +6 deg over-pitched it and pushed the right-pedal (more anti-torque)
-	// side PAST the 15.75 deg airfoil stall = near-zero right-pedal authority at hover. Tail keeps
-	// its original root reference. (_tipTwist already carries _dirSign, so this stays sign-consistent.)
-	private _rootIncidence      = if (_type == MAIN) then { -_tipTwist * 0.5 } else { 0.0 };
-
-	private _a_rootPos          = _pos       vectorAdd  ([_bladeDir vectorMultiply _bladeCutout,          _chordDir, _flapAngle]              call bmkhs_fnc_mathVectorRotateAroundAxis);
-	private _b_tipPos           = _pos       vectorAdd  ([_bladeDir vectorMultiply _bladeLength,          _chordDir, _flapAngle]              call bmkhs_fnc_mathVectorRotateAroundAxis);
-	private _c_rootLeadingEdge  = _a_rootPos vectorAdd  ([_chordDir vectorMultiply (_bladeChord * 0.25), _bladeDir, -(_featherAngle + _rootIncidence)]              call bmkhs_fnc_mathVectorRotateAroundAxis);
-	private _d_tipLeadingEdge   = _b_tipPos  vectorAdd  ([_chordDir vectorMultiply (_bladeChord * 0.25), _bladeDir, -(_featherAngle + _rootIncidence + _tipTwist)] call bmkhs_fnc_mathVectorRotateAroundAxis);
-	private _e_tipTrailingEdge  = _b_tipPos  vectorDiff ([_chordDir vectorMultiply (_bladeChord * 0.75), _bladeDir, -(_featherAngle + _rootIncidence + _tipTwist)] call bmkhs_fnc_mathVectorRotateAroundAxis);
-	private _f_rootTrailingEdge = _a_rootPos vectorDiff ([_chordDir vectorMultiply (_bladeChord * 0.75), _bladeDir, -(_featherAngle + _rootIncidence)]              call bmkhs_fnc_mathVectorRotateAroundAxis);
+	//Flapped about the hub, up for either way of turning
+	private _tangent      = _chordDir vectorMultiply _dirSign;
+	private _bladeDirFlap = [_bladeDir, _tangent, _flapAngle] call bmkhs_fnc_mathVectorRotateAroundAxis;
+	private _bladeUp      = [_uVec,     _tangent, _flapAngle] call bmkhs_fnc_mathVectorRotateAroundAxis;
 
 	// Store this blade's azimuth so the decomposition next frame uses the correct position
 	[_heli, "bmkhs_rotorBladeAzimuth", _rotorIndex, _bladeIndex, _psi] call bmkhs_fnc_utilSetMultiArrayVariable;
 
-	[ _heli
-	, _bladeIndex
-	, _rotorIndex
-	, _deltaTime
-	, _numElements
-	, _numBlades
-	, _pos
-	, _uVec
-	, _omega
-	, _airfoilTable
-	, _bladeCutout
-	, _bladeLength
-	, _inflowAlpha
-	, _a_rootPos
-	, _b_tipPos
-	, _c_rootLeadingEdge
-	, _d_tipLeadingEdge
-	, _e_tipTrailingEdge
-	, _f_rootTrailingEdge ] call bmkhs_fnc_rotorBlade;
-
-	if (BMKHS_FM_DEBUG) then {
-	[_heli, _a_rootPos,          _b_tipPos,            "blue"]  call bmkhs_fnc_debugDrawLine;
-	[_heli, _c_rootLeadingEdge,  _d_tipLeadingEdge,    "red"]   call bmkhs_fnc_debugDrawLine;
-	[_heli, _d_tipLeadingEdge,   _e_tipTrailingEdge,   "white"] call bmkhs_fnc_debugDrawLine;
-	[_heli, _e_tipTrailingEdge,  _f_rootTrailingEdge,  "white"] call bmkhs_fnc_debugDrawLine;
-	[_heli, _f_rootTrailingEdge, _c_rootLeadingEdge,   "white"] call bmkhs_fnc_debugDrawLine;
+	//The advancing side is the left on a clockwise rotor, so roll goes in the other way
+	if (_omega > 1.0) then {
+		[ _heli
+		, _rotorIndex
+		, _bladeIndex
+		, _deltaTime
+		, _numBlades
+		, _pos
+		, _uVec
+		, _bladeDirFlap
+		, _bladeUp
+		, _chordDir
+		, _psiBlade
+		, _omega
+		, _airfoilTable
+		, _bladeLength
+		, _bladeChord
+		, _bladeRootAngle
+		, _bladeTwist
+		, _collFeather - (_flapAngle * _delta3)
+		, _pitchFeather
+		, _rollFeather * _dirSign ] call bmkhs_fnc_rotorBlade;
 	};
 };
 
-// Sum the per-element inflow contributions across blades, lerp toward it once, publish for
-// next frame. DO NOT divide by numBlades: fn_rotorBlade accumulates each blade's (T_elem/denom)
-// where denom uses the FULL (all-blade) annulus area, so the blade SUM = T_annulus_total/denom -
-// exactly the annulus momentum balance vi = sqrt(T_total/(2 rho A)). Dividing by numBlades here
-// balanced only ONE blade's thrust against the whole annulus, giving vi = vi_true/sqrt(numBlades)
-// = HALF for the 4-blade rotor -> induced power (and thus shaft power/engine torque) came out ~2x
-// too low (OGE hover read ~38%/engine instead of ~84%). Thrust was unaffected (independent of vi
-// magnitude), which is why only power/torque was wrong.
-private _viAccum = (_heli getVariable "bmkhs_rotorInducedFlowAccum") select _rotorIndex;
-for "_ei" from 0 to (_numElements - 1) do {
-    private _viRawAvg = _viAccum select _ei;
-    private _viPrev   = ((_heli getVariable "bmkhs_rotorInducedFlow") select _rotorIndex) select _ei;
-    private _viNext   = [_viPrev, _viRawAvg, _inflowAlpha] call BIS_fnc_lerp;
-    [_heli, "bmkhs_rotorInducedFlow", _rotorIndex, _ei, _viNext] call bmkhs_fnc_utilSetMultiArrayVariable;
-};
-
-// Convert accumulated blade power to rotor shaft torque (Q = P / omega),
-// then refer to engine shaft via gear ratio.
-private _totalPower     = (_heli getVariable "bmkhs_rotorReactionTorque") select _rotorIndex;
-private _reactionTorque = if (_omega > 0.0) then { _totalPower / _omega } else { 0.0 };
+//The blades' torque about the mast, referred to the engine shaft through the gear ratio
+private _reactionTorque = (_heli getVariable "bmkhs_rotorReactionTorque") select _rotorIndex;
+private _totalPower     = _reactionTorque * _omega;
 private _reqEngTorque   = if (_gearRatio > 0.0) then { _reactionTorque / _gearRatio } else { 0.0 };
 
 //DIAG (power-vs-collective): main rotor only. kW = total rotor power; thrust = accumulated
-//lift (N); vi = induced velocity at outer element. At full collective OGE this should climb
+//lift (N); vi = induced velocity, each blade. At full collective OGE this should climb
 //high enough to exceed 2x engine power (~2100 kW) and droop NR. Remove when fixed.
 if (_type == MAIN) then {
     private _thr = (_heli getVariable "bmkhs_rotorThrustAccum") select _rotorIndex;

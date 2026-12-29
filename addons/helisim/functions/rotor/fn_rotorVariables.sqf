@@ -23,7 +23,6 @@ _heli setVariable ["bmkhs_numRotors",          getNumber (_config >> "numRotors"
 _heli setVariable ["bmkhs_rotorType",          getArray  (_config >> "rotorType")];
 _heli setVariable ["bmkhs_rotorDirection",     getArray  (_config >> "rotorDirection")];
 _heli setVariable ["bmkhs_rotorNumBlades",     getArray  (_config >> "rotorNumBlades")];
-_heli setVariable ["bmkhs_rotorNumElements",   getArray  (_config >> "rotorNumElements")];
 _heli setVariable ["bmkhs_rotorMastLength",    getArray  (_config >> "rotorMastLength")];
 _heli setVariable ["bmkhs_rotorGearRatioArr",  getArray  (_config >> "rotorGearRatio")];
 _heli setVariable ["bmkhs_rotorPivot",         getArray  (_config >> "rotorPivot")];
@@ -33,6 +32,7 @@ _heli setVariable ["bmkhs_rotorAirfoil",       getArray  (_config >> "rotorAirfo
 _heli setVariable ["bmkhs_rotorBladeCutout",   getArray  (_config >> "rotorBladeCutout")];
 _heli setVariable ["bmkhs_rotorBladeLength",   getArray  (_config >> "rotorBladeLength")];
 _heli setVariable ["bmkhs_rotorBladeChordArr", getArray  (_config >> "rotorBladeChord")];
+_heli setVariable ["bmkhs_rotorBladeRootAngle", getArray (_config >> "rotorBladeRootAngle")];
 _heli setVariable ["bmkhs_rotorBladeTwist",    getArray  (_config >> "rotorBladeTwist")];
 _heli setVariable ["bmkhs_rotorBladeMassArr",  getArray  (_config >> "rotorBladeMass")];
 _heli setVariable ["bmkhs_rotorDelta3",        getArray  (_config >> "rotorDelta3")];
@@ -64,20 +64,12 @@ _heli setVariable ["bmkhs_rotorBladeAzimuth",[[0.0,0.0,0.0,0.0]
                                                    ,[0.0,0.0,0.0,0.0]
                                                    ,[0.0,0.0,0.0,0.0]
                                                    ,[0.0,0.0,0.0,0.0]]];
-// Per-element induced inflow velocity (m/s) from previous frame — read during blade loop
-_heli setVariable ["bmkhs_rotorInducedFlow",      [[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]]];
-// Accumulator reset each frame; averaged after blade loop then copied to rotorInducedFlow
-_heli setVariable ["bmkhs_rotorInducedFlowAccum", [[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]
-                                                        ,[0.0,0.0,0.0,0.0]]];
+// Induced velocity (m/s), one per blade, carried from frame to frame - the first frame's is a guess to start from
+_heli setVariable ["bmkhs_rotorInducedFlow", (getArray (_config >> "rotorNumBlades")) apply {
+    private _vi = [];
+    _vi resize [_x, 5.0];
+    _vi
+}];
 // Accumulated aerodynamic drag torque reaction on fuselage (N·m), one scalar per rotor
 _heli setVariable ["bmkhs_rotorReactionTorque", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 // Accumulated rotor thrust (N) per rotor — sum of all element lift across all blades this frame
@@ -86,11 +78,6 @@ _heli setVariable ["bmkhs_rotorThrustAccum",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 // in fn_rotorBlade). 0.1 tuned in-sim: anything much higher caused an aggressive, noticeable
 // snap-back (the rotor over-damps and fights the return to center). Tunable live.
 _heli setVariable ["bmkhs_rotorRateDampScalar", 0.1];
-// BET FORCE-OUTPUT TUNING SCALARS (per airspeed band). BET forces are physics-derived; these
-// tables. 1.0 = pure physics. Applied to the blade forces in fn_rotorBlade.
-private _betBands = [0.00, 10.29, 20.58, 36.01, 46.30, 51.44, 61.73, 66.88, 72.02];
-_heli setVariable ["bmkhs_betMainLiftTable",   _betBands apply {[_x, 1.0]}];  // main thrust
-_heli setVariable ["bmkhs_betTailLiftTable",   _betBands apply {[_x, 1.0]}];  // tail thrust
 // Fixed-frame flap coefficients (degrees) — updated each frame from decomposed blade moments
 _heli setVariable ["bmkhs_rotorBeta0",       [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]; // collective coning
 _heli setVariable ["bmkhs_rotorA1",          [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]; // longitudinal disc tilt
@@ -99,3 +86,7 @@ _heli setVariable ["bmkhs_rotorB1",          [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]; //
 _heli setVariable ["bmkhs_rotorBeta0Target", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rotorA1Target",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rotorB1Target",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
+
+if (bmkhs_rotorModel == 1 && {(count (_heli getVariable "bmkhs_rotorBladeRootAngle")) < (_heli getVariable "bmkhs_numRotors")}) then {
+    "[BMKHS] ROTOR CONFIG ERROR: rotorBladeRootAngle[] is missing from helisim_rotor.hpp. The BET rotor does nothing." call bmkhs_fnc_utilConfigError;
+};
