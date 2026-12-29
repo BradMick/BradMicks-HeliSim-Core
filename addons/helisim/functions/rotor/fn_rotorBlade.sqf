@@ -48,23 +48,25 @@ private _theta        = _rootAngle + _collFeather + (_bladeTwist * 0.75)
                       - (_pitchFeather * (sin _psi))
                       + (_rollFeather  * (cos _psi));
 
-//The disc's velocity through the air, along the mast and across it, the same for every blade. Forward speed gives no blade
-//more lift than another: it only goes into the induced velocity
+//The disc's velocity through the air, along the mast and across it, the same for every blade
 private _heliCom      = getCenterOfMass _heli;
 private _velModel     = _heli getVariable "bmkhs_velModelSpace";
 private _V_climb      = _velModel vectorDotProduct _uVec;
 private _V_fwd        = vectorMagnitude (_velModel vectorDiff (_uVec vectorMultiply _V_climb));
-//The blade point's own, m/s, + up: its flapping, and the aircraft's turning. The rates are left-handed
+//This blade's share of the forward speed, m/s: more air over it advancing, less retreating
+private _u            = _velModel vectorDotProduct _travelDir;
+//The blade point's own, m/s, + up: its flapping, the forward speed meeting it at its flap angle, and the aircraft's turning.
+//The rates are left-handed
 private _turnVel      = (_heli getVariable "bmkhs_angVelModelSpace") vectorCrossProduct (_bladePos vectorDiff _heliCom);
-private _bladeVel     = (_flapRate * (_radius_75 - _hinge)) - (_turnVel vectorDotProduct _bladeUp);
+private _bladeVel     = (_flapRate * (_radius_75 - _hinge)) + ((_velModel vectorDotProduct _bladeUp) - _V_climb) - (_turnVel vectorDotProduct _bladeUp);
 
 private _V_tip        = _omega * _bladeLength;
-private _v_75         = _omega * _radius_75;
+private _v_75         = ((_omega * _radius_75) + _u) max 1.0;
 private _area         = _bladeLength * _bladeChord;
 private _sweptArea    = (pi * _bladeLength^2) / _numBlades;
 
 //Blade lift for a lift coefficient of 1, N, and the same over 2 rho A of the blade's share of the disc
-private _liftPerCl    = 0.5 * _airDensity * ((_V_tip^2) / 3.0) * _area;
+private _liftPerCl    = 0.5 * _airDensity * (((_V_tip^2) / 3.0) + (_V_tip * _u) + _u^2) * _area;
 private _k            = _liftPerCl / (2 * _airDensity * _sweptArea);
 
 private _vi           = [ _heli

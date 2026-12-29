@@ -49,6 +49,8 @@
 - **The BET rotor's disc flaps** (`rotorFlapDynamics`): its tilt is solved from the blades' lift, their spin and the hinge offset, and lags the mast as the aircraft turns, which is its damping. The cyclic goes in a quarter turn before the blade is to be
   highest. The aircraft gets the pull at the hinges, not the blades' lift moment. Induced velocity is its own function, `rotorInducedFlowSolver`. No longer read: `rotorFlapTimeConst[]`, `rotorBladeCutout[]`; `bmkhs_rotorRateDampScalar` is gone.
   The AH-64D's cyclic is -10 / 20 deg in pitch and -10.5 / 7 in roll. Flown with the AH-64D 2026-12-29 to 143 kt: "very comfortable to fly", pitch and roll a little slow.
+- **Each BET blade has its own airspeed**: more lift and drag advancing, less lift and a higher angle of attack retreating, up to its stall. The disc's flapping takes most of it up. In a 1.8 g turn at 128 kt the torque falls to 57% on the rig, 40% before.
+  Flown with the AH-64D 2026-12-29: "flies great"; the torque still falls too far in a pull.
 ### Fitting
 - **`ratefit.py` solves the cyclic's tables at every collective and airspeed,** each side of the stick by itself, on Core's rigid body, to within 1 deg/s of `pitchRate` and `rollRate` one second after full stick,
   the disc's tilt counted. It marks where a blade stalls, `--check` reads the pack as written, and nothing is written if the collective on the floor would lose control. It solved level flight's collective only, where the tilt is

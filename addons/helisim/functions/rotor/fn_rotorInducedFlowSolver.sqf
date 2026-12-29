@@ -12,10 +12,10 @@ Parameters:
     _theta        - Blade pitch at 75% radius, deg
     _V_climb      - The disc's speed along the mast, m/s, + up
     _V_fwd        - Its speed in its own plane, m/s
-    _bladeVel     - The blade point's own speed along the mast from flapping and
-                    the aircraft's turning, m/s, + up. It is no part of the
-                    disc's climb
-    _v_75         - The spin's speed at 75% radius, m/s
+    _bladeVel     - The blade point's own speed along the mast from flapping,
+                    the forward speed at its flap angle and the aircraft's
+                    turning, m/s, + up. It is no part of the disc's climb
+    _v_75         - The air's speed along the blade's travel at 75% radius, m/s
     _k            - Lift for a lift coefficient of 1 over 2 rho A
     _airfoilTable - [AoA deg, CL, CD] rows
 
