@@ -1,0 +1,103 @@
+#ifndef BMKHS_HELISIM_DLL_ROTOR_H
+#define BMKHS_HELISIM_DLL_ROTOR_H
+
+#include "functions/airfoil/airfoil.h"
+#include "functions/config/config.h"
+#include "functions/math/math.h"
+
+#include <array>
+#include <string>
+#include <vector>
+
+namespace bmkhs {
+
+struct Heli;
+
+//One blade element rotor as its pack declares it: its place in each of helisim_rotor.hpp's arrays, 0 main, 1 tail
+struct Rotor {
+    Vec3 pivot;                         //m
+    std::array<double, 3> rotation{};   //disc orientation, {pitch, roll, yaw} in deg
+    int type = 0;                       //MAIN or TAIL
+    int dir = 0;                        //CCW or CW, seen from above
+    int numBlades = 0;
+    double mastLength = 0.0;            //m
+    double gearRatio = 0.0;             //rotor to engine shaft
+    double delta3 = 0.0;                //pitch-flap coupling
+    std::string airfoil;                //its section's name
+    double bladeLength = 0.0;           //m
+    double bladeChord = 0.0;            //m
+    double bladeRootAngle = 0.0;        //deg
+    double bladeTwist = 0.0;            //deg
+    double bladeMass = 0.0;             //kg, one blade
+    double hingeOffset = 0.0;           //the flap hinge's distance from the mast over bladeLength
+    double droopAngle = 0.0;            //the droop stop below flat, deg
+    //Blade pitch ranges, deg - min, mid, max
+    double pitchMin = 0.0, pitchMid = 0.0, pitchMax = 0.0;
+    double rollMin = 0.0, rollMid = 0.0, rollMax = 0.0;     //left -, right +
+    double collMin = 0.0, collMid = 0.0, collMax = 0.0;
+    std::string hitPoint;
+};
+
+//What the rotors carry frame to frame. Each is the SQF's array of the same name, one entry to a rotor
+struct RotorState {
+    std::vector<double> rotorCone;                          //deg
+    std::vector<double> rotorConeRate;                      //rad/s
+    std::vector<std::array<double, 4>> rotorFlap;           //{tail up, advancing side up} rad, and their rates, rad/s
+    std::vector<std::array<double, 3>> rotorFeather;        //blade pitch at 75% radius, deg: {mean, fore and aft cyclic, lateral cyclic}
+    std::vector<std::vector<double>> rotorInducedFlow;      //m/s, each blade
+    std::vector<std::vector<double>> rotorFlapMoment;       //each blade's lift about its hinge, Nm
+    std::vector<std::vector<double>> rotorBladeAzimuth;     //deg, where each was worked out
+};
+
+//Blade pitch from the controls, deg
+struct RotorFeather {
+    double pitch = 0.0;
+    double roll = 0.0;
+    double coll = 0.0;
+};
+
+struct RotorCone {
+    double angle = 0.0;                 //deg, + up
+    double rate = 0.0;                  //rad/s
+};
+
+//The disc's tilt: {tail up, advancing side up}, their rates, and what the moving blades add to the pull at their hinges
+struct RotorFlapping {
+    double flapCos = 0.0, flapSin = 0.0;    //deg
+    double cosRate = 0.0, sinRate = 0.0;    //rad/s
+    double pullCos = 0.0, pullSin = 0.0;    //N
+};
+
+//One blade, this frame
+struct RotorBlade {
+    int index = 0;
+    Vec3 hingePos;                      //its flap hinge, model space, m
+    double hinge = 0.0;                 //the hinge's distance from the mast, m
+    double flapRate = 0.0;              //rad/s, + up
+    double hingePull = 0.0;             //what its own motion adds to the pull at its hinge, N
+    Vec3 dir;                           //out along the blade, flapped
+    Vec3 up;                            //its normal, flapped
+    Vec3 travelDir;                     //the way it travels
+    double psi = 0.0;                   //azimuth, deg: 0 tail, 90 the advancing side
+};
+
+struct BladeLoad {
+    double thrust = 0.0;                //N
+    double torque = 0.0;                //Nm about the mast
+};
+
+void rotorVariables(Heli& heli, const Config& config);
+void rotorUpdate(Heli& heli);
+void rotor(Heli& heli, int rotorIndex, const Rotor& rotor);
+RotorFeather rotorControl(const Heli& heli, const Rotor& rotor);
+RotorCone rotorConeDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, double omega, double hinge);
+RotorFlapping rotorFlapDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, double omega, double hinge, bool onStop,
+    const Vec3& rVec, const Vec3& fVec);
+BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const AirfoilTable& airfoilTable, const RotorBlade& blade,
+    const Vec3& uVec, double omega, const RotorFeather& feather);
+double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
+    double bladeVel, double v_75, double k, const AirfoilTable& airfoilTable);
+
+}
+
+#endif

@@ -19,6 +19,7 @@ namespace bmkhs {
 Settings& coreSettings() {
     static Settings settings{
         .helisimEnvironment = EUROPE_SUMMER,
+        .rotorModel = 0,
         .windDisabled = false,
         .cyclicCenterTrimMode = false,
         .pedalCenterTrimMode = false,

@@ -152,7 +152,13 @@ void environment(Heli& heli) {
     //What the cockpit reads and the airframe feels: the steady wind - still air with wind disabled, so a
     //test is not confounded by the mission weather
     const Vec3 windFelt = settings.windDisabled ? Vec3{} : windSteady;
-    environmentWind(heli, windFelt, environmentGusts(heli, windFelt, agl, deltaTime));
+    if (settings.rotorModel == 0) {
+        environmentWind(heli, windFelt, environmentGusts(heli, windFelt, agl, deltaTime));
+    } else {
+        //The blade element rotor flies in still air; the cockpit still reads the wind
+        environmentWind(heli, windFelt, Vec3{});
+        env.velWindWorldSpace = Vec3{};
+    }
 }
 
 }

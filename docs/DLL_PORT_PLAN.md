@@ -468,7 +468,7 @@ what it is checked against.
   a pack never converts an axis.
 - Each stage is committed as a save point once it has passed cleanly - it builds without error, or
   the user has flown and tested it - so a good change is never lost in with a bad one.
-- The simple rotor only. The BET rotor is not ported.
+- Both rotors: the simple rotor and, since 2026-12-29, the BET rotor (`functions/rotor`), by the Rotor Model setting. DCS has the simple rotor. The BET rotor flown on the DLL in Arma 2026-12-29, on the AH-64D.
 - A pack declares in the existing `.hpp` structure - `class BMKHS_HeliSim`, one file per domain,
   the same field names. It does not diverge.
 - Force output takes an optional delta time: with it the force is multiplied by the frame time,
@@ -1517,7 +1517,7 @@ at its next frame.
 - The SQF's trim solve runs the flight model 16 to 88 times on the aircraft's first frame. Its cost
   in Arma is not measured. `fn_wing` animates the stabilator in each run (`animate` is global);
   the frame's own run sets it after.
-- The DLL has no `bmkhs_rotorModel` setting; the blade element rotor is not in it.
+- The BET rotor's trim solve: placed running in the air, its engines idle, as in the SQF. Its azimuth is worked out, not read off the model.
   `coreUpdateFlightModel` runs the simple rotor, and `environment` takes the wind and gust as the
   SQF does for the simple rotor.
 - The rig's rotor has no cyclic fade, ground effect, failed blades or LCT actuator. Those are

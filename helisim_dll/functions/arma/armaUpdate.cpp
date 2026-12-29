@@ -38,6 +38,18 @@ void engines(Writer& w, const Heli& heli, Field field) {
     w.close();
 }
 
+//A row of numbers for each rotor
+template <std::size_t N>
+void rows(Writer& w, const std::vector<std::array<double, N>>& rotors) {
+    w.open();
+    for (const std::array<double, N>& rotor : rotors) {
+        w.open();
+        for (const double v : rotor) w.put(v);
+        w.close();
+    }
+    w.close();
+}
+
 const Published PUBLISHED[] = {
     //State
     {"bmkhs_velModelSpace",       [](Writer& w, const Heli& h) { w.put(h.state.velModelSpace); }},
@@ -135,6 +147,14 @@ const Published PUBLISHED[] = {
     {"bmkhs_engOilPsiLow",       [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return e.engOilPsiLow; }); }},
     {"bmkhs_engFuelFlow",        [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return e.engFuelFlow; }); }},
     {"bmkhs_engineOverspeed",    [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return e.engineOverspeed; }); }},
+    //Where the BET rotor has its blades - fn_rotorBladeAngles
+    {"bmkhs_rotorCone",          [](Writer& w, const Heli& h) {
+        w.open();
+        for (const double cone : h.rotorState.rotorCone) w.put(cone);
+        w.close();
+    }},
+    {"bmkhs_rotorFlap",          [](Writer& w, const Heli& h) { rows(w, h.rotorState.rotorFlap); }},
+    {"bmkhs_rotorFeather",       [](Writer& w, const Heli& h) { rows(w, h.rotorState.rotorFeather); }},
     {"bmkhs_rtrImbalance",       [](Writer& w, const Heli& h) {
         w.open();
         for (const SimpleRotorRuntime& runtime : h.simpleRotorRuntime) w.put(runtime.rtrImbalance);

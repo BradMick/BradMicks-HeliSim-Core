@@ -55,13 +55,14 @@ void coreConfig(Heli& heli, const Config& config) {
     suspensionVariables(heli, config);
     transmissionVariables(heli);
     simpleRotorVariables(heli, config);
+    rotorVariables(heli, config);
     actuatorVariables(heli, config);
     //prestonVariables - not ported yet
 
     varSeedGates(heli, config);
     netNamesMake(heli);
 
-    //rotorVariables is the blade element rotor, not in the DLL; fmDebugVariables is the sim's debug readout
+    //fmDebugVariables is the sim's debug readout
 }
 
 }

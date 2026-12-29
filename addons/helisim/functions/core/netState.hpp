@@ -64,6 +64,9 @@
     "bmkhs_xmsnOutputRpm", \
     "bmkhs_xmsnDeltaRpm", \
     "bmkhs_reqEngTorque", \
+    "bmkhs_rotorCone", \
+    "bmkhs_rotorFlap", \
+    "bmkhs_rotorFeather", \
     "bmkhs_loadFactor", \
     "bmkhs_gFatigue", \
     "bmkhs_bladeState", \

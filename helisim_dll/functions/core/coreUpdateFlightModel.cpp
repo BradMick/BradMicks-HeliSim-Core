@@ -4,8 +4,8 @@ Function: coreUpdateFlightModel
 Description:
     The forces on the aircraft: its rotors, then its fuselage and wings.
 
-    The simple rotor is the rotor model. The blade element rotor is not in
-    the DLL.
+    The rotor model is the setting's: the simple rotor or the blade element
+    rotor.
 
 Parameters:
     heli - The helicopter [Heli]
@@ -18,7 +18,11 @@ Returns:
 namespace bmkhs {
 
 void coreUpdateFlightModel(Heli& heli) {
-    simpleRotorUpdate(heli);
+    if (coreSettings().rotorModel == 1) {
+        rotorUpdate(heli);
+    } else {
+        simpleRotorUpdate(heli);
+    }
 
     //Fuselage
     fuselageUpdate(heli);

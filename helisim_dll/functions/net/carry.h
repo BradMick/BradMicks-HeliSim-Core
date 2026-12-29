@@ -73,6 +73,12 @@ struct Carrier {
         }
         close();
     }
+    //A value for each blade of each rotor
+    void blades(std::vector<std::vector<double>>& rotors) {
+        open();
+        for (std::vector<double>& rotor : rotors) each(rotor);
+        close();
+    }
     template <typename T>
     void engines(Heli& h, T EngineRuntime::*field) {
         open();

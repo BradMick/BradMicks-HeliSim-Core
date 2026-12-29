@@ -182,7 +182,7 @@ void debugFlightLog(Heli& heli) {
 
     const std::string blank;
     const std::vector<std::string> row = {
-        fixed(time, 2), blank, blank, "Simple",
+        fixed(time, 2), blank, blank, (coreSettings().rotorModel == 1) ? "BET" : "Simple",
         fixed(state.velModelSpace.y * MPS_TO_KNOTS, 1),
         fixed(state.gndSpeed * MPS_TO_KNOTS, 1),
         fixed(heli.sim.posASL.z * METERS_TO_FEET, 1),

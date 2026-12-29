@@ -1,0 +1,49 @@
+/* ----------------------------------------------------------------------------
+Function: rotorInducedFlowSolver
+
+Description:
+    One blade's induced velocity, by momentum theory over its share of the disc:
+        vi * sqrt (V^2 + (Vc + vi)^2) = T / (2 rho A)
+    One Newton step a frame from the last frame's, the lift's own fall with vi
+    in the slope, so it needs no iterations and no relaxation.
+
+Parameters:
+    heli, rotorIndex, bladeIndex
+    theta        - Blade pitch at 75% radius, deg
+    V_climb      - The disc's speed along the mast, m/s, + up
+    V_fwd        - Its speed in its own plane, m/s
+    bladeVel     - The blade point's own speed along the mast from flapping,
+                   the forward speed at its flap angle and the aircraft's
+                   turning, m/s, + up. It is no part of the disc's climb
+    v_75         - The air's speed along the blade's travel at 75% radius, m/s
+    k            - Lift for a lift coefficient of 1 over 2 rho A
+    airfoilTable - {AoA deg, CL, CD} rows
+
+Returns:
+    The induced velocity, m/s, + down through the disc [Number]
+---------------------------------------------------------------------------- */
+#include "functions/core/core.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace bmkhs {
+
+double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
+    double bladeVel, double v_75, double k, const AirfoilTable& airfoilTable) {
+    double& inducedFlow = heli.rotorState.rotorInducedFlow[rotorIndex][bladeIndex];
+
+    const double vi       = inducedFlow;
+    const double s        = V_climb + vi;
+    const double w        = std::max(std::sqrt((V_fwd * V_fwd) + (s * s)), 1.0);
+    const double aoa      = theta - atan2Deg(s + bladeVel, v_75);
+    const double liftCoef = mathLinearInterp(airfoilTable, aoa)[1];
+
+    //Lift slope, 0.1 per deg
+    const double slope    = 5.73 / v_75;
+    inducedFlow = vi - (((vi * w) - (k * (liftCoef + (slope * bladeVel)))) / (w + (vi * s / w) + (k * slope)));
+
+    return inducedFlow;
+}
+
+}

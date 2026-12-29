@@ -74,6 +74,9 @@ private _hinge = _hingeOffset * _bladeLength;
  , _fVec ] call bmkhs_fnc_rotorFlapDynamics)
 	params ["_flapCos", "_flapSin", "_cosRate", "_sinRate", "_pullCos", "_pullSin"];
 
+//Blade pitch at 75% radius, deg: the mean, and the cyclic's two parts - bmkhs_fnc_rotorBladeAngles
+(_heli getVariable "bmkhs_rotorFeather") set [_rotorIndex, [_bladeRootAngle + _collFeather - (_beta0 * _delta3) + (_bladeTwist * 0.75), _pitchFeather, _rollFeather * ([1, -1] select (_dir == CW))]];
+
 private _bladeSpacing = 360.0 / _numBlades;
 for "_bladeIndex" from 0 to (_numBlades - 1) do {
 	private _psi = _rotorAzimuth + (_bladeSpacing * _bladeIndex);

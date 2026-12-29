@@ -40,7 +40,8 @@ void netNamesMake(Heli& heli) {
     all += std::to_string(heli.systems.sysCircuits.size()) + ";";
     for (const std::string& name : names) all += name + ";";
     all += std::to_string(heli.engineRuntime.size()) + "," + std::to_string(heli.simpleRotorRuntime.size()) + ","
-        + std::to_string(heli.suspension.wheelCompression.size());
+        + std::to_string(heli.suspension.wheelCompression.size()) + "," + std::to_string(heli.rotorState.rotorCone.size())
+        + "," + std::to_string(heli.rotorState.rotorFlap.size());
     for (const SimpleRotorRuntime& runtime : heli.simpleRotorRuntime) all += "," + std::to_string(runtime.bladeState.size());
     heli.netLayout = static_cast<std::uint32_t>(VarHash{}(all) & 0xffffu);
 }
@@ -147,6 +148,17 @@ void netState(NetBits& net, Heli& heli) {
             if (blade.failureMode != 0) net.number(blade.trackError, -1.0, 1.0, 0.005);
             else if (net.reading) blade.trackError = 0.0;
         }
+    }
+    //Where the BET rotor has its blades: every machine draws its own from these (fn_rotorBladeAngles)
+    for (double& cone : heli.rotorState.rotorCone) net.number(cone, -20.0, 30.0, 0.02);                 //deg
+    for (std::array<double, 4>& flap : heli.rotorState.rotorFlap) {
+        net.number(flap[0], -0.5, 0.5, 0.0005);                         //rad
+        net.number(flap[1], -0.5, 0.5, 0.0005);
+        net.number(flap[2], -5.0, 5.0, 0.005);                          //rad/s
+        net.number(flap[3], -5.0, 5.0, 0.005);
+    }
+    for (std::array<double, 3>& feather : heli.rotorState.rotorFeather) {
+        for (double& pitch : feather) net.number(pitch, -60.0, 60.0, 0.05);     //deg
     }
     for (double& compression : heli.suspension.wheelCompression) net.number(compression, -1.0, 1.0, 0.002);
 

@@ -67,6 +67,9 @@
     <Filter Include="functions\rigidBody">
       <UniqueIdentifier>{4F705EE3-0614-4C40-9B41-81CDD599DB95}</UniqueIdentifier>
     </Filter>
+    <Filter Include="functions\rotor">
+      <UniqueIdentifier>{3DD49C05-F992-4D64-A51C-B6AB86F12446}</UniqueIdentifier>
+    </Filter>
     <Filter Include="functions\simpleRotor">
       <UniqueIdentifier>{14120E91-6450-4B00-9B13-EAD231EA1B7A}</UniqueIdentifier>
     </Filter>
@@ -147,6 +150,9 @@
     </ClInclude>
     <ClInclude Include="functions\rigidBody\rigidBody.h">
       <Filter>functions\rigidBody</Filter>
+    </ClInclude>
+    <ClInclude Include="functions\rotor\rotor.h">
+      <Filter>functions\rotor</Filter>
     </ClInclude>
     <ClInclude Include="functions\simpleRotor\simpleRotor.h">
       <Filter>functions\simpleRotor</Filter>
@@ -488,6 +494,30 @@
     </ClCompile>
     <ClCompile Include="functions\rigidBody\rigidBodyVariables.cpp">
       <Filter>functions\rigidBody</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotor.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorBlade.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorConeDynamics.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorControl.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorFlapDynamics.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorInducedFlowSolver.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorUpdate.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorVariables.cpp">
+      <Filter>functions\rotor</Filter>
     </ClCompile>
     <ClCompile Include="functions\simpleRotor\simpleRotor.cpp">
       <Filter>functions\simpleRotor</Filter>

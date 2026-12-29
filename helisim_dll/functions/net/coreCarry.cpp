@@ -49,6 +49,21 @@ const Carried CARRIED[] = {
     {"bmkhs_rtrThrust",           [](Carrier& c, Heli& h) { c.rotors(h, &SimpleRotorRuntime::rtrThrust); }},
     {"bmkhs_rtrMoi",              [](Carrier& c, Heli& h) { c.rotors(h, &SimpleRotorRuntime::rtrMoi); }},
     {"bmkhs_rtrAzimuth",          [](Carrier& c, Heli& h) { c.rotors(h, &SimpleRotorRuntime::rtrAzimuth); }},
+    //The blade element rotor
+    {"bmkhs_rotorCone",         [](Carrier& c, Heli& h) { c.each(h.rotorState.rotorCone); }},
+    {"bmkhs_rotorConeRate",     [](Carrier& c, Heli& h) { c.each(h.rotorState.rotorConeRate); }},
+    {"bmkhs_rotorFlap",         [](Carrier& c, Heli& h) {
+        c.open();
+        for (std::array<double, 4>& flap : h.rotorState.rotorFlap) {
+            c.open();
+            for (double& v : flap) c(v);
+            c.close();
+        }
+        c.close();
+    }},
+    {"bmkhs_rotorInducedFlow",  [](Carrier& c, Heli& h) { c.blades(h.rotorState.rotorInducedFlow); }},
+    {"bmkhs_rotorFlapMoment",   [](Carrier& c, Heli& h) { c.blades(h.rotorState.rotorFlapMoment); }},
+    {"bmkhs_rotorBladeAzimuth", [](Carrier& c, Heli& h) { c.blades(h.rotorState.rotorBladeAzimuth); }},
     //Core's rigid body where it has the aircraft. Arma's own speed has a frame of gravity on it and no lift
     {"bmkhs_rigidBodyActive", [](Carrier& c, Heli& h) { c(h.rigidBody.rigidBodyActive); }},
     {"bmkhs_rigidBodyPos",    [](Carrier& c, Heli& h) { c.position(h.rigidBody.rigidBodyPos); }},

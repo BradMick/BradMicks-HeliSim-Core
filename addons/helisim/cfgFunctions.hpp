@@ -284,6 +284,7 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\rotor";
             class rotor {R;};
             class rotorBlade {R;};
+            class rotorBladeAngles {R;};
             class rotorConeDynamics {R;};
             class rotorControl {R;};
             class rotorInducedFlowSolver {R;};

@@ -75,7 +75,6 @@ if (!bmkhs_useDll) exitWith {
 //To the DLL
 private _why = call {
     if ((_heli getVariable "bmkhs_controlScheme") != CONVENTIONAL) exitWith { "a tandem is not in the DLL" };
-    if (bmkhs_rotorModel != 0) exitWith { "it has the Simple rotor only" };
     //Its last owner's DLL has kept this machine's up to date
     if (_heli getVariable ["bmkhs_dllShown", false]) exitWith { "" };
     if (isNil "bmkhs_dllCarryNames") then {

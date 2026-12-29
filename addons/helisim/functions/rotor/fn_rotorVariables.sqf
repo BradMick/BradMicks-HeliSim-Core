@@ -70,6 +70,9 @@ _heli setVariable ["bmkhs_rotorConeRate", (_heli getVariable "bmkhs_rotorDroopAn
 // Disc tilt: {tail up, advancing side up} rad and their rates, rad/s, one set per rotor
 _heli setVariable ["bmkhs_rotorFlap", (getArray (_config >> "rotorNumBlades")) apply { [0.0, 0.0, 0.0, 0.0] }];
 
+// Blade pitch, deg: {mean, fore and aft cyclic, lateral cyclic}, one set per rotor
+_heli setVariable ["bmkhs_rotorFeather", (getArray (_config >> "rotorNumBlades")) apply { [0.0, 0.0, 0.0] }];
+
 //Without any of them the rotor does nothing - bmkhs_fnc_rotorUpdate
 private _missing = ["rotorBladeRootAngle", "rotorHingeOffset", "rotorDroopAngle"] select { (count getArray (_config >> _x)) < (_heli getVariable "bmkhs_numRotors") };
 _heli setVariable ["bmkhs_rotorConfigured", _missing isEqualTo []];

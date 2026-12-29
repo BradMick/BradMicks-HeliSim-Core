@@ -3017,6 +3017,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_rotorThrustAccum` - BET thrust accumulator.
 - `bmkhs_rotorCone` (deg, + up), `bmkhs_rotorConeRate` (rad/s) - BET coning, one per rotor.
 - `bmkhs_rotorFlap` - BET disc tilt, one set per rotor: {tail up, advancing side up} rad and their rates, rad/s.
+- `bmkhs_rotorFeather` - BET blade pitch at 75% radius, one set per rotor, deg: {mean, fore and aft cyclic, lateral cyclic}. `[_heli, _rotorIndex, _psi] call bmkhs_fnc_rotorBladeAngles` gives a pack one blade's [flap angle, pitch], to draw it by.
 - `bmkhs_prevLagInputPitch`, `bmkhs_prevLagOutputPitch`, `bmkhs_prevLagInputRoll`, `bmkhs_prevLagOutputRoll`, `bmkhs_prevLagInputYaw`, `bmkhs_prevLagOutputYaw`, `bmkhs_prevLagInputColl`, `bmkhs_prevLagOutputColl` - actuator lag filter state.
 - `bmkhs_sysProducers` / `bmkhs_sysConverters` / `bmkhs_sysStorage` / `bmkhs_sysConsumers` / `bmkhs_sysNamed` / `bmkhs_sysTorqued` - parsed component tables, solver input.
 - `bmkhs_sysCircuits` - circuit map; use `bmkhs_fnc_systemCircuit`.
