@@ -52,6 +52,7 @@
 - **Each BET blade has its own airspeed**: more lift and drag advancing, less lift and a higher angle of attack retreating, up to its stall. The disc's flapping takes most of it up. In a 1.8 g turn at 128 kt the torque falls to 57% on the rig, 40% before.
   Flown with the AH-64D 2026-12-29: "flies great".
 - **Air up through the BET main rotor drives the engines' torque less as the collective comes up** (`rotorBlade`), by 1 - collective, as on the simple rotor: the torque no longer runs to zero in a hard turn. Lift, flapping and a full down autorotation are unchanged. Flown on the AH-64D 2026-12-29: 53% torque at the least in turns to 2.1 g, 0% before. The autorotation not flown again since.
+- **The BET rotor's roll range reads as the aircraft is rigged** (`rotorControl`): `rotorRollMin[]` is full left, -, and `rotorRollMax[]` full right, +. They were on the wrong sides: the AH-64D's left stick got 7 deg and its right 10.5. Flown with the AH-64D 2026-12-29, 55 to 98 kt: full stick reaches 83 to 102 deg/s left and 83 to 92 right.
 ### Fitting
 - **`ratefit.py` solves the cyclic's tables at every collective and airspeed,** each side of the stick by itself, on Core's rigid body, to within 1 deg/s of `pitchRate` and `rollRate` one second after full stick,
   the disc's tilt counted. It marks where a blade stalls, `--check` reads the pack as written, and nothing is written if the collective on the floor would lose control. It solved level flight's collective only, where the tilt is
