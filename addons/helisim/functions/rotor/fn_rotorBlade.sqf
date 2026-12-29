@@ -89,7 +89,10 @@ private _drag         = _liftPerCl * _dragCoef;
 
 //Thrust along the blade's normal, N, and torque about the mast, Nm - both act at the 75% radius point
 private _thrust       = (_lift * (cos _inflowAngle)) - (_drag * (sin _inflowAngle));
-private _torque       = ((_lift * (sin _inflowAngle)) + (_drag * (cos _inflowAngle))) * _radius_75;
+//Air up through the main rotor drives the engines' torque less as the collective comes up, as on the simple rotor
+private _upflowScale  = if (_rotorIndex == 1) then { 1.0 } else { 1.0 - (_heli getVariable "bmkhs_collectiveOutput") };
+private _torqueInflow = ((_V_climb max 0.0) + ((_V_climb min 0.0) * _upflowScale) + _vi) atan2 _v_75;
+private _torque       = ((_lift * (sin _torqueInflow)) + (_drag * (cos _torqueInflow))) * _radius_75;
 
 //The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius. The lift leans
 //with the blade's own motion too: at the hinge, and not in the engines' torque
