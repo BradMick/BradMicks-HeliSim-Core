@@ -20,7 +20,7 @@ also gives you the paths to Core and to the pack. If one is missing, ask for it:
 
 ## The rules, read fresh every time
 
-1. docs/AIRCRAFT_GUIDE.md - the procedure. "Refitting an aircraft, start to finish" (A to I) is the whole
+1. docs/AIRCRAFT_GUIDE.md - the procedure. "Refitting an aircraft, start to finish" (A to G) is the whole
    job and its order. "The rates, the targets file and the tools" (the tools, the tail, the gains,
    "Reading a miss") and "The main rotor's tools" hold each tool's detail. Read those and
    every section a step points to. The guide is followed exactly as written.

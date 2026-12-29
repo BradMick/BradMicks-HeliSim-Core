@@ -42,15 +42,18 @@
   9 deg of slip off trim at the most once level, 43 before. Flown on the DLL with the AH-64D 2026-12-28, four banks of 67 to 98 deg: 3.6 to 6.1 deg of slip as it levels, 14.5 to 18.5 on the flight before. No pack change.
   SQF and DLL alike (`inputAutoPedal`).
 ### Fitting
-- **`ratefit.py` tunes each side of the stick to the rate by itself,** forward and aft, left and right, at every airspeed. It had one number a speed, on the average of the two ways: the AH-6J came out at 43 forward and 108 aft at 120 kt for 75. Flown on the AH-6J 2026-12-28.
+- **`ratefit.py` solves the cyclic's tables at every collective and airspeed,** each side of the stick by itself, on Core's rigid body, to within 1 deg/s of `pitchRate` and `rollRate` one second after full stick,
+  the disc's tilt counted. It marks where a blade stalls, `--check` reads the pack as written, and nothing is written if the collective on the floor would lose control. It solved level flight's collective only, where the tilt is
+  strongest, and cut the stick an autorotation flies on: the OH-6A did not pull out of a dive with the collective down, flown 2026-12-28. NOT FLOWN.
+- **The autorotation check is passed or failed again.** Full stick each way reaches its rate with the collective on the floor, or nothing is built.
 - **The inertia is calculated at the fit gross mass,** the empty aircraft's with everything aboard at that weight added at its arm. The AH-64D's flown 2026-12-28, the UH-60's NOT FLOWN.
 - **`loopbench.py` runs on an aircraft on skids.** A missing `helisim_wheels.hpp` stopped it.
-- **The aircraft guide has one procedure,** "Refitting an aircraft, start to finish". The older ones beside it are deleted.
+- **The aircraft guide is how to use the tools and in what order,** "Refitting an aircraft, start to finish". Old procedures, results, flights and faults are out of it: each aircraft's are in its fit record, `python/dev/fits`.
 ### DCS
 - **Proportional Collective, a check box in the special options,** under the trim modes, on by default. The collective keys climb or descend at 500 fpm inside
   the engine's continuous limits, and level off when released; a lever is not changed. An AH-6J too heavy to hover at 59 psi does not lift off with it on. Flown in DCS 2026-12-27.
-- **The AH-6J flies its new fit and Core's new stick and pedals:** full stick turns it at 75 deg/s in pitch and roll at every airspeed, full left pedal turns the hover at 105 against the torque, 10% of it left at 3,950 lb, and the trim is the zero of the
-  stick and pedals, a full 1 either way. The Arma pack's rows of 2026-12-26, flown in Arma; earlier tails of that day flown in DCS.
+- **The AH-6J flies its new fit and Core's new stick and pedals:** 90 deg/s in pitch, 100 in roll and 60 on the pedals against the torque, one second after full control, and no sideslip from 40 kt on, ball centered. The trim is the zero of the
+  stick and pedals, a full 1 either way. The Arma pack's rows of 2026-12-28. NOT FLOWN, not installed in DCS.
 - **Fuel has weight and burns.** The aircraft in DCS flew without its fuel's mass: 181 kg on the AH-6J, twice that with the Goliath tank. Core now
   adds it at the pack's own tanks, takes it off as the engine burns it, and stops the engine when it is gone. DCS reads the internal
   and total fuel (`ed_fm_get_param`), which were 0. Flown in DCS 2026-12-25.
@@ -65,10 +68,16 @@
   (`coreCtrlVis`).
 
 ### Flight model
+- **The cyclic's coefficient goes by collective and airspeed, a pair a cell. Every pack changes.** `pitchLiftCoefTable[]` and `rollLiftCoefTable[]` have the collective down the side, 0 to 1, in place of the stick, and each cell is
+  {-1 stick, +1 stick}: {aft, forward} and {right, left}. The disc's tilt turns the aircraft by the rotor's thrust, so with the collective down it was gone and the stick with it. The coefficient now makes up what the tilt leaves, and
+  full stick answers the same at any collective. The same two lookups a frame. A table in the old layout is a config error, by name. SQF and DLL alike (`simpleRotor`, `simpleRotorVariables`). Flown on the DLL with the OH-6A 2026-12-29 and accepted; the other packs are in the new layout, not fitted or flown.
+- **The stick answers alike whatever the rotor carries.** The disc's tilt turned the aircraft by the thrust, so the stick went weak unloaded and strong in a pull. What the thrust is off the weight's, the blades make up, 0.7 of it past 1 g
+  (`ROTOR_TILT_LOADED_SHARE`). Only for the tilt past the trim's: made up for the trim's too, the nose wandered hands off. Aircraft with one main rotor. SQF and DLL alike (`simpleRotor`). Flown on the DLL with the OH-6A 2026-12-29 and accepted;
+  the other aircraft are not fitted or flown on it.
 - **EVERY HELICOPTER WITH `sideForceCorrection[]` NEEDS ITS ROWS FITTED AGAIN,** `sidefit.py` and the rounds after it. The main rotor's side force is a share of its torque on the airframe over its radius, where it was a fraction of its
   thrust. It balances the tail rotor's push, which goes with the torque, so the sideslip holds as the power changes. By the thrust it was right at level flight's power alone: the AH-64D at 74% torque centered its ball at 17 deg of
-  sideslip at 70 kt, flown 2026-12-28. The same seconds in the rig now: 4 at the most. Old rows give almost no side force on this Core. The AH-64D's are fitted; the UH-60's, AH-6J's (Arma and DCS), OH-6A's and EC665's are
-  not: `sidefit.py` and `tailfit.py` once each first, so the other tools trim on sound rows, then the guide's order. SQF and DLL alike (`simpleRotor`). Flown on the DLL with the AH-64D 2026-12-28 and accepted.
+  sideslip at 70 kt, flown 2026-12-28. The same seconds in the rig now: 4 at the most. Old rows give almost no side force on this Core. The AH-64D's, UH-60's, AH-6J's (Arma and DCS), EC665's and OH-6A's are fitted, all but the AH-64D's NOT FLOWN.
+  Any other pack: `sidefit.py` and `tailfit.py` once each first, so the other tools trim on sound rows, then the guide's order. SQF and DLL alike (`simpleRotor`). Flown on the DLL with the AH-64D 2026-12-28 and accepted.
 - **EVERY HELICOPTER NEEDS A NEW `gndEffValue`.** Ground effect is by the rotor hub's height, the center of the disc, over what is under the
   aircraft (the author, 2026-12-25). It was by the aircraft's own height: its wheels or skids in Arma, its model's origin in DCS. The hub never
   reaches the ground, so a pack left as it is loses ground effect. `gndEffValue` is now the thrust multiplier with the hub AT the ground, fading to
@@ -84,21 +93,16 @@
   it was, 7 deg from 70 to 110 kt. The AH-64D's top and side have it from the CAMRAD II paper's wind tunnel slopes (Table 3),
   shaped as the OH-6A's, and every AH-64D table is refitted on it, 2026-12-18. Flown on the AH-64D 2026-12-18 19:16; its pitch
   and roll too hot, the author. It is refitted since (the AH-64D pack).
-- **The trim is the input's zero, with a full 1 either way from it.** One law for pitch, roll and the pedals, `bmkhs_fnc_inputFromTrim`: the trim
-  plus the input, so the same input does the same either way from any trim. What the rotors get goes to the trim + or - 1. The trim saved, and
-  the controls drawn, stay within -1 to 1. It takes the place of `bmkhs_fnc_inputGetInterp`, which is gone: a pack that draws the stick or
-  pedals calls the new one and holds it to -1 to 1. The rotors, force trim, control mixing, sticky keys, auto pedal, the keyboard's rate command, the
-  control display and the DLL all use it. With no trim set nothing changes. Flown on the AH-64D on the DLL 2026-12-26: the stick, and the
-  keys in pitch, roll and pedals. HOTAS pedals and the SQF side not flown.
+- **Full stick reaches the stop from any trim.** One law for pitch, roll and the pedals, `bmkhs_fnc_inputFromTrim`: the input is the share of the travel from the trim to the stop on its side. Added to the trim, as it was on 2026-12-26, a
+  forward trim left the aft stick short until it was trimmed again (the OH-6A, 2026-12-29). It takes the place of `bmkhs_fnc_inputGetInterp`, whose law it is: a pack that draws the stick or pedals calls the new one. The rotors, force trim,
+  control mixing, sticky keys, auto pedal, the keyboard's rate command, the control display and the DLL all use it. Flown on the DLL with the OH-6A 2026-12-29 and accepted. The SQF side not flown.
 - **A turn rate is deg/s at the fit weight, out of ground effect, the SAS off.** `pitchRate` and `rollRate` are how fast the aircraft is turning one second after full stick, the same at every airspeed, the net torque inertia x rate / time; `yawRate` is how fast the hover is turning against the torque one second after the pedal
-  goes to its stop. Or the author gives the pedal left in a hover at maximum gross mass, and it is a result. `ratefit.py`, `tailfit.py`, `windtunnel.py` and `diagnose.py` read them alike. Both print the net torque.
+  goes to its stop. Or the author gives the pedal left in a hover at maximum gross mass, and it is a result. `ratefit.py`, `tailfit.py` and `windtunnel.py` read them alike. The first two print the net torque.
   `rateStick`, `smallPitch` and `smallRoll` are gone from the targets files.
 - **The pedals fade smoothly out of the hover.** `tailfit.py` solves every airspeed column: with `rateYaw` given, the response falls from the hover's to it in the shape of the pedal curve, there at neutral, to 1%; without it the pack's own fade is kept, as the UH-60's. Going straight to the slower one swung the AH-6J at
   20 kt, and too slow a one left it short of left pedal in a climb (both flown 2026-12-26).
 - **The aircraft are fitted ball centered,** `--wings-level-from 40`, and a tail has a column every 10 kt. Fitted at no sideslip, the AH-6J's pedals were neither neutral nor
   0.25 left at the speeds they should be.
-- **The guide is rewritten to match,** with the commands in order, the start (the last build flown, fitted tables), nothing fitted past the data, how to read a turn rate off a log, the gains' factor, the keys' held
-  rates, the build, and what was tried and failed. `docs/TUNING_LOOP_PLAN.md`, `docs/DLL_PORT_PLAN.md` and the guide enforcer say the same.
 - **The cyclic's coefficients are tables of stick by airspeed, as the tail rotor's are.** A main rotor takes
   `pitchLiftCoefTable[]` and `rollLiftCoefTable[]` in place of the numbers `pitchLiftCoef` and
   `rollLiftCoef`, which Core no longer reads. The formula is the one it was: the stick times its
@@ -108,12 +112,10 @@
   tandem numbers (`tandemPitchLiftCoef`, `tandemYawLiftCoef`) stay.
 - **The turn rates are set in the pack's rotors, once.** `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail, deg/s, the SAS off. The tools tune to them, a held key and full mouse travel ask them, and a tap asks a quarter.
   `rateCommandPitch[]`, `rateCommandRoll[]` and `rateCommandYaw[]` are gone, and so are the targets files' rates: the tools stop on one that still has them. A pack without the rates has no keys on that axis, and Core says so. `rateClass`
-  ("cargo", "utility", "light", "attack") names what is typical, and Core writes the rates beside it to the RPT, `[BMKHS] TURN RATES`. The UH-60, AH-64D, EC665, OH-6A and AH-6J have them. The AH-6J in DCS keeps its old rows with its
-  old DLL until it is refitted. SQF and DLL alike (`simpleRotorVariables`, `inputVariables`). Flown on the UH-60 on the DLL 2026-12-27.
+  ("cargo", "utility", "light", "attack") names what is typical, and Core writes the rates beside it to the RPT, `[BMKHS] TURN RATES`. The UH-60, AH-64D, EC665, OH-6A and AH-6J have them. SQF and DLL alike (`simpleRotorVariables`, `inputVariables`). Flown on the UH-60 on the DLL 2026-12-27.
 - **EVERY HELICOPTER NEEDS ITS CYCLIC CHECKED OR REFITTED: a stick gives the same rate at any collective, and a hard pull digs in.** A main rotor's pitch and roll damping is now the lift that holds `fitGrossMass` level, by the air's density and the rotor's speed. In 1.6.1 it was a
   share of the lift the rotor made, so a stick did less at high power and more pushed over. Over 1 g it grows to 1.8 times that at 3.5 g, then falls off smoothly (`ROTOR_DAMP_G_GAIN`, `ROTOR_DAMP_G_PEAK`, core.hpp): in a break turn the nose keeps coming past about 2.5 g. SQF, DLL and rig
-  alike (`simpleRotor`). The UH-60 is fitted, flown on the DLL 2026-12-27 to 4.9 g, and accepted. The AH-64D is fitted at 80 / 100 / 60, flown on the DLL 2026-12-27 and accepted. The EC665, OH-6A and AH-6J (Arma and DCS) are not done, and the OH-6A's flare, which had gone nose up at 81 deg/s, is not checked. The SQF is not flown.
-- **The guide's refit procedure is the standard for every aircraft, and the UH-60 is its worked example** ("Refitting an aircraft, start to finish"). New in it: the collective to yaw mix, the pedal key, and the heading hold's three tests.
+  alike (`simpleRotor`). Flown on the DLL on the UH-60 2026-12-27, to 4.9 g, and the AH-64D 2026-12-28. The UH-60, EC665, OH-6A and AH-6J are refitted since, NOT FLOWN. The SQF is not flown.
 - **`loopbench.py` flies auto pedal on an aircraft with wheels** that has no `autoPedalCollective[]`, as Core does. It stopped on it.
 - **The gross weight adjustment on the rotor's lift is held as one multiplier.** `_weightLoss` in
   `fn_simpleRotor` is now `_gwtLiftScalar`; the sum is the same.
@@ -143,7 +145,7 @@
   cyclic lift, only disc tilt, and Core logs each missing table by name. `ratefit.py` solves them and
   `tailfit.py` solves the tail rotor for the new pedal law. The aircraft guide's new section, "Refitting an
   aircraft, start to finish", has what to change in the pack, every part's source, the order, the
-  autorotation check, how to read the flight and what does not work.
+  autorotation check and how to read the flight.
 - **Packs that draw the stick or pedals** have to take the new sum. The AH-64D's `fza_anim_fnc_getEffInput`
   repeats the old one (`fn_rotorAnim.sqf`, `fn_controlsAnim.sqf`): it should call
   `bmkhs_fnc_inputFromTrim` and hold it to -1 to 1.
@@ -252,8 +254,7 @@
 
 ### Tools
 - **`trim6.py`'s march no longer hangs.** `sweep()` stepped back to any asked-for speed between `kt - 5` and `kt`; at a speed
-  off whole knots `(k + 5) - 5` can round under `k`, so it trimmed that speed again for ever (`diagnose.py`'s max range at
-  6,000 ft, from 77.304 kt). It now looks back to the speed it just trimmed. Whole-knot speeds march as before.
+  off whole knots `(k + 5) - 5` can round under `k`, so it trimmed that speed again for ever. It now looks back to the speed it just trimmed. Whole-knot speeds march as before.
 - **`rotortables.py` prints its airspeed keys as given.** Its columns were rounded to 0.01 m/s on the way in, so 10 kt went
   out as 9.99, 30 as 29.99, 60 as 60.01 and so on, and every paste needed its keys fixed by hand. They are now held as Core
   reads the pack's knots, unrounded, through `airframe.KNOTS_TO_MPS`; its own `0.514444` is gone.
@@ -270,50 +271,12 @@
   the layout and writes a file only when it reads back every value the same. The generator writes the panels' corners
   unpadded, as `hpp.py` reads them back, so neither rewrites the other's file. Every file they write is LF, whatever it
   had: GitHub Desktop's git checks files out CRLF, and a pack's mixed-line-ending hook refused the ones kept that way.
-  It is the first piece of the tuning
-  loop (`docs/TUNING_LOOP_PLAN.md`), which writes the pack itself.
-- **`diagnose.py`: every target read at once.** New `python/dev/diagnose.py` reads the pack against its whole targets file:
-  every trim, torque, nose attitude, hover bank, sideslip, pedal, the cyclic and pedal rates, hot and heavy, the max range
-  torque at max range speed at each altitude, and what `windtunnel.py` says the tables need. Each miss is printed largest
-  first with the step of the tuning loop that owns it, a speed that does not trim with what is left over and each part's
-  share of it, and the last line names the step to run next. Every number goes to `--out`. Writes nothing to the pack.
-  The second piece of the tuning loop.
 - **No tail rotor.** `trim6.py --no-tail-rotor` trims each speed again with the tail rotor out (no thrust, no power, a tail
-  rotor drive failure) and the pilot's pedal held, beside the trim with it. `diagnose.py` reads, from `--wings-level-from`,
-  the lowest speed from which every faster one holds (trims, and stable in yaw by `stability.py`), against the targets file's
-  new `noTailRotorFrom`, owned by the yaw axis step.
-- **`scales.py`: the settings with no airspeed in them.** A column of the fuselage top's or side's `coefTable[]` (CL, CD,
-  CM) scaled whole, and the lift of the wings', stabilator's and fin's airfoil sections between their ±90 rows. Put on the
-  rig to try (`tried`), or written into the pack, logged; a surface whose section another surface or a rotor shares gets a
-  copy of its own first, `numAirfoils` raised and the surface pointed at it. Run alone it lists each setting and its values.
-- **`axisfit.py`: the shared-axis solve.** One step's scales moved together by the least-squares step on the misses over
-  their tolerances, from each scale's sensitivity read by moving it 5%, then the table by airspeed on that axis fitted on top:
-  step 3 the nose attitude, 4 the torque at max range (then `drag_trim.py`), 5 the sideslip (then `sidefit.py`), 6 the no
-  tail rotor speed. `--check` writes nothing.
-- **`tuneloop.py`: the tuning loop.** Steps 2 to 6 in turn (`ratefit.py`; `axisfit.py` 3; `rotortables.py` and
-  `axisfit.py` 4; `axisfit.py` 5; `tailfit.py` and `axisfit.py` 6), each tool its own process, `diagnose.py --json` after
-  each step: CONTINUE, GO BACK to the step owning a check that broke, or STOPPED with every miss left and what the tools
-  said; DONE after a full pass that goes back nowhere, STUCK when one step sends it back to the same step twice. Every
-  write and every step's end in `--log`.
-- **`limits.py`: how far each scale may go, worked out from published data for any aircraft.** A section's lift slope at zero
-  lift between 0.074 per deg, NACA Report 824's lowest rough section, and 2π per rad. The whole fuselage (front, top and side
-  sets about the CG) measured as wind tunnels measured real ones, over q R² or q R³, each measure inside the span of Padfield's
-  Lynx, Bo105 and Puma and the aircraft's own from its targets file (`fuselageLiftPerQ`, `fuselagePitchPerQ`,
-  `fuselageSidePerQ`, `fuselageYawPerQ`). The side's CD has none published and is held. `axisfit.py` keeps every scale inside,
-  holds one at its limit and solves the rest, and names each limit with its source where it stops. NOT FLOWN.
+  rotor drive failure) and the pilot's pedal held, beside the trim with it.
 - **`sidefit.py` fits the sideslip the free trim flies.** It solved each speed with one fraction at every airspeed, but the
   trim reads the table at the speed in the rotor disc's plane, a little under the airspeed, so the free trim landed elsewhere:
   3.89 for 3.3 deg at 140 kt on the AH-64D. Each speed is now solved with the whole table in place and every speed again until
   no cell moves, written to five decimals: 40 to 140 kt land on their targets. 20 kt is 19.24 for 20.
-- **The guide may run the tuning loop in place of steps 2 to 9** of "D. The fit, in order", with the pack author's go for the
-  aircraft; steps 1 and 10 to 12, and E to I, stay. Each pack keeps the loop's logs in its own helisim folder, `logs/`, kept
-  out of every build by the same `.hemtt/project.toml` line in every pack, `**/logs/**`. The guide enforcer checks a loop
-  run before it starts and its log after. The loop has not finished a pass yet, and nothing it fitted has flown: the UH-60 was fitted on steps 2 to 9.
-- **`tuneloop.py` finishes the pass.** A step that ends STOPPED is logged with its misses and the loop goes on to the next
-  step; the misses are listed at the end of the pass. It ended the run there before.
-- **`drag_trim.py`'s status lines keep the stall watch quiet** under `axisfit.py`, which printed a stack dump mid-run.
-- **`scales.py` works on any pack.** The wings, stabilator and fin are found by how each surface faces, not by the AH-64D's
-  names; a group the aircraft does not have, or a CM column a pack does not have, is left as it is.
 - **`hpp.py`: one value written.** `get_field`, `set_field` and `write_field` read and write a single value
   (`airfoil = "NACA 4418";`), logged like a table; `get_table(..., raw=True)` gives the cells as written.
 - **The fitting tools write the pack.** `rotortables.py`, `ratefit.py`, `sidefit.py`, `tailfit.py` and `drag_trim.py` write
@@ -321,7 +284,7 @@
   `--log`. A fit with problems is written as reached, its problems listed after, exit 1; `ratefit.py` and `tailfit.py` write
   their best pass when the rates do not settle, and `ratefit.py` holds a speed that loses its trim at the lowest it trims at,
   fits the rest and writes them, the held speed listed as a problem (2026-12-22; it wrote nothing before). `--check` writes
-  nothing. The third piece of the tuning loop. The UH-60's cyclic and tail, written this way, are flown 2026-12-27.
+  nothing. The UH-60's cyclic and tail, written this way, are flown 2026-12-27.
 - **The targets file holds every input.** Torque is no longer a column: `curve = kt:torque% ...` is the power curve and each
   row's torque is read off it. `hover`, `peak`, and the optional `maxEndurance` and `hoverColl`, are the main rotor's.
   `rotortables.py` takes them from `--targets` in place of its command line; `--cruise-pitch` and `--cruise-kt` are gone.
@@ -330,7 +293,7 @@
   per unit of fuel, given by the pack author at 0 ft (`maxRange`); its torque is the curve's there. Each row above is both
   times its share of 0 ft's (`maxRangeAlt`, `maxRangeShare`, `maxRangeTorqueShare`; the AH-64D's from `TASTable`'s RNG and
   RNGQ at 15 C). Each row, 0 ft included, is solved by a secant on its coefficient to within 0.005 of its torque. It reads the
-  targets file in place of a chart file. AH-64D, 2026-12-19: 1.309 / 1.414 / 1.484 / 1.700 / 1.904 at 0 to 8,000 ft. NOT FLOWN.
+  targets file in place of a chart file.
 - **`hpp.write_table`.** Writes one table into a pack's file in place, LF, and appends to a log the time, file, class and
   table, then each changed cell by its row key and column header, old and new. An added or removed row is logged as that.
 - **`tailfit.py` can fly level flight's pedal on a curve of the pack author's own.** `pedalCurve` in the targets file, kt:pedal points: a smooth
@@ -354,28 +317,21 @@
   one face, so an fm.p3d whose quads had been cut in two could not be used. It now joins a selection's faces
   along the edges they share and keeps the outline, and passes over a reference line drawn as a face with no
   width. Models made of quads give the same panels as before. The OH-6A's new fm.p3d is the first.
-- **`ratefit.py` solves the cyclic's tables for the same turn rate at full stick at every airspeed.** It fitted the two old numbers in
-  the hover, so pitch fell off with airspeed. Now each airspeed has one number, the same in all three rows, solved on Core's rigid body to within 5% of `pitchRate` and `rollRate`,
-  the mean of the two ways. It starts from the pack's own tables and writes both. It prints every pass, and `--check` stops at the pack as written: the trim stick and the turn rate each way
-  at every airspeed, and full aft with the collective dropped. When a speed loses its trim on the way it says what gave
-  out - the control past its travel, or the force or moment left over. A speed only the search loses is walked from the last pass's trim, and the fit goes on if it trims there;
-  else it is held at the last it trims at and listed.
 - **Every fitting tool says what is wrong.** A speed that does not trim printed "NO" or "does not trim". `trim6.py`,
-  `windtunnel.py`, `ratefit.py`, `sidefit.py`, `tailfit.py`, `rotortables.py`, `drag_trim.py`, `airframe.py`, `sixdof.py` and
-  `stability.py` now say which control is at its stop and which force or moment is left over. `ratefit.py` and `tailfit.py`
+  `windtunnel.py`, `ratefit.py`, `sidefit.py`, `tailfit.py`, `rotortables.py`, `drag_trim.py`, `airframe.py` and `sixdof.py`
+  now say which control is at its stop and which force or moment is left over. `ratefit.py` and `tailfit.py`
   print each pass's worst miss, and where they run out of passes every stop still off, with its rate, target, cell and the
   passes before it, then the best pass; `ratefit.py` prints that pass's rows and their check too. They printed one rate at one
-  speed. `stability.py` says how far an unstable speed leaves and by when. What the tools solve is the same.
+  speed.  What the tools solve is the same.
 - **The rig flies an aircraft with no SAS as Core does.** `sixdof.py`'s `sas_rows()` gave a pack
   with no `FMC >> Sas` class the default authority, 0.2 pitch and 0.1 roll, where Core gives it no
-  SAS at all (`fn_fmcVariables`). No `Sas` class now means no gain and no authority. `stability.py`, `sixdof.py` and `loopbench.py` are unchanged for such a pack - their SAS
+  SAS at all (`fn_fmcVariables`). No `Sas` class now means no gain and no authority. `sixdof.py` and `loopbench.py` are unchanged for such a pack - their SAS
   gain was already 0. A pack with a `Sas` class is unchanged.
 - **`tailfit.py` fits the tail rotor from the pedals' turn rates and level flight's pedal.** It solves and writes the
   tables. Full pedal against the torque is the anchor, solved for the turn rate. Zero pedal cancels the main
   rotor's torque on the ground, the collective full down. The other stop is on the line through the two. Over the speed range level
   flight's pedal follows `pedalCurve`, or without one the power curve, neutral at `pedalNeutral`. Three rows, no `controlMap[]`, `--check` fits nothing. It is
   the procedure for every aircraft, the author's, 2026-12-23, first flown that day on the AH-64D and the UH-60 (Core 1.6.1).
-  `diagnose.py` judges the pedal against the curve, the hover's turn rate and what zero pedal leaves on the ground.
 - **A pedal margin is the share of the torque side's travel left to its stop.** 40% puts the hover at 0.6 against
   the torque, 0.4 from the stop. `trim6.py`'s `hover_pedal` took it of the whole travel and gave 0.2; `tailfit.py`
   printed the travel left the same way. Both fixed; the OH-6A's targets hover pedal is -0.600 (was -0.200). The AH-64D's is
@@ -384,7 +340,6 @@
   COMPLETE", the author's own, and each place in the steps where the work had stopped to ask now says to carry on.
 - **`windtunnel.py` runs a speed whose targets give no pedal**, on the pack's own trim pedal.
 - **`windtunnel.py` takes a tail rotor table with any number of rows**, and prints how fast the hover turns at full stick and full pedal, each way.
-- **`stability.py` takes `--parts`**: the pitch stiffness and damping each part of the aircraft gives.
 - **`loopbench.py --stick` re-flies a logged upset on the pilot's own cyclic.** The bench flew the cyclic
   with its own hands, holding the logged attitude, so it could not show what the stick did. With `--stick`
   it flies the logged cyclic over the logged force trim, from the logged rates, and prints pitch and the

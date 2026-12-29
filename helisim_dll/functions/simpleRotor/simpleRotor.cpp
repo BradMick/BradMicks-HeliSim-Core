@@ -279,12 +279,30 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const std::vector<double>& cyclicFade = heli.cyclicFade;
     const double cyclicScale = cyclicFade.empty() ? 1.0
         : linearConversion(cyclicFade[1], cyclicFade[2], heli.input.collectiveOutput, cyclicFade[0], 1.0, true);
-    //The cyclic's lift coefficient change - the stick times its coefficient, which the tables give by stick and airspeed
+    //The cyclic's lift coefficient change - the stick times its coefficient, which the tables give by collective and
+    //airspeed, a grid for each side of the stick. The disc's tilt goes with the thrust; these make up what it does not give
     double rollLift  = 0.0;
     double pitchLift = 0.0;
     if (type == MAIN) {
-        rollLift  = controls.rollOutput  * mathLinearInterp2D(rotor.rollLiftCoefTable,  controls.rollOutput,  velXY) * cyclicScale;
-        pitchLift = controls.pitchOutput * mathLinearInterp2D(rotor.pitchLiftCoefTable, controls.pitchOutput, velXY) * cyclicScale;
+        rollLift  = controls.rollOutput  * mathLinearInterp2D(rotor.rollLiftCoefTable[(controls.rollOutput > 0.0) ? 1 : 0],   collOutput, velXY) * cyclicScale;
+        pitchLift = controls.pitchOutput * mathLinearInterp2D(rotor.pitchLiftCoefTable[(controls.pitchOutput > 0.0) ? 1 : 0], collOutput, velXY) * cyclicScale;
+    }
+    //The stick's tilt turns the aircraft by the thrust, which comes and goes with the collective and the g. What the thrust is off
+    //the weight's, the blades make up, so the stick answers the same unloaded, in a pull and with the collective down. Only for the
+    //tilt past the trim's: made up for the trim's too, a bump that adds g is not pushed back, and the nose wanders hands off
+    if (type == MAIN && heli.controlScheme == CONVENTIONAL && bladeDynPressure > 0.0) {
+        const double mains     = static_cast<double>(std::count_if(heli.simpleRotors.begin(), heli.simpleRotors.end(),
+            [](const SimpleRotor& each) { return each.type == MAIN; }));
+        const double nr        = (rpm * gearRatio) / heli.engDesignRpm;
+        const double levelLift = (heli.mass.gwt * GRAVITY / mains) * (nr * nr);
+        const double lift      = 4.0 * liftCoef * bladeDynPressure * bladeScalar * viScalar * gndEffScalar;
+        const double hubArm    = vectorDotProduct(pos - heliCom, uVec);
+        const double tiltCoef  = ((levelLift - lift) * hubArm) / (2.0 * bladeRad_75 * bladeDynPressure * bladeScalar)
+                               * ((lift > levelLift) ? ROTOR_TILT_LOADED_SHARE : 1.0);
+        const double trimLon   = mathLinearInterpFromCenter(-1, 1, heli.fmc.forceTrimPosPitch, rotor.pitchFlapMin, rotor.pitchFlapMid, rotor.pitchFlapMax);
+        const double trimLat   = mathLinearInterpFromCenter(-1, 1, heli.fmc.forceTrimPosRoll, rotor.rollFlapMin, rotor.rollFlapMid, rotor.rollFlapMax);
+        rollLift               = rollLift  + (tiltCoef * (sinDeg(flapLat) - sinDeg(trimLat)) * cyclicScale);
+        pitchLift              = pitchLift + (tiltCoef * (sinDeg(flapLon) - sinDeg(trimLon)) * cyclicScale);
     }
 
     //Blade drag coefficient - the same at all four positions

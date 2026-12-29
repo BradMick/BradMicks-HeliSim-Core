@@ -1,41 +1,40 @@
-AH-6J - fit record. What the aircraft is now, and why. Refitted 2026-12-28 to 75 pitch, 80 roll and 60 yaw, one second after full control, the author's, and flown the same day.
+AH-6J - fit record. What the aircraft is now, and why. Refitted 2026-12-28 to 90 pitch, 100 roll and 60 yaw, one second after full control, the author's. NOT FLOWN. The build at 75 / 80 / 60 before it was flown the same day.
 Updated in place: a line that stops being true is changed or cut. Git holds what it said before.
 
 Pack      D:\bmkhs_ah6j, branch release/0.1.0, on RHS's Little Bird (RHS_MELB_base)
 Targets   python/dev/fits/ah6j_targets.txt
-Run       BMKHS_CONFIG=D:\bmkhs_ah6j\addons\helisim\config\bmkhs_config; every tool --targets python/dev/fits/ah6j_targets.txt --wings-level-from 40
-Printouts and tables: the pack's logs/refit_2026-12-28. The method: the guide, "Refitting an aircraft, start to finish"
-
-==============================================================================
-THE BUILD BEFORE IT, and the start
-
-The build flown 2026-12-27, Arma3_x64_2026-12-26_23-59-25.rpt, about 3,400 lb, on the keyboard, to 118 kt: hover 0.56 left, climbs at 44 to 57% torque 0.33 to 0.44 left, the most left pedal 0.71.
+Run       BMKHS_CONFIG=D:\bmkhs_ah6j\addons\helisim\config\bmkhs_config; every tool --targets python/dev/fits/ah6j_targets.txt --wings-level-from 40, rotortables.py --extra-cols 140 150 160 180
+Printouts and tables: the pack's logs/rates_90_100_60_2026-12-28. Built 2026-12-28 17:49, on the Core of 16:37. The method: the guide, "Refitting an aircraft, start to finish"
 
 ==============================================================================
 AS IT STANDS, 1,361 kg, sea level, 15 C, OGE, the SAS off, on the rig
 
-                          kt    0     20     40     70     90    100    120    130
-  pitch, forward / aft        78/75  75/75  75/75  75/75  75/75  75/75  75/75  71/103   for 75. 130 is not solved: its aft cell goes to the floor at 131, so it has 120's cells
-  roll, left / right          80/80  80/80  80/80  80/80  80/80  80/80  80/80  80/81    for 80
-  full aft, collective down    49     52     59     60     18      2     -2     -2      none from 100 kt up on the rig, not flown there
-  torque, %                   47.0   38.0   27.0   26.0   33.0   41.1   59.1   74.1     the chart: 47 38 27 26 33 41 59 74
-  nose, deg                   +2.2   +3.0   +1.9   -0.5   -1.3   -1.9   -2.7   -3.3     real: +1.8 in the hover, -2.9 at 100, -6.0 at 130: MISS
-  stick, + forward            -0.08  +0.05  +0.07  +0.18  +0.36  +0.46  +0.74  +0.87    real: -0.13 in the hover, 0.39 at 100, 0.72 at 130
-  pedal, + right              -0.60  -0.38  -0.19  -0.01  -0.02  -0.05  -0.18  -0.25    the author's curve, 80:0 130:-0.25
-Yaw       full left 60 against the torque in the hover, 58 / 27 / 12 / -14 / -5 at 20 / 40 / 60 / 100 / 120 kt; 240 with it, Core's limit
+                          kt    0      20     40     70     90     100    120    130
+  pitch, forward / aft        86/91  88/89  90/91  92/90  90/90  90/88  90/89  85/122    for 90; 2,474 N m. 130 is not solved and has 120's cells: MISS
+  roll, left / right         100/100 to 120 kt, 101/101 at 130                          for 100; 2,014 N m
+  full aft, collective down    66     69     82     76     21     1      -3     -3       none from 100 kt up on the rig, not flown there
+  torque, %                   47.0   38.0   27.0   26.0   33.0   41.0   59.0   74.0      the chart: 47 38 27 26 33 41 59 74
+  nose, deg                   +2.3   +2.9   +1.7   -0.8   -1.5   -2.0   -2.9   -3.7      real: +1.8 in the hover, -2.9 at 100, -6.0 at 130: MISS
+  stick, + forward           -0.07  +0.04  +0.06  +0.17  +0.35  +0.47  +0.73  +0.86      real: -0.13 in the hover, 0.39 at 100, 0.72 at 130
+  pedal, + right             -0.60  -0.38  -0.18  -0.01  -0.02  -0.05  -0.18  -0.25      the author's curve, 80:0 130:-0.25
+Yaw       full left 60 against the torque in the hover, 58 / 48 / 19 / -24 / -12 at 20 / 40 / 60 / 100 / 120 kt; 240 with it, Core's limit
 Hover     3,000 lb 0.599 left; 3,950 lb 0.937 left, 70.1% torque
+Sideslip  0 from 40 kt on, ball centered and wings level, the author's. The side force rows 0.255 in the hover, 0.968 to 1.058 from 40 to 130 kt
 Inertia   1575.2 / 1154.1 / 1592.7, product 216.4, at the fit gross mass: the author's workbook figure for the fuselage at 720 kg, 1246.7 / 442.3 / 961.1 and 185.4, with the crew, the Light load and 21 kg of fuel added at their arms
 Front     0.775 at 0 ft, calculated: the nose at the mast's tilt, 3.0 deg down, at max range speed, 94 kt, on the tables before the cyclic was fitted
-Run       the pack's logs/refit_2026-12-28c: 32 and 33 the cyclic, 41 and 42 rotor, side force and tail, 51 the cyclic again, 61 and 62 round again, the last moving 0.0004, 90 the check, 92 and 93 the bench
-Gains     old over new: pitch 1.1874, roll 0.9961, yaw 1.0396. autoPedalCollective {0.97, 20}: 0.599 over 0.618
-Bench     turns held 1, 1.5, 2.2 and 3.2 s each way stop in 2.3 to 3.2 s and run on 0.4 deg at most, the same at 1.5 times the row; a tap 1.0 deg. The key: 44 left and 36 right at 2.2 s, 52 and 45 at 3.2 s, for 60
-==============================================================================
-FLOWN, 2026-12-28
+Run       41 to 50 at 82 / 90 on the way, then 90 / 100: s11 to s14 the cyclic and rotor, s21 to s24 side force and tail twice, s31 to s34 the round again, the last moving 0.0008, 70 the check, 82 to 84 the bench
+          ratefit.py stops on 130 kt at 90 / 100: its aft cell is on the floor and its forward one runs away. So the cyclic tables were fitted without their 130 and 140 kt columns, those speeds on 120's cells, and the columns put back with them
+Gains     pitch 0.8333 and roll 0.8000, 75 and 80 over 90 and 100; yaw 1.0396 as flown, the tail did not move. autoPedalCollective {0.97, 20}: 0.599 over 0.618
+Bench     turns held 1, 1.5, 2.2 and 3.2 s each way stop in 2.3 to 3.2 s and run on 0.5 deg at most, the same at 1.5 times the row; a tap 1.0 deg. The key: 44 left and 36 right at 2.2 s, 52 and 45 at 3.2 s, for 60
 
-Arma3_x64_2026-12-28_10-45-56.rpt, Core 10:45, pack 10:45, the DLL, two flights, 184 and 151 s, 1,610 kg, to 99.9 kt, -0.6 to 2.0 g. Tables and prints: the pack's logs/flight_2026-12-28
+==============================================================================
+FLOWN, 2026-12-28, the build at 75 / 80 / 60 before this one
+
+Arma3_x64_2026-12-28_10-45-56.rpt, the DLL, two flights, 184 and 151 s, 1,610 kg, to 99.9 kt, -0.6 to 2.0 g. Tables and prints: the pack's logs/flight_2026-12-28
   The author: "i had plenty of cyclic authority with the collective full down, it was even"
   Collective under 0.05: 40 to 60 kt, stick 0.67 aft and 0.20 forward, nose 14 up and 11 down, roll 8 right and 11 left; to 68 kt, 0.74 aft, 8 up; to 4,574 fpm down, Nr 1.00 to 1.03
   Under power: hover, full stick each way, 39 up and 50 down; 80 to 100 kt, 0.24 of stick at most
+  Sideslip, ball centered, 17 deg at 40 kt and 7 from 70, before the side force was set for 0
 
 ==============================================================================
 WHAT IT STANDS ON
@@ -52,17 +51,20 @@ Positions   part                      pack                                  on f
             rotor diameters           8.336 / 1.448 m                       27.35 / 4.75 ft, the same
             cabin, boom, fins, end plates: no station on file. Set by eye on the RHS model, the author's nudge, 2026-12-24
 
+
 ==============================================================================
 WHAT DID NOT WORK - do not go back to one without a new reason
 
-- One number a speed for the stick, fitted on the average of the two ways: 43 forward and 108 aft at 120 kt for 75
+- One number a speed for the stick: 43 forward and 108 aft at 120 kt for 75
 - The inertia of the empty aircraft: roll asked for barely a third of its torque
 - Pedals fitted at no sideslip; tail columns 20 to 30 kt apart
-- A tail that ran short in a climb, flown in DCS 2026-12-26 22:48: 0.95 to 0.98 left at 57 to 59% torque, 33 to 72 kt, 3,200 lb. The hover at 12 ft took 0.80 left, 3,587 lb
+- A tail that ran short in a climb, flown in DCS 2026-12-26 22:48: 0.95 to 0.98 left at 57 to 59% torque, 33 to 72 kt, 3,200 lb
 
 ==============================================================================
 OPEN
 
-- The side force rows are a fraction of the thrust. Core takes them as a share of the main rotor's torque since 2026-12-28: fit them again before it flies on that Core
+- Not flown: this refit, all of it
+- 130 kt: 0.86 forward to trim, and full aft 122 for 90. Why it needs so much forward stick is not looked into
+- The nose is 1.7 deg down at 94 kt, max range, for the mast's 3.0. The front drag has not been calculated again since the cyclic was fitted
 - Its own torque in ground effect
-- dcs/AH-6J has the same rows, its panels and pivots its own. Not installed in DCS
+- dcs/AH-6J has the same rows, its panels and pivots its own. Not installed in DCS, and they need the DLL built since

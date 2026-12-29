@@ -449,8 +449,10 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     }
     input.rateCommandYaw.settled = settled;
 
-    //The foot's pedal from its trim - the reverse of inputFromTrim
-    return std::clamp(pos - ftYaw, -1.0, 1.0);
+    //The foot's pedal as a share of the travel left on its side of the trim - the reverse of inputFromTrim
+    const double over   = pos - ftYaw;
+    const double travel = (over < 0.0) ? 1.0 + ftYaw : 1.0 - ftYaw;
+    return (travel > 0.0) ? over / travel : 0.0;
 }
 
 }

@@ -78,16 +78,13 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
     was = {r['kt']: E.math_linear_interp(old, r['kt'] * A.KNOTS_TO_MPS)[1] for r in rows}
     cells = dict(was)
     for n in range(1, SWEEPS_MAX + 1):
-        out, moved, last = [], 0.0, None
+        out, moved = [], 0.0
         for r in rows:
             kt = r['kt']
             t, ok = solve(af, main, kt, r['sideslip'], r['bank'], gwt, rho, pa, guess[kt], cells)
-            if not ok and last:
-                #No start of its own: from the speed below, its trim and its share
-                t, ok = solve(af, main, kt, r['sideslip'], r['bank'], gwt, rho, pa, last, {**cells, kt: last['sf']})
             moved, cells[kt] = max(moved, abs(t['sf'] - cells[kt])), t['sf']
             if ok:
-                guess[kt] = last = t
+                guess[kt] = t
             out.append((kt, kt * A.KNOTS_TO_MPS, t['sf'], t, ok, was[kt]))
         if moved < SF_MOVE:
             break

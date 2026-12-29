@@ -49,6 +49,7 @@ _sin, _cos = FO._sin, FO._cos
 MPS_TO_KNOTS = 1.94384
 KNOTS_TO_MPS = 0.51444
 FT = E.FEET_TO_METERS
+ROTOR_TILT_LOADED_SHARE = 0.7  # rotor.hpp
 BLADE_PITCH_RANGE = 10.0  # rotor.hpp
 ROTOR_WEIGHT_LIFT_LOSS = 0.40  # core.hpp
 ROTOR_WEIGHT_LIFT_GAIN = 0.80  # core.hpp
@@ -131,12 +132,12 @@ def density(paFt, fat):
 # fn_simpleRotor - the force path in full, and the rotor torque it hands on
 # ---------------------------------------------------------------------------------------------
 
-def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0.0, 0.0), damp=None):
+def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0.0, 0.0), damp=None, stickTrim=None):
     """One rotor: total force and moment about com (model space, N and Nm, no dt) and its shaft
     torque (Nm at the rotor, as fn_simpleRotor sums it). vel is bmkhs_velModelSpace, angVel
     bmkhs_angVelModelSpace (rad/s, left-handed, zero in a trim). weightRatio is gross weight over the
     weight the tables were fitted at. damp is a main rotor's (fitted mass, gross mass, main rotors, design rpm),
-    for the damping: angVel does nothing on it without."""
+    for the damping: angVel does nothing on it without. stickTrim is the cyclic's trim, (pitch, roll); all of the cyclic is, where not given."""
     pitchOutput, rollOutput, collOutput, tandemPitch, tandemYaw, lct = ctl
     isTail = r['type'].lower() == 'tail'
     isCw = r['direction'].lower() == 'cw'
@@ -245,6 +246,16 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
     inflowMean = sum(inflow) / 4
     turnInflowMean = sum(turnInflow) / 4
     rollLift, pitchLift = FO.cyclic_lift(r, ctl, velXY)
+    if damp is not None and r['type'].lower() == 'main' and FO.control_scheme() == FO.CONVENTIONAL and q > 0.0:
+        #The stick's tilt turns the aircraft by the thrust, which comes and goes with the collective and the g. What the thrust is off
+        #the weight's, the blades make up, so the stick answers the same unloaded, in a pull and with the collective down. Only for the
+        #tilt past the trim's: made up for the trim's too, a bump that adds g is not pushed back, and the nose wanders hands off
+        tilt = lambda x, ax: FO.math_linear_interp_from_center(-1, 1, x, r[ax + 'FlapMin'], r[ax + 'FlapMid'], r[ax + 'FlapMax'])
+        trimLon, trimLat = (tilt(stickTrim[0], 'pitch'), tilt(stickTrim[1], 'roll')) if stickTrim else (flapLon, flapLat)
+        level = damp[1] * E.GRAVITY / damp[2] * (xmsnRpm / damp[3]) ** 2
+        off = (level - 4.0 * liftCoef * q * bladeScalar * viScalar) * _dot(_sub(pos, com), uVec) / (2.0 * bladeRad75 * q * bladeScalar)
+        off *= ROTOR_TILT_LOADED_SHARE if off < 0.0 else 1.0
+        rollLift, pitchLift = rollLift + off * (_sin(flapLat) - _sin(trimLat)), pitchLift + off * (_sin(flapLon) - _sin(trimLon))
 
     F, M, rotorTorque, reacTorque = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 0.0, 0.0
     for i in range(4):
@@ -412,6 +423,7 @@ def wing(w, vel, rho, com, coll, angVel=(0.0, 0.0, 0.0)):
 
 class Airframe:
     def __init__(self, bc=(0.0, 0.0, 0.0), cg=(0.0, 0.0, 0.0)):
+        self.stickTrim = None  # the cyclic's trim, (pitch, roll), while a flight has the stick off it
         self.bc, self.cg = list(bc), list(cg)
         self.fus = fuselage_sets(self.bc)
         self.wings = wings(self.bc)
@@ -437,8 +449,8 @@ class Airframe:
             kts = E.clamp(vel[1], 0.0, VEL_2D_MAX) * MPS_TO_KNOTS
             m = FO.fmc_control_mixing(self.mixes, E.clamp(coll, 0.0, 1.0), yaw if mixPedal is None else mixPedal, kts)
             pitch, roll, yaw, rotorColl = pitch + m[0], roll + m[1], yaw + m[2], coll + m[3]
-        #Core holds each to a full 1 either side of its trim, which is inside -1 to 1 itself
-        return E.clamp(pitch, -2.0, 2.0), E.clamp(roll, -2.0, 2.0), E.clamp(yaw, -2.0, 2.0), rotorColl
+        #Core holds each to its stops
+        return E.clamp(pitch, -1.0, 1.0), E.clamp(roll, -1.0, 1.0), E.clamp(yaw, -1.0, 1.0), rotorColl
 
     def tail_command(self, pedal, coll, vel):
         """The yaw the tail rotor gets for a pilot's pedal, no SAS or hold in it: the pedal and the mixing."""
@@ -460,7 +472,7 @@ class Airframe:
         damp = (self.fitGwt, mass, sum(r['type'].lower() == 'main' for r in self.rotors), self.designRpm) if mass else None
         for r in self.rotors:
             ctl = FO.simple_rotor_control(r, pitch, roll, yaw, rotorColl, math.hypot(vel[0], vel[1]) * MPS_TO_KNOTS, paFt)
-            f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel, damp)
+            f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel, damp, self.stickTrim)
             #A tandem has two main rotors - the position keeps their keys apart.
             out[r['type'] + ' rotor' + (' ' + r['position'] if r.get('position') else '')] = (f, m)
             tq += rt / r['gearRatio']
@@ -592,9 +604,10 @@ def report_parts(af, a, kt):
 
 
 def input_interp(current, trim):
-    """fn_inputFromTrim - pitch, roll and the pedals: the trim is the input's zero, and the input moves the control from it one for
-    one, a full 1 either way. A log from before 2026-12-26 was flown on the share of the travel left on the input's side."""
-    return trim + E.clamp(current, -1.0, 1.0)
+    """fn_inputFromTrim - pitch, roll and the pedals: the input is the share of the travel from the trim to the stop on its side.
+    A log from 2026-12-26 to 2026-12-28 was flown on the trim plus the input."""
+    share = E.clamp(current, -1.0, 1.0)
+    return E.clamp(trim + ((-1.0 if share < 0.0 else 1.0) - trim) * abs(share), -1.0, 1.0)
 
 
 def replay(af, path, gwt):

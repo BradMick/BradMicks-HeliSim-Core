@@ -144,10 +144,30 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
         const std::string named = "simple rotor " + std::to_string(i - 1) + " ";
         rotor.liftCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "liftCoefTable")), named + "liftCoefTable");
         rotor.dragCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "dragCoefTable")), named + "dragCoefTable");
-        //The cyclic's, by stick and airspeed - main rotors only
+        //The cyclic's, by collective and airspeed, each cell {-1 stick, +1 stick} - main rotors only. Held as a grid a side.
+        //A cell that is not a pair is reported by the builder.
         if (rotor.type == MAIN) {
-            rotor.rollLiftCoefTable  = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "rollLiftCoefTable")), named + "rollLiftCoefTable");
-            rotor.pitchLiftCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "pitchLiftCoefTable")), named + "pitchLiftCoefTable");
+            const auto pairGrids = [&](const char* field) {
+                const ConfigArray authored = headerInMetres(getArray(r, field));
+                std::array<InterpGrid, 2> sides;
+                for (std::size_t side = 0; side < 2; ++side) {
+                    ConfigArray half = authored;
+                    for (std::size_t row = 1; row < half.size(); ++row) {
+                        ConfigArray* cells = std::get_if<ConfigArray>(&half[row].value);
+                        for (std::size_t cell = 1; cells && cell < cells->size(); ++cell) {
+                            const ConfigArray* pair = std::get_if<ConfigArray>(&(*cells)[cell].value);
+                            const double* value = (pair && pair->size() == 2) ? std::get_if<double>(&(*pair)[side].value) : nullptr;
+                            ConfigValue one;
+                            if (value) one.value = *value; else one.value = std::string();
+                            (*cells)[cell] = one;
+                        }
+                    }
+                    sides[side] = mathBuildInterpGrid(heli, half, named + field + ", each cell {-1 stick, +1 stick}");
+                }
+                return sides;
+            };
+            rotor.rollLiftCoefTable  = pairGrids("rollLiftCoefTable");
+            rotor.pitchLiftCoefTable = pairGrids("pitchLiftCoefTable");
         }
 
         //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is

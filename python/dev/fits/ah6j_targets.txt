@@ -1,9 +1,9 @@
 # AH-6J - the numbers the pack is fitted to. Pack: D:\bmkhs_ah6j, on RHS's Little Bird.
-# Read by trim6.py, windtunnel.py, ratefit.py, rotortables.py, sidefit.py, tailfit.py and stability.py (--targets).
+# Read by trim6.py, windtunnel.py, ratefit.py, rotortables.py, sidefit.py and tailfit.py (--targets).
 # A "-" is a number the data does not give; nothing is solved against it.
 # Torque: level flight, sea level, 3,000 lb, the user's, 2026-12-17. The figures are for 20 C, not 15: used as they are.
-# Hovers: the user's, OGE, sea level, 15 C. Sideslip, bank, nose and stick are the OH-6A's (oh6a_targets.txt, NASA CR-3144), the
-# user's "same cruise attitudes" of 2026-12-17. CR-3144 trims at near-zero sideslip; the pack is fitted
+# Hovers: the user's, OGE, sea level, 15 C. The hover's bank, the nose and the stick are the OH-6A's (oh6a_targets.txt, NASA CR-3144), the
+# user's "same cruise attitudes" of 2026-12-17. Sideslip and bank from 40 kt on are the user's, below; the pack is fitted
 # ball centered, every tool at --wings-level-from 40.
 
 gwt = 1361                  # kg, 3,000 lb, the user's, 2026-12-17; the pack's fitGrossMass
@@ -25,23 +25,24 @@ hover    = 3000lb:47 3500lb:58 3950lb:70
 peak     = 0.85             # collective at the peak: the tool's default, no aircraft source
 maxRange = 94               # kt, the user's, 2026-12-17
 
-# THE TURN RATES ARE THE PACK'S, helisim_simpleRotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail.
+# THE TURN RATES ARE THE PACK'S, helisim_simpleRotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail. 90 / 100 / 60, the user, 2026-12-28.
 
+#   sideslip  0 from 40 kt on, ball centered and wings level, the user, 2026-12-28. The hover hangs at CR-3144's bank.
 kt    sideslip  bank    pedal    pitch   cycFwd   cycLeft
 0     0         -3.01   -        1.77    -0.126   0.038
 10    -         -       -        -       -        -
 20    -         -       -        -       -        -
 30    -         -       -        -       -        -
-40    -         -       -        -       -        -
+40    0         0       -        -       -        -
 50    -         -       -        -       -        -
 60    -         -       -        -       -        -
-70    -         -       -        -       -        -
+70    0         0       -        -       -        -
 80    -         -       -        -       -        -
-90    -         -       -        -       -        -
-100   0.10      -2.06   -        -2.86   0.387    0.168
+90    0         0       -        -       -        -
+100   0         0       -        -2.86   0.387    0.168
 110   -         -       -        -       -        -
-120   -         -       -        -       -        -
-130   0.31      -2.98   -        -6.01   0.722    0.344
+120   0         0       -        -       -        -
+130   0         0       -        -6.01   0.722    0.344
 140   -         -       -        -       -        -
 150   -         -       -        -       -        -
 160   -         -       -        -       -        -

@@ -26,3 +26,4 @@
 
 //Blade pitch at full collective, deg - every rotor, for flap back
 #define BLADE_PITCH_RANGE 10.0
+#define ROTOR_TILT_LOADED_SHARE 0.7   //share of the stick's tilt taken back at the blades as the rotor loads past 1 g: with all of it aft stick sags in a pull, with none it runs away

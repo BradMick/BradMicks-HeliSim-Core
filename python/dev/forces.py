@@ -99,12 +99,27 @@ def simple_rotor_control(r, pitch, roll, yaw, coll, kts=0.0, paFt=0.0):
     return 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 
 
+def cyclic_coef(table, stick, coll, velXY):
+    """The cyclic's coefficient from a table of {-1 stick, +1 stick} pairs by collective (rows) and airspeed, m/s (columns):
+    the pair's side is the stick's. The ends of both axes hold."""
+    side, cols, rows = int(stick > 0.0), table[0], table[1:]
+    i = next((n for n in range(1, len(cols)) if cols[n] > velXY), len(cols))
+    lo, hi = max(i - 1, 1), min(i, len(cols) - 1)
+    u = (velXY - cols[lo]) / (cols[hi] - cols[lo]) if hi != lo else 0.0
+    at = lambda r: r[lo][side] + (r[hi][side] - r[lo][side]) * u
+    j = next((n for n, r in enumerate(rows) if r[0] > coll), len(rows))
+    if j in (0, len(rows)):
+        return at(rows[max(j - 1, 0)])
+    a, b = rows[j - 1], rows[j]
+    return at(a) + (at(b) - at(a)) * (coll - a[0]) / (b[0] - a[0])
+
+
 def cyclic_lift(r, ctl, velXY):
     """fn_simpleRotor's _rollLift and _pitchLift: the cyclic's lift coefficient change, the stick times its coefficient
-    by stick and airspeed. A main rotor with no table gives none."""
+    by collective and airspeed. A main rotor with no table gives none."""
     if E.rotor_type(r['type']) != MAIN:
         return 0.0, 0.0
-    return tuple(stick * E.math_linear_interp_2d(E.math_build_interp_grid(r[k]), stick, velXY) if r.get(k) else 0.0
+    return tuple(stick * cyclic_coef(r[k], stick, ctl[2], velXY) if r.get(k) else 0.0
                  for k, stick in (('rollLiftCoefTable', ctl[1]), ('pitchLiftCoefTable', ctl[0])))
 
 

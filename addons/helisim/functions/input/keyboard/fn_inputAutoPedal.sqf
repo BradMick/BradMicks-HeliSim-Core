@@ -467,5 +467,7 @@ if (_heli getVariable "bmkhs_fmcTrimOn") then {
 };
 _heli setVariable ["bmkhs_rateCommandYawSettled", _settled];
 
-//The foot's pedal from its trim - the reverse of bmkhs_fnc_inputFromTrim
-((_pos - _ftYaw) max -1.0) min 1.0
+//The foot's pedal as a share of the travel left on its side of the trim - the reverse of bmkhs_fnc_inputFromTrim
+private _over   = _pos - _ftYaw;
+private _travel = [1.0 - _ftYaw, 1.0 + _ftYaw] select (_over < 0.0);
+if (_travel > 0.0) then { _over / _travel } else { 0.0 }

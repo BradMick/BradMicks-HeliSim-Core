@@ -1,5 +1,10 @@
 # To do
 
+## An empty aircraft spawned in the air lands with its engine running
+Core puts it on the ground (`core/fn_corePlaceEmpty.sqf`), but it is not cold. Core had not started it, so it is Arma's own engine: still on, or its rotor slowing down.
+To tell which, before anyone gets in: `[isEngineOn cursorObject, cursorObject getVariable "bmkhs_engState", cursorObject getVariable "bmkhs_rtrRpm"]`. True 15 s after it is down means
+the first player in gets it running.
+
 ## Engine start can't reach its TGT peak with a late light-off
 `fn_engineGovernor` caps the start fuel at idle fuel below idle Ng:
 `(_base + ((1.0 - _base) * _ng / _idleNg)) min 1.0`. Lighting at 15% Ng, idle fuel was rich

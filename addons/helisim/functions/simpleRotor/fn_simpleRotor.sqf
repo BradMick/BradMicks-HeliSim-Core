@@ -286,12 +286,29 @@ private _cyclicScale    = if (_cyclicFade isEqualTo []) then { 1.0 } else {
     _cyclicFade params ["_floorScale", "_collAtFloor", "_collAtFull"];
     linearConversion [_collAtFloor, _collAtFull, _heli getVariable "bmkhs_collectiveOutput", _floorScale, 1.0, true]
 };
-//The cyclic's lift coefficient change - the stick times its coefficient, which the tables give by stick and airspeed
+//The cyclic's lift coefficient change - the stick times its coefficient, which the tables give by collective and
+//airspeed, a grid for each side of the stick. The disc's tilt goes with the thrust; these make up what it does not give
 private _rollLift       = 0.0;
 private _pitchLift      = 0.0;
 if (_type == MAIN) then {
-    _rollLift           = _rollOutput  * ([_rotor get "rollLiftCoefTable",  _rollOutput,  _velXY] call bmkhs_fnc_mathLinearInterp2D) * _cyclicScale;
-    _pitchLift          = _pitchOutput * ([_rotor get "pitchLiftCoefTable", _pitchOutput, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _cyclicScale;
+    _rollLift           = _rollOutput  * ([(_rotor get "rollLiftCoefTable")  select (_rollOutput > 0.0),  _collOutput, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _cyclicScale;
+    _pitchLift          = _pitchOutput * ([(_rotor get "pitchLiftCoefTable") select (_pitchOutput > 0.0), _collOutput, _velXY] call bmkhs_fnc_mathLinearInterp2D) * _cyclicScale;
+};
+//The stick's tilt turns the aircraft by the thrust, which comes and goes with the collective and the g. What the thrust is off
+//the weight's, the blades make up, so the stick answers the same unloaded, in a pull and with the collective down. Only for the
+//tilt past the trim's: made up for the trim's too, a bump that adds g is not pushed back, and the nose wanders hands off
+if (_type == MAIN && {(_heli getVariable "bmkhs_controlScheme") == CONVENTIONAL} && {_bladeDynPressure > 0.0}) then {
+    private _mains      = {(_x get "type") == MAIN} count (_heli getVariable "bmkhs_simpleRotors");
+    private _nr         = _xmsnRpm / (_heli getVariable "bmkhs_engDesignRpm");
+    private _levelLift  = ((_heli getVariable "bmkhs_gwt") * GRAVITY / _mains) * (_nr * _nr);
+    private _lift       = 4.0 * _liftCoef * _bladeDynPressure * _bladeScalar * _viScalar * _gndEffScalar;
+    private _hubArm     = (_pos vectorDiff _heliCom) vectorDotProduct _uVec;
+    private _tiltCoef   = ((_levelLift - _lift) * _hubArm) / (2.0 * _bladeRad_75 * _bladeDynPressure * _bladeScalar);
+    if (_lift > _levelLift) then { _tiltCoef = _tiltCoef * ROTOR_TILT_LOADED_SHARE };
+    private _trimLon    = [-1, 1, _heli getVariable "bmkhs_forceTrimPosPitch", _flapLonMin, _flapLonMid, _flapLonMax] call bmkhs_fnc_mathLinearInterpFromCenter;
+    private _trimLat    = [-1, 1, _heli getVariable "bmkhs_forceTrimPosRoll",  _flapLatMin, _flapLatMid, _flapLatMax] call bmkhs_fnc_mathLinearInterpFromCenter;
+    _rollLift           = _rollLift  + (_tiltCoef * ((sin _flapLat) - (sin _trimLat)) * _cyclicScale);
+    _pitchLift          = _pitchLift + (_tiltCoef * ((sin _flapLon) - (sin _trimLon)) * _cyclicScale);
 };
 
 //Blade drag coefficient - the same at all four positions

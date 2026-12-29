@@ -9,8 +9,8 @@ Printouts and tables: the pack's logs/refit_2026-12-28. The method: the guide, "
 AS IT STANDS, 18,000 lb, sea level, 15 C, OGE, the SAS off, on the rig
 
 Rates     pitchRate 80, rollRate 80, yawRate 80, deg/s one second after full control: the author's
-  pitch, forward / aft                                 80 / 80 from 0 to 130 kt, 80 / 78 at 140. 80,235 to 82,171 N m for 82,019 (inertia x rate / time)
-  roll, left / right                                   80 / 80, 80 / 81 at 140. 9,882 to 10,004 N m for 9,923
+  pitch, forward / aft                                 80 / 80 from 0 to 130 kt, 80 / 79 at 100 and 140. 80,681 to 82,325 N m for 82,019 (inertia x rate / time)
+  roll, left / right                                   80 / 80, 80 / 81 at 140. 9,881 to 10,006 N m for 9,923
   the hover, full pedal                                80 against the torque, 109 with it. 78,365 N m
   full left pedal at speed                             29 at 60 kt, 10 at 100, -3 at 140
   full aft, the collective dropped, without cyclicFade[], which halves it in the game:
@@ -23,9 +23,10 @@ Trim, trim6.py          kt    0     20     40     70     90    100    120    130
   stick, + forward         0.00  -0.01  -0.01  -0.03  -0.02  +0.02  +0.15  +0.26  +0.38     real: - -0.05 -0.11 +0.02 +0.12 +0.17 +0.26 +0.25 +0.25
   stick, + left           -0.12  -0.08  -0.08  -0.06  -0.07  -0.08  -0.10  -0.12  -0.13     no real value
   pedal, + right           0.00  +0.03  +0.05  +0.05   0.00  -0.04  -0.14  -0.19  -0.25     the author's curve, 90:0 140:-0.25, not the flight test's
-Hover     18,250 lb pedal and fore-aft stick 0.000. 23,500 lb 0.06 left, 115% torque
-Zero pedal on the ground, collective down: 0.000 kNm left over
-The run   table D, logs/refit_2026-12-28: 111 to 134 three rounds, 21 and 22 the mix, 611 to 614 once more, moving 0.0003 at the most, 70 the check, 82 and 83 the bench. rotortables.py exits 1 on an extrapolated column
+Hover     18,250 lb pedal 0.001 right, fore-aft stick 0.000. 23,500 lb 0.06 left, 115% torque
+Zero pedal on the ground, collective down: 0.005 kNm left over
+Side force  a share of the main rotor's torque since 2026-12-28: 0.259 in the hover, 0.467 / 0.787 at 40 / 70 kt, 1.051 to 1.211 from 90 to 140. Sideslip, ball centered: 21 / 2.5 / -0.5 at 40 / 70 / 90 kt and up
+The run   the rates and the mix, logs/refit_2026-12-28. The side force, logs/sideforce_2026-12-28: 02 and 03 the new unit, 111 to 122 two rounds, 41 to 52 side force and tail twice, 55 the mix, still centered, 611 to 614 once more, moving 0.0002, 70 the check, 82 to 84 the bench. redo/ the whole again, the same in every cell
 
 ==============================================================================
 WHAT IT STANDS ON
@@ -78,7 +79,6 @@ WHAT DID NOT WORK - do not go back to one without a new reason
 ==============================================================================
 OPEN
 
-- The side force rows are a fraction of the thrust. Core takes them as a share of the main rotor's torque since 2026-12-28: fit them again before it flies on that Core
 - Auto pedal's ball row in a hard turn: 14.6 deg of sideslip out of a 68 deg bank at 2.4 g, for under 7 on the author's feet at 82 deg and 2.8 g
 - The refit is not flown
 - The SQF is not flown. Nor a steady full power climb, an autorotation on the tail that was accepted, or the holds

@@ -32,12 +32,11 @@ void inputToRotors(Heli& heli, bool tailFrozen) {
         + fmc.fmcSasYawOut + fmc.fmcHdgHoldPedalYawOut + fmc.mixYawOut;
     const double coll  = input.collectiveOutput + fmc.fmcAltHoldCollOut + fmc.mixCollOut;
 
-    //Each reaches a full 1 either side of its trim
-    input.fltCtrlPitchOut = std::clamp(pitch, fmc.forceTrimPosPitch - 1.0, fmc.forceTrimPosPitch + 1.0);
-    input.fltCtrlRollOut  = std::clamp(roll, fmc.forceTrimPosRoll - 1.0, fmc.forceTrimPosRoll + 1.0);
+    input.fltCtrlPitchOut = std::clamp(pitch, -1.0, 1.0);
+    input.fltCtrlRollOut  = std::clamp(roll, -1.0, 1.0);
     input.fltCtrlCollOut  = coll;
     if (!tailFrozen) {
-        input.fltCtrlYawOut = std::clamp(yaw, fmc.forceTrimPosYaw - 1.0, fmc.forceTrimPosYaw + 1.0);
+        input.fltCtrlYawOut = std::clamp(yaw, -1.0, 1.0);
     }
 }
 

@@ -56,8 +56,8 @@ import hpp as H  # noqa: E402
 
 CL_SPAN = 2.0  # the tail's lift coefficient at the trim's full "pedal" while it is the unknown
 RATE_SECS = 1.0  # s after full control goes in: the rate is read there
-RATE_TOL = 0.05  # how far off its rate counts as solved, a share of that rate: the cyclic's and the pedals'
-FADE_TOL = 0.01  # the same for the pedals' response at each airspeed: at 5% a column could sit low beside a high one, a dip in the fade
+RATE_TOL = 1.0  # deg/s off its rate that counts as solved: the cyclic's and the pedals'
+FADE_TOL = 0.01  # how close the pedals' response at each airspeed is solved, a share: any looser and a column can sit low beside a high one, a dip in the fade
 PASSES = 60  # the most solve_rates goes over the table
 ON_CURVE = 0.002  # how far off the curve a trim's pedal may be left
 ROUNDS = 12  # the most goes at putting every trim on it
@@ -153,9 +153,9 @@ class NotSolved(SystemExit):
 def solve_rates(full, want, put, reached, name, low=lambda k: 0.0, unit='%.4f', tol=None):
     """full, {key: what full travel makes there}, scaled until the aircraft reaches want(key) deg/s at every key.
     put(full) sets the whole table in the rig, reached(key) flies it there, name(key) says where that is. low(key) is
-    the least full[key] may be: one held there may go past the rate. Within tol deg/s of want(key) is solved, RATE_TOL of it where tol is not given. unit prints one of full.
+    the least full[key] may be: one held there may go past the rate. Within tol deg/s of want(key) is solved, RATE_TOL where tol is not given. unit prints one of full.
     Every pass prints its worst miss; not solved in PASSES, it raises NotSolved with every key still off."""
-    near = lambda k: RATE_TOL * want(k) if tol is None else tol
+    near = lambda k: RATE_TOL if tol is None else tol
     full, power, stepped, last, passes = dict(full), {k: 1.0 for k in full}, {}, {}, []
 
     def misses(n):
@@ -397,7 +397,7 @@ def fit(af, targets, rateHover, neutral, gwt, rho, pa, wingsLevelFrom):
         curve = lambda kt, p0=out[0]['want']: pedal_curve(targets, neutral, p0, kt)
         tail['liftCoefTable'], tail['dragCoefTable'] = lift0, drag0
     problems = ['%.0f kt trims %+.3f of pedal off the curve' % kv for kv in sorted(off.items()) if abs(kv[1]) >= ON_CURVE]
-    problems += ['%.0f kt turns at %.0f deg/s at full pedal for %.0f' % (kt, v, asked(kt)) for kt, v in sorted(got.items()) if abs(v / asked(kt) - 1.0) >= RATE_TOL]
+    problems += ['%.0f kt turns at %.0f deg/s at full pedal for %.0f' % (kt, v, asked(kt)) for kt, v in sorted(got.items()) if abs(v - asked(kt)) >= RATE_TOL]
     way = out[0]['lift'][2] - out[0]['lift'][0]
     for c in out:
         if not c['trim']['ok']:

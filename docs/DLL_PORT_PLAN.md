@@ -754,8 +754,10 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
   sized by the lift that holds `fitGrossMass` level, by the air's density and the rotor's speed, whatever the collective, and
   over 1 g it grows to 1.8 times that at 3.5 g, then falls off: the dig in (`ROTOR_DAMP_G_GAIN`, `ROTOR_DAMP_G_PEAK`).
 - The cyclic's lift is the stick times its table, `rollLiftCoefTable[]` and `pitchLiftCoefTable[]`,
-  by stick and airspeed, times `cyclicFade[]`'s scale. Main rotors only; a missing table is a config
-  error and gives no cyclic lift.
+  by collective and airspeed, each cell a pair by the side of the stick, times `cyclicFade[]`'s scale. The pairs are
+  split into two grids at load. Main rotors only; a missing table is a config error and gives no cyclic lift.
+- What the thrust is off the weight's, the blades make up for the stick's tilt past the trim's, `ROTOR_TILT_LOADED_SHARE` of
+  it past 1 g. One main rotor only.
 - A rotor's thrust is kept, `SimpleRotorRuntime.rtrThrust`: auto pedal reads it for the weight the
   rotor carries on skids (3.14).
 - A blade's drag acts in the mast's plane, at its 75% point about the mast, so the rotor's torque
@@ -887,9 +889,8 @@ SQF's variables of those groups, under the same names; `inputVariables`, `fmcVar
     hydraulic boost is declared, switched on and its gate holds; otherwise the mechanical lag of
     the pack's `inputLagValue`. In 1.6 the lag shows only when the FMC has failed or is turned off.
   - What the rotors get is each control over its force trim, with the FMC's and the mixes'
-    outputs (`inputToRotors`). A control is its trim plus the input, a full 1 either way from the trim, on
-    pitch, roll and the pedals alike (`inputFromTrim`, 2026-12-26; it took the place of `inputGetInterp`). The trim
-    saved and the controls drawn stay within -1 to 1.
+    outputs (`inputToRotors`), held to -1 to 1. The input is the share of the travel from the trim to the stop, on
+    pitch, roll and the pedals alike (`inputFromTrim`, 2026-12-29), so full input reaches the stop from any trim.
 - Placed running in the air, `trimSeedRunning` starts the controls in trim. Where it was placed is
   the sim's, `Sim.placedInAir` (3.15): Core's own ground check reads a model origin above the skids
   as flying in DCS. Arma says no such thing, so the SQF keeps `stateOnGround`.

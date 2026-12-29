@@ -59,9 +59,9 @@ struct SimpleRotor {
     //Rows are the control axis that loads this rotor, columns the airspeeds, m/s - kt in the pack
     InterpGrid liftCoefTable;
     InterpGrid dragCoefTable;
-    //The cyclic's, rows the stick, columns the airspeeds, m/s - main rotors only
-    InterpGrid rollLiftCoefTable;
-    InterpGrid pitchLiftCoefTable;
+    //The cyclic's, rows the collective, columns the airspeeds, m/s, a grid a side: {-1 stick, +1 stick} - main rotors only
+    std::array<InterpGrid, 2> rollLiftCoefTable;
+    std::array<InterpGrid, 2> pitchLiftCoefTable;
 
     //LCT schedule - tandem only, optional
     InterpGrid lctSchedule;

@@ -1,5 +1,5 @@
 # UH-60 - the numbers the pack is fitted to. Refitted 2026-12-27 on the same targets, and flown.
-# Read by trim6.py, windtunnel.py, ratefit.py, sidefit.py, tailfit.py and stability.py (--targets).
+# Read by trim6.py, windtunnel.py, ratefit.py, sidefit.py and tailfit.py (--targets).
 # A "-" is a number the aircraft's data does not give; nothing is solved against it.
 
 # Conditions the fit is run at: 18,000 lb, sea level, 15 C, out of ground effect - the power curve's.

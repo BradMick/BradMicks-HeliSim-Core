@@ -1,5 +1,5 @@
 # AH-64D - the real aircraft's numbers the pack is fitted to.
-# Read by trim6.py, windtunnel.py, rotortables.py, ratefit.py, sidefit.py, tailfit.py, drag_trim.py, diagnose.py and stability.py (--targets).
+# Read by trim6.py, windtunnel.py, rotortables.py, ratefit.py, sidefit.py, tailfit.py and drag_trim.py (--targets).
 # A "-" is a number the aircraft's data does not give; nothing is solved against it.
 # Sources: a number with none beside it has no report or page on file (looked for 2026-12-16). Fig 3 is NASA TM 108863's
 # (p. 52), AH-64A flight data read off the page. The report gives no weight for its points; its maneuver flights were at
@@ -44,7 +44,7 @@ maxRangeTorqueShare = 1 0.979 0.955 0.943 0.958
 # above 100kts if you have no tail rotor or you lose directional control and violently spin". No document on file.
 noTailRotorFrom = 100       # kt
 
-# The fuselage's own derivatives over the dynamic pressure, which limits.py adds to the published fuselages' spans for this
+# The fuselage's own derivatives over the dynamic pressure, kept for this
 # aircraft: "Comprehensive Modeling of the Apache with CAMRAD II", Table 3, p. 4, from ADS10. The table prints ft2 and ft3
 # with no angle unit; per deg is read, the only reading that gives an Apache-sized fuselage. Claude's arithmetic, 2026-12-22:
 # 3 ft2/deg x 0.09290 x 57.30, 17 and -20 ft3/deg x 0.02832 x 57.30. Its side force slope is left out: printed "3., ft3",

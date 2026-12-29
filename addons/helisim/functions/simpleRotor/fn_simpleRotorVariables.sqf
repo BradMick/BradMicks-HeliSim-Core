@@ -59,7 +59,7 @@ private _arrFields   = ["pivot", "rotation", "controlMap"];
 private _ktFields    = ["sideForceCorrection"];
 //Header row in kt, held in m/s
 private _gridFields  = ["liftCoefTable", "dragCoefTable"];
-//The cyclic's, by stick and airspeed - main rotors only
+//The cyclic's, by collective and airspeed, each cell {-1 stick, +1 stick} - main rotors only
 private _cyclicFields = ["rollLiftCoefTable", "pitchLiftCoefTable"];
 
 private _numSimpleRotors = getNumber (_config >> "numSimpleRotors");
@@ -97,7 +97,28 @@ for "_i" from 1 to _numSimpleRotors do {
             _grid set [0, (_grid select 0) apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }];
         };
         _rotor set [_field, [_grid, format ["simple rotor %1 %2", _i - 1, _field]] call bmkhs_fnc_mathBuildInterpGrid];
-    } forEach (_gridFields + ([[], _cyclicFields] select ((_rotor get "type") == MAIN)));
+    } forEach _gridFields;
+
+    if ((_rotor get "type") == MAIN) then {
+        //The cyclic's pairs, held as a grid a side: [-1 stick, +1 stick]. A cell that is not a pair is reported by the builder.
+        {
+            private _field = _x;
+            private _grid  = getArray (_r >> _field);
+            _rotor set [_field, [0, 1] apply {
+                private _side = _x;
+                private _half = _grid apply {
+                    if (!(_x isEqualType []) || {_x isEqualTo []}) then { _x } else {
+                        if ((_x select 0) isEqualType "") then {
+                            _x apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }
+                        } else {
+                            [_x select 0] + ((_x select [1]) apply { if (_x isEqualType [] && {count _x == 2}) then { _x select _side } else { "" } })
+                        }
+                    }
+                };
+                [_half, format ["simple rotor %1 %2, each cell {-1 stick, +1 stick}", _i - 1, _field]] call bmkhs_fnc_mathBuildInterpGrid
+            }];
+        } forEach _cyclicFields;
+    };
 
     //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is
     //the actuator's full travel, so lctTime sets its rate.
