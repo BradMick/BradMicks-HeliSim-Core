@@ -2,7 +2,7 @@
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 #include "\bmkhs_helisim\functions\systems\systems.hpp"
 
-params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_flapTimeConst", "_delta3", "_airfoilTable", "_bladeCutout", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold"];
+params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_flapTimeConst", "_delta3", "_airfoilTable", "_bladeCutout", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_hingeOffset", "_droopAngle", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold"];
 
 if (!local _heli) exitWith {};
 
@@ -43,6 +43,21 @@ if (_heli getHitPointDamage _hitPoint < _dmgThreshold) then {
 [_heli, "bmkhs_rotorReactionTorque", _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable;
 [_heli, "bmkhs_rotorThrustAccum",    _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable;
 
+//Coning, then the disc's tilt
+private _hinge = _hingeOffset * _bladeLength;
+([ _heli
+ , _rotorIndex
+ , _type
+ , _deltaTime
+ , _numBlades
+ , _omega
+ , _bladeMass
+ , _bladeLength
+ , _bladeChord
+ , _hinge
+ , _droopAngle ] call bmkhs_fnc_rotorConeDynamics)
+	params ["_beta0", "_coneRate"];
+
 // Blade flapping dynamics
 ([ _heli
  , _rotorIndex
@@ -57,10 +72,10 @@ if (_heli getHitPointDamage _hitPoint < _dmgThreshold) then {
  , _rVec
  , _fVec
  , _uVec ] call bmkhs_fnc_rotorFlapDynamics)
-	params ["_beta0", "_a1", "_b1"];
+	params ["_a1", "_b1"];
 
-// Tail rotor has no flapping hinge — force all flap coefficients to zero
-if (_type == TAIL) then { _beta0 = 0.0; _a1 = 0.0; _b1 = 0.0; };
+// A tail rotor does not flap
+if (_type == TAIL) then { _a1 = 0.0; _b1 = 0.0; };
 
 
 
@@ -84,6 +99,13 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 	private _bladeDirFlap = [_bladeDir, _tangent, _flapAngle] call bmkhs_fnc_mathVectorRotateAroundAxis;
 	private _bladeUp      = [_uVec,     _tangent, _flapAngle] call bmkhs_fnc_mathVectorRotateAroundAxis;
 
+	//The blade as it is: out to its hinge along the mast's plane, and from there at its flap angle
+	private _hingePos     = _pos vectorAdd (_bladeDir vectorMultiply _hinge);
+	if (BMKHS_FM_DEBUG) then {
+		[_heli, _pos,      _hingePos, "white"] call bmkhs_fnc_debugDrawLine;
+		[_heli, _hingePos, _hingePos vectorAdd (_bladeDirFlap vectorMultiply (_bladeLength - _hinge)), "blue"] call bmkhs_fnc_debugDrawLine;
+	};
+
 	// Store this blade's azimuth so the decomposition next frame uses the correct position
 	[_heli, "bmkhs_rotorBladeAzimuth", _rotorIndex, _bladeIndex, _psi] call bmkhs_fnc_utilSetMultiArrayVariable;
 
@@ -94,7 +116,9 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 		, _bladeIndex
 		, _deltaTime
 		, _numBlades
-		, _pos
+		, _hingePos
+		, _hinge
+		, _coneRate
 		, _uVec
 		, _bladeDirFlap
 		, _bladeUp

@@ -43,7 +43,9 @@
   SQF and DLL alike (`inputAutoPedal`).
 - **The BET rotor's blades are worked at one point, 75% radius,** in place of four elements each (`rotorBlade`). Blade pitch, the blade's own velocity, induced velocity, lift and drag give its thrust and torque, applied there, through
   `bmkhs_fnc_utilAddForce`, so it flies on Core's rigid body. Induced velocity is kept per blade and takes one Newton step a frame. The engines get the blades' own torque. The maths is `fn_exampleRotor`'s, checked against the author's
-  spreadsheet. `helisim_rotor.hpp` needs `rotorBladeRootAngle[]`; `rotorNumElements[]` is no longer read. Only the AH-64D has it. SQF only. Flown with the AH-64D 2026-12-29 to 102 kt and in an autorotation: "flies extremely well", but very sensitive to the stick.
+  spreadsheet. `helisim_rotor.hpp` needs `rotorBladeRootAngle[]`; `rotorNumElements[]` is no longer read.
+- **The BET rotor's blades cone on their hinges** (`rotorConeDynamics`): lift against their weight and spin. Stopped they rest on the droop stop, and stiffen as the rotor speeds up; the debug graphics draw them as they are. Needs `rotorHingeOffset[]` and
+  `rotorDroopAngle[]`. Flown with the AH-64D 2026-12-29: "worked well". Only the AH-64D has it. SQF only. Flown with the AH-64D 2026-12-29 to 102 kt and in an autorotation: "flies extremely well", but very sensitive to the stick.
 ### Fitting
 - **`ratefit.py` solves the cyclic's tables at every collective and airspeed,** each side of the stick by itself, on Core's rigid body, to within 1 deg/s of `pitchRate` and `rollRate` one second after full stick,
   the disc's tilt counted. It marks where a blade stalls, `--check` reads the pack as written, and nothing is written if the collective on the floor would lose control. It solved level flight's collective only, where the tilt is

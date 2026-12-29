@@ -6,7 +6,7 @@ if (!local _heli) exitWith {};
 
 private _numRotor      = _heli getVariable "bmkhs_numRotors";
 //Said at init - bmkhs_fnc_rotorVariables
-if ((count (_heli getVariable "bmkhs_rotorBladeRootAngle")) < _numRotor) exitWith {};
+if !(_heli getVariable "bmkhs_rotorConfigured") exitWith {};
 private _pivot         = _heli getVariable "bmkhs_rotorPivot";
 private _rot           = _heli getVariable "bmkhs_rotorRotation";
 private _type          = _heli getVariable "bmkhs_rotorType";
@@ -28,6 +28,8 @@ private _bladeChord    = _heli getVariable "bmkhs_rotorBladeChordArr";
 private _bladeRootAngle = _heli getVariable "bmkhs_rotorBladeRootAngle";
 private _bladeTwist    = _heli getVariable "bmkhs_rotorBladeTwist";
 private _bladeMass     = _heli getVariable "bmkhs_rotorBladeMassArr";
+private _hingeOffset   = _heli getVariable "bmkhs_rotorHingeOffset";
+private _droopAngle    = _heli getVariable "bmkhs_rotorDroopAngle";
 
 private _pitchMin      = _heli getVariable "bmkhs_rotorPitchMin";
 private _pitchMid      = _heli getVariable "bmkhs_rotorPitchMid";
@@ -63,6 +65,8 @@ for "_rotorIndex" from 0 to (_numRotor - 1) do {
     , _bladeRootAngle select _rotorIndex
     , _bladeTwist    select _rotorIndex
     , _bladeMass     select _rotorIndex
+    , _hingeOffset   select _rotorIndex
+    , _droopAngle    select _rotorIndex
     , _pitchMin      select _rotorIndex
     , _pitchMid      select _rotorIndex
     , _pitchMax      select _rotorIndex

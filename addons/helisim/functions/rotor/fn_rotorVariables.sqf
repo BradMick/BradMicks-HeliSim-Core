@@ -35,6 +35,8 @@ _heli setVariable ["bmkhs_rotorBladeChordArr", getArray  (_config >> "rotorBlade
 _heli setVariable ["bmkhs_rotorBladeRootAngle", getArray (_config >> "rotorBladeRootAngle")];
 _heli setVariable ["bmkhs_rotorBladeTwist",    getArray  (_config >> "rotorBladeTwist")];
 _heli setVariable ["bmkhs_rotorBladeMassArr",  getArray  (_config >> "rotorBladeMass")];
+_heli setVariable ["bmkhs_rotorHingeOffset",   getArray  (_config >> "rotorHingeOffset")];
+_heli setVariable ["bmkhs_rotorDroopAngle",    getArray  (_config >> "rotorDroopAngle")];
 _heli setVariable ["bmkhs_rotorDelta3",        getArray  (_config >> "rotorDelta3")];
 _heli setVariable ["bmkhs_rotorPitchMin",      getArray  (_config >> "rotorPitchMin")];
 _heli setVariable ["bmkhs_rotorPitchMid",      getArray  (_config >> "rotorPitchMid")];
@@ -79,14 +81,18 @@ _heli setVariable ["bmkhs_rotorThrustAccum",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 // snap-back (the rotor over-damps and fights the return to center). Tunable live.
 _heli setVariable ["bmkhs_rotorRateDampScalar", 0.1];
 // Fixed-frame flap coefficients (degrees) — updated each frame from decomposed blade moments
-_heli setVariable ["bmkhs_rotorBeta0",       [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]; // collective coning
+// Coning, deg, and its rate, rad/s, one per rotor. A main rotor starts on its droop stop
+_heli setVariable ["bmkhs_rotorCone",     (_heli getVariable "bmkhs_rotorDroopAngle") apply { -_x }];
+_heli setVariable ["bmkhs_rotorConeRate", (_heli getVariable "bmkhs_rotorDroopAngle") apply { 0.0 }];
 _heli setVariable ["bmkhs_rotorA1",          [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]; // longitudinal disc tilt
 _heli setVariable ["bmkhs_rotorB1",          [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]; // lateral disc tilt
 // Pre-filter targets — smoothed over one rotor revolution before the main disc tilt filter
-_heli setVariable ["bmkhs_rotorBeta0Target", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rotorA1Target",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 _heli setVariable ["bmkhs_rotorB1Target",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 
-if (bmkhs_rotorModel == 1 && {(count (_heli getVariable "bmkhs_rotorBladeRootAngle")) < (_heli getVariable "bmkhs_numRotors")}) then {
-    "[BMKHS] ROTOR CONFIG ERROR: rotorBladeRootAngle[] is missing from helisim_rotor.hpp. The BET rotor does nothing." call bmkhs_fnc_utilConfigError;
+//Without any of them the rotor does nothing - bmkhs_fnc_rotorUpdate
+private _missing = ["rotorBladeRootAngle", "rotorHingeOffset", "rotorDroopAngle"] select { (count getArray (_config >> _x)) < (_heli getVariable "bmkhs_numRotors") };
+_heli setVariable ["bmkhs_rotorConfigured", _missing isEqualTo []];
+if (bmkhs_rotorModel == 1 && {_missing isNotEqualTo []}) then {
+    (format ["[BMKHS] ROTOR CONFIG ERROR: helisim_rotor.hpp is missing %1. The BET rotor does nothing.", _missing joinString ", "]) call bmkhs_fnc_utilConfigError;
 };
