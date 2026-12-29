@@ -36,6 +36,10 @@ struct Rotor {
     double rollMin = 0.0, rollMid = 0.0, rollMax = 0.0;     //left -, right +
     double collMin = 0.0, collMid = 0.0, collMax = 0.0;
     std::string hitPoint;
+    //A main rotor's alone, all optional
+    double groundEffect = 0.0;          //how strong the ground is under it; 0 for none
+    std::vector<std::array<double, 2>> torqueCorrection;    //{airspeed m/s, times its torque}; kt in the pack
+    std::vector<std::array<double, 2>> sideForceCorrection; //{airspeed m/s, share of its torque over its radius}; kt in the pack
 };
 
 //What the rotors carry frame to frame. Each is the SQF's array of the same name, one entry to a rotor
@@ -47,6 +51,7 @@ struct RotorState {
     std::vector<std::vector<double>> rotorInducedFlow;      //m/s, each blade
     std::vector<std::vector<double>> rotorFlapMoment;       //each blade's lift about its hinge, Nm
     std::vector<std::vector<double>> rotorBladeAzimuth;     //deg, where each was worked out
+    std::vector<double> rotorReactionTorque;                //Nm about the mast, last frame's
 };
 
 //Blade pitch from the controls, deg
@@ -79,6 +84,8 @@ struct RotorBlade {
     Vec3 up;                            //its normal, flapped
     Vec3 travelDir;                     //the way it travels
     double psi = 0.0;                   //azimuth, deg: 0 tail, 90 the advancing side
+    double ground = 1.0;                //the share of the induced flow the ground leaves
+    double torqueScale = 1.0;           //the pack's torque correction at this airspeed
 };
 
 struct BladeLoad {
@@ -95,8 +102,9 @@ RotorFlapping rotorFlapDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, 
     const Vec3& rVec, const Vec3& fVec);
 BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const AirfoilTable& airfoilTable, const RotorBlade& blade,
     const Vec3& uVec, double omega, const RotorFeather& feather);
+double rotorGroundEffectSolver(Heli& heli, int rotorIndex, const Rotor& rotor, const Vec3& pos, double V_fwd);
 double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
-    double bladeVel, double v_75, double k, const AirfoilTable& airfoilTable);
+    double bladeVel, double v_75, double k, const AirfoilTable& airfoilTable, double ground);
 
 }
 

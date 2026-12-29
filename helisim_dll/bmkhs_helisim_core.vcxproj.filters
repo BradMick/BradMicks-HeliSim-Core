@@ -510,6 +510,9 @@
     <ClCompile Include="functions\rotor\rotorFlapDynamics.cpp">
       <Filter>functions\rotor</Filter>
     </ClCompile>
+    <ClCompile Include="functions\rotor\rotorGroundEffectSolver.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
     <ClCompile Include="functions\rotor\rotorInducedFlowSolver.cpp">
       <Filter>functions\rotor</Filter>
     </ClCompile>

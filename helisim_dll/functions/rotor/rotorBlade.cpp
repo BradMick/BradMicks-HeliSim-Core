@@ -72,7 +72,7 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     const double liftPerCl  = 0.5 * airDensity * (((V_tip * V_tip) / 3.0) + (V_tip * u) + (u * u)) * area;
     const double k          = liftPerCl / (2 * airDensity * sweptArea);
 
-    const double vi         = rotorInducedFlowSolver(heli, rotorIndex, blade.index, theta, V_climb, V_fwd, bladeVel, v_75, k, airfoilTable);
+    const double vi         = rotorInducedFlowSolver(heli, rotorIndex, blade.index, theta, V_climb, V_fwd, bladeVel, v_75, k, airfoilTable, blade.ground);
 
     const double aoa        = theta - atan2Deg(V_climb + vi + bladeVel, v_75);
     const auto section      = mathLinearInterp(airfoilTable, aoa);
@@ -88,7 +88,7 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     //Air up through the main rotor drives the engines' torque less as the collective comes up, as on the simple rotor
     const double upflowScale  = (rotorIndex == 1) ? 1.0 : 1.0 - heli.input.collectiveOutput;
     const double torqueInflow = atan2Deg(std::max(V_climb, 0.0) + (std::min(V_climb, 0.0) * upflowScale) + vi, v_75);
-    const double torque       = ((lift * sinDeg(torqueInflow)) + (drag * cosDeg(torqueInflow))) * radius_75;
+    const double torque       = ((lift * sinDeg(torqueInflow)) + (drag * cosDeg(torqueInflow))) * radius_75 * blade.torqueScale;
 
     //The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius. The lift leans
     //with the blade's own motion too: at the hinge, and not in the engines' torque

@@ -16,6 +16,7 @@ Examples:
 Author:
     BradMick
 ---------------------------------------------------------------------------- */
+#include "\bmkhs_helisim\functions\core\core.hpp"
 params ["_heli", "_config"];
 
 //CONFIG - what the aircraft IS. Per-rotor arrays, index 0 = main, 1 = tail.
@@ -47,6 +48,12 @@ _heli setVariable ["bmkhs_rotorCollMid",       getArray  (_config >> "rotorCollM
 _heli setVariable ["bmkhs_rotorCollMax",       getArray  (_config >> "rotorCollMax")];
 _heli setVariable ["bmkhs_rotorAnimSource",    getArray  (_config >> "rotorAnimSource")];
 _heli setVariable ["bmkhs_rotorHitPoint",      getArray  (_config >> "rotorHitPoint")];
+//Optional, the main rotor's: how strong the ground is under it; its torque against the chart's; its side force, a share of its torque over
+//its radius. The last two by airspeed - kt in the pack, held in m/s
+_heli setVariable ["bmkhs_rotorGroundEffect",     getNumber (_config >> "rotorGroundEffect")];
+_heli setVariable ["bmkhs_rotorTorqueCorrection", (getArray (_config >> "rotorTorqueCorrection")) apply { [(_x select 0) * KNOTS_TO_MPS, _x select 1] }];
+
+_heli setVariable ["bmkhs_rotorSideForceCorrection", (getArray (_config >> "rotorSideForceCorrection")) apply { [(_x select 0) * KNOTS_TO_MPS, _x select 1] }];
 
 //RUNTIME STATE - accumulators and filter state the model carries frame to frame.
 //Static arrays sized for up to 6 rotors, indexed by rotor index.

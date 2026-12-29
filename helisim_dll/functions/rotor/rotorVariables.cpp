@@ -18,6 +18,9 @@ Returns:
 
 #include <algorithm>
 
+#include "functions/core/core.hpp"
+#include "functions/rotor/rotor.hpp"
+
 namespace bmkhs {
 
 void rotorVariables(Heli& heli, const Config& config) {
@@ -64,6 +67,13 @@ void rotorVariables(Heli& heli, const Config& config) {
         //Arma's hitpoints are held in lower case (armaDamage)
         r.hitPoint = text("rotorHitPoint", i);
         for (char& c : r.hitPoint) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        if (r.type == MAIN) {
+            r.groundEffect     = getNumber(config, "rotorGroundEffect");
+            r.torqueCorrection = configRows<2>(getArray(config, "rotorTorqueCorrection"));
+            for (std::array<double, 2>& row : r.torqueCorrection) row[0] = row[0] * KNOTS_TO_MPS;
+            r.sideForceCorrection = configRows<2>(getArray(config, "rotorSideForceCorrection"));
+            for (std::array<double, 2>& row : r.sideForceCorrection) row[0] = row[0] * KNOTS_TO_MPS;
+        }
         heli.rotors.push_back(std::move(r));
     }
 
@@ -79,6 +89,7 @@ void rotorVariables(Heli& heli, const Config& config) {
         const std::size_t count = static_cast<std::size_t>(std::max(blades, 0.0));
         state.rotorFlap.push_back({});
         state.rotorFeather.push_back({});
+        state.rotorReactionTorque.push_back(0.0);
         state.rotorInducedFlow.emplace_back(count, 5.0);        //a guess to start from
         state.rotorFlapMoment.emplace_back(count, 0.0);
         state.rotorBladeAzimuth.emplace_back(count, 0.0);

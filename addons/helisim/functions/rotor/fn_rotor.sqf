@@ -2,7 +2,7 @@
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 #include "\bmkhs_helisim\functions\systems\systems.hpp"
 
-params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_delta3", "_airfoilTable", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_hingeOffset", "_droopAngle", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold"];
+params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_delta3", "_airfoilTable", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_hingeOffset", "_droopAngle", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold", "_groundEffect", "_torqueCorrection", "_sideForceCorr"];
 
 if (!local _heli) exitWith {};
 
@@ -38,6 +38,16 @@ private _omega        = if (_rpm == 0.0) then { 0.0 } else { (2.0 * pi) * (_rpm 
 private _rotorAzimuth = (_heli animationSourcePhase _animSource) * 360.0 * (if (_dir == CW) then { 1 } else { -1 });
 
 if (_heli getHitPointDamage _hitPoint < _dmgThreshold) then {
+
+//The disc's speed in its own plane, m/s
+private _velModel    = _heli getVariable "bmkhs_velModelSpace";
+private _V_fwd       = vectorMagnitude (_velModel vectorDiff (_uVec vectorMultiply (_velModel vectorDotProduct _uVec)));
+private _ground      = [_heli, _rotorIndex, _groundEffect, _pos, _bladeLength, _V_fwd] call bmkhs_fnc_rotorGroundEffectSolver;
+//The pack's correction to the torque the engines supply. The air driving the rotor, there is none
+private _torqueScale = 1.0;
+if (_torqueCorrection isNotEqualTo [] && {((_heli getVariable "bmkhs_rotorReactionTorque") select _rotorIndex) > 0.0}) then {
+	_torqueScale = ([_torqueCorrection, _V_fwd] call bmkhs_fnc_mathLinearInterp) select 1;
+};
 
 // Reset accumulators before blade loop
 [_heli, "bmkhs_rotorReactionTorque", _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable;
@@ -133,13 +143,29 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 		, _bladeTwist
 		, _collFeather - (_beta0 * _delta3)
 		, _pitchFeather
-		, _rollFeather * _dirSign ] call bmkhs_fnc_rotorBlade;
+		, _rollFeather * _dirSign
+			, _ground
+			, _torqueScale ] call bmkhs_fnc_rotorBlade;
 	};
 };
 
 //The blades' torque about the mast, referred to the engine shaft through the gear ratio
 private _reactionTorque = (_heli getVariable "bmkhs_rotorReactionTorque") select _rotorIndex;
 private _totalPower     = _reactionTorque * _omega;
+
+//The pack's side force correction - a share, by airspeed, of that torque over the rotor's radius, to the retreating side.
+//It balances the tail rotor's push, which goes with the torque. A force only: it pushes without rolling the aircraft
+if (_sideForceCorr isNotEqualTo []) then {
+    private _sideForce = (_rVec vectorMultiply ([-1.0, 1.0] select (_dir == CW)))
+                         vectorMultiply ((([_sideForceCorr, _V_fwd] call bmkhs_fnc_mathLinearInterp) select 1) * (_reactionTorque / _bladeLength) * _deltaTime);
+    [_heli, _sideForce, _pos, false] call bmkhs_fnc_utilAddForce;
+    if (BMKHS_FORCES_DEBUG) then {
+        private _acc = _heli getVariable "bmkhs_dbgForces";
+        _acc pushBack [format ["main%1 side force", _rotorIndex], _sideForce, [0, 0, 0]];
+        _heli setVariable ["bmkhs_dbgForces", _acc];
+    };
+};
+
 private _reqEngTorque   = if (_gearRatio > 0.0) then { _reactionTorque / _gearRatio } else { 0.0 };
 
 //DIAG (power-vs-collective): main rotor only. kW = total rotor power; thrust = accumulated

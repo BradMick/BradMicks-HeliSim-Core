@@ -468,7 +468,7 @@ what it is checked against.
   a pack never converts an axis.
 - Each stage is committed as a save point once it has passed cleanly - it builds without error, or
   the user has flown and tested it - so a good change is never lost in with a bad one.
-- Both rotors: the simple rotor and, since 2026-12-29, the BET rotor (`functions/rotor`), by the Rotor Model setting. DCS has the simple rotor. The BET rotor flown on the DLL in Arma 2026-12-29, on the AH-64D.
+- Both rotors: the simple rotor and, since 2026-12-29, the BET rotor (`functions/rotor`), by the Rotor Model setting. With its ground effect, torque and side force corrections, the same as the rig to six figures. DCS has the simple rotor. The BET rotor flown on the DLL in Arma 2026-12-29, on the AH-64D.
 - A pack declares in the existing `.hpp` structure - `class BMKHS_HeliSim`, one file per domain,
   the same field names. It does not diverge.
 - Force output takes an optional delta time: with it the force is multiplied by the frame time,

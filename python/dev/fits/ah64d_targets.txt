@@ -47,8 +47,9 @@ noTailRotorFrom = 100       # kt
 # The fuselage's own derivatives over the dynamic pressure, kept for this
 # aircraft: "Comprehensive Modeling of the Apache with CAMRAD II", Table 3, p. 4, from ADS10. The table prints ft2 and ft3
 # with no angle unit; per deg is read, the only reading that gives an Apache-sized fuselage. Claude's arithmetic, 2026-12-22:
-# 3 ft2/deg x 0.09290 x 57.30, 17 and -20 ft3/deg x 0.02832 x 57.30. Its side force slope is left out: printed "3., ft3",
-# a force in a moment's unit, + where every published fuselage's is -.
+# 3 ft2/deg x 0.09290 x 57.30, 17 and -20 ft3/deg x 0.02832 x 57.30. Its side force slope is printed "3., ft3",
+# a force in a moment's unit, + where every published fuselage's is -. Read as 3 ft2/deg to the left with the air from the right, like the lift
+# slope beside it, it sets fuselageSide's coefTable[] through 20 deg, 0.272 in place of Padfield's 0.117 (Table 4B.4, the other rows): the user, 2026-12-29.
 fuselageLiftPerQ  = 15.969    # m2 per rad, + up
 fuselagePitchPerQ = 27.581    # m3 per rad, + nose up
 fuselageYawPerQ   = -32.449   # m3 per rad, + nose right
@@ -63,6 +64,11 @@ hover = 18000lb:94 19200lb:100 20260lb:112 21000lb:125
 #          --extra-cols 140 150 160 180. The extrapolated points were 140:101 150:117 160:133
 curve = 0:94 10:89.4 20:82 30:72 40:62 50:54 60:50 70:48 80:49 90:52 100:56 110:63 120:72 130:85
 peak  = 0.766
+
+# The hover in ground effect, wheel height ft : its torque over the hover's out of it (torquefit.py). 0.80 is the pack's hoverTable3 (helisim_misc.hpp,
+# 0 ft, 20 C): 0.59/0.73, 0.70/0.87, 0.81/1.02 and 0.92/1.17 at 15,000, 17,000, 19,000 and 21,000 lb. The tables give no wheel height: 5 ft is
+# Claude's assumption, told to the user 2026-12-29 before their go.
+groundEffect = 5:0.80
 
 # By airspeed.
 #   sideslip  deg, + = the air from the right (flight path marker right of the nose), ball centered

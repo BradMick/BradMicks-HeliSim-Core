@@ -18,6 +18,7 @@ Returns:
     Nothing
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
+#include "functions/util/util.h"
 
 #include <cmath>
 #include <numbers>
@@ -58,6 +59,14 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     //For the pack to draw the blades by - fn_rotorBladeAngles
     heli.rotorState.rotorFeather[rotorIndex] = {rotor.bladeRootAngle + feather.coll + (rotor.bladeTwist * 0.75), feather.pitch, feather.roll};
 
+    //The disc's speed in its own plane, m/s
+    const Vec3& velModel     = heli.state.velModelSpace;
+    const double V_fwd       = vectorMagnitude(velModel - (uVec * vectorDotProduct(velModel, uVec)));
+    const double ground      = rotorGroundEffectSolver(heli, rotorIndex, rotor, pos, V_fwd);
+    //The pack's correction to the torque the engines supply. The air driving the rotor, there is none
+    const double torqueScale = (!rotor.torqueCorrection.empty() && heli.rotorState.rotorReactionTorque[rotorIndex] > 0.0)
+        ? mathLinearInterp(rotor.torqueCorrection, V_fwd)[1] : 1.0;
+
     double rotorThrust    = 0.0;
     double reactionTorque = 0.0;
     const double bladeSpacing = 360.0 / rotor.numBlades;
@@ -69,6 +78,8 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
         RotorBlade blade;
         blade.index = bladeIndex;
         blade.hinge = hinge;
+        blade.ground      = ground;
+        blade.torqueScale = torqueScale;
         //The blade's azimuth from the tail along the rotation, 90 the advancing side
         blade.psi   = (rotor.dir == CW) ? psi - 90.0 : 90.0 - psi;
         const double cosPsi = cosDeg(blade.psi);
@@ -95,6 +106,17 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
             rotorThrust    += load.thrust;
             reactionTorque += load.torque;
         }
+    }
+
+    heli.rotorState.rotorReactionTorque[rotorIndex] = reactionTorque;
+
+    //The pack's side force correction - a share, by airspeed, of that torque over the rotor's radius, to the retreating side.
+    //It balances the tail rotor's push, which goes with the torque. A force only: it pushes without rolling the aircraft
+    if (!rotor.sideForceCorrection.empty()) {
+        const Vec3 sideForce = (rVec * ((rotor.dir == CW) ? 1.0 : -1.0))
+                             * (mathLinearInterp(rotor.sideForceCorrection, V_fwd)[1] * (reactionTorque / rotor.bladeLength));
+        utilAddForce(heli, sideForce, pos, false);
+        if (coreSettings().flightLog) heli.dbgForces.push_back({"main" + std::to_string(rotorIndex) + " side force", sideForce, Vec3{}});
     }
 
     //The blades' torque about the mast, referred to the engine shaft through the gear ratio

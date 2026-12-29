@@ -49,6 +49,18 @@ def table(cells):
     return [[kt * A.KNOTS_TO_MPS, sf] for kt, sf in sorted(cells.items())]
 
 
+def rows_of(af, main):
+    """The rotor's rows as the rig holds them: the BET rotor's (BMKHS_ROTOR_MODEL=1) or the simple rotor's."""
+    return af.bet[0].sideForceCorrection if af.bet else main.get('sideForceCorrection')
+
+
+def set_rows(af, main, rows):
+    if af.bet:
+        af.bet[0].sideForceCorrection = rows
+    else:
+        main['sideForceCorrection'] = rows
+
+
 def solve(af, main, kt, beta, bank, gwt, rho, pa, guess, cells):
     """Sideslip and bank imposed at kt, the whole table in place with kt's own cell the one solved: (trim dict with the side
     force share 'sf', ok). The trim reads the table at the speed in the rotor disc's plane, a little under the airspeed
@@ -56,7 +68,7 @@ def solve(af, main, kt, beta, bank, gwt, rho, pa, guess, cells):
     V = kt * A.KNOTS_TO_MPS
 
     def res(y):
-        main['sideForceCorrection'] = table({**cells, kt: y[5]})
+        set_rows(af, main, table({**cells, kt: y[5]}))
         return T.residual(af, [y[0], bank, beta, y[1], y[2], y[3], y[4]], V, gwt, rho, pa)
     y0 = [guess['pitch'], guess['coll'], guess['cyc'], guess['cycLR'], guess['pedal'], cells[kt]]
     y, r0 = T.newton(res, y0, [1e-3, 1e-5, 1e-5, 1e-5, 1e-5, 1e-5], [4.0, 0.15, 0.15, 0.15, 0.25, 0.05])
@@ -72,7 +84,7 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
     Each speed is solved with the others' cells in place, then every speed again until no cell moves more than SF_MOVE.
     The rig is left with the new rows set."""
     main = [r for r in af.rotors if r['type'].lower() == 'main'][0]
-    old = main.get('sideForceCorrection') or [[0.0, 0.0], [1000.0, 0.0]]
+    old = rows_of(af, main) or [[0.0, 0.0], [1000.0, 0.0]]
     rows = [r for _, r in sorted(targets['rows'].items()) if r.get('sideslip') is not None and r.get('bank') is not None]
     guess = T.sweep(af, [r['kt'] for r in rows], gwt, rho, pa, wingsLevelFrom)
     was = {r['kt']: E.math_linear_interp(old, r['kt'] * A.KNOTS_TO_MPS)[1] for r in rows}
@@ -91,12 +103,16 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
     else:
         out = [(kt, V, sf, dict(t, why=t['why'] or 'the cells still move after %d sweeps' % SWEEPS_MAX), False, w)
                for kt, V, sf, t, ok, w in out]
-    main['sideForceCorrection'] = table(cells)
+    set_rows(af, main, table(cells))
     return out
 
 
-def write(out, log):
-    """sideForceCorrection[] into the main rotor's class in the pack, logged. Cells changed."""
+def write(af, out, log):
+    """The rows into the pack, logged: rotorSideForceCorrection[] for the BET rotor, sideForceCorrection[] in the main rotor's
+    class for the simple one. Cells changed."""
+    if af.bet:
+        return H.write_table(os.path.join(E.AH64_CONFIG, 'helisim_rotor.hpp'), 'rotorSideForceCorrection',
+                             [[kt, sf] for kt, _, sf, _, _, _ in out], log, ('%g', '%.5f'))
     return H.write_table(os.path.join(E.AH64_CONFIG, 'helisim_simpleRotor.hpp'), 'sideForceCorrection',
                          [[H.Raw(A.kt_key(V)), sf] for _, V, sf, _, _, _ in out], log, ('%g', '%.5f'), where=('type', 'main'))
 
@@ -116,8 +132,8 @@ if __name__ == '__main__':
         print('  %3.0f |  %+5.1f   %+5.1f |  %+.4f  (%+.4f)  |                %+.3f (%s)   %+.3f (%s)   %+6.2f  %.3f  %5.1f%% %s' % (
             kt, r['sideslip'], r['bank'], sf, was, t['pedal'], T._real(r, 'pedal', '%+.3f'), t['cycLR'], T._real(r, 'cycLeft', '%+.2f'),
             t['pitch'], t['coll'], t['tq'] * 100, '' if ok else 'NO: ' + t['why']))
-    n = write(out, a.log)
-    print('\nhelisim_simpleRotor.hpp: sideForceCorrection[] (type main) written, %d cell%s changed, logged to %s' % (
+    n = write(af, out, a.log)
+    print('\n' + ('helisim_rotor.hpp: rotorSideForceCorrection[]' if af.bet else 'helisim_simpleRotor.hpp: sideForceCorrection[] (type main)') + ' written, %d cell%s changed, logged to %s' % (
         n, '' if n == 1 else 's', a.log))
     bad = [(kt, t['why']) for kt, _, _, t, ok, _ in out if not ok]
     if bad:

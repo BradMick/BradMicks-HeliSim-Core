@@ -42,6 +42,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import engine as E  # noqa: E402 - reads BMKHS_CONFIG at import
 import forces as FO  # noqa: E402
+import rotor as R  # noqa: E402
 import flightlog as FL  # noqa: E402
 
 _add, _sub, _mul, _dot, _cross = FO._add, FO._sub, FO._mul, FO._dot, FO._cross
@@ -436,6 +437,13 @@ class Airframe:
         #fitGrossMass, kg - 0 when the pack names none, and lift takes no weight adjustment
         self.fitGwt = float(E.CFG.get('fitGrossMass', 0.0))
         self.mixes = FO.control_mixes()
+        #The blade element rotor in place of the simple one, as Core's Rotor Model setting has it (BMKHS_ROTOR_MODEL=1)
+        self.bet = None
+        self.hubHeight = None  # the main hub's height over the ground, m; None out of ground effect
+        if E.bmkhs_rotorModel == 1:
+            if not R.declared(E.CFG):
+                raise SystemExit('helisim_rotor.hpp does not declare all the BET rotor needs')
+            self.bet = [R.Rotor(E.CFG, i, AIRFOILS) for i in range(int(E.CFG['numRotors']))]
 
     def control_outputs(self, pitch, roll, yaw, coll, vel, mixPedal=None, mix=True):
         """fn_inputWrite's sums to the rotors (bmkhs_fltCtrl*Out): pitch, roll and yaw - the pilot's over
@@ -457,10 +465,10 @@ class Airframe:
         return self.control_outputs(0.0, 0.0, pedal, coll, vel)[2]
 
     def forces(self, vel, pitch, roll, yaw, coll, rho, paFt, parts=False, gwt=None, angVel=(0.0, 0.0, 0.0),
-               mixPedal=None, mix=True):
+               mixPedal=None, mix=True, dt=None):
         """Sum of every aerodynamic force and moment about the CoM, model space, and the gauge
         torque per engine (fraction). parts returns each contributor too. The controls are before
-        the mixing; mixPedal and mix as control_outputs()."""
+        the mixing; mixPedal and mix as control_outputs(). dt moves the BET rotor on one frame; without it it has settled."""
         out = {}
         tq = 0.0
         #fn_simpleRotor: gross weight over the fitted weight, and the air the tables were fitted in -
@@ -470,7 +478,18 @@ class Airframe:
         pitch, roll, yaw, rotorColl = self.control_outputs(pitch, roll, yaw, coll, vel, mixPedal, mix)
         mass = gwt or self.fitGwt
         damp = (self.fitGwt, mass, sum(r['type'].lower() == 'main' for r in self.rotors), self.designRpm) if mass else None
-        for r in self.rotors:
+        if self.bet is not None:
+            #self.rotors says which are fitted: trim6.py's no_tail takes the tail's out
+            fitted = {r['type'].lower() for r in self.rotors}
+            for r in self.bet:
+                kind = 'tail' if r.type == R.TAIL else 'main'
+                if kind not in fitted:
+                    continue
+                flown = ((pitch, roll, yaw, rotorColl), vel, angVel, rho, self.rpm, self.cg, coll)
+                f, m, _, torque = r.settled(*flown, self.hubHeight) if dt is None else r.step(*flown, dt, self.hubHeight)
+                out[kind + ' rotor'] = (f, m)
+                tq += torque / r.gearRatio
+        for r in (self.rotors if self.bet is None else ()):
             ctl = FO.simple_rotor_control(r, pitch, roll, yaw, rotorColl, math.hypot(vel[0], vel[1]) * MPS_TO_KNOTS, paFt)
             f, m, rt = simple_rotor(r, ctl, vel, rho, self.rpm, self.cg, weightRatio, angVel, damp, self.stickTrim)
             #A tandem has two main rotors - the position keeps their keys apart.

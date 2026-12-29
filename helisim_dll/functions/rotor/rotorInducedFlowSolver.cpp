@@ -18,9 +18,10 @@ Parameters:
     v_75         - The air's speed along the blade's travel at 75% radius, m/s
     k            - Lift for a lift coefficient of 1 over 2 rho A
     airfoilTable - {AoA deg, CL, CD} rows
+    ground       - The share of it the ground leaves (rotorGroundEffectSolver)
 
 Returns:
-    The induced velocity, m/s, + down through the disc [Number]
+    The induced flow through the disc, m/s, + down [Number]
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
 
@@ -30,20 +31,20 @@ Returns:
 namespace bmkhs {
 
 double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
-    double bladeVel, double v_75, double k, const AirfoilTable& airfoilTable) {
+    double bladeVel, double v_75, double k, const AirfoilTable& airfoilTable, double ground) {
     double& inducedFlow = heli.rotorState.rotorInducedFlow[rotorIndex][bladeIndex];
 
     const double vi       = inducedFlow;
-    const double s        = V_climb + vi;
+    const double s        = V_climb + (ground * vi);
     const double w        = std::max(std::sqrt((V_fwd * V_fwd) + (s * s)), 1.0);
     const double aoa      = theta - atan2Deg(s + bladeVel, v_75);
     const double liftCoef = mathLinearInterp(airfoilTable, aoa)[1];
 
     //Lift slope, 0.1 per deg
     const double slope    = 5.73 / v_75;
-    inducedFlow = vi - (((vi * w) - (k * (liftCoef + (slope * bladeVel)))) / (w + (vi * s / w) + (k * slope)));
+    inducedFlow = vi - (((vi * w) - (k * (liftCoef + (slope * bladeVel)))) / (w + (vi * s * ground / w) + (k * slope * ground)));
 
-    return inducedFlow;
+    return ground * inducedFlow;
 }
 
 }

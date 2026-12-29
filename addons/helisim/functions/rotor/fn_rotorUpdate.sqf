@@ -39,6 +39,10 @@ private _collMin       = _heli getVariable "bmkhs_rotorCollMin";
 private _collMid       = _heli getVariable "bmkhs_rotorCollMid";
 private _collMax       = _heli getVariable "bmkhs_rotorCollMax";
 private _animSource    = _heli getVariable "bmkhs_rotorAnimSource";
+//The main rotor's alone
+private _groundEffect  = _heli getVariable "bmkhs_rotorGroundEffect";
+private _torqueCorrection = _heli getVariable "bmkhs_rotorTorqueCorrection";
+private _sideForceCorr = _heli getVariable "bmkhs_rotorSideForceCorrection";
 private _hitPoint      = _heli getVariable "bmkhs_rotorHitPoint";
 //How the model behaves, not what the aircraft is, so it stays in Core
 private _dmgThreshold  = [ 0.99
@@ -75,6 +79,9 @@ for "_rotorIndex" from 0 to (_numRotor - 1) do {
     , _animSource    select _rotorIndex
     , _hitPoint      select _rotorIndex
     , _dmgThreshold  select _rotorIndex
+    , [0.0, _groundEffect]   select ((_type select _rotorIndex) == MAIN)
+    , [[], _torqueCorrection] select ((_type select _rotorIndex) == MAIN)
+    , [[], _sideForceCorr]    select ((_type select _rotorIndex) == MAIN)
     ] call bmkhs_fnc_rotor;
 };
 
