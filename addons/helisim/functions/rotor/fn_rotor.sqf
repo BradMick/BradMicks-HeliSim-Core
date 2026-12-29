@@ -2,7 +2,7 @@
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 #include "\bmkhs_helisim\functions\systems\systems.hpp"
 
-params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_flapTimeConst", "_delta3", "_airfoilTable", "_bladeCutout", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_hingeOffset", "_droopAngle", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold"];
+params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_delta3", "_airfoilTable", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_hingeOffset", "_droopAngle", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold"];
 
 if (!local _heli) exitWith {};
 
@@ -58,26 +58,21 @@ private _hinge = _hingeOffset * _bladeLength;
  , _droopAngle ] call bmkhs_fnc_rotorConeDynamics)
 	params ["_beta0", "_coneRate"];
 
-// Blade flapping dynamics
 ([ _heli
  , _rotorIndex
  , _type
+ , _dir
  , _deltaTime
  , _numBlades
  , _omega
  , _bladeMass
  , _bladeLength
- , _bladeCutout
- , _flapTimeConst
+ , _bladeChord
+ , _hinge
+ , _beta0 <= (0.0 - _droopAngle)
  , _rVec
- , _fVec
- , _uVec ] call bmkhs_fnc_rotorFlapDynamics)
-	params ["_a1", "_b1"];
-
-// A tail rotor does not flap
-if (_type == TAIL) then { _a1 = 0.0; _b1 = 0.0; };
-
-
+ , _fVec ] call bmkhs_fnc_rotorFlapDynamics)
+	params ["_flapCos", "_flapSin", "_cosRate", "_sinRate", "_pullCos", "_pullSin"];
 
 private _bladeSpacing = 360.0 / _numBlades;
 for "_bladeIndex" from 0 to (_numBlades - 1) do {
@@ -87,12 +82,14 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 	private _chordDir = [_fVec, _uVec, _psi] call bmkhs_fnc_mathVectorRotateAroundAxis;
 	private _dirSign  = if (_dir == CW) then { _chordDir = _chordDir vectorMultiply -1; -1 } else { 1 };
 
-	// Per-blade flap angle from fixed body-frame coefficients.
-	// a1 (longitudinal): blade contribution proportional to its forward component
-	// b1 (lateral):      blade contribution proportional to its rightward component
-	private _flapAngle    = _beta0 + (_a1 * (_bladeDir vectorDotProduct _fVec)) + (_b1 * (_bladeDir vectorDotProduct _rVec));
 	//The blade's azimuth from the tail along the rotation, 90 the advancing side
 	private _psiBlade     = [90.0 - _psi, _psi - 90.0] select (_dir == CW);
+	private _cosPsi       = cos _psiBlade;
+	private _sinPsi       = sin _psiBlade;
+
+	//Its flap angle, deg, and how fast it flaps, rad/s: the cone, the disc's tilt where it is, and its going round that tilt
+	private _flapAngle    = _beta0 + (_flapCos * _cosPsi) + (_flapSin * _sinPsi);
+	private _flapRate     = _coneRate + (_cosRate * _cosPsi) + (_sinRate * _sinPsi) + (_omega * (rad ((_flapSin * _cosPsi) - (_flapCos * _sinPsi))));
 
 	//Flapped about the hub, up for either way of turning
 	private _tangent      = _chordDir vectorMultiply _dirSign;
@@ -103,11 +100,11 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 	private _hingePos     = _pos vectorAdd (_bladeDir vectorMultiply _hinge);
 	if (BMKHS_FM_DEBUG) then {
 		[_heli, _pos,      _hingePos, "white"] call bmkhs_fnc_debugDrawLine;
-		[_heli, _hingePos, _hingePos vectorAdd (_bladeDirFlap vectorMultiply (_bladeLength - _hinge)), "blue"] call bmkhs_fnc_debugDrawLine;
+		[_heli, _hingePos, _hingePos vectorAdd (_bladeDirFlap vectorMultiply (_bladeLength - _hinge)), "white"] call bmkhs_fnc_debugDrawLine;
 	};
 
 	// Store this blade's azimuth so the decomposition next frame uses the correct position
-	[_heli, "bmkhs_rotorBladeAzimuth", _rotorIndex, _bladeIndex, _psi] call bmkhs_fnc_utilSetMultiArrayVariable;
+	[_heli, "bmkhs_rotorBladeAzimuth", _rotorIndex, _bladeIndex, _psiBlade] call bmkhs_fnc_utilSetMultiArrayVariable;
 
 	//The advancing side is the left on a clockwise rotor, so roll goes in the other way
 	if (_omega > 1.0) then {
@@ -118,7 +115,8 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 		, _numBlades
 		, _hingePos
 		, _hinge
-		, _coneRate
+		, _flapRate
+		, (_pullCos * _cosPsi) + (_pullSin * _sinPsi)
 		, _uVec
 		, _bladeDirFlap
 		, _bladeUp
@@ -130,7 +128,7 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 		, _bladeChord
 		, _bladeRootAngle
 		, _bladeTwist
-		, _collFeather - (_flapAngle * _delta3)
+		, _collFeather - (_beta0 * _delta3)
 		, _pitchFeather
 		, _rollFeather * _dirSign ] call bmkhs_fnc_rotorBlade;
 	};

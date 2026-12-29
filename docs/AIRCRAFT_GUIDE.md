@@ -3009,16 +3009,14 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_reqEngTorqueInstant` - each simple rotor's torque demand at the engine shaft before its filter, Nm: the trim solve's torque, and what `bmkhs_reqEngTorque` starts at on an aircraft placed running (`simpleRotor/fn_simpleRotorTorque.sqf`, read in `trim/fn_trimForces.sqf`).
 - `bmkhs_trimSolving`, `bmkhs_trimSolveForce`, `bmkhs_trimSolveMoment` - a trim solve's run of the flight model: while it is on, `util/fn_utilAddForce.sqf` tallies the force impulse and its moment here instead of applying them (`trim/fn_trimForces.sqf`), and `wing/fn_wing.sqf` has the stabilator where its schedule puts it, not travelling there.
 - `bmkhs_numRotors` - BET rotor config mirror (WIP).
-- `bmkhs_rotorType`, `bmkhs_rotorDirection`, `bmkhs_rotorNumBlades`, `bmkhs_rotorMastLength`, `bmkhs_rotorGearRatioArr`, `bmkhs_rotorPivot`, `bmkhs_rotorRotation`, `bmkhs_rotorFlapTimeConst`, `bmkhs_rotorAirfoil`, `bmkhs_rotorBladeCutout`, `bmkhs_rotorBladeLength`, `bmkhs_rotorBladeChordArr`, `bmkhs_rotorBladeRootAngle`, `bmkhs_rotorHingeOffset`, `bmkhs_rotorDroopAngle`, `bmkhs_rotorBladeTwist`, `bmkhs_rotorBladeMassArr`, `bmkhs_rotorDelta3`, `bmkhs_rotorPitchMin`, `bmkhs_rotorPitchMid`, `bmkhs_rotorPitchMax`, `bmkhs_rotorRollMin`, `bmkhs_rotorRollMid`, `bmkhs_rotorRollMax`, `bmkhs_rotorCollMin`, `bmkhs_rotorCollMid`, `bmkhs_rotorCollMax`, `bmkhs_rotorAnimSource`, `bmkhs_rotorHitPoint` - BET rotor config mirrors (WIP).
+- `bmkhs_rotorType`, `bmkhs_rotorDirection`, `bmkhs_rotorNumBlades`, `bmkhs_rotorMastLength`, `bmkhs_rotorGearRatioArr`, `bmkhs_rotorPivot`, `bmkhs_rotorRotation`, `bmkhs_rotorAirfoil`, `bmkhs_rotorBladeLength`, `bmkhs_rotorBladeChordArr`, `bmkhs_rotorBladeRootAngle`, `bmkhs_rotorHingeOffset`, `bmkhs_rotorDroopAngle`, `bmkhs_rotorBladeTwist`, `bmkhs_rotorBladeMassArr`, `bmkhs_rotorDelta3`, `bmkhs_rotorPitchMin`, `bmkhs_rotorPitchMid`, `bmkhs_rotorPitchMax`, `bmkhs_rotorRollMin`, `bmkhs_rotorRollMid`, `bmkhs_rotorRollMax`, `bmkhs_rotorCollMin`, `bmkhs_rotorCollMid`, `bmkhs_rotorCollMax`, `bmkhs_rotorAnimSource`, `bmkhs_rotorHitPoint` - BET rotor config mirrors (WIP).
 - `bmkhs_rotorFlapMoment` - BET per-blade working accumulator.
 - `bmkhs_rotorBladeAzimuth` - BET per-blade working state.
 - `bmkhs_rotorInducedFlow` - BET induced velocity, m/s, one per blade, carried from frame to frame.
 - `bmkhs_rotorReactionTorque` - BET accumulator; holds power (W).
 - `bmkhs_rotorThrustAccum` - BET thrust accumulator.
-- `bmkhs_rotorRateDampScalar` - BET tuning constant.
 - `bmkhs_rotorCone` (deg, + up), `bmkhs_rotorConeRate` (rad/s) - BET coning, one per rotor.
-- `bmkhs_rotorA1`, `bmkhs_rotorB1` - BET flap state, degrees.
-- `bmkhs_rotorA1Target`, `bmkhs_rotorB1Target` - BET flap filter targets.
+- `bmkhs_rotorFlap` - BET disc tilt, one set per rotor: {tail up, advancing side up} rad and their rates, rad/s.
 - `bmkhs_prevLagInputPitch`, `bmkhs_prevLagOutputPitch`, `bmkhs_prevLagInputRoll`, `bmkhs_prevLagOutputRoll`, `bmkhs_prevLagInputYaw`, `bmkhs_prevLagOutputYaw`, `bmkhs_prevLagInputColl`, `bmkhs_prevLagOutputColl` - actuator lag filter state.
 - `bmkhs_sysProducers` / `bmkhs_sysConverters` / `bmkhs_sysStorage` / `bmkhs_sysConsumers` / `bmkhs_sysNamed` / `bmkhs_sysTorqued` - parsed component tables, solver input.
 - `bmkhs_sysCircuits` - circuit map; use `bmkhs_fnc_systemCircuit`.

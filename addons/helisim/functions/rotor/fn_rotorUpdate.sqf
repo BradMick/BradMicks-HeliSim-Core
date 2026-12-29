@@ -14,7 +14,6 @@ private _dir           = _heli getVariable "bmkhs_rotorDirection";
 private _numBlades     = _heli getVariable "bmkhs_rotorNumBlades";
 private _mastLength    = _heli getVariable "bmkhs_rotorMastLength";
 private _gearRatio     = _heli getVariable "bmkhs_rotorGearRatioArr";
-private _flapTimeConst = _heli getVariable "bmkhs_rotorFlapTimeConst";
 private _delta3        = _heli getVariable "bmkhs_rotorDelta3";
 //Each rotor names its section; resolve to tables once rather than per blade.
 private _rotorAirfoil  = _heli getVariable ["bmkhs_rotorAirfoil", []];
@@ -22,7 +21,6 @@ private _airfoilTable  = [];
 {
     _airfoilTable pushBack ([_heli, _x, format ["rotor %1", _forEachIndex + 1]] call bmkhs_fnc_airfoilGet);
 } forEach _rotorAirfoil;
-private _bladeCutout   = _heli getVariable "bmkhs_rotorBladeCutout";
 private _bladeLength   = _heli getVariable "bmkhs_rotorBladeLength";
 private _bladeChord    = _heli getVariable "bmkhs_rotorBladeChordArr";
 private _bladeRootAngle = _heli getVariable "bmkhs_rotorBladeRootAngle";
@@ -56,10 +54,8 @@ for "_rotorIndex" from 0 to (_numRotor - 1) do {
     , _numBlades     select _rotorIndex
     , _mastLength    select _rotorIndex
     , _gearRatio     select _rotorIndex
-    , _flapTimeConst select _rotorIndex
     , _delta3        select _rotorIndex
     , _airfoilTable  select _rotorIndex
-    , _bladeCutout   select _rotorIndex
     , _bladeLength   select _rotorIndex
     , _bladeChord    select _rotorIndex
     , _bladeRootAngle select _rotorIndex

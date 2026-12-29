@@ -27,9 +27,7 @@ _heli setVariable ["bmkhs_rotorMastLength",    getArray  (_config >> "rotorMastL
 _heli setVariable ["bmkhs_rotorGearRatioArr",  getArray  (_config >> "rotorGearRatio")];
 _heli setVariable ["bmkhs_rotorPivot",         getArray  (_config >> "rotorPivot")];
 _heli setVariable ["bmkhs_rotorRotation",      getArray  (_config >> "rotorRotation")];
-_heli setVariable ["bmkhs_rotorFlapTimeConst", getArray  (_config >> "rotorFlapTimeConst")];
 _heli setVariable ["bmkhs_rotorAirfoil",       getArray  (_config >> "rotorAirfoil")];
-_heli setVariable ["bmkhs_rotorBladeCutout",   getArray  (_config >> "rotorBladeCutout")];
 _heli setVariable ["bmkhs_rotorBladeLength",   getArray  (_config >> "rotorBladeLength")];
 _heli setVariable ["bmkhs_rotorBladeChordArr", getArray  (_config >> "rotorBladeChord")];
 _heli setVariable ["bmkhs_rotorBladeRootAngle", getArray (_config >> "rotorBladeRootAngle")];
@@ -53,19 +51,9 @@ _heli setVariable ["bmkhs_rotorHitPoint",      getArray  (_config >> "rotorHitPo
 //RUNTIME STATE - accumulators and filter state the model carries frame to frame.
 //Static arrays sized for up to 6 rotors, indexed by rotor index.
 // Per-blade accumulated aerodynamic flap moments (N·m), one 4-element array per rotor
-_heli setVariable ["bmkhs_rotorFlapMoment",  [[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]]];
+_heli setVariable ["bmkhs_rotorFlapMoment", (getArray (_config >> "rotorNumBlades")) apply { private _each = []; _each resize [_x, 0.0]; _each }];
 // Azimuth (degrees) at which each virtual blade's moment was computed
-_heli setVariable ["bmkhs_rotorBladeAzimuth",[[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]
-                                                   ,[0.0,0.0,0.0,0.0]]];
+_heli setVariable ["bmkhs_rotorBladeAzimuth", (getArray (_config >> "rotorNumBlades")) apply { private _each = []; _each resize [_x, 0.0]; _each }];
 // Induced velocity (m/s), one per blade, carried from frame to frame - the first frame's is a guess to start from
 _heli setVariable ["bmkhs_rotorInducedFlow", (getArray (_config >> "rotorNumBlades")) apply {
     private _vi = [];
@@ -76,19 +64,11 @@ _heli setVariable ["bmkhs_rotorInducedFlow", (getArray (_config >> "rotorNumBlad
 _heli setVariable ["bmkhs_rotorReactionTorque", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 // Accumulated rotor thrust (N) per rotor — sum of all element lift across all blades this frame
 _heli setVariable ["bmkhs_rotorThrustAccum",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
-// Rotor rate-damping scalar (roll/pitch RATE damping from the airframe angular-velocity term
-// in fn_rotorBlade). 0.1 tuned in-sim: anything much higher caused an aggressive, noticeable
-// snap-back (the rotor over-damps and fights the return to center). Tunable live.
-_heli setVariable ["bmkhs_rotorRateDampScalar", 0.1];
-// Fixed-frame flap coefficients (degrees) — updated each frame from decomposed blade moments
 // Coning, deg, and its rate, rad/s, one per rotor. A main rotor starts on its droop stop
 _heli setVariable ["bmkhs_rotorCone",     (_heli getVariable "bmkhs_rotorDroopAngle") apply { -_x }];
 _heli setVariable ["bmkhs_rotorConeRate", (_heli getVariable "bmkhs_rotorDroopAngle") apply { 0.0 }];
-_heli setVariable ["bmkhs_rotorA1",          [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]; // longitudinal disc tilt
-_heli setVariable ["bmkhs_rotorB1",          [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]]; // lateral disc tilt
-// Pre-filter targets — smoothed over one rotor revolution before the main disc tilt filter
-_heli setVariable ["bmkhs_rotorA1Target",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
-_heli setVariable ["bmkhs_rotorB1Target",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
+// Disc tilt: {tail up, advancing side up} rad and their rates, rad/s, one set per rotor
+_heli setVariable ["bmkhs_rotorFlap", (getArray (_config >> "rotorNumBlades")) apply { [0.0, 0.0, 0.0, 0.0] }];
 
 //Without any of them the rotor does nothing - bmkhs_fnc_rotorUpdate
 private _missing = ["rotorBladeRootAngle", "rotorHingeOffset", "rotorDroopAngle"] select { (count getArray (_config >> _x)) < (_heli getVariable "bmkhs_numRotors") };

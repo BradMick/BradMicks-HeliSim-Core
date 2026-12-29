@@ -6,8 +6,9 @@ Description:
     velocity, lift and drag, and from them the thrust and torque, applied there.
     The maths is fn_exampleRotor's, vetted against the author's spreadsheet.
 
-    Induced velocity is kept per blade from the last frame and takes one Newton
-    step a frame.
+    The blade is hinged, so its lift does not lift the hub by its arm: the
+    aircraft gets the pull at the hinge, and the lift's moment goes to the
+    coning and flapping (bmkhs_fnc_rotorConeDynamics, _rotorFlapDynamics).
 
 Parameters:
     _heli, _rotorIndex, _bladeIndex
@@ -16,6 +17,7 @@ Parameters:
     _hingePos     - Its flap hinge, model space
     _hinge        - The hinge's distance from the mast, m
     _flapRate     - How fast it flaps, rad/s, + up
+    _hingePull    - What its own motion adds to the pull at its hinge, N
     _uVec         - Up along the mast
     _bladeDir     - Out along the blade, flapped
     _bladeUp      - Its normal, flapped
@@ -34,29 +36,27 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
-params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_bladeLength", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather"];
+params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_bladeLength", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather"];
 
 private _airDensity   = _heli getVariable "bmkhs_rho";
 private _radius_75    = _bladeLength * 0.75;
 private _bladePos     = _hingePos vectorAdd (_bladeDir vectorMultiply (_radius_75 - _hinge));
 
-//Blade pitch at 75% radius. Pitch works the nose and tail blades, roll the left and right
+//Blade pitch at 75% radius. A blade is highest a quarter turn after its lift, so the cyclic goes in a quarter turn before:
+//forward stick lowers the nose of the disc from the sides, left stick its left from the nose and tail
 private _theta        = _rootAngle + _collFeather + (_bladeTwist * 0.75)
-                      + (_pitchFeather * (cos _psi))
-                      + (_rollFeather  * (sin _psi));
+                      - (_pitchFeather * (sin _psi))
+                      + (_rollFeather  * (cos _psi));
 
-//The blade point's velocity through the air, the spin left out: along the mast the aircraft's, the same for every blade, and
-//what its turning adds at this one. The rates are left-handed. Forward speed gives no blade more lift than another: it only
-//goes into the induced velocity
+//The disc's velocity through the air, along the mast and across it, the same for every blade. Forward speed gives no blade
+//more lift than another: it only goes into the induced velocity
 private _heliCom      = getCenterOfMass _heli;
 private _velModel     = _heli getVariable "bmkhs_velModelSpace";
+private _V_climb      = _velModel vectorDotProduct _uVec;
+private _V_fwd        = vectorMagnitude (_velModel vectorDiff (_uVec vectorMultiply _V_climb));
+//The blade point's own, m/s, + up: its flapping, and the aircraft's turning. The rates are left-handed
 private _turnVel      = (_heli getVariable "bmkhs_angVelModelSpace") vectorCrossProduct (_bladePos vectorDiff _heliCom);
-private _axialVel     = _velModel vectorDotProduct _uVec;
-private _V_climb      = _axialVel - ((_turnVel vectorDotProduct _bladeUp) * (_heli getVariable "bmkhs_rotorRateDampScalar"));
-private _V_fwd        = vectorMagnitude (_velModel vectorDiff (_uVec vectorMultiply _axialVel));
-
-//Its own flapping, m/s, + up: a rising blade meets the air at less of an angle. It is no part of the disc's climb
-private _flapVel      = _flapRate * (_radius_75 - _hinge);
+private _bladeVel     = (_flapRate * (_radius_75 - _hinge)) - (_turnVel vectorDotProduct _bladeUp);
 
 private _V_tip        = _omega * _bladeLength;
 private _v_75         = _omega * _radius_75;
@@ -67,14 +67,19 @@ private _sweptArea    = (pi * _bladeLength^2) / _numBlades;
 private _liftPerCl    = 0.5 * _airDensity * ((_V_tip^2) / 3.0) * _area;
 private _k            = _liftPerCl / (2 * _airDensity * _sweptArea);
 
-//Induced velocity, m/s: a Newton step on vi * sqrt (V^2 + (Vc + vi)^2) = T / (2 rho A), the lift's own fall with vi in the slope
-private _vi           = ((_heli getVariable "bmkhs_rotorInducedFlow") select _rotorIndex) select _bladeIndex;
-private _s            = _V_climb + _vi;
-private _w            = (sqrt (_V_fwd^2 + _s^2)) max 1.0;
-private _aoa          = _theta - ((_s + _flapVel) atan2 _v_75);
+private _vi           = [ _heli
+                        , _rotorIndex
+                        , _bladeIndex
+                        , _theta
+                        , _V_climb
+                        , _V_fwd
+                        , _bladeVel
+                        , _v_75
+                        , _k
+                        , _airfoilTable ] call bmkhs_fnc_rotorInducedFlowSolver;
+
+private _aoa          = _theta - ((_V_climb + _vi + _bladeVel) atan2 _v_75);
 ([_airfoilTable, _aoa] call bmkhs_fnc_mathLinearInterp) params ["", "_liftCoef", "_dragCoef"];
-_vi                   = _vi - ((_vi * _w) - (_k * (_liftCoef + (5.73 * _flapVel / _v_75)))) / (_w + (_vi * _s / _w) + (_k * 5.73 / _v_75));    //lift slope, 0.1 per deg
-[_heli, "bmkhs_rotorInducedFlow", _rotorIndex, _bladeIndex, _vi] call bmkhs_fnc_utilSetMultiArrayVariable;
 
 private _inflowAngle  = (_V_climb + _vi) atan2 _v_75;
 private _lift         = _liftPerCl * _liftCoef;
@@ -84,23 +89,30 @@ private _drag         = _liftPerCl * _dragCoef;
 private _thrust       = (_lift * (cos _inflowAngle)) - (_drag * (sin _inflowAngle));
 private _torque       = ((_lift * (sin _inflowAngle)) + (_drag * (cos _inflowAngle))) * _radius_75;
 
-private _thrustVector = _bladeUp   vectorMultiply (_thrust * _deltaTime);
+//The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius. The lift leans
+//with the blade's own motion too: at the hinge, and not in the engines' torque
+private _lean         = _lift * ((sin ((_V_climb + _vi + _bladeVel) atan2 _v_75)) - (sin _inflowAngle));
+private _thrustVector = ((_bladeUp vectorMultiply (_thrust + _hingePull)) vectorDiff (_travelDir vectorMultiply _lean)) vectorMultiply _deltaTime;
 private _dragVector   = _travelDir vectorMultiply (-(_torque / _radius_75) * _deltaTime);
-[_heli, _thrustVector, _bladePos] call bmkhs_fnc_utilAddForce;
+[_heli, _thrustVector, _hingePos] call bmkhs_fnc_utilAddForce;
 [_heli, _dragVector,   _bladePos] call bmkhs_fnc_utilAddForce;
 
 [_heli, "bmkhs_rotorThrustAccum",    _rotorIndex, ((_heli getVariable "bmkhs_rotorThrustAccum")    select _rotorIndex) + _thrust] call bmkhs_fnc_utilSetArrayVariable;
 [_heli, "bmkhs_rotorReactionTorque", _rotorIndex, ((_heli getVariable "bmkhs_rotorReactionTorque") select _rotorIndex) + _torque] call bmkhs_fnc_utilSetArrayVariable;
 [_heli, "bmkhs_rotorFlapMoment", _rotorIndex, _bladeIndex, _thrust * (_radius_75 - _hinge)] call bmkhs_fnc_utilSetMultiArrayVariable;
 
-//One row per blade under its name, as the simple rotor names its blades
+//Two rows per blade under its name, as the simple rotor has them
 if (BMKHS_FORCES_DEBUG) then {
-    private _acc = _heli getVariable "bmkhs_dbgForces";
-    _acc pushBack [format ["%1%2 blade %3", ["main","tail"] select (_rotorIndex == 1), _rotorIndex, _bladeIndex], _thrustVector vectorAdd _dragVector, _bladePos vectorDiff _heliCom];
+    private _acc  = _heli getVariable "bmkhs_dbgForces";
+    private _name = format ["%1%2 blade %3", ["main","tail"] select (_rotorIndex == 1), _rotorIndex, _bladeIndex];
+    _acc pushBack [_name, _thrustVector, _hingePos vectorDiff _heliCom];
+    _acc pushBack [_name, _dragVector,   _bladePos vectorDiff _heliCom];
     _heli setVariable ["bmkhs_dbgForces", _acc];
 };
 
+//As the simple rotor draws its own: lift and drag at the lift point, and the point marked
 if (BMKHS_FM_DEBUG) then {
-    [_heli, _bladePos, _bladePos vectorAdd (_thrustVector vectorMultiply (1.0 / 30.0)), "green"] call bmkhs_fnc_debugDrawLine;
-    [_heli, _bladePos, _bladePos vectorAdd (_dragVector   vectorMultiply (1.0 / 30.0)), "red"]   call bmkhs_fnc_debugDrawLine;
+    [_heli, _bladePos, _bladePos vectorAdd (_bladeUp vectorMultiply (_thrust * _deltaTime / 100.0)), "green"] call bmkhs_fnc_debugDrawLine;
+    [_heli, _bladePos, _bladePos vectorAdd (_dragVector vectorMultiply (1.0 / 100.0)), "red"] call bmkhs_fnc_debugDrawLine;
+    [_heli, _bladePos, 0.5, "red"] call bmkhs_fnc_debugDrawCross;
 };

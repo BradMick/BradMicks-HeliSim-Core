@@ -2,77 +2,97 @@
 Function: bmkhs_fnc_rotorFlapDynamics
 
 Description:
-    Computes the disc's two tilts, the flapping coefficients a1 and b1, from
-    per-blade aerodynamic flap moments accumulated by fn_rotorBlade.
-    Returns [a1, b1] in degrees. The coning is bmkhs_fnc_rotorConeDynamics.
+    The main rotor disc's two tilts, solved from the blades' lift about their
+    hinges. A blade that gets more lift rises, and is highest a quarter turn
+    later. What settles it is its own flapping: rising, it loses lift.
+
+    The spinning blades resist being carried round, so the disc lags the mast
+    as the aircraft pitches and rolls. That lag is the rotor's damping.
+
+    A blade's flap angle is cone + cos psi x _flapCos + sin psi x _flapSin, psi
+    its azimuth from the tail along the rotation. One step a frame, taken at the
+    end of the frame, so a long one cannot overshoot.
 
 Parameters:
-    _heli          - The helicopter [Unit]
-    _deltaTime     - Frame delta time [Number]
-    _numBlades     - Number of rotor blades [Number]
-    _omega         - Rotor angular velocity (rad/s) [Number]
-    _bladeMass     - Single blade mass (kg) [Number]
-    _bladeLength   - Blade radius (m) [Number]
-    _bladeCutout   - Blade root cutout radius (m) [Number]
-    _flapTimeConst - Disc tilt time constant (s) [Number]
-    _rVec          - Hub right vector [Array]
-    _fVec          - Hub forward vector [Array]
-    _uVec          - Hub up vector [Array]
+    _heli, _rotorIndex
+    _type        - MAIN or TAIL. A tail rotor does not flap
+    _dir         - CW or CCW, from above
+    _deltaTime   - s
+    _numBlades   - Blades on this rotor
+    _omega       - rad/s
+    _bladeMass   - One blade, kg, an even bar outboard of its hinge
+    _bladeLength, _bladeChord, _hinge - m
+    _onStop      - The blades are on their droop stop [Bool]
+    _rVec, _fVec - The hub's right and forward, model space
 
 Returns:
-    [a1, b1] - cyclic tilt angles (degrees)
+    [_flapCos, deg, + tail up; _flapSin, deg, + advancing side up; their rates, rad/s;
+     what the moving blades add to the pull at their hinges, cos and sin parts, N]
+
+Author:
+    BradMick
 ---------------------------------------------------------------------------- */
+#include "\bmkhs_helisim\functions\core\core.hpp"
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
+params ["_heli", "_rotorIndex", "_type", "_dir", "_deltaTime", "_numBlades", "_omega", "_bladeMass", "_bladeLength", "_bladeChord", "_hinge", "_onStop", "_rVec", "_fVec"];
 
-params ["_heli", "_rotorIndex", "_type", "_deltaTime", "_numBlades", "_omega", "_bladeMass", "_bladeLength", "_bladeCutout", "_flapTimeConst", "_rVec", "_fVec", "_uVec"];
-private _flapTimeConstPitch = _flapTimeConst select 0;
-private _flapTimeConstRoll  = _flapTimeConst select 1;
+if (_type == TAIL) exitWith { [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] };
+_deltaTime = _deltaTime max 0.001;
 
-private _Ib       = (1.0 / 3.0) * _bladeMass * (_bladeLength * _bladeLength);
-private _denom    = if (_omega > 1.0) then { _Ib * (_omega * _omega) } else { 0.0 };
-
-// Fourier decomposition: project per-blade moments onto body-frame axes
-private _flapMoments   = (_heli getVariable "bmkhs_rotorFlapMoment")   select _rotorIndex;
-private _bladeAzimuths = (_heli getVariable "bmkhs_rotorBladeAzimuth") select _rotorIndex;
-private _Mlat = 0.0;
-private _Mlon = 0.0;
-for "_bladeIndex" from 0 to (_numBlades - 1) do {
-    private _bDir_i = [_rVec, _uVec, (_bladeAzimuths select _bladeIndex)] call bmkhs_fnc_mathVectorRotateAroundAxis;
-    private _m      = _flapMoments select _bladeIndex;
-    _Mlat = _Mlat + (_m * (_bDir_i vectorDotProduct _rVec));
-    _Mlon = _Mlon + (_m * (_bDir_i vectorDotProduct _fVec));
+//On the stop, or not turning: the blades cannot flap
+if (_onStop || {_omega < 1.0}) exitWith {
+    [_heli, "bmkhs_rotorFlap", _rotorIndex, [0.0, 0.0, 0.0, 0.0]] call bmkhs_fnc_utilSetArrayVariable;
+    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 };
-_Mlat = _Mlat / (_numBlades / 2.0);
-_Mlon = _Mlon / (_numBlades / 2.0);
 
-// Raw equilibrium targets from this frame's moments.
-// Gyroscopic precession shifts disc response 90° from the forcing azimuth:
-// a moment on the lateral axis (advancing/retreating) tilts the disc longitudinally, and vice versa.
-private _a1Raw    = if (_denom > 0.0) then { [_Mlat / _denom * (180 / pi), -15.0, 15.0] call BIS_fnc_clamp } else { 0.0 };
-private _b1Raw    = if (_denom > 0.0) then { [_Mlon / _denom * (180 / pi), -15.0, 15.0] call BIS_fnc_clamp } else { 0.0 };
+private _length     = _bladeLength - _hinge;
+private _massMoment = _bladeMass * _length / 2.0;
+private _inertia    = _bladeMass * _length^2 / 3.0;
+//The hinge's distance from the mast makes the disc stiff to tilt, Nm per rad
+private _stiffness  = _hinge * _massMoment * _omega^2;
+//What a rising blade's lift loses, Nm per rad/s: lift slope 0.1 per deg, at 75% radius
+private _arm        = (_bladeLength * 0.75) - _hinge;
+private _damping    = 0.5 * (_heli getVariable "bmkhs_rho") * ((_omega * _bladeLength)^2 / 3.0) * _bladeLength * _bladeChord
+                    * 5.73 / (_omega * _bladeLength * 0.75) * _arm^2;
 
-private _isTeetering = (_type == MAIN) && (_numBlades == 2);
+((_heli getVariable "bmkhs_rotorFlap") select _rotorIndex) params ["_wasCos", "_wasSin", "_wasCosRate", "_wasSinRate"];
 
-// Pre-filter: average over one rotor revolution to suppress per-frame moment noise.
-// a1 bypasses the pre-filter — it responds to DoL which changes continuously with airspeed,
-// and the extra lag from two filters in series causes high-speed roll oscillation.
-private _revPeriod   = if (_omega > 1.0) then { (2.0 * pi) / _omega } else { _flapTimeConstPitch };
-// Teetering rotor averages over a full revolution — the teeter plane completes one cycle per rev
-// Multi-blade rotors average over one blade-passing period
-private _bladePeriod = if (_isTeetering) then { _revPeriod } else { if (_numBlades > 0) then { _revPeriod / _numBlades } else { _revPeriod } };
-private _bladeAlpha  = if (_bladePeriod > 0.0) then { [_deltaTime / _bladePeriod, 0.0, 1.0] call BIS_fnc_clamp } else { 1.0 };
-// Teetering rotor: both blades run every frame so the loop IS the full revolution average — skip pre-filter
-private _a1Target    = if (_isTeetering) then { _a1Raw    } else { [(_heli getVariable "bmkhs_rotorA1Target")    select _rotorIndex, _a1Raw,    _bladeAlpha] call BIS_fnc_lerp };
-private _b1Target    = if (_isTeetering) then { _b1Raw    } else { [(_heli getVariable "bmkhs_rotorB1Target")    select _rotorIndex, _b1Raw,    _bladeAlpha] call BIS_fnc_lerp };
-[_heli, "bmkhs_rotorA1Target",    _rotorIndex, _a1Target]    call bmkhs_fnc_utilSetArrayVariable;
-[_heli, "bmkhs_rotorB1Target",    _rotorIndex, _b1Target]    call bmkhs_fnc_utilSetArrayVariable;
+//The blades' lift moments last frame, fore and aft and side to side, with what their flapping had taken off put back
+private _momentCos = 0.0;
+private _momentSin = 0.0;
+private _azimuths  = (_heli getVariable "bmkhs_rotorBladeAzimuth") select _rotorIndex;
+{
+    private _psi = _azimuths select _forEachIndex;
+    _momentCos   = _momentCos + (_x * (cos _psi));
+    _momentSin   = _momentSin + (_x * (sin _psi));
+} forEach ((_heli getVariable "bmkhs_rotorFlapMoment") select _rotorIndex);
+_momentCos = (_momentCos * 2.0 / _numBlades) + (_damping * (_wasCosRate + (_omega * _wasSin)));
+_momentSin = (_momentSin * 2.0 / _numBlades) + (_damping * (_wasSinRate - (_omega * _wasCos)));
 
-// Main disc tilt filter — physical lag representing rotor disc inertia
-// Tail rotor has no flapping hinge — all flap coefficients are zero
-// Teetering rotor: free hinge responds instantly — bypass main filter, use raw target directly
-private _a1    = if (_type == TAIL)                  then { 0.0                                                                                                                                    } else { if (_isTeetering) then { _a1Target } else { [(_heli getVariable "bmkhs_rotorA1") select _rotorIndex, _a1Target, (_deltaTime / _flapTimeConstPitch)] call BIS_fnc_lerp } };
-private _b1    = if (_type == TAIL)                  then { 0.0                                                                                                                                    } else { if (_isTeetering) then { _b1Target } else { [(_heli getVariable "bmkhs_rotorB1") select _rotorIndex, _b1Target, (_deltaTime / _flapTimeConstRoll)]  call BIS_fnc_lerp } };
-[_heli, "bmkhs_rotorA1",    _rotorIndex, _a1]    call bmkhs_fnc_utilSetArrayVariable;
-[_heli, "bmkhs_rotorB1",    _rotorIndex, _b1]    call bmkhs_fnc_utilSetArrayVariable;
+//The spinning blades carried round by the aircraft's turning, 1/s2. The rates are left-handed
+private _angVel    = _heli getVariable "bmkhs_angVelModelSpace";
+private _turnCos   = 2.0 * _omega * (_angVel vectorDotProduct _fVec) * ([-1.0, 1.0] select (_dir == CW));
+private _turnSin   = 2.0 * _omega * (_angVel vectorDotProduct _rVec);
+_momentCos = _momentCos + ((_inertia + (_hinge * _massMoment)) * _turnCos);
+_momentSin = _momentSin + ((_inertia + (_hinge * _massMoment)) * _turnSin);
 
-[_a1, _b1]
+//damping x cosRate + spin x sinRate + stiffness x cos + damping x omega x sin = momentCos, and
+//damping x sinRate - spin x cosRate + stiffness x sin - damping x omega x cos = momentSin, at the end of the frame
+private _spin      = 2.0 * _inertia * _omega;
+private _a         = _damping + (_stiffness * _deltaTime);
+private _b         = _spin    + (_damping * _omega * _deltaTime);
+private _restCos   = _momentCos - (_stiffness * _wasCos) - (_damping * _omega * _wasSin);
+private _restSin   = _momentSin - (_stiffness * _wasSin) + (_damping * _omega * _wasCos);
+private _det       = _a^2 + _b^2;
+private _cosRate   = ((_a * _restCos) - (_b * _restSin)) / _det;
+private _sinRate   = ((_a * _restSin) + (_b * _restCos)) / _det;
+private _flapCos   = _wasCos + (_cosRate * _deltaTime);
+private _flapSin   = _wasSin + (_sinRate * _deltaTime);
+[_heli, "bmkhs_rotorFlap", _rotorIndex, [_flapCos, _flapSin, _cosRate, _sinRate]] call bmkhs_fnc_utilSetArrayVariable;
+
+//The pull at the hinge is the lift less what moves the blade itself
+private _hingeMass = _massMoment + (_hinge * _bladeMass);
+private _pullCos   = (_hingeMass * _turnCos) - (_massMoment * ((2.0 * _omega * _sinRate) - (_omega^2 * _flapCos)));
+private _pullSin   = (_hingeMass * _turnSin) + (_massMoment * ((2.0 * _omega * _cosRate) + (_omega^2 * _flapSin)));
+
+[deg _flapCos, deg _flapSin, _cosRate, _sinRate, _pullCos, _pullSin]
