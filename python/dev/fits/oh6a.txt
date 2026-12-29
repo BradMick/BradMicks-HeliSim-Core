@@ -39,7 +39,8 @@ Fuselage  the top's moment NASA TN D-1363 (model B, fig 15(c)); the side's slope
 ==============================================================================
 FLOWN
 
-2026-12-29 10:42   the 09:56 build, on the DLL at 1,088 kg, to 113 kt, 70 deg of bank, 2.8 g, the collective stop to stop. "Very good, it's stable and even across the envelope". ACCEPTED, the baseline from here. Cyclic by collective and airspeed, the aft cells evened by hand; Core's tilt correction, and full stick to the stop from any trim. Most with the stick past 0.85: forward 59 and 70 at 30 to 60 and 60 to 90 kt, aft 66 and 52. Part of it on the blade element rotor, not accepted
+2026-12-29 10:42   the 09:56 build, on the DLL and a minute on the SQF, at 1,088 kg, to 113 kt, 70 deg of bank, 2.8 g, the collective 0.32 to 0.87: NOT FLOWN with it down. "Very good, it's stable and even across the envelope". ACCEPTED, the baseline from here. Cyclic by collective and airspeed, the aft cells evened by hand; Core's tilt correction, and full stick to the stop from any trim. Most with the stick past 0.85, at any time in the pull: forward 83, aft 102, left 96, right 106. The same tables and DLL as 10:04 below: row by row on the rig the pitch is 0.95 to 1.04 of it in every stretch of both Part of it on the blade element rotor, not accepted
+2026-12-29 10:04   the same build on the DLL, to 100 kt, 38% of it with the collective under 0.3, 76% on the foot pedals, up to 27 deg of sideslip. "Some things better, other things worse": aft weak with the collective down
 2026-12-28 20:56   the fuselage top's moment corrected past 20 deg and every table refitted to it, put in the air at 2,000 ft: collective down, full aft held from 105 kt and the nose went from 46 to 66 down, into the ground. The rig flies the same seconds within a degree. The same with the old fuselage top; with the cyclic tables of 868eef7 the nose comes up in the first second
 2026-12-28 20:19   this refit's pitch and roll, the tail not done: aft 71 and 73 at one second at 60 kt, left roll 77 to 80, right roll 89 at 79 kt with 7 deg of sideslip. 0.6 of right pedal from the trim reached 130 deg/s
 2026-12-26 15:46   the stick at 75 / 75, 106 s, to 123 kt. "This feels good"
@@ -65,6 +66,8 @@ WHAT DID NOT WORK - do not go back to one without a new reason
 ==============================================================================
 OPEN
 
+- Aft stick with the collective down: 9 to 18 deg/s at about 0.6 aft, 90 to 100 kt, flown 2026-12-29 10:04. Nothing changed since, and it was not flown again at 10:42
+- The rig's roll with the collective down and over 8 deg of sideslip: up to 180 deg/s2 where the aircraft does next to nothing
 - ratefit.py judges the one second mark alone: it passed an aft table that snapped to 98 deg/s at half a second. Do not run it on the accepted aft cells
 - Full forward short of 75 from 100 kt and full aft over it, 77 / 83 / 84 at 100 / 120 / 130: on the rig the fuselage top's load, 0.38 m behind the CG, brings the nose back before the second is up. Corrected in the build flown 20:56
 - The front drag above 0 ft waits for the -10's max range chart by altitude

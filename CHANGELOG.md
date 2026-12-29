@@ -95,7 +95,7 @@
   and roll too hot, the author. It is refitted since (the AH-64D pack).
 - **Full stick reaches the stop from any trim.** One law for pitch, roll and the pedals, `bmkhs_fnc_inputFromTrim`: the input is the share of the travel from the trim to the stop on its side. Added to the trim, as it was on 2026-12-26, a
   forward trim left the aft stick short until it was trimmed again (the OH-6A, 2026-12-29). It takes the place of `bmkhs_fnc_inputGetInterp`, whose law it is: a pack that draws the stick or pedals calls the new one. The rotors, force trim,
-  control mixing, sticky keys, auto pedal, the keyboard's rate command, the control display and the DLL all use it. Flown on the DLL with the OH-6A 2026-12-29 and accepted. The SQF side not flown.
+  control mixing, sticky keys, auto pedal, the keyboard's rate command, the control display and the DLL all use it. Flown on the SQF and the DLL with the OH-6A 2026-12-29 and accepted.
 - **A turn rate is deg/s at the fit weight, out of ground effect, the SAS off.** `pitchRate` and `rollRate` are how fast the aircraft is turning one second after full stick, the same at every airspeed, the net torque inertia x rate / time; `yawRate` is how fast the hover is turning against the torque one second after the pedal
   goes to its stop. Or the author gives the pedal left in a hover at maximum gross mass, and it is a result. `ratefit.py`, `tailfit.py` and `windtunnel.py` read them alike. The first two print the net torque.
   `rateStick`, `smallPitch` and `smallRoll` are gone from the targets files.
