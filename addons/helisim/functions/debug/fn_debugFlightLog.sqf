@@ -182,7 +182,6 @@ private _tgtUnits = createHashMapFromArray [["ralt", METERS_TO_FEET], ["alt", ME
 
 private _row = [
     time toFixed 2, netId _heli, typeOf _heli,
-    //The Rotor Model setting this frame - it can change in flight
     (((_heli getVariable "bmkhs_velModelSpace") select 1) * MPS_TO_KNOTS) toFixed 1,
     ((_heli getVariable "bmkhs_gndSpeed") * MPS_TO_KNOTS) toFixed 1,
     (((getPosASL _heli) select 2) * METERS_TO_FEET) toFixed 1,

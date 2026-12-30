@@ -40,7 +40,6 @@ struct Rotor {
     double pitchMin = 0.0, pitchMid = 0.0, pitchMax = 0.0;
     double rollMin = 0.0, rollMid = 0.0, rollMax = 0.0;     //left -, right +
     double collMin = 0.0, collMid = 0.0, collMax = 0.0;
-    std::string hitPoint;
     std::string damageRole;
     //A main rotor's alone, all optional
     double groundEffect = 0.0;          //how strong the ground is under it; 0 for none
@@ -92,6 +91,18 @@ struct RotorCone {
     double rate = 0.0;                  //rad/s
 };
 
+//What damage leaves of a rotor, and of each of its blades
+struct BladeDamage {
+    double liftScale = 1.0;
+    bool linked = true;                 //its pitch link holds
+    bool attached = true;
+};
+
+struct RotorDamage {
+    bool destroyed = false;
+    std::vector<BladeDamage> blades;
+};
+
 //The disc's tilt: {tail up, advancing side up}, their rates, and what the moving blades add to the pull at their hinges
 struct RotorFlapping {
     double flapCos = 0.0, flapSin = 0.0;    //deg
@@ -113,6 +124,8 @@ struct RotorBlade {
     double ground = 1.0;                //the share of the induced flow the ground leaves
     double torqueScale = 1.0;           //the pack's torque correction at this airspeed
     double momentum = 0.0;              //what its own momentum adds to its torque about the mast, Nm
+    double liftScale = 1.0;             //what damage leaves of its lift
+    bool linked = true;                 //its pitch link holds
 };
 
 //A blade's inflow, solved, and its section at the angle that leaves
@@ -130,6 +143,8 @@ struct BladeLoad {
 void rotorVariables(Heli& heli, const Config& config);
 void rotorUpdate(Heli& heli);
 void rotor(Heli& heli, int rotorIndex, const Rotor& rotor);
+RotorDamage rotorDamageSolver(Heli& heli, int rotorIndex, const Rotor& rotor, double omega, const Vec3& pos, const Vec3& rVec,
+    const Vec3& uVec, double azimuth);
 RotorFeather rotorControl(const Heli& heli, const Rotor& rotor);
 RotorCone rotorConeDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, double omega, double hinge);
 RotorFlapping rotorFlapDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, double omega, double hinge, bool onStop,

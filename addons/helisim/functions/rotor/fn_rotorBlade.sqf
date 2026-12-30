@@ -31,6 +31,7 @@ Parameters:
     _ground      - The share of the induced flow the ground leaves
     _torqueScale - The pack's torque correction at this airspeed
     _momentum    - What its own momentum adds to its torque about the mast, Nm
+    _liftScale, _linked - What damage leaves of its lift, and whether its pitch link holds (bmkhs_fnc_rotorDamageSolver)
 
 Returns:
     Nothing. Adds to the rotor's thrust and torque, sets the blade's flap moment
@@ -40,7 +41,7 @@ Author:
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
-params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_airfoilMachs", "_bladeRadius", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale", "_momentum"];
+params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_airfoilMachs", "_bladeRadius", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale", "_momentum", "_liftScale", "_linked"];
 
 private _airDensity   = _heli getVariable "bmkhs_rho";
 private _radius_75    = _bladeRadius * 0.75;
@@ -93,7 +94,7 @@ private _k            = _liftPerCl / (2 * _airDensity * _sweptArea);
 private _airAngle     = (_V_climb + _vi + _bladeVel) atan2 _v_75;
 
 private _inflowAngle  = (_V_climb + _vi) atan2 _v_75;
-private _lift         = _liftPerCl * _liftCoef;
+private _lift         = _liftPerCl * _liftCoef * _liftScale;
 private _drag         = _liftPerCl * _dragCoef;
 
 //Thrust along the blade's normal, N, and torque about the mast, Nm - both act at the 75% radius point
@@ -112,7 +113,7 @@ private _dragVector   = _travelDir vectorMultiply (-(_torque / _radius_75) * _de
 [_heli, "bmkhs_rotorReactionTorque", _rotorIndex, ((_heli getVariable "bmkhs_rotorReactionTorque") select _rotorIndex) + _torque] call bmkhs_fnc_utilSetArrayVariable;
 //What a degree more collective adds to that thrust, N, with the induced flow it draws settled: the solver's own equation and the thrust's,
 //each by the blade's pitch. The proportional collective flies by it
-if (bmkhs_proportionalCollective && {(((_heli getVariable "bmkhs_rotors") select _rotorIndex) get "type") == MAIN}) then {
+if (bmkhs_proportionalCollective && {_linked} && {(((_heli getVariable "bmkhs_rotors") select _rotorIndex) get "type") == MAIN}) then {
     private _through   = _V_climb + _vi;
     private _wake      = (sqrt (_V_fwd^2 + _through^2)) max 1.0;
     private _airPerMps = deg (_v_75 / (_v_75^2 + (_through + _bladeVel)^2));
@@ -120,7 +121,7 @@ if (bmkhs_proportionalCollective && {(((_heli getVariable "bmkhs_rotors") select
     private _aoaPer    = 1.0 - (_airPerMps * _flowPer);
     private _perDeg    = _liftPerCl * ((((_liftSlope * (cos _inflowAngle)) - (_dragSlope * (sin _inflowAngle))) * _aoaPer)
                        - (((_liftCoef * (sin _inflowAngle)) + (_dragCoef * (cos _inflowAngle))) * _flowPer * _v_75 / (_v_75^2 + _through^2)));
-    [_heli, "bmkhs_rotorThrustPerDeg", _rotorIndex, ((_heli getVariable "bmkhs_rotorThrustPerDeg") select _rotorIndex) + _perDeg] call bmkhs_fnc_utilSetArrayVariable;
+    [_heli, "bmkhs_rotorThrustPerDeg", _rotorIndex, ((_heli getVariable "bmkhs_rotorThrustPerDeg") select _rotorIndex) + (_perDeg * _liftScale)] call bmkhs_fnc_utilSetArrayVariable;
 };
 [_heli, "bmkhs_rotorFlapMoment", _rotorIndex, _bladeIndex, _thrust * (_radius_75 - _hinge)] call bmkhs_fnc_utilSetMultiArrayVariable;
 

@@ -52,7 +52,7 @@ private _numFields  = [
    , "yawRate"
 ];
 private _arrFields  = ["pivot", "rotation"];
-private _textFields = ["airfoil", "animSource", "hitPoint", "damageRole"];
+private _textFields = ["airfoil", "animSource", "damageRole"];
 //{airspeed kt, value} rows - optional, held in m/s
 private _ktFields   = ["torqueCorrection", "sideForceCorrection"];
 //Without any of them the rotor does nothing - bmkhs_fnc_rotorUpdate

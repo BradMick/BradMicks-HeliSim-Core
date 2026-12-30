@@ -74,9 +74,6 @@ void rotorVariables(Heli& heli, const Config& config) {
         rotor.pitchMin = getNumber(r, "pitchMin");  rotor.pitchMid = getNumber(r, "pitchMid");  rotor.pitchMax = getNumber(r, "pitchMax");
         rotor.rollMin  = getNumber(r, "rollMin");   rotor.rollMid  = getNumber(r, "rollMid");   rotor.rollMax  = getNumber(r, "rollMax");
         rotor.collMin  = getNumber(r, "collMin");   rotor.collMid  = getNumber(r, "collMid");   rotor.collMax  = getNumber(r, "collMax");
-        //Arma's hitpoints are held in lower case (armaDamage)
-        rotor.hitPoint = getText(r, "hitPoint");
-        for (char& ch : rotor.hitPoint) ch = static_cast<char>(std::tolower(static_cast<unsigned char>(ch)));
         if (rotor.type == MAIN) {
             rotor.groundEffect = getNumber(r, "groundEffect");
             //{airspeed kt, value} rows - optional, held in m/s

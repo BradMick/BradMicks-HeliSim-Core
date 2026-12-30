@@ -289,6 +289,7 @@ class CfgFunctions
             class rotorBladeAngles {R;};
             class rotorConeDynamics {R;};
             class rotorControl {R;};
+            class rotorDamageSolver {R;};
             class rotorGroundEffectSolver {R;};
             class rotorInducedFlowSolver {R;};
             class rotorMomentumSolver {R;};

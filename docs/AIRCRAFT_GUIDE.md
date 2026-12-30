@@ -1002,7 +1002,7 @@ class Rotors {
 | `type`, `direction` | `main` or `tail`; `ccw` or `cw`, from above |
 | `pivot[]`, `rotation[]`, `mastLength` | Where the mast starts, m; how the disc is turned, deg {pitch, roll, yaw}; the hub's distance up the mast, m |
 | `gearRatio` | The rotor's to the engine shaft |
-| `hitPoint` | The hitpoint that stops it |
+| `damageRole` | Its role in `DamagePoints`, `mainRotor` or `tailRotor`: past 0.95 damage the rotor is gone (`rotorDamageSolver`) |
 | `animSource` | The model's rotor animation: the SQF reads the blades' place from it. The DLL works it out |
 
 **The blades**

@@ -80,7 +80,7 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     const double airAngle    = atan2Deg(V_climb + vi + bladeVel, v_75);
 
     const double inflowAngle = atan2Deg(V_climb + vi, v_75);
-    const double lift        = liftPerCl * coefs.lift;
+    const double lift        = liftPerCl * coefs.lift * blade.liftScale;
     const double drag        = liftPerCl * coefs.drag;
 
     //Thrust along the blade's normal, N, and torque about the mast, Nm - both act at the 75% radius point
@@ -117,7 +117,7 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     const double perDeg     = liftPerCl * ((((liftSlope * cosDeg(inflowAngle)) - (dragSlope * sinDeg(inflowAngle))) * aoaPer)
                             - (((coefs.lift * sinDeg(inflowAngle)) + (coefs.drag * cosDeg(inflowAngle))) * flowPer * v_75 / ((v_75 * v_75) + (through * through))));
 
-    return {thrust, torque, perDeg};
+    return {thrust, torque, blade.linked ? perDeg * blade.liftScale : 0.0};
 }
 
 }

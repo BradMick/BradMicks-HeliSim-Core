@@ -20,6 +20,7 @@ Returns:
 #include "functions/core/core.h"
 #include "functions/util/util.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -46,6 +47,19 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     const double omega = (rpm == 0.0) ? 0.0 : (2.0 * std::numbers::pi) * (rpm / 60.0);
     runtime.rpm        = rpm;
     runtime.rtrAzimuth = std::fmod(runtime.rtrAzimuth + (((rotor.dir == CW) ? 1.0 : -1.0) * rpm * 6.0 * deltaTime), 360.0);
+
+    const RotorDamage damage = rotorDamageSolver(heli, rotorIndex, rotor, omega, pos, rVec, uVec, runtime.rtrAzimuth);
+    if (damage.destroyed) {
+        //Nothing left to turn, lift or ask for torque
+        heli.rotorState.rotorReactionTorque[rotorIndex] = 0.0;
+        runtime.reqEngTorque        = 0.0;
+        runtime.reqEngTorqueInstant = 0.0;
+        runtime.rtrThrust           = 0.0;
+        runtime.thrustPerDeg        = 0.0;
+        runtime.rtrMoi              = 0.0;
+        runtime.rpm                 = 0.0;
+        return;
+    }
 
     //Coning, then the disc's tilt
     const double hinge       = rotor.hingeOffsetRatio * rotor.bladeRadius;
@@ -74,6 +88,11 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     double reactionTorque = 0.0;
     const double bladeSpacing = 360.0 / rotor.numBlades;
     for (int bladeIndex = 0; bladeIndex < rotor.numBlades; ++bladeIndex) {
+        const BladeDamage& left = damage.blades[bladeIndex];
+        if (!left.attached) {
+            heli.rotorState.rotorFlapMoment[rotorIndex][bladeIndex] = 0.0;
+            continue;
+        }
         const double psi    = runtime.rtrAzimuth + (bladeSpacing * bladeIndex);
         const Vec3 bladeDir = mathVectorRotateAroundAxis(rVec, uVec, psi);
         const Vec3 chordDir = mathVectorRotateAroundAxis(fVec, uVec, psi) * dirSign;
@@ -84,6 +103,8 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
         blade.ground      = ground;
         blade.torqueScale = torqueScale;
         blade.momentum    = momentum;
+        blade.liftScale   = left.liftScale;
+        blade.linked      = left.linked;
         //The blade's azimuth from the tail along the rotation, 90 the advancing side
         blade.psi   = (rotor.dir == CW) ? psi - 90.0 : 90.0 - psi;
         const double cosPsi = cosDeg(blade.psi);
@@ -106,7 +127,8 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
         heli.rotorState.rotorBladeAzimuth[rotorIndex][bladeIndex] = blade.psi;
 
         if (omega > 1.0) {
-            const BladeLoad load = rotorBlade(heli, rotorIndex, rotor, airfoil, blade, uVec, omega, feather);
+            const BladeLoad load = rotorBlade(heli, rotorIndex, rotor, airfoil, blade, uVec, omega,
+                left.linked ? feather : RotorFeather{0.0, 0.0, rotor.collMin});
             rotorThrust    += load.thrust;
             thrustPerDeg   += load.thrustPerDeg;
             reactionTorque += load.torque;
@@ -135,7 +157,8 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
 
     const double Icm = (1.0 / 3.0)  * rotor.bladeMass * (rotor.bladeRadius * rotor.bladeRadius);
     const double Iy  = (1.0 / 12.0) * rotor.bladeMass * (rotor.bladeChord * rotor.bladeChord);
-    runtime.rtrMoi   = (Iy + Icm) * rotor.numBlades;
+    const auto attached = std::count_if(damage.blades.begin(), damage.blades.end(), [](const BladeDamage& left) { return left.attached; });
+    runtime.rtrMoi   = (Iy + Icm) * static_cast<double>(attached);
 }
 
 }

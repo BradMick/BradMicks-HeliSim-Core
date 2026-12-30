@@ -22,13 +22,10 @@ private _bladeMass        = _rotor get "bladeMass";
 private _hingeOffsetRatio = _rotor get "hingeOffsetRatio";
 private _droopAngle       = _rotor get "droopAngle";
 private _animSource       = _rotor get "animSource";
-private _hitPoint         = _rotor get "hitPoint";
 //The main rotor's alone
 private _groundEffect     = [0.0, _rotor get "groundEffect"]        select (_type == MAIN);
 private _torqueCorrection = [[],  _rotor get "torqueCorrection"]    select (_type == MAIN);
 private _sideForceCorr    = [[],  _rotor get "sideForceCorrection"] select (_type == MAIN);
-//How the model behaves, not what the aircraft is, so it stays in Core
-private _dmgThreshold     = [0.99, 0.85] select (_type == TAIL);
 
 private _deltaTime = _heli getVariable "bmkhs_deltaTime";
 
@@ -51,7 +48,8 @@ private _rpm          = _xmsnRpm / _gearRatio;
 private _omega        = if (_rpm == 0.0) then { 0.0 } else { (2.0 * pi) * (_rpm / 60.0) };
 private _rotorAzimuth = (_heli animationSourcePhase _animSource) * 360.0 * (if (_dir == CW) then { 1 } else { -1 });
 
-if (_heli getHitPointDamage _hitPoint < _dmgThreshold) then {
+([_heli, _rotorIndex, _rotor, _omega, _pos, _rVec, _uVec, _rotorAzimuth] call bmkhs_fnc_rotorDamageSolver) params ["_destroyed", "_bladeDamage"];
+if (!_destroyed) then {
 
 //The disc's speed in its own plane, m/s
 private _velModel    = _heli getVariable "bmkhs_velModelSpace";
@@ -120,6 +118,11 @@ private _momentum = [ _heli
 
 private _bladeSpacing = 360.0 / _numBlades;
 for "_bladeIndex" from 0 to (_numBlades - 1) do {
+	(_bladeDamage select _bladeIndex) params ["_liftScale", "_linked", "_attached"];
+	if (!_attached) then {
+		[_heli, "bmkhs_rotorFlapMoment", _rotorIndex, _bladeIndex, 0.0] call bmkhs_fnc_utilSetMultiArrayVariable;
+		continue;
+	};
 	private _psi = _rotorAzimuth + (_bladeSpacing * _bladeIndex);
 
 	private _bladeDir = [_rVec, _uVec, _psi] call bmkhs_fnc_mathVectorRotateAroundAxis;
@@ -173,12 +176,14 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 		, _bladeChord
 		, _bladeRootAngle
 		, _bladeTwist
-		, _collFeather - (_beta0 * _delta3)
-		, _pitchFeather
-		, _rollFeather * _dirSign
+		, [_rotor get "collMin", _collFeather - (_beta0 * _delta3)] select _linked
+		, [0.0, _pitchFeather] select _linked
+		, [0.0, _rollFeather * _dirSign] select _linked
 			, _ground
 			, _torqueScale
-			, _momentum ] call bmkhs_fnc_rotorBlade;
+			, _momentum
+			, _liftScale
+			, _linked ] call bmkhs_fnc_rotorBlade;
 	};
 };
 
@@ -227,13 +232,18 @@ private _rotorThrust = (_heli getVariable "bmkhs_rotorThrustAccum") select _roto
 private _Icm  = (1.0 / 3.0) * _bladeMass * (_bladeRadius * _bladeRadius);
 private _Iy   = (1.0 / 12.0) * _bladeMass * (_bladeChord * _bladeChord);
 private _Itot = _Icm;
-private _Jtot = (_Iy + _Itot) * _numBlades;
+private _Jtot = (_Iy + _Itot) * ({ _x select 2 } count _bladeDamage);
 [_heli, "bmkhs_rtrMoi", _rotorIndex, _Jtot, true] call bmkhs_fnc_utilSetArrayVariable;
 
 //The torque reaction on the fuselage needs no addTorque: the blade forces are applied at the
 //blades and carry it.
 
-}; // end damage check
+} else {
+	//Nothing left to turn, lift or ask for torque
+	{ [_heli, _x, _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable } forEach [
+		"bmkhs_rotorReactionTorque", "bmkhs_rotorThrustAccum", "bmkhs_rotorThrustPerDeg", "bmkhs_reqEngTorque", "bmkhs_reqEngTorqueInstant", "bmkhs_rtrThrust", "bmkhs_rtrMoi"
+	];
+};
 
 if (BMKHS_FM_DEBUG) then {
 [_heli, _pivot, _pos,                 "white"] call bmkhs_fnc_debugDrawLine;
