@@ -195,6 +195,15 @@
 ] call CBA_fnc_addSetting;
 
 [
+    "bmkhs_liftDifferential",
+    "CHECKBOX",
+    ["BET Lift Differential", "On: the BET main rotor's advancing blade meets more air than the retreating one, and lifts more. Off: every blade meets the same. A test: the pack is fitted with it on. The Lift Differential key switches it in flight."],
+    [BMKHS_SETTINGS_CATEGORY, "Testing"],
+    [true],
+    1
+] call CBA_fnc_addSetting;
+
+[
     "bmkhs_rotorModel",
     "LIST",
     ["Rotor Model", "Selects the rotor aerodynamic model. Simple is stable and performant. BET (Blade Element Theory) is higher fidelity with induced flow, dissymmetry of lift, and flapping dynamics."],

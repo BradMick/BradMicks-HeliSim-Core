@@ -142,6 +142,7 @@ struct Mission {
 struct Settings {
     int helisimEnvironment = 0;     //the environment setting, as core.hpp numbers them
     int rotorModel = 0;             //0 the simple rotor, 1 the blade element rotor
+    bool liftDifferential = true;   //the blade element main rotor's: its advancing blade meets more air than its retreating one
     bool windDisabled = false;
 
     //Controls

@@ -70,7 +70,7 @@ std::string armaConfig(int id, const std::vector<double>& state, const std::vect
 }
 
 std::string armaSettings(const std::vector<double>& settings) {
-    if (settings.size() != 15) return "The settings are not what this DLL reads.";
+    if (settings.size() != 16) return "The settings are not what this DLL reads.";
     Settings& core = coreSettings();
     core.helisimEnvironment       = static_cast<int>(settings[0]);
     core.windDisabled             = settings[1] > 0.5;
@@ -87,6 +87,7 @@ std::string armaSettings(const std::vector<double>& settings) {
     core.testGwt                  = settings[12];
     core.proportionalCollective   = settings[13] > 0.5;
     core.rotorModel               = static_cast<int>(settings[14]);
+    core.liftDifferential         = settings[15] > 0.5;
     return "";
 }
 

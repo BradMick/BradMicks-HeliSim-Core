@@ -20,6 +20,7 @@ Settings& coreSettings() {
     static Settings settings{
         .helisimEnvironment = EUROPE_SUMMER,
         .rotorModel = 0,
+        .liftDifferential = true,
         .windDisabled = false,
         .cyclicCenterTrimMode = false,
         .pedalCenterTrimMode = false,
