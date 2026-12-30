@@ -58,9 +58,9 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     const double V_fwd      = vectorMagnitude(velModel - (uVec * V_climb));
     //This blade's share of the forward speed, m/s: more air over it advancing, less retreating
     //Lift differential off, the main rotor's blades all meet the same: none of it, and its mean square
-    const bool liftDifferentialOff = !coreSettings().liftDifferential && rotorIndex == 0;
-    const double u          = liftDifferentialOff ? 0.0 : vectorDotProduct(velModel, blade.travelDir);
-    const double uSquare    = liftDifferentialOff ? (V_fwd * V_fwd) / 2.0 : u * u;
+    const bool liftDiffOff  = !coreSettings().liftDifferential && rotorIndex == 0;
+    const double u          = liftDiffOff ? 0.0 : vectorDotProduct(velModel, blade.travelDir);
+    const double uSquare    = liftDiffOff ? (V_fwd * V_fwd) / 2.0 : u * u;
     //The blade point's own, m/s, + up: its flapping, the forward speed meeting it at its flap angle, and the aircraft's turning.
     //The rates are left-handed
     const Vec3 turnVel      = vectorCrossProduct(heli.state.angVelModelSpace, bladePos - heliCom);

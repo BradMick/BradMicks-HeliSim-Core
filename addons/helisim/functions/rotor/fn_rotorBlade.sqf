@@ -58,9 +58,9 @@ private _V_climb      = _velModel vectorDotProduct _uVec;
 private _V_fwd        = vectorMagnitude (_velModel vectorDiff (_uVec vectorMultiply _V_climb));
 //This blade's share of the forward speed, m/s: more air over it advancing, less retreating
 //Lift differential off, the main rotor's blades all meet the same: none of it, and its mean square
-private _liftDifferentialOff = !bmkhs_liftDifferential && {_rotorIndex == 0};
-private _u            = [_velModel vectorDotProduct _travelDir, 0.0] select _liftDifferentialOff;
-private _uSquare      = [_u^2, _V_fwd^2 / 2.0] select _liftDifferentialOff;
+private _liftDiffOff  = !bmkhs_liftDifferential && {_rotorIndex == 0};
+private _u            = [_velModel vectorDotProduct _travelDir, 0.0] select _liftDiffOff;
+private _uSquare      = [_u^2, _V_fwd^2 / 2.0] select _liftDiffOff;
 //The blade point's own, m/s, + up: its flapping, the forward speed meeting it at its flap angle, and the aircraft's turning.
 //The rates are left-handed
 private _turnVel      = (_heli getVariable "bmkhs_angVelModelSpace") vectorCrossProduct (_bladePos vectorDiff _heliCom);
