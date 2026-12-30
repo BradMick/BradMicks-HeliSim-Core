@@ -7,6 +7,10 @@ Description:
     One Newton step a frame from the last frame's, the lift's own fall with vi
     in the slope, so it needs no iterations and no relaxation.
 
+    The airfoil is read at the angle last frame's inflow leaves. The new inflow
+    moves the angle, and the coefficients along their slopes; only past a row of
+    the table is it read again.
+
 Parameters:
     heli, rotorIndex, bladeIndex
     theta        - Blade pitch at 75% radius, deg
@@ -22,7 +26,7 @@ Parameters:
     ground       - The share of it the ground leaves (rotorGroundEffectSolver)
 
 Returns:
-    The induced flow through the disc, m/s, + down [Number]
+    The induced flow through the disc and the section's coefficients at the angle it leaves [InducedFlow]
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
 
@@ -31,7 +35,7 @@ Returns:
 
 namespace bmkhs {
 
-double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
+InducedFlow rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
     double bladeVel, double v_75, double k, const Airfoil& airfoil, double mach, double ground) {
     double& inducedFlow = heli.rotorState.rotorInducedFlow[rotorIndex][bladeIndex];
 
@@ -39,13 +43,18 @@ double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double
     const double s        = V_climb + (ground * vi);
     const double w        = std::max(std::sqrt((V_fwd * V_fwd) + (s * s)), 1.0);
     const double aoa      = theta - atan2Deg(s + bladeVel, v_75);
-    const double liftCoef = airfoilCoefs(airfoil, aoa, mach).lift;
+    AirfoilCoefs coefs    = airfoilCoefs(airfoil, aoa, mach);
 
     //Lift slope, 0.1 per deg
     const double slope    = 5.73 / v_75;
-    inducedFlow = vi - (((vi * w) - (k * (liftCoef + (slope * bladeVel)))) / (w + (vi * s * ground / w) + (k * slope * ground)));
+    inducedFlow = vi - (((vi * w) - (k * (coefs.lift + (slope * bladeVel)))) / (w + (vi * s * ground / w) + (k * slope * ground)));
 
-    return ground * inducedFlow;
+    const double flow     = ground * inducedFlow;
+    const double aoaNew   = theta - atan2Deg(V_climb + flow + bladeVel, v_75);
+    if (aoaNew < coefs.low || aoaNew >= coefs.high) return {flow, airfoilCoefs(airfoil, aoaNew, mach)};
+    coefs.lift += coefs.liftSlope * (aoaNew - aoa);
+    coefs.drag += coefs.dragSlope * (aoaNew - aoa);
+    return {flow, coefs};
 }
 
 }

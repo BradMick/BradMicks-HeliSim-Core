@@ -114,6 +114,12 @@ struct RotorBlade {
     double momentum = 0.0;              //what its own momentum adds to its torque about the mast, Nm
 };
 
+//A blade's inflow, solved, and its section at the angle that leaves
+struct InducedFlow {
+    double flow = 0.0;                  //through the disc, m/s, + down
+    AirfoilCoefs coefs;
+};
+
 struct BladeLoad {
     double thrust = 0.0;                //N
     double torque = 0.0;                //Nm about the mast
@@ -131,7 +137,7 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
 double rotorGroundEffectSolver(Heli& heli, int rotorIndex, const Rotor& rotor, const Vec3& pos, double V_fwd);
 double rotorMomentumSolver(const Heli& heli, const Rotor& rotor, double omega, double hinge, const RotorCone& cone,
     const RotorFlapping& flap, const Vec3& rVec, const Vec3& fVec);
-double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
+InducedFlow rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
     double bladeVel, double v_75, double k, const Airfoil& airfoil, double mach, double ground);
 
 }

@@ -36,28 +36,33 @@ def _from_center(x, lo, mid, hi):
 
 
 def _between(table, key, columns):
-    """fn_mathLinearInterp - the columns asked for."""
+    """fn_mathLinearInterp - the columns asked for, how fast each changes with the key there, and the keys of the rows either side."""
+    flat = [0.0] * len(columns)
     if table[0][0] > key:
-        return [table[0][j] for j in columns]
+        return [table[0][j] for j in columns], flat, (-math.inf, table[0][0])
     for i in range(1, len(table)):
         hi = table[i]
         if hi[0] > key:
             lo = table[i - 1]
-            k = (key - lo[0]) / (hi[0] - lo[0])
-            return [lo[j] + (hi[j] - lo[j]) * k for j in columns]
-    return [table[-1][j] for j in columns]
+            slopes = [(hi[j] - lo[j]) / (hi[0] - lo[0]) for j in columns]
+            return [lo[j] + s * (key - lo[0]) for j, s in zip(columns, slopes)], slopes, (lo[0], hi[0])
+    return [table[-1][j] for j in columns], flat, (table[-1][0], math.inf)
 
 
 # fn_airfoilCoefs
 def _coefs(table, machs, aoa, mach):
-    """CL and CD. machs is empty for a low speed section, {AoA, CL, CD}; else a row is {AoA, a CL for each, a CD for each}."""
+    """CL, CD, how fast each changes with the angle, a deg, and the two rows' angles it is between. machs is empty for a low speed section, {AoA, CL, CD}; else a row is
+    {AoA, a CL for each, a CD for each}."""
     n = len(machs)
     if n < 2:
-        return _between(table, aoa, (1, 2))
+        (cl, cd), (clSlope, cdSlope), rows = _between(table, aoa, (1, 2))
+        return cl, cd, clSlope, cdSlope, rows
     i = next((j for j in range(1, n - 1) if machs[j] > mach), n - 1)
     part = max(0.0, min(1.0, (mach - machs[i - 1]) / (machs[i] - machs[i - 1])))
-    lo, hi, dragLo, dragHi = _between(table, aoa, (i, i + 1, n + i, n + i + 1))
-    return lo + (hi - lo) * part, dragLo + (dragHi - dragLo) * part
+    values, slopes, rows = _between(table, aoa, (i, i + 1, n + i, n + i + 1))
+    at = lambda v, k: v[k] + (v[k + 1] - v[k]) * part
+    return at(values, 0), at(values, 2), at(slopes, 0), at(slopes, 2), rows
+
 
 def declared(cfg):
     """Whether the pack declares all the BET rotor needs (fn_rotorVariables)."""
@@ -181,12 +186,17 @@ class Rotor:
         for _ in range(newtons):
             q = climb + ground * vi
             W = max(math.sqrt(vFwd * vFwd + q * q), 1.0)
-            cl = _coefs(self.table, self.machs, theta - math.degrees(math.atan2(q + bladeVel, v75)), mach)[0]
+            aoa = theta - math.degrees(math.atan2(q + bladeVel, v75))
+            cl, cd, clSlope, cdSlope, rows = _coefs(self.table, self.machs, aoa, mach)
             vi -= (vi * W - k * (cl + slope * bladeVel)) / (W + vi * q * ground / W + k * slope * ground)
         flow = ground * vi
 
         full = math.atan2(climb + flow + bladeVel, v75)
-        cl, cd = _coefs(self.table, self.machs, theta - math.degrees(full), mach)
+        aoaNew = theta - math.degrees(full)
+        if newtons and rows[0] <= aoaNew < rows[1]:
+            cl, cd = cl + clSlope * (aoaNew - aoa), cd + cdSlope * (aoaNew - aoa)
+        else:
+            cl, cd, clSlope, cdSlope, _ = _coefs(self.table, self.machs, aoaNew, mach)
         phi = math.atan2(climb + flow, v75)
         lift, drag = liftPerCl * cl, liftPerCl * cd
         thrust = lift * math.cos(phi) - drag * math.sin(phi)

@@ -13,6 +13,9 @@ Description:
 Parameters:
     _arr - the aforementioned array
     _key - the value that should be interpolated
+    _segment - optional, an empty array: filled with the keys of the two rows _key is between, then how
+               fast each value after the key changes with it there. Inside those keys value + slope is
+               the table's own answer
 
 Returns:
     Array of results
@@ -41,17 +44,19 @@ Examples:
 Author:
     mattysmith22
 ---------------------------------------------------------------------------- */
-params["_arr", "_key"];
+params["_arr", "_key", "_segment"];
 
 private _upperIndex = _arr findIf {
     _x select 0 > _key
 }; //Find the index of the value above key
 
 if (_upperIndex == 0) exitWith {
+    if (!isNil "_segment") then { _segment append [-1e30, _arr select 0 select 0]; _segment resize [count (_arr select 0) + 1, 0.0] };
     _arr select 0;
 }; //If it is below the values that can be interpolated
 
 if (_upperIndex == -1) exitWith {
+    if (!isNil "_segment") then { _segment append [_arr select -1 select 0, 1e30]; _segment resize [count (_arr select 0) + 1, 0.0] };
     _arr select -1;
 }; //If it is below the values that can be interpolated
 
@@ -69,5 +74,10 @@ private _out = [_key];
 for "_i" from 1 to (count _lowerRow - 1) do {
     private _interpValue = [_lowerRow select 0, _upperRow select 0, _lowerRow select _i, _upperRow select _i, _key] call _lerp;
     _out pushBack _interpValue;
+};
+if (!isNil "_segment") then {
+    _segment append [_lowerRow select 0, _upperRow select 0];
+    private _span = (_upperRow select 0) - (_lowerRow select 0);
+    for "_i" from 1 to (count _lowerRow - 1) do { _segment pushBack (((_upperRow select _i) - (_lowerRow select _i)) / _span) };
 };
 _out;

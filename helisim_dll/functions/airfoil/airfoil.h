@@ -25,6 +25,10 @@ struct Airfoil {
 struct AirfoilCoefs {
     double lift = 0.0;
     double drag = 0.0;
+    double liftSlope = 0.0;             //how fast each changes with the angle, a deg
+    double dragSlope = 0.0;
+    double low = 0.0;                   //the two rows' angles it is between: between them a move needs no second read
+    double high = 0.0;
 };
 
 void airfoilVariables(Heli& heli, const Config& config);

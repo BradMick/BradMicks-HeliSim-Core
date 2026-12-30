@@ -16,19 +16,22 @@ Parameters:
     _mach         - [Number]
 
 Returns:
-    [CL, CD]
+    [CL, CD, how fast each changes with the angle, a deg, the two rows' angles it is between] - between them a move of the
+    angle needs no second read
 
 Author:
     BradMick
 ---------------------------------------------------------------------------- */
 params ["_airfoilTable", "_machs", "_aoa", "_mach"];
 
-private _row   = [_airfoilTable, _aoa] call bmkhs_fnc_mathLinearInterp;
-private _count = count _machs;
-if (_count < 2) exitWith { _row select [1, 2] };
+private _slopes = [];
+private _row    = [_airfoilTable, _aoa, _slopes] call bmkhs_fnc_mathLinearInterp;
+private _rows   = [_slopes deleteAt 0, _slopes deleteAt 0];
+private _count  = count _machs;
+if (_count < 2) exitWith { (_row select [1, 2]) + (_slopes select [0, 2]) + _rows };
 
-//{Mach, CL, CD} at this angle, read at the blade's Mach
+//{Mach, CL, CD, their slopes} at this angle, read at the blade's Mach
 private _byMach = [];
-{ _byMach pushBack [_x, _row select (1 + _forEachIndex), _row select (1 + _count + _forEachIndex)] } forEach _machs;
+{ _byMach pushBack [_x, _row select (1 + _forEachIndex), _row select (1 + _count + _forEachIndex), _slopes select _forEachIndex, _slopes select (_count + _forEachIndex)] } forEach _machs;
 
-([_byMach, _mach] call bmkhs_fnc_mathLinearInterp) select [1, 2]
+(([_byMach, _mach] call bmkhs_fnc_mathLinearInterp) select [1, 4]) + _rows

@@ -73,24 +73,23 @@ private _sweptArea    = (pi * _bladeRadius^2) / _numBlades;
 private _liftPerCl    = 0.5 * _airDensity * (((_V_tip^2) / 3.0) + (_V_tip * _u) + (_u^2)) * _area;
 private _k            = _liftPerCl / (2 * _airDensity * _sweptArea);
 
-private _vi           = [ _heli
-                        , _rotorIndex
-                        , _bladeIndex
-                        , _theta
-                        , _V_climb
-                        , _V_fwd
-                        , _bladeVel
-                        , _v_75
-                        , _k
-                        , _airfoilTable
-                        , _airfoilMachs
-                        , _mach
-                        , _ground ] call bmkhs_fnc_rotorInducedFlowSolver;
+([ _heli
+  , _rotorIndex
+  , _bladeIndex
+  , _theta
+  , _V_climb
+  , _V_fwd
+  , _bladeVel
+  , _v_75
+  , _k
+  , _airfoilTable
+  , _airfoilMachs
+  , _mach
+  , _ground ] call bmkhs_fnc_rotorInducedFlowSolver)
+    params ["_vi", "_liftCoef", "_dragCoef"];
 
 //All the air the blade meets: the disc's climb, the induced flow and its own motion
 private _airAngle     = (_V_climb + _vi + _bladeVel) atan2 _v_75;
-private _aoa          = _theta - _airAngle;
-([_airfoilTable, _airfoilMachs, _aoa, _mach] call bmkhs_fnc_airfoilCoefs) params ["_liftCoef", "_dragCoef"];
 
 private _inflowAngle  = (_V_climb + _vi) atan2 _v_75;
 private _lift         = _liftPerCl * _liftCoef;

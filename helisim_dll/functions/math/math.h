@@ -11,6 +11,8 @@
 #include <optional>
 #include <string>
 #include <type_traits>
+#include <limits>
+#include <utility>
 #include <vector>
 
 namespace bmkhs {
@@ -106,19 +108,31 @@ Description:
 Parameters:
     arr - The table [Array of rows]
     key - Where to read it [Number]
+    segment - Optional, to fill: the keys of the two rows key is between, and how fast each entry changes
+              with it there. Inside those keys value + slope is the table's own answer
 
 Returns:
     The row at the key
 ---------------------------------------------------------------------------- */
 //Rows is any run of equal rows - a fixed table or one read from a pack. A table with no rows gives a row of zeroes.
+template <typename Row>
+struct InterpSegment {
+    double low = -std::numeric_limits<double>::infinity();
+    double high = std::numeric_limits<double>::infinity();
+    Row slopes{};
+};
+
 template <typename Rows>
-auto mathLinearInterp(const Rows& arr, double key) {
+auto mathLinearInterp(const Rows& arr, double key, InterpSegment<std::remove_cvref_t<decltype(std::declval<const Rows&>()[0])>>* segment = nullptr) {
     using Row = std::remove_cvref_t<decltype(arr[0])>;
+    if (segment) *segment = {};
     const std::size_t count = arr.size();
     if (count == 0) return Row{};
 
     std::size_t upper = 0;
     while (upper < count && !(arr[upper][0] > key)) ++upper;
+    if (segment && upper > 0)     segment->low  = arr[upper - 1][0];
+    if (segment && upper < count) segment->high = arr[upper][0];
     if (upper == 0) return Row(arr[0]);
     if (upper == count) return Row(arr[count - 1]);
 
@@ -128,6 +142,7 @@ auto mathLinearInterp(const Rows& arr, double key) {
     out[0] = key;
     for (std::size_t i = 1; i < out.size(); ++i) {
         out[i] = lowerRow[i] + (upperRow[i] - lowerRow[i]) / (upperRow[0] - lowerRow[0]) * (key - lowerRow[0]);
+        if (segment) segment->slopes[i] = (upperRow[i] - lowerRow[i]) / (upperRow[0] - lowerRow[0]);
     }
     return out;
 }

@@ -74,11 +74,10 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     const double liftPerCl  = 0.5 * airDensity * (((V_tip * V_tip) / 3.0) + (V_tip * u) + (u * u)) * area;
     const double k          = liftPerCl / (2 * airDensity * sweptArea);
 
-    const double vi         = rotorInducedFlowSolver(heli, rotorIndex, blade.index, theta, V_climb, V_fwd, bladeVel, v_75, k, airfoil, mach, blade.ground);
+    const auto [vi, coefs]  = rotorInducedFlowSolver(heli, rotorIndex, blade.index, theta, V_climb, V_fwd, bladeVel, v_75, k, airfoil, mach, blade.ground);
 
     //All the air the blade meets: the disc's climb, the induced flow and its own motion
     const double airAngle    = atan2Deg(V_climb + vi + bladeVel, v_75);
-    const AirfoilCoefs coefs = airfoilCoefs(airfoil, theta - airAngle, mach);
 
     const double inflowAngle = atan2Deg(V_climb + vi, v_75);
     const double lift        = liftPerCl * coefs.lift;
