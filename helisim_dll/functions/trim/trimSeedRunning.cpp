@@ -39,10 +39,10 @@ Returns:
 namespace bmkhs {
 
 TrimLoad trimSeedRunning(Heli& heli) {
-    //The trim solve runs the simple rotor only - with the blade element rotor the engines idle
-    if (coreSettings().rotorModel == 1) {
+    //The trim solve does not settle a blade element rotor yet: the engines idle
+    if (TRIM_SOLVE_OFF) {
         std::vector<double> rotorTq;
-        for (const SimpleRotorRuntime& runtime : heli.simpleRotorRuntime) rotorTq.push_back(runtime.reqEngTorque);
+        for (const RotorRuntime& runtime : heli.rotorRuntime) rotorTq.push_back(runtime.reqEngTorque);
         return {0.0, rotorTq};
     }
     if (!heli.sim.placedInAir) {

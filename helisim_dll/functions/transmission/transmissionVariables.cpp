@@ -2,10 +2,11 @@
 Function: transmissionVariables
 
 Description:
-    Seeds the transmission: stopped.
+    Seeds the transmission, stopped, and loads the drivetrain's own drag.
 
 Parameters:
-    heli - The helicopter [Heli]
+    heli   - The helicopter [Heli]
+    config - The aircraft's HeliSim config [Config]
 
 Returns:
     Nothing
@@ -14,9 +15,11 @@ Returns:
 
 namespace bmkhs {
 
-void transmissionVariables(Heli& heli) {
+void transmissionVariables(Heli& heli, const Config& config) {
     heli.xmsnOutputRpm = 0.0;
     heli.xmsnDeltaRpm  = 0.0;
+    //Drivetrain drag - constant torque, as a fraction of each engine's 100% torque. 0 when not declared
+    heli.drivetrainDrag = getNumber(config, "drivetrainDrag");
 }
 
 }

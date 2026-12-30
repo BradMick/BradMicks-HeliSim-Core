@@ -39,10 +39,10 @@ void netNamesMake(Heli& heli) {
     std::string all;
     all += std::to_string(heli.systems.sysCircuits.size()) + ";";
     for (const std::string& name : names) all += name + ";";
-    all += std::to_string(heli.engineRuntime.size()) + "," + std::to_string(heli.simpleRotorRuntime.size()) + ","
+    all += std::to_string(heli.engineRuntime.size()) + "," + std::to_string(heli.rotorRuntime.size()) + ","
         + std::to_string(heli.suspension.wheelCompression.size()) + "," + std::to_string(heli.rotorState.rotorCone.size())
         + "," + std::to_string(heli.rotorState.rotorFlap.size());
-    for (const SimpleRotorRuntime& runtime : heli.simpleRotorRuntime) all += "," + std::to_string(runtime.bladeState.size());
+    for (const RotorRuntime& runtime : heli.rotorRuntime) all += "," + std::to_string(runtime.bladeState.size());
     heli.netLayout = static_cast<std::uint32_t>(VarHash{}(all) & 0xffffu);
 }
 
@@ -138,7 +138,7 @@ void netState(NetBits& net, Heli& heli) {
     //The drivetrain and the rotors
     net.whole(heli.xmsnOutputRpm);
     net.number(heli.xmsnDeltaRpm, -500.0, 500.0, 0.02);
-    for (SimpleRotorRuntime& r : heli.simpleRotorRuntime) {
+    for (RotorRuntime& r : heli.rotorRuntime) {
         net.whole(r.reqEngTorque);
         net.whole(r.reqEngTorqueInstant);
         net.whole(r.rtrThrust);

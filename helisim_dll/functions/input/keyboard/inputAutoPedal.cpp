@@ -152,8 +152,8 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     //The collective's pedal, + right: against the main rotor's torque, fading out with forward speed
     double feed = 0.0;
     if (input.autoPedalFeedGain != 0.0 && input.autoPedalFeedSpd > 0.0) {
-        const auto main   = std::find_if(heli.simpleRotors.begin(), heli.simpleRotors.end(), [](const SimpleRotor& r) { return r.type != TAIL; });
-        const double side = (main != heli.simpleRotors.end() && main->dir == CW) ? 1.0 : -1.0;
+        const auto main   = std::find_if(heli.rotors.begin(), heli.rotors.end(), [](const Rotor& r) { return r.type != TAIL; });
+        const double side = (main != heli.rotors.end() && main->dir == CW) ? 1.0 : -1.0;
         feed = side * input.autoPedalFeedGain * input.collectiveOutput * mathLinearInterp(InterpPair{{{0.0, 1.0}, {input.autoPedalFeedSpd, 0.0}}}, velFwd)[1];
         feed = std::clamp(feed, -1.0, 1.0);
     }

@@ -4,13 +4,13 @@ params ["_heli"];
 //The owner runs it, crewed or not - an empty aircraft finishes spooling up or down
 if (!local _heli) exitWith {};
 
-private _mainRotorGearRatio = ((_heli getVariable "bmkhs_simpleRotors") select 0) get "gearRatio";
+private _mainRotorGearRatio = ((_heli getVariable "bmkhs_rotors") select 0) get "gearRatio";
 
 //Every rotor is on the same drivetrain, each referred through its OWN gear ratio.
 private _rtrMoi = _heli getVariable "bmkhs_rtrMoi";
 private _jEng   = 0.0;
 {
-    private _gr = ((_heli getVariable "bmkhs_simpleRotors") select _forEachIndex) get "gearRatio";
+    private _gr = ((_heli getVariable "bmkhs_rotors") select _forEachIndex) get "gearRatio";
     if (_gr > 0.0) then { _jEng = _jEng + (_x / (_gr * _gr)) };
 } forEach _rtrMoi;
 private _outputRpm          = _heli getVariable "bmkhs_xmsnOutputRpm";

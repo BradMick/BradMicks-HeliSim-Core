@@ -53,8 +53,7 @@ void coreConfig(Heli& heli, const Config& config) {
     wingVariables(heli, config);
     //After the controls: the brake and lock controls it names must be declared
     suspensionVariables(heli, config);
-    transmissionVariables(heli);
-    simpleRotorVariables(heli, config);
+    transmissionVariables(heli, config);
     rotorVariables(heli, config);
     actuatorVariables(heli, config);
     //prestonVariables - not ported yet

@@ -17,7 +17,7 @@ Returns:
 
 double coreRotorRpm(int heli, int rotor) {
     const bmkhs::Heli& helicopter = bmkhs::coreHeli(heli);
-    if (rotor < 0 || rotor >= static_cast<int>(helicopter.simpleRotorRuntime.size())) return 0.0;
+    if (rotor < 0 || rotor >= static_cast<int>(helicopter.rotorRuntime.size())) return 0.0;
 
-    return helicopter.simpleRotorRuntime[rotor].rpm;
+    return helicopter.rotorRuntime[rotor].rpm;
 }

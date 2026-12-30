@@ -86,9 +86,9 @@ struct Carrier {
         close();
     }
     template <typename T>
-    void rotors(Heli& h, T SimpleRotorRuntime::*field) {
+    void rotors(Heli& h, T RotorRuntime::*field) {
         open();
-        for (SimpleRotorRuntime& runtime : h.simpleRotorRuntime) (*this)(runtime.*field);
+        for (RotorRuntime& runtime : h.rotorRuntime) (*this)(runtime.*field);
         close();
     }
 };

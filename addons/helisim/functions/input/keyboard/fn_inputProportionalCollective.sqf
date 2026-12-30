@@ -12,8 +12,8 @@ Description:
     used, the lever comes back under it, and the time returns second for second.
 
     The torque trails the lever, so its limit is met on the torque the lever is
-    heading for: the reading, by what the main rotors' drag tables give for the
-    lever over what they gave for it PROPCOLL_TQ_LAG ago.
+    heading for: the reading, by what the rotors ask of the engines now over what
+    they asked PROPCOLL_TQ_LAG ago.
 
     bmkhs_propCollState:
         off       not in use
@@ -53,11 +53,19 @@ private _heightAgl = (ASLToAGL getPosASL _heli) select 2;
 private _was       = _heli getVariable "bmkhs_propCollState";
 private _lever     = _heli getVariable "bmkhs_propCollLever";
 private _climbPrev = _heli getVariable "bmkhs_propCollClimbPrev";
+//Torque the rotors and the drivetrain's own drag ask of the engines, Nm at their shaft
+private _tqDemand = {
+    private _tq = 0.0;
+    { _tq = _tq + _x } forEach (_heli getVariable "bmkhs_reqEngTorque");
+    { _tq = _tq + ((_x get "refTq") * (_heli getVariable "bmkhs_drivetrainDrag")) } forEach (_heli getVariable "bmkhs_engines");
+    _tq
+};
+
 //Taking the lever, it starts from where it is. Its own, not collectiveOutput, which the mechanical lag trails.
 if (_was in ["off", "standby"]) then {
     _lever     = _heli getVariable "bmkhs_collectiveOutput";
     _climbPrev = _climb;
-    _heli setVariable ["bmkhs_propCollLagged", _lever];
+    _heli setVariable ["bmkhs_propCollTqLagged", call _tqDemand];
 };
 
 //Under this speed the height is held
@@ -118,37 +126,33 @@ if (_state == "level") then {
 /////////////////////////////////////////////////////////////////////////////////////////////
 private _vel   = _heli getVariable "bmkhs_velModelSpace";
 private _velXY = (vectorMagnitude [_vel select 0, _vel select 1, 0.0]) min VEL_VNE;
-private _coll  = ((_heli getVariable "bmkhs_fltCtrlCollOut") max 0.0) min 1.0;
-private _low   = (_coll - PROPCOLL_SLOPE_STEP) max 0.0;
-private _high  = (_coll + PROPCOLL_SLOPE_STEP) min 1.0;
 private _lift  = 0.0;
-//The rotors' drag at the lever and at the one the torque has yet to leave
-private _lagged = _heli getVariable "bmkhs_propCollLagged";
-_lagged = _lagged + (_lever - _lagged) * (1.0 - exp (0.0 - _deltaTime / PROPCOLL_TQ_LAG));
-_heli setVariable ["bmkhs_propCollLagged", _lagged];
-private _dragLever  = 0.0;
-private _dragLagged = 0.0;
 {
     if ((_x get "type") == MAIN) then {
-        private _map      = _x get "controlMap";
-        private _table    = _x get "liftCoefTable";
-        private _liftCoef = {
-            private _tableKey = if (_map isEqualTo []) then { _this } else { ([_map, _this] call bmkhs_fnc_mathLinearInterp) select 1 };
-            [_table, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D
+        //Blade lift per unit of lever, less what the inflow it draws takes back
+        private _radius   = _x get "bladeRadius";
+        private _tip      = (2.0 * pi) * (((_heli getVariable "bmkhs_xmsnOutputRpm") / (_x get "gearRatio")) / 60.0) * _radius;
+        if (_tip > 1.0) then {
+            private _flows    = (_heli getVariable "bmkhs_rotorInducedFlow") select _forEachIndex;
+            private _flow     = 0.0;
+            { _flow = _flow + (_x / (count _flows)) } forEach _flows;
+            private _through  = (_vel select 2) + _flow;
+            private _air      = (sqrt ((_velXY * _velXY) + (_through * _through))) max 1.0;
+            private _rho      = _heli getVariable "bmkhs_rho";
+            private _blades   = 0.5 * _rho * (_x get "numBlades") * (_x get "bladeChord") * _radius * BLADE_LIFT_SLOPE;
+            private _perRad   = _blades * (((_tip * _tip) / 3.0) + ((_velXY * _velXY) / 2.0));
+            private _perFlow  = _blades * _tip / 2.0;
+            private _flowPerN = 1.0 / (2.0 * _rho * pi * _radius * _radius * (_air + (_flow * _through / _air)));
+            _lift = _lift + ((rad ((_x get "collMax") - (_x get "collMin"))) * _perRad / ((1.0 + (_perFlow * _flowPerN)) max 1.0));
         };
-        private _dragTable = _x get "dragCoefTable";
-        private _dragCoef  = {
-            private _tableKey = if (_map isEqualTo []) then { _this } else { ([_map, _this] call bmkhs_fnc_mathLinearInterp) select 1 };
-            [_dragTable, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D
-        };
-        _dragLever  = _dragLever  + (_lever  call _dragCoef);
-        _dragLagged = _dragLagged + (_lagged call _dragCoef);
-        private _bladeVel = (2.0 * pi) * (((_heli getVariable "bmkhs_xmsnOutputRpm") / (_x get "gearRatio")) / 60.0) * (_x get "bladeRadius") * 0.75;
-        private _bladeDyn = 0.5 * (_heli getVariable "bmkhs_rho") * (_x get "bladeRadius") * (_x get "bladeChord") * (_bladeVel * _bladeVel);
-        _lift = _lift + ((_x get "numBlades") * _bladeDyn * (((_high call _liftCoef) - (_low call _liftCoef)) / (_high - _low)));
     };
-} forEach (_heli getVariable "bmkhs_simpleRotors");
-private _ahead       = if (_dragLagged > 0.0) then { _dragLever / _dragLagged } else { 1.0 };
+} forEach (_heli getVariable "bmkhs_rotors");
+//What the rotors and the drivetrain ask now over what they asked PROPCOLL_TQ_LAG ago: where the gauge is going
+private _demand = call _tqDemand;
+private _lagged = _heli getVariable "bmkhs_propCollTqLagged";
+_lagged = _lagged + (_demand - _lagged) * (1.0 - exp (0.0 - _deltaTime / PROPCOLL_TQ_LAG));
+_heli setVariable ["bmkhs_propCollTqLagged", _lagged];
+private _ahead       = if (_lagged > 0.0) then { _demand / _lagged } else { 1.0 };
 private _accPerLever = (_lift / ((_heli getVariable "bmkhs_gwt") max 1.0)) max PROPCOLL_ACC_MIN;
 
 /////////////////////////////////////////////////////////////////////////////////////////////

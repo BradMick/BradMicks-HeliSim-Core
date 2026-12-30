@@ -85,11 +85,10 @@
 #define VEL_VBE                 38.583  //75 kts
 #define VEL_VNE                 128.611 //250 kts
 #define VEL_VRS                 24.384
-#define ROTOR_WEIGHT_LIFT_LOSS  0.40    //lift lost per unit of gross weight over the rotor tables' fitted weight
-#define ROTOR_WEIGHT_LIFT_GAIN  0.80    //lift gained per unit of gross weight under it
 #define ISA_STD_DAY_AIR_DENSITY 1.225
 
 #define VRS_SCALAR_EXPONENT     0.3
+#define TRIM_SOLVE_OFF          true    //until the trim solve settles the rotors: a start in the air is not in trim
 
 //Vortex ring state warning bands. Metres per second of descent, because the flight model
 //works in metres - the feet per minute are what they were specified in. VEL_VRS is the
@@ -419,7 +418,6 @@
 #define PROPCOLL_KP                   2.0     //m/s2 of lift per m/s off the climb asked for
 #define PROPCOLL_KI                   1.0     //and per m/s off it, each second
 #define PROPCOLL_ACC_MIN              5.0     //m/s2 per unit of lever - the least the rotor is taken to give
-#define PROPCOLL_SLOPE_STEP           0.05    //lever either side that the lift tables are read at
 #define PROPCOLL_RATE_MAX             0.5     //lever/s, the most the loop moves it
 #define PROPCOLL_KEY_RATE             0.25    //lever/s, a key moving the lever itself, and the fastest it comes down over a limit
 #define PROPCOLL_LEVEL_CLIMB          0.254   //m/s - 50 fpm, under it the aircraft is level

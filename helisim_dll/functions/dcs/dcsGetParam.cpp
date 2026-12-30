@@ -30,8 +30,8 @@ double dcsGetParam(unsigned param) {
         const unsigned which = param % DCS_PARAM_ENGINE_STRIDE;
         if (which == DCS_PARAM_PROPELLER_RPM) return coreRotorRpm(DCS_HELI, rotor);
         if (which == DCS_PARAM_PROPELLER_INTEGRITY) {
-            if (rotor >= static_cast<int>(heli.simpleRotors.size())) return 1.0;
-            return std::clamp(1.0 - damageGet(heli, heli.simpleRotors[rotor].damageRole), 0.0, 1.0);
+            if (rotor >= static_cast<int>(heli.rotors.size())) return 1.0;
+            return std::clamp(1.0 - damageGet(heli, heli.rotors[rotor].damageRole), 0.0, 1.0);
         }
         return 0.0;
     }

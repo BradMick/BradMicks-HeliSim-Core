@@ -25,6 +25,43 @@ Returns:
 
 namespace bmkhs {
 
+//The first rotor of a kind's field; 0 where there is none
+static double rateOf(const std::vector<Rotor>& rotors, int kind, double Rotor::*field) {
+    for (const Rotor& rotor : rotors) if (rotor.type == kind) return rotor.*field;
+    return 0.0;
+}
+
+//The turn rates against what is typical of the aircraft's rateClass - to the log. An open range has no top.
+static void reportRates(Heli& heli, const std::vector<Rotor>& rotors, const std::string& rateClass) {
+    struct Range { double low; double high; };
+    struct Typical { const char* name; Range pitch; Range roll; Range yaw; bool open; };
+    static const Typical classes[] = {
+        {"cargo",   {10, 20}, {20,  40}, {20, 40}, false},
+        {"utility", {20, 35}, {40,  65}, {40, 60}, false},
+        {"light",   {30, 45}, {50,  80}, {50, 80}, false},
+        {"attack",  {35, 55}, {70, 110}, {60, 95}, true},
+    };
+    const Typical* typical = nullptr;
+    for (const Typical& each : classes) if (configSameName(each.name, rateClass)) typical = &each;
+    const auto line = [&](const char* axis, int kind, double Rotor::*field, Range Typical::*range) {
+        const double rate = rateOf(rotors, kind, field);
+        char text[96];
+        if (rate <= 0.0) {
+            std::snprintf(text, sizeof(text), "%s not declared", axis);
+        } else if (!typical) {
+            std::snprintf(text, sizeof(text), "%s %g", axis, rate);
+        } else {
+            const Range& r = typical->*range;
+            std::snprintf(text, sizeof(text), "%s %g, typical %g to %g%s: %s", axis, rate, r.low, r.high, typical->open ? "+" : "",
+                (rate < r.low) ? "under" : (!typical->open && rate > r.high) ? "over" : "within");
+        }
+        return std::string(text);
+    };
+    diagLog(heli, "[BMKHS] TURN RATES, class " + (rateClass.empty() ? std::string("not declared") : rateClass) + ", deg/s at full control: "
+        + line("pitch", MAIN, &Rotor::pitchRate, &Typical::pitch) + "; " + line("roll", MAIN, &Rotor::rollRate, &Typical::roll)
+        + "; " + line("yaw", TAIL, &Rotor::yawRate, &Typical::yaw));
+}
+
 void rotorVariables(Heli& heli, const Config& config) {
     const int numRotors = static_cast<int>(std::max(getNumber(config, "numRotors"), 0.0));
 
@@ -59,6 +96,12 @@ void rotorVariables(Heli& heli, const Config& config) {
         rotor.bladeMass        = getNumber(r, "bladeMass");
         rotor.hingeOffsetRatio = getNumber(r, "hingeOffsetRatio");
         rotor.droopAngle       = getNumber(r, "droopAngle");
+        //Never-exceed speed, kt - optional, 180 when not declared; held in m/s
+        rotor.vne              = (isNumber(r, "vne") ? getNumber(r, "vne") : 180.0) * KNOTS_TO_MPS;
+        rotor.pitchRate        = getNumber(r, "pitchRate");
+        rotor.rollRate         = getNumber(r, "rollRate");
+        rotor.yawRate          = getNumber(r, "yawRate");
+        rotor.damageRole       = getText(r, "damageRole");
         rotor.pitchMin = getNumber(r, "pitchMin");  rotor.pitchMid = getNumber(r, "pitchMid");  rotor.pitchMax = getNumber(r, "pitchMax");
         rotor.rollMin  = getNumber(r, "rollMin");   rotor.rollMid  = getNumber(r, "rollMid");   rotor.rollMax  = getNumber(r, "rollMax");
         rotor.collMin  = getNumber(r, "collMin");   rotor.collMid  = getNumber(r, "collMid");   rotor.collMax  = getNumber(r, "collMax");
@@ -79,6 +122,41 @@ void rotorVariables(Heli& heli, const Config& config) {
         heli.rotors.push_back(std::move(rotor));
     }
 
+    //The turn rates, deg/s: what a held key or full mouse travel asks
+    const auto keyRate = [&](RateCommand& rateCommand, const char* kindName, int kind, const char* fieldName, double Rotor::*field) {
+        const double rate = rateOf(heli.rotors, kind, field);
+        if (rate <= 0.0) {
+            utilConfigError(heli, std::string("[BMKHS] ROTOR CONFIG ERROR: the ") + kindName + " rotor's " + fieldName
+                + " is missing. The keys and mouse do nothing on that axis.");
+        }
+        rateCommand.rateHold = rate;
+        rateCommand.rateTap  = rate * RATECMD_TAP_SHARE;
+    };
+    keyRate(heli.input.rateCommandPitch, "main", MAIN, "pitchRate", &Rotor::pitchRate);
+    keyRate(heli.input.rateCommandRoll,  "main", MAIN, "rollRate",  &Rotor::rollRate);
+    keyRate(heli.input.rateCommandYaw,   "tail", TAIL, "yawRate",   &Rotor::yawRate);
+    reportRates(heli, heli.rotors, getText(config, "rateClass"));
+    //{normal low, normal high, high rotor, maximum}
+    heli.nrLimits = configNumbers(getArray(config, "nrLimits"));
+    //Cyclic against collective - {scale at the floor, collective at the floor, collective at full}.
+    //Empty when not declared, and they do not fade. Wheels declared without it is a config error.
+    heli.cyclicFade = configNumbers(getArray(config, "cyclicFade"));
+    if (heli.cyclicFade.size() != 3) {
+        if (isClass(config, "Wheels")) {
+            utilConfigError(heli, "[BMKHS] ROTOR CONFIG ERROR: Wheels declared but cyclicFade[] {scale at floor, collective"
+                " at floor, collective at full} is missing. Cyclic authority does not fade.");
+        }
+        heli.cyclicFade.clear();
+    }
+
+    //What the drivetrain, the gauges and the damage read
+    heli.rotorRuntime.assign(heli.rotors.size(), RotorRuntime{});
+    for (std::size_t i = 0; i < heli.rotors.size(); ++i) {
+        //Per main rotor blade: failure mode and track error
+        const Rotor& rotor = heli.rotors[i];
+        if (rotor.type == MAIN) heli.rotorRuntime[i].bladeState.assign(static_cast<std::size_t>(std::max(rotor.numBlades, 0)), BladeState{});
+    }
+
     //Sized as fn_rotorVariables sizes them: the running state is handed over array by array (coreCarried)
     RotorState& state = heli.rotorState;
     state = RotorState{};
@@ -95,12 +173,10 @@ void rotorVariables(Heli& heli, const Config& config) {
         state.rotorBladeAzimuth.emplace_back(count, 0.0);
     }
 
-    //The torque and thrust go in the simple rotors' places, which the drivetrain reads
-    if (heli.simpleRotorRuntime.size() < heli.rotors.size()) lacks("a simple rotor for each");
     heli.rotorConfigured = numRotors > 0 && missing.empty();
-    if (coreSettings().rotorModel == 1 && !heli.rotorConfigured) {
+    if (!heli.rotorConfigured) {
         utilConfigError(heli, "[BMKHS] ROTOR CONFIG ERROR: helisim_rotor.hpp is missing "
-            + (missing.empty() ? std::string("numRotors") : missing) + ". The BET rotor does nothing.");
+            + (missing.empty() ? std::string("numRotors") : missing) + ". The rotors do nothing.");
     }
 }
 

@@ -46,7 +46,7 @@ const Carried CARRIED[] = {
     {"bmkhs_engFailureResult",  [](Carrier& c, Heli& h) { c(h.damage.engFailureResult); }},
     {"bmkhs_bladeState",        [](Carrier& c, Heli& h) {
         c.open();
-        for (SimpleRotorRuntime& rotor : h.simpleRotorRuntime) {
+        for (RotorRuntime& rotor : h.rotorRuntime) {
             c.open();
             for (BladeState& blade : rotor.bladeState) {
                 c.open();

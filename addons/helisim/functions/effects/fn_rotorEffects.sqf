@@ -115,7 +115,7 @@ if (_velXYNoWind < 12.35 && _inputRPM > EPSILON && !_isOnGnd) then {  //must be 
     };
 };
 //Retreating blade stall warning - an N-per-rev vibration building from 5/6 Vne to Vne
-private _main = (_heli getVariable "bmkhs_simpleRotors") select {(_x get "type") == MAIN};
+private _main = (_heli getVariable "bmkhs_rotors") select {(_x get "type") == MAIN};
 if (_main isNotEqualTo []) then {
     _main = _main select 0;
     private _vne      = _main get "vne";

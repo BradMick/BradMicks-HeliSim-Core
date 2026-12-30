@@ -99,7 +99,7 @@ _heli setVariable ["bmkhs_partsLost", _lost];
 //Main rotor
 if (random 1.0 >= _gained * GSTRESS_EVENT_SCALE) exitWith {};
 
-private _rotors = _heli getVariable "bmkhs_simpleRotors";
+private _rotors = _heli getVariable "bmkhs_rotors";
 private _states = _heli getVariable "bmkhs_bladeState";
 private _mains  = [];
 { if ((_x get "type") == MAIN) then { _mains pushBack _forEachIndex } } forEach _rotors;

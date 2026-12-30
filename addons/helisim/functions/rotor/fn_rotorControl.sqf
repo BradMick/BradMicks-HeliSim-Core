@@ -3,7 +3,7 @@
 params ["_heli", "_rotor"];
 
 //The cyclic: the trim is the input's zero, so the same input is the same travel from any trim, a full one a full 1. What the SAS, the
-//holds and the mixing add stays as it is. As fn_simpleRotorControl
+//holds and the mixing add stays as it is.
 private _fromTrim = {
 	params ["_input", "_trim", "_control"];
 	_trim + ((_input max -1.0) min 1.0) + (_control - ([_input, _trim] call bmkhs_fnc_inputFromTrim))

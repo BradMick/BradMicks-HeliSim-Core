@@ -2,6 +2,12 @@
 
 ## 1.7.0.0
 
+### The simple rotor is gone
+- **Core flies one rotor, the blade element rotor, on every aircraft.** The simple rotor and the Rotor Model setting are out of the SQF and the DLL. **Every pack needs its `helisim_rotor.hpp`** as the guide's "The blade element rotor" has it; without one the aircraft has no rotors, and Core says so. Only the AH-64D has it. The rotor's own numbers are the same to the last digit. NOT FLOWN.
+- **`helisim_rotor.hpp` declares what the simple rotor's file did for the whole aircraft:** `nrLimits[]`, `cyclicFade[]` and `rateClass`, `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail, and each rotor's `damageRole`. No longer read: `numSimpleRotors`, `class SimpleRotors`, `fitGrossMass`, `controlScheme`. A tandem has no rotor model until the MH-47G is converted.
+- **The proportional collective works out the lift and the torque from the blades,** in place of the simple rotor's tables: the lift the lever gives from their size, speed and inflow, within 8% of the rig from the hover to 120 kt on the AH-64D, and where the torque is going from what the rotors ask of the engines. NOT FLOWN.
+- The flight log has no `rotorModel` or `lct` column.
+
 ### Core's DLL in Arma - a test
 - **Core flies whole on its DLL in Arma:** the flight model, engines, systems, switches, SAS, holds and flight director, fuel, weight, damage and
   wheels. The Core: SQF / DLL key (End) or the Core setting under Testing switches it in flight. BattlEye off. Every aircraft but a tandem; no pack

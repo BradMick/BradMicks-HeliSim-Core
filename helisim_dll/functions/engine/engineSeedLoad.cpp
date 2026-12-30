@@ -27,7 +27,7 @@ namespace bmkhs {
 
 void engineSeedLoad(Heli& heli, double torque, const std::vector<double>& rotorTq) {
     //The transmission's filtered demand, already settled
-    for (std::size_t r = 0; r < rotorTq.size(); ++r) heli.simpleRotorRuntime[r].reqEngTorque = rotorTq[r];
+    for (std::size_t r = 0; r < rotorTq.size(); ++r) heli.rotorRuntime[r].reqEngTorque = rotorTq[r];
 
     //The collective as the governor reads it
     const double coll = std::clamp(heli.input.collectiveOutput + heli.fmc.fmcAltHoldCollOut, 0.0, 1.0);

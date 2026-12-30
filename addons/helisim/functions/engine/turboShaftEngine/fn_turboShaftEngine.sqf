@@ -121,7 +121,7 @@ if (bmkhs_sysDebug) then {
         private _swSeen = _heli getVariable [_swKey, 0];
         _heli setVariable [_swKey, 0];
         diag_log text format [
-            "GTDIAG eng=%25 t=%1 lvr=%2 sw=%3 swSeen=%26 latch=%27 fuel=%4 run=%5 crank=%6 spool=%7 ng=%8->%9 np=%10->%11 clutch=%12 nrFrac=%13 nc=%14 pr=%15 mdot=%16 t3=%28 t4=%29 t45=%30 t5=%31 vin=%32 share=%17 tq=%18 Nr=%19 tgt=%20 state=%21 dt=%22 trip=%23 rtrMdl=%24",
+            "GTDIAG eng=%24 t=%1 lvr=%2 sw=%3 swSeen=%25 latch=%26 fuel=%4 run=%5 crank=%6 spool=%7 ng=%8->%9 np=%10->%11 clutch=%12 nrFrac=%13 nc=%14 pr=%15 mdot=%16 t3=%27 t4=%28 t45=%29 t5=%30 vin=%31 share=%17 tq=%18 Nr=%19 tgt=%20 state=%21 dt=%22 trip=%23",
             time toFixed 2, _lever, _sw, _fuelCmd toFixed 4,
             _running, _cranking, _spooling,
             _ng toFixed 4, _ngNew toFixed 4,
@@ -131,7 +131,7 @@ if (bmkhs_sysDebug) then {
             _tqOut toFixed 1,
             _xmsnRpm toFixed 0,
             _tgt toFixed 0, _state, _deltaTime toFixed 4,
-            _tripped, bmkhs_rotorModel, _index + 1,
+            _tripped, _index + 1,
             _swSeen, _heli getVariable "bmkhs_engState" select _index,
             (_t3 - DEG_C_TO_KELVIN) toFixed 1, (_t4 - DEG_C_TO_KELVIN) toFixed 1,
             (_t45 - DEG_C_TO_KELVIN) toFixed 1, (_t5 - DEG_C_TO_KELVIN) toFixed 1, _inletVel toFixed 1

@@ -50,10 +50,10 @@ bool perEngine(const Heli& heli, int index, double EngineRuntime::*field, double
 const Published PUBLISHED[] = {
     //Nr, 1.0 = 100%
     {"bmkhs_rtrRpm", [](const Heli& h, int i, double& v) { return single(i, h.state.rtrRpm, v); }},
-    //Each simple rotor's first blade, deg clockwise from above
+    //Each rotor's first blade, deg clockwise from above
     {"bmkhs_rtrAzimuth", [](const Heli& h, int i, double& v) {
-        if (i < 0 || i >= static_cast<int>(h.simpleRotorRuntime.size())) return false;
-        v = h.simpleRotorRuntime[i].rtrAzimuth;
+        if (i < 0 || i >= static_cast<int>(h.rotorRuntime.size())) return false;
+        v = h.rotorRuntime[i].rtrAzimuth;
         return true;
     }},
     //What the rotors get: pitch + forward, roll + left, yaw + right pedal, each -1..1; collective 0..1

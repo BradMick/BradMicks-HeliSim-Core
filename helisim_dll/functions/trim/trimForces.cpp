@@ -49,7 +49,7 @@ TrimForces trimForces(const Heli& heli, const TrimControls& controls) {
 
     std::vector<double> rotorTq;
     double demand = 0.0;
-    for (const SimpleRotorRuntime& runtime : trial.simpleRotorRuntime) {
+    for (const RotorRuntime& runtime : trial.rotorRuntime) {
         rotorTq.push_back(runtime.reqEngTorqueInstant);
         demand += runtime.reqEngTorqueInstant;
     }

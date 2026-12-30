@@ -21,7 +21,7 @@ params ["_heli"];
 
 if (vehicle player != _heli || {cameraView != "INTERNAL"}) exitWith {};
 
-private _rotors   = _heli getVariable "bmkhs_simpleRotors";
+private _rotors   = _heli getVariable "bmkhs_rotors";
 private _xmsnRpm  = _heli getVariable "bmkhs_xmsnOutputRpm";
 private _severity = 0.0;
 private _freq     = 0.0;

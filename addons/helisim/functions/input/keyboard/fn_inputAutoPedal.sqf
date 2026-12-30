@@ -145,7 +145,7 @@ private _onSkids = _onGround && {!_wheels} && {_regime == "hdg"};
 (_heli getVariable "bmkhs_autoPedalCollective") params ["_feedGain", "_feedSpd"];
 private _feed = 0.0;
 if (_feedGain != 0.0 && {_feedSpd > 0.0}) then {
-    private _rotors = _heli getVariable "bmkhs_simpleRotors";
+    private _rotors = _heli getVariable "bmkhs_rotors";
     private _main   = _rotors findIf {(_x get "type") != TAIL};
     private _side   = [-1.0, 1.0] select (_main > -1 && {((_rotors select _main) get "dir") == CW});
     _feed = _side * _feedGain * (_heli getVariable "bmkhs_collectiveOutput") * (([[[0.0, 1.0], [_feedSpd, 0.0]], _velFwd] call bmkhs_fnc_mathLinearInterp) select 1);

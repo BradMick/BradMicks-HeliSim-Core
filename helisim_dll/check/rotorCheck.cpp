@@ -23,15 +23,13 @@ int main(int argc, char** argv) {
         return 1;
     }
     const Config& config = *configClass(file, "BMKHS_HeliSim");
-    coreSettings().rotorModel = 1;
 
     Heli heli;
     airfoilVariables(heli, config);
-    simpleRotorVariables(heli, config);
     rotorVariables(heli, config);
     if (!heli.rotorConfigured) {
         for (const std::string& line : heli.configErrors) std::printf("%s\n", line.c_str());
-        std::printf("the BET rotor is not configured\n");
+        std::printf("the rotors are not configured\n");
         return 1;
     }
 
@@ -68,7 +66,7 @@ int main(int argc, char** argv) {
             rotor(heli, r, heli.rotors[r]);
             if (frame % 10 == 9) {
                 std::printf("%d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n", frame, r, heli.force.x, heli.force.y, heli.force.z,
-                    heli.moment.x, heli.moment.y, heli.moment.z, heli.simpleRotorRuntime[r].rtrThrust, heli.rotorState.rotorReactionTorque[r]);
+                    heli.moment.x, heli.moment.y, heli.moment.z, heli.rotorRuntime[r].rtrThrust, heli.rotorState.rotorReactionTorque[r]);
             }
         }
     }

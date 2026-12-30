@@ -116,8 +116,8 @@ void repair(Heli& heli) {
     if (!full) return;
 
     for (const std::string& part : heli.partsLost) utilNotify(heli, "partLost", {part, false});
-    for (std::size_t r = 0; r < heli.simpleRotorRuntime.size(); ++r) {
-        std::vector<BladeState>& blades = heli.simpleRotorRuntime[r].bladeState;
+    for (std::size_t r = 0; r < heli.rotorRuntime.size(); ++r) {
+        std::vector<BladeState>& blades = heli.rotorRuntime[r].bladeState;
         for (std::size_t b = 0; b < blades.size(); ++b) {
             if (blades[b].failureMode == BLADE_SEPARATED) {
                 utilNotify(heli, "partLost", {"rotor" + std::to_string(r) + "_blade" + std::to_string(b + 1), false});

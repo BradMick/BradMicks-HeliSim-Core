@@ -158,13 +158,6 @@ _heli setVariable ["bmkhs_windSpeed",   _windSpeed];
 _heli setVariable ["bmkhs_windDirFrom", _windDirFrom];
 
 //World-space wind and the gust on it, for the airspeed fn_stateVelocities works out
-private _velWindWorldSpace = [0.0, 0.0, 0.0];
-private _velGustWorldSpace = [0.0, 0.0, 0.0];
-
-if (bmkhs_rotorModel == 0) then {
-    _velWindWorldSpace = _windFelt;
-    _velGustWorldSpace = [_heli, _windFelt, _agl, _deltaTime] call bmkhs_fnc_environmentGusts;
-};
-
-_heli setVariable ["bmkhs_velWindWorldSpace", _velWindWorldSpace];
-_heli setVariable ["bmkhs_velGustWorldSpace", _velGustWorldSpace];
+//The rotors fly in still air; the cockpit still reads the wind
+_heli setVariable ["bmkhs_velWindWorldSpace", [0.0, 0.0, 0.0]];
+_heli setVariable ["bmkhs_velGustWorldSpace", [0.0, 0.0, 0.0]];

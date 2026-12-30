@@ -34,7 +34,7 @@ double rotorGroundEffectSolver(Heli& heli, int rotorIndex, const Rotor& rotor, c
     const double hubASL     = sim.posWorld.z + (vectorCrossProduct(sim.vectorDir, sim.vectorUp).z * pos.x)
                             + (sim.vectorDir.z * pos.y) + (sim.vectorUp.z * pos.z);
     const double hubHeight  = hubASL - surfaceASL;
-    heli.simpleRotorRuntime[rotorIndex].hubHeight = std::max(hubHeight, 0.0);
+    heli.rotorRuntime[rotorIndex].hubHeight = std::max(hubHeight, 0.0);
 
     //The induced flow of the rotor as a whole, last frame's
     const std::vector<double>& blades = heli.rotorState.rotorInducedFlow[rotorIndex];

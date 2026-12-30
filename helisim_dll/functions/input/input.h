@@ -150,7 +150,7 @@ struct Input {
     //Proportional collective
     PropCollState propCollState = PropCollState::off;
     double propCollLever = 0.0;         //where it has the lever
-    double propCollLagged = 0.0;        //the lever as the torque has it, PROPCOLL_TQ_LAG behind
+    double propCollTqLagged = 0.0;      //the torque asked of the engines, PROPCOLL_TQ_LAG behind, Nm
     double propCollCmd = 0.0;           //climb asked for, m/s
     double propCollClimbPrev = 0.0;     //climb last frame, m/s
     double propCollPress = 0.0;         //the lever when the key went down

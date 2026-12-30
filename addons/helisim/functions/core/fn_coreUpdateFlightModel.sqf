@@ -2,11 +2,7 @@
 
 params ["_heli"];
 
-if (bmkhs_rotorModel == 1) then {
-    [_heli] call bmkhs_fnc_rotorUpdate;
-} else {
-    [_heli] call bmkhs_fnc_simpleRotorUpdate;
-};
+[_heli] call bmkhs_fnc_rotorUpdate;
 private _rotorsDone = diag_tickTime;
 
 //Fuselage

@@ -25,7 +25,7 @@ RotorFeather rotorControl(const Heli& heli, const Rotor& rotor) {
     const double collInput  = heli.input.fltCtrlCollOut;
 
     //The cyclic: the trim is the input's zero, so the same input is the same travel from any trim, a full one a full 1. What the SAS,
-    //the holds and the mixing add stays as it is. As simpleRotorControl
+    //the holds and the mixing add stays as it is.
     const auto fromTrim = [](double input, double trim, double control) {
         return trim + std::clamp(input, -1.0, 1.0) + (control - inputFromTrim(input, trim));
     };

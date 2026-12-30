@@ -75,7 +75,7 @@ _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 0.0];
 //Proportional collective
 _heli setVariable ["bmkhs_propCollState",     "off"];   //off | standby | ground | climb | descend | level | hold | cruise | lowering | direct
 _heli setVariable ["bmkhs_propCollLever",     0.0];     //where it has the lever
-_heli setVariable ["bmkhs_propCollLagged",    0.0];     //the lever as the torque has it, PROPCOLL_TQ_LAG behind
+_heli setVariable ["bmkhs_propCollTqLagged",  0.0];     //the torque asked of the engines, PROPCOLL_TQ_LAG behind, Nm
 _heli setVariable ["bmkhs_propCollCmd",       0.0];     //climb asked for, m/s
 _heli setVariable ["bmkhs_propCollClimbPrev", 0.0];     //climb last frame, m/s
 _heli setVariable ["bmkhs_propCollPress",     0.0];     //the lever when the key went down
@@ -90,7 +90,7 @@ _heli setVariable ["bmkhs_propCollWindows",   createHashMap];   //the time used 
 _heli setVariable ["bmkhs_rateCommandPitchRest", false];
 _heli setVariable ["bmkhs_rateCommandRollRest",  false];
 //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains.
-//The rates a tap and a hold ask are the rotors': bmkhs_fnc_simpleRotorVariables
+//The rates a tap and a hold ask are the rotors': bmkhs_fnc_rotorVariables
 {
     _heli setVariable ["bmkhs_rateCommand" + _x + "Ref",  0.0];
     _heli setVariable ["bmkhs_rateCommand" + _x + "Held", 0.0];

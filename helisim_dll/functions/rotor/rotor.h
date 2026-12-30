@@ -31,18 +31,43 @@ struct Rotor {
     double bladeMass = 0.0;             //kg, one blade
     double hingeOffsetRatio = 0.0;      //the flap hinge's distance from the mast over bladeRadius
     double droopAngle = 0.0;            //the droop stop below flat, deg
+    double vne = 0.0;                   //never-exceed speed, m/s; 180 kt when not declared
+    //The turn rates a held key asks, deg/s - pitch and roll a main rotor's, yaw a tail's
+    double pitchRate = 0.0;
+    double rollRate = 0.0;
+    double yawRate = 0.0;
     //Blade pitch ranges, deg - min, mid, max
     double pitchMin = 0.0, pitchMid = 0.0, pitchMax = 0.0;
     double rollMin = 0.0, rollMid = 0.0, rollMax = 0.0;     //left -, right +
     double collMin = 0.0, collMid = 0.0, collMax = 0.0;
     std::string hitPoint;
+    std::string damageRole;
     //A main rotor's alone, all optional
     double groundEffect = 0.0;          //how strong the ground is under it; 0 for none
     std::vector<std::array<double, 2>> torqueCorrection;    //{airspeed m/s, times its torque}; kt in the pack
     std::vector<std::array<double, 2>> sideForceCorrection; //{airspeed m/s, share of its torque over its radius}; kt in the pack
 };
 
-//What the rotors carry frame to frame. Each is the SQF's array of the same name, one entry to a rotor
+//One main rotor blade's damage
+struct BladeState {
+    int failureMode = 0;                //as gStress.hpp numbers them; BLADE_OK is sound
+    double trackError = 0.0;
+};
+
+//What the drivetrain, the gauges and the damage read of one rotor - its slot in each of the SQF's per-rotor arrays
+struct RotorRuntime {
+    double reqEngTorque = 0.0;          //what it asks of the engines, at their shaft, Nm
+    double reqEngTorqueInstant = 0.0;   //the same this frame, before its filter, Nm
+    double rtrThrust = 0.0;             //N
+    double rtrMoi = 0.0;                //kg m2 at the rotor
+    double rtrAzimuth = 0.0;            //deg
+    double rtrImbalance = 0.0;          //N
+    std::vector<BladeState> bladeState; //per blade, main rotors only
+    double rpm = 0.0;                   //what it turned at this frame - kept for coreRotorRpm, C++ only
+    double hubHeight = 0.0;             //its hub's height over what is under the aircraft, m - for dcsDebugWatch, C++ only
+};
+
+//What the blades carry frame to frame. Each is the SQF's array of the same name, one entry to a rotor
 struct RotorState {
     std::vector<double> rotorCone;                          //deg
     std::vector<double> rotorConeRate;                      //rad/s

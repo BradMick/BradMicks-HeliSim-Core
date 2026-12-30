@@ -70,9 +70,6 @@
     <Filter Include="functions\rotor">
       <UniqueIdentifier>{3DD49C05-F992-4D64-A51C-B6AB86F12446}</UniqueIdentifier>
     </Filter>
-    <Filter Include="functions\simpleRotor">
-      <UniqueIdentifier>{14120E91-6450-4B00-9B13-EAD231EA1B7A}</UniqueIdentifier>
-    </Filter>
     <Filter Include="functions\state">
       <UniqueIdentifier>{C825A3BA-4F06-4095-BAB5-97D1BA630D53}</UniqueIdentifier>
     </Filter>
@@ -153,9 +150,6 @@
     </ClInclude>
     <ClInclude Include="functions\rotor\rotor.h">
       <Filter>functions\rotor</Filter>
-    </ClInclude>
-    <ClInclude Include="functions\simpleRotor\simpleRotor.h">
-      <Filter>functions\simpleRotor</Filter>
     </ClInclude>
     <ClInclude Include="functions\state\state.h">
       <Filter>functions\state</Filter>
@@ -527,21 +521,6 @@
     </ClCompile>
     <ClCompile Include="functions\rotor\rotorVariables.cpp">
       <Filter>functions\rotor</Filter>
-    </ClCompile>
-    <ClCompile Include="functions\simpleRotor\simpleRotor.cpp">
-      <Filter>functions\simpleRotor</Filter>
-    </ClCompile>
-    <ClCompile Include="functions\simpleRotor\simpleRotorControl.cpp">
-      <Filter>functions\simpleRotor</Filter>
-    </ClCompile>
-    <ClCompile Include="functions\simpleRotor\simpleRotorTorque.cpp">
-      <Filter>functions\simpleRotor</Filter>
-    </ClCompile>
-    <ClCompile Include="functions\simpleRotor\simpleRotorUpdate.cpp">
-      <Filter>functions\simpleRotor</Filter>
-    </ClCompile>
-    <ClCompile Include="functions\simpleRotor\simpleRotorVariables.cpp">
-      <Filter>functions\simpleRotor</Filter>
     </ClCompile>
     <ClCompile Include="functions\state\stateAccelerations.cpp">
       <Filter>functions\state</Filter>

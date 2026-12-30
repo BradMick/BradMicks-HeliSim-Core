@@ -67,8 +67,7 @@ _heli setVariable ["bmkhs_useCoreRigidBody",    getNumber (_config >> "useCoreRi
 [_heli, _config] call bmkhs_fnc_wingVariables;
 //After the controls: the brake and lock controls it names must be declared
 [_heli, _config] call bmkhs_fnc_suspensionVariables;
-[_heli] call bmkhs_fnc_transmissionVariables;
-[_heli, _config] call bmkhs_fnc_simpleRotorVariables;
+[_heli, _config] call bmkhs_fnc_transmissionVariables;
 [_heli, _config] call bmkhs_fnc_rotorVariables;
 [_heli, _config] call bmkhs_fnc_actuatorVariables;
 [_heli] call bmkhs_fnc_prestonVariables;

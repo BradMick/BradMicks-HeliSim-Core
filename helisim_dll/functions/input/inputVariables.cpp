@@ -68,7 +68,7 @@ void inputVariables(Heli& heli, const Config& config) {
     //Proportional collective
     input.propCollState     = PropCollState::off;
     input.propCollLever     = 0.0;
-    input.propCollLagged    = 0.0;
+    input.propCollTqLagged  = 0.0;
     input.propCollCmd       = 0.0;
     input.propCollClimbPrev = 0.0;
     input.propCollPress     = 0.0;
@@ -80,7 +80,7 @@ void inputVariables(Heli& heli, const Config& config) {
     input.propCollWindows.clear();
 
     //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains.
-    //The rates a tap and a hold ask are the rotors': simpleRotorVariables.
+    //The rates a tap and a hold ask are the rotors': rotorVariables.
     //Resting, the FMC has the axis.
     for (auto [rateCommand, axis] : {std::pair{&input.rateCommandPitch, "Pitch"}, std::pair{&input.rateCommandRoll, "Roll"},
                                      std::pair{&input.rateCommandYaw, "Yaw"}}) {

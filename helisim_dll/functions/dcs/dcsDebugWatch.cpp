@@ -37,7 +37,7 @@ unsigned long long dcsDebugWatch(int, char* buffer, unsigned long long size) {
     const bmkhs::Input& input = heli.input;
     const double told = dcs.internalFuel.told + dcs.externalFuel.told;
     const auto lb = [](double kg) { return kg * KG_TO_LBS; };
-    const double hub  = heli.simpleRotorRuntime.empty() ? 0.0 : heli.simpleRotorRuntime[0].hubHeight;
+    const double hub  = heli.rotorRuntime.empty() ? 0.0 : heli.rotorRuntime[0].hubHeight;
     //The guns' rounds by side, and what Core adds for them
     double roundsLeft  = 0.0;
     double roundsRight = 0.0;

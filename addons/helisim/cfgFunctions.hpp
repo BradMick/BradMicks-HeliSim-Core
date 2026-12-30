@@ -301,14 +301,6 @@ class CfgFunctions
             class rotorEffects {R;};
             class damageEffects {R;};
         };
-        class simpleRotor {
-            file = "\bmkhs_helisim\functions\simpleRotor";
-            class simpleRotor {R;};
-            class simpleRotorControl {R;};
-            class simpleRotorTorque {R;};
-            class simpleRotorUpdate {R;};
-            class simpleRotorVariables {R;};
-        };
         class rigidBody {
             file = "\bmkhs_helisim\functions\rigidBody";
             class rigidBodyContact {R;};

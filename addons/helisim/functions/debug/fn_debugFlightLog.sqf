@@ -55,7 +55,7 @@ private _sysVars = [];
     forEach ["bmkhs_sysProducers", "bmkhs_sysConverters", "bmkhs_sysStorage", "bmkhs_sysNamed", "bmkhs_sysConsumers"];
 
 private _cols = [
-    "t", "id", "type", "rotorModel",
+    "t", "id", "type",
     "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "pressHpa", "rho", "dewC", "gustKts", "rainMmH", "rainC",
     "vsFpm", "pitch", "bank", "hdg", "betaG", "betaDeg",
     "pRateDps", "rRateDps", "yRateDps", "angAcc", "loadFactorG",
@@ -72,7 +72,7 @@ private _cols = [
     "atMode", "atSpdKts", "atCyc", "atRoll",
     "pcState", "pcFpm", "pcRoom",
     "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
-    "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps", "steps", "stepMs",
+    "engOn", "engState", "engOverspeed", "engTqTimer", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps", "steps", "stepMs",
     "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs",
     "stateMs", "fuelMassMs", "enginesMs", "systemsMs", "rotorsMs", "surfacesMs", "wheelsMs", "rigidBodyMs",
     "effectsMs", "displaysMs", "logMs", "readoutMs", "packMs", "core", "dllPackMs", "dllCallMs", "dllUnpackMs", "forces"
@@ -183,7 +183,6 @@ private _tgtUnits = createHashMapFromArray [["ralt", METERS_TO_FEET], ["alt", ME
 private _row = [
     time toFixed 2, netId _heli, typeOf _heli,
     //The Rotor Model setting this frame - it can change in flight
-    ["Simple", "BET"] select bmkhs_rotorModel,
     (((_heli getVariable "bmkhs_velModelSpace") select 1) * MPS_TO_KNOTS) toFixed 1,
     ((_heli getVariable "bmkhs_gndSpeed") * MPS_TO_KNOTS) toFixed 1,
     (((getPosASL _heli) select 2) * METERS_TO_FEET) toFixed 1,
@@ -248,8 +247,6 @@ private _row = [
     (_heli getVariable ["bmkhs_engState", []]) joinString "|",
     ((_heli getVariable ["bmkhs_engineOverspeed", []]) apply {_x call _b}) joinString "|",
     ((_heli getVariable ["bmkhs_engTqTimer", []]) apply {_x toFixed 1}) joinString "|",
-    //LCT position per rotor, deg
-    ((_heli getVariable ["bmkhs_simpleRotors", []]) apply {(_x getOrDefault ["lctPos", 0]) toFixed 2}) joinString "|",
     //Mass, CoM and boundingCenter, model space m x|y|z - what the rig trims about
     (getMass _heli) toFixed 0,
     ((getCenterOfMass _heli) apply {_x toFixed 3}) joinString "|",

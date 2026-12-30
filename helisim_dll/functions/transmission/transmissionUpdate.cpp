@@ -24,14 +24,14 @@ namespace bmkhs {
 void transmissionUpdate(Heli& heli) {
     //Every rotor is on the same drivetrain, each referred through its OWN gear ratio.
     double jEng = 0.0;
-    for (std::size_t i = 0; i < heli.simpleRotors.size(); ++i) {
-        const double gr = heli.simpleRotors[i].gearRatio;
-        if (gr > 0.0) jEng += heli.simpleRotorRuntime[i].rtrMoi / (gr * gr);
+    for (std::size_t i = 0; i < heli.rotors.size(); ++i) {
+        const double gr = heli.rotors[i].gearRatio;
+        if (gr > 0.0) jEng += heli.rotorRuntime[i].rtrMoi / (gr * gr);
     }
     double outputRpm = heli.xmsnOutputRpm;
 
     double totTq = 0.0;
-    for (const SimpleRotorRuntime& rotor : heli.simpleRotorRuntime) totTq += rotor.reqEngTorque;
+    for (const RotorRuntime& rotor : heli.rotorRuntime) totTq += rotor.reqEngTorque;
 
     //Only an engaged freewheel drives the rotor - a decoupled turbine turns nothing.
     double engInputTq = 0.0;

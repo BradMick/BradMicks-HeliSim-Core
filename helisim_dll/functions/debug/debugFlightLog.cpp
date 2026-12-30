@@ -111,7 +111,7 @@ void debugFlightLog(Heli& heli) {
     //The flight director's targets, the damage roles and the systems' variables add columns as the SQF
     //builds them - none until those groups are ported
     const std::vector<std::string> cols = {
-        "t", "id", "type", "rotorModel",
+        "t", "id", "type",
         "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "pressHpa", "rho", "dewC", "gustKts", "rainMmH", "rainC",
         "vsFpm", "pitch", "bank", "hdg", "betaG", "betaDeg",
         "pRateDps", "rRateDps", "yRateDps", "angAcc", "loadFactorG",
@@ -128,7 +128,7 @@ void debugFlightLog(Heli& heli) {
         "atMode", "atSpdKts", "atCyc", "atRoll",
         "pcState", "pcFpm", "pcRoom",
         "fdModes", "fdFpm", "fdWantPitch", "fdWantBank", "fdTqRoom",
-        "engOn", "engState", "engOverspeed", "engTqTimer", "lct", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps", "steps", "stepMs",
+        "engOn", "engState", "engOverspeed", "engTqTimer", "massKg", "com", "bc", "stabDeg", "rigidBody", "fps", "steps", "stepMs",
         "coreMs", "controlMs", "physicsMs", "frameMs", "gameMs",
         "stateMs", "fuelMassMs", "enginesMs", "systemsMs", "rotorsMs", "surfacesMs", "wheelsMs", "rigidBodyMs",
         "effectsMs", "displaysMs", "logMs", "readoutMs", "packMs", "core", "dllPackMs", "dllCallMs", "dllUnpackMs", "forces"
@@ -151,12 +151,11 @@ void debugFlightLog(Heli& heli) {
     const auto rollIn  = [&input](CyclicScheme scheme) { return fixed(input.rollBinds.of(scheme).position(), 3); };
     const auto pedalIn = [&input](PedalScheme scheme) { return fixed(input.pedalBinds.of(scheme).position(), 3); };
 
-    std::vector<std::string> engStates, overspeeds, lcts;
+    std::vector<std::string> engStates, overspeeds;
     for (const EngineRuntime& e : heli.engineRuntime) {
         engStates.push_back(engStateName(e.engState));
         overspeeds.push_back(flag(e.engineOverspeed));
     }
-    for (const SimpleRotorRuntime& runtime : heli.simpleRotorRuntime) lcts.push_back(fixed(runtime.lctPos.value_or(0.0), 2));
 
     //Every force generator's rows this frame, summed per generator (a rotor's blades together):
     //name:Fx|Fy|Fz|Mx|My|Mz, model space N and Nm about the CoM
@@ -182,7 +181,7 @@ void debugFlightLog(Heli& heli) {
 
     const std::string blank;
     const std::vector<std::string> row = {
-        fixed(time, 2), blank, blank, (coreSettings().rotorModel == 1) ? "BET" : "Simple",
+        fixed(time, 2), blank, blank,
         fixed(state.velModelSpace.y * MPS_TO_KNOTS, 1),
         fixed(state.gndSpeed * MPS_TO_KNOTS, 1),
         fixed(heli.sim.posASL.z * METERS_TO_FEET, 1),
@@ -236,7 +235,6 @@ void debugFlightLog(Heli& heli) {
         blank, blank, blank, blank, blank,
         flag(heli.sim.isEngineOn), joined(engStates, "|"), joined(overspeeds, "|"), blank,
         //LCT position per rotor, deg
-        joined(lcts, "|"),
         //Mass and CoM, model space m x|y|z
         fixed(heli.sim.mass, 0), vectorFixed(heli.sim.centerOfMass, 1.0, 3), blank,
         fixed(heli.stabilatorPosition, 2),

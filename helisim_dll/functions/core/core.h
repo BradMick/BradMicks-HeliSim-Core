@@ -19,7 +19,6 @@
 #include "functions/math/math.h"
 #include "functions/rigidBody/rigidBody.h"
 #include "functions/rotor/rotor.h"
-#include "functions/simpleRotor/simpleRotor.h"
 #include "functions/state/state.h"
 #include "functions/suspension/suspension.h"
 #include "functions/systems/systems.h"
@@ -141,7 +140,6 @@ struct Mission {
 //Core's settings. coreSettings starts them where the SQF's are by default, not these defaults.
 struct Settings {
     int helisimEnvironment = 0;     //the environment setting, as core.hpp numbers them
-    int rotorModel = 0;             //0 the simple rotor, 1 the blade element rotor
     bool windDisabled = false;
 
     //Controls
@@ -208,17 +206,13 @@ struct Heli {
     double xmsnOutputRpm = 0.0;                 //its speed at the engines' shaft, rpm
     double xmsnDeltaRpm = 0.0;                  //what the last frame added to it, rpm
 
-    //Simple rotors - simpleRotorVariables loads and seeds these
-    std::vector<SimpleRotor> simpleRotors;
-    std::vector<SimpleRotorRuntime> simpleRotorRuntime;     //one to a rotor, in step with simpleRotors
-    int controlScheme = 0;                      //how the controls reach the rotors, as rotor.hpp numbers them
     std::vector<double> nrLimits;               //Nr - {normal low, normal high, high rotor, maximum}
-    double fitGrossMass = 0.0;                  //kg the rotor tables were fitted at; 0 when not declared
     std::vector<double> cyclicFade;             //{scale at the floor, collective at the floor, collective at full}, or empty
     double drivetrainDrag = 0.0;                //constant torque, as a fraction of each engine's 100% torque
 
-    //Blade element rotors - rotorVariables loads and seeds these
+    //Rotors - rotorVariables loads and seeds these
     std::vector<Rotor> rotors;
+    std::vector<RotorRuntime> rotorRuntime;     //one to a rotor, in step with rotors
     RotorState rotorState;
     bool rotorConfigured = false;               //all it needs is declared
 

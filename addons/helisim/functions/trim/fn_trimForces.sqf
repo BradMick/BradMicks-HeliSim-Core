@@ -37,8 +37,6 @@ private _kept = [
     private _value = _heli getVariable _x;
     [_x, if (isNil "_value") then { nil } else { +_value }]
 };
-private _rotors = _heli getVariable "bmkhs_simpleRotors";
-private _lct    = _rotors apply { if ("lctPos" in _x) then { [_x get "lctPos"] } else { [] } };
 
 _heli setVariable ["bmkhs_collectiveOutput",  _coll];
 _heli setVariable ["bmkhs_forceTrimPosPitch", _trimPitch];
@@ -74,8 +72,5 @@ private _failed = _heli getVariable "bmkhs_engFailed";
 private _torque = if (_refTq > 0.0) then { _demand / _refTq } else { 0.0 };
 
 { _heli setVariable _x } forEach _kept;
-{
-    if (_x isEqualTo []) then { (_rotors select _forEachIndex) deleteAt "lctPos" } else { (_rotors select _forEachIndex) set ["lctPos", _x select 0] };
-} forEach _lct;
 
 [_heli getVariable "bmkhs_trimSolveForce", _heli getVariable "bmkhs_trimSolveMoment", _torque, _rotorTq]

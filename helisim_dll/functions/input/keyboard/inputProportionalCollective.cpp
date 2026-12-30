@@ -12,8 +12,8 @@ Description:
     used, the lever comes back under it, and the time returns second for second.
 
     The torque trails the lever, so its limit is met on the torque the lever is
-    heading for: the reading, by what the main rotors' drag tables give for the
-    lever over what they gave for it PROPCOLL_TQ_LAG ago.
+    heading for: the reading, by what the rotors ask of the engines now over what
+    they asked PROPCOLL_TQ_LAG ago.
 
     The climb loop works in vertical acceleration, over what the main rotors'
     lift tables give for the lever at this weight, speed, rpm and air.
@@ -38,6 +38,14 @@ Returns:
 
 namespace bmkhs {
 
+//Torque the rotors and the drivetrain's own drag ask of the engines, Nm at their shaft
+static double tqDemand(const Heli& heli) {
+    double tq = 0.0;
+    for (const RotorRuntime& rotor : heli.rotorRuntime) tq += rotor.reqEngTorque;
+    for (const Engine& engine : heli.engines) tq += engine.refTq * heli.drivetrainDrag;
+    return tq;
+}
+
 double inputProportionalCollective(Heli& heli, double deltaTime) {
     Input& input = heli.input;
 
@@ -53,7 +61,7 @@ double inputProportionalCollective(Heli& heli, double deltaTime) {
     if (was == PropCollState::off || was == PropCollState::standby) {
         lever     = input.collectiveOutput;
         climbPrev = climb;
-        input.propCollLagged = lever;
+        input.propCollTqLagged = tqDemand(heli);
     }
 
     //Under this speed the height is held
@@ -108,31 +116,30 @@ double inputProportionalCollective(Heli& heli, double deltaTime) {
     /////////////////////////////////////////////////////////////////////////////////////////////
     const Vec3& vel    = heli.state.velModelSpace;
     const double velXY = std::min(vectorMagnitude(Vec3{vel.x, vel.y, 0.0}), VEL_VNE);
-    const double coll  = std::clamp(input.fltCtrlCollOut, 0.0, 1.0);
-    const double low   = std::max(coll - PROPCOLL_SLOPE_STEP, 0.0);
-    const double high  = std::min(coll + PROPCOLL_SLOPE_STEP, 1.0);
     double lift        = 0.0;
-    //The rotors' drag at the lever and at the one the torque has yet to leave
-    input.propCollLagged += (lever - input.propCollLagged) * (1.0 - std::exp(-deltaTime / PROPCOLL_TQ_LAG));
-    double dragLever  = 0.0;
-    double dragLagged = 0.0;
-    for (const SimpleRotor& rotor : heli.simpleRotors) {
+    for (std::size_t i = 0; i < heli.rotors.size(); ++i) {
+        const Rotor& rotor = heli.rotors[i];
         if (rotor.type != MAIN) continue;
-        const auto liftCoef = [&](double control) {
-            const double tableKey = rotor.controlMap.empty() ? control : mathLinearInterp(rotor.controlMap, control)[1];
-            return mathLinearInterp2D(rotor.liftCoefTable, tableKey, velXY);
-        };
-        const auto dragCoef = [&](double control) {
-            const double tableKey = rotor.controlMap.empty() ? control : mathLinearInterp(rotor.controlMap, control)[1];
-            return mathLinearInterp2D(rotor.dragCoefTable, tableKey, velXY);
-        };
-        dragLever  += dragCoef(lever);
-        dragLagged += dragCoef(input.propCollLagged);
-        const double bladeVel = (2.0 * std::numbers::pi) * ((heli.xmsnOutputRpm / rotor.gearRatio) / 60.0) * rotor.bladeRadius * 0.75;
-        const double bladeDyn = 0.5 * heli.environment.rho * rotor.bladeRadius * rotor.bladeChord * (bladeVel * bladeVel);
-        lift += rotor.numBlades * bladeDyn * ((liftCoef(high) - liftCoef(low)) / (high - low));
+        //Blade lift per unit of lever, less what the inflow it draws takes back
+        const double radius = rotor.bladeRadius;
+        const double tip    = (2.0 * std::numbers::pi) * ((heli.xmsnOutputRpm / rotor.gearRatio) / 60.0) * radius;
+        if (tip <= 1.0) continue;
+        const std::vector<double>& flows = heli.rotorState.rotorInducedFlow[i];
+        double flow = 0.0;
+        for (const double each : flows) flow += each / static_cast<double>(flows.size());
+        const double through  = vel.z + flow;
+        const double air      = std::max(std::sqrt((velXY * velXY) + (through * through)), 1.0);
+        const double rho      = heli.environment.rho;
+        const double blades   = 0.5 * rho * rotor.numBlades * rotor.bladeChord * radius * BLADE_LIFT_SLOPE;
+        const double perRad   = blades * (((tip * tip) / 3.0) + ((velXY * velXY) / 2.0));
+        const double perFlow  = blades * tip / 2.0;
+        const double flowPerN = 1.0 / (2.0 * rho * std::numbers::pi * radius * radius * (air + (flow * through / air)));
+        lift += rad(rotor.collMax - rotor.collMin) * perRad / std::max(1.0 + (perFlow * flowPerN), 1.0);
     }
-    const double ahead       = (dragLagged > 0.0) ? dragLever / dragLagged : 1.0;
+    //What the rotors and the drivetrain ask now over what they asked PROPCOLL_TQ_LAG ago: where the gauge is going
+    const double demand = tqDemand(heli);
+    input.propCollTqLagged += (demand - input.propCollTqLagged) * (1.0 - std::exp(-deltaTime / PROPCOLL_TQ_LAG));
+    const double ahead       = (input.propCollTqLagged > 0.0) ? demand / input.propCollTqLagged : 1.0;
     const double accPerLever = std::max(lift / std::max(heli.mass.gwt, 1.0), PROPCOLL_ACC_MIN);
 
     /////////////////////////////////////////////////////////////////////////////////////////////

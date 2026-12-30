@@ -157,7 +157,7 @@ const Published PUBLISHED[] = {
     {"bmkhs_rotorFeather",       [](Writer& w, const Heli& h) { rows(w, h.rotorState.rotorFeather); }},
     {"bmkhs_rtrImbalance",       [](Writer& w, const Heli& h) {
         w.open();
-        for (const SimpleRotorRuntime& runtime : h.simpleRotorRuntime) w.put(runtime.rtrImbalance);
+        for (const RotorRuntime& runtime : h.rotorRuntime) w.put(runtime.rtrImbalance);
         w.close();
     }},
 };

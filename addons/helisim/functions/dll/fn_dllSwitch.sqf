@@ -59,8 +59,6 @@ if (!bmkhs_useDll) exitWith {
     //The rigid body goes on from where the DLL had it, with no force left over from the SQF's last flight
     _heli setVariable ["bmkhs_rigidBodyForceImpulse",  [0.0, 0.0, 0.0]];
     _heli setVariable ["bmkhs_rigidBodyMomentImpulse", [0.0, 0.0, 0.0]];
-    //The disc settles again: where the SQF left it is old
-    { _x set ["flapSettled", false] } forEach (_heli getVariable "bmkhs_simpleRotors");
     //Every component is solved again from what it now puts out: nothing it fed before the DLL had it stands
     _heli setVariable ["bmkhs_sysFeeds",          createHashMap];
     _heli setVariable ["bmkhs_sysFeedIsProducer", createHashMap];
@@ -76,7 +74,6 @@ if (!bmkhs_useDll) exitWith {
 
 //To the DLL
 private _why = call {
-    if ((_heli getVariable "bmkhs_controlScheme") != CONVENTIONAL) exitWith { "a tandem is not in the DLL" };
     //Its last owner's DLL has kept this machine's up to date
     if (_heli getVariable ["bmkhs_dllShown", false]) exitWith { "" };
     if (isNil "bmkhs_dllCarryNames") then {

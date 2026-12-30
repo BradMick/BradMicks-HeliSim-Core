@@ -55,7 +55,7 @@ void damageGStress(Heli& heli) {
 
     //Rotor imbalance tears the transmission off its mounts, and the other blades off the hub
     double imbalance = 0.0;
-    for (const SimpleRotorRuntime& rotor : heli.simpleRotorRuntime) imbalance += rotor.rtrImbalance;
+    for (const RotorRuntime& rotor : heli.rotorRuntime) imbalance += rotor.rtrImbalance;
     if (imbalance > GSTRESS_MOUNT_RATING) {
         const double rate = ((imbalance - GSTRESS_MOUNT_RATING) / GSTRESS_MOUNT_DIVISOR) * deltaTime;
         for (const auto& part : heli.systems.sysTorqued) {
@@ -68,8 +68,8 @@ void damageGStress(Heli& heli) {
             break;
         }
         if (utilRandom() < rate * GSTRESS_SHED_SCALE) {
-            for (std::size_t r = 0; r < heli.simpleRotorRuntime.size(); ++r) {
-                std::vector<BladeState>& blades       = heli.simpleRotorRuntime[r].bladeState;
+            for (std::size_t r = 0; r < heli.rotorRuntime.size(); ++r) {
+                std::vector<BladeState>& blades       = heli.rotorRuntime[r].bladeState;
                 const std::vector<std::size_t> intact = intactBlades(blades);
                 if (intact.size() == blades.size() || intact.empty()) continue;
                 const std::size_t blade = pick(intact);
@@ -101,11 +101,11 @@ void damageGStress(Heli& heli) {
     //Main rotor
     if (utilRandom() >= gained * GSTRESS_EVENT_SCALE) return;
     std::vector<std::size_t> mains;
-    for (std::size_t r = 0; r < heli.simpleRotors.size(); ++r) if (heli.simpleRotors[r].type == MAIN) mains.push_back(r);
+    for (std::size_t r = 0; r < heli.rotors.size(); ++r) if (heli.rotors[r].type == MAIN) mains.push_back(r);
     if (mains.empty()) return;
 
     const std::size_t rotor               = pick(mains);
-    std::vector<BladeState>& blades       = heli.simpleRotorRuntime[rotor].bladeState;
+    std::vector<BladeState>& blades       = heli.rotorRuntime[rotor].bladeState;
     const std::vector<std::size_t> intact = intactBlades(blades);
     if (intact.empty()) return;
     const std::size_t blade = pick(intact);

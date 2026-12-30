@@ -29,8 +29,8 @@ Author:
 params ["_heli"];
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
-//The trim solve runs the simple rotor only - with the blade element rotor the engines idle
-if (bmkhs_rotorModel == 1) exitWith { [0.0, _heli getVariable "bmkhs_reqEngTorque"] };
+//The trim solve does not settle a blade element rotor yet: the engines idle
+if (TRIM_SOLVE_OFF) exitWith { [0.0, _heli getVariable "bmkhs_reqEngTorque"] };
 if ([_heli] call bmkhs_fnc_stateOnGround) exitWith {
     ([_heli, [_heli getVariable "bmkhs_collectiveOutput", 0.0, 0.0, 0.0]] call bmkhs_fnc_trimForces) params ["", "", "_torque", "_rotorTq"];
     [_torque, _rotorTq]

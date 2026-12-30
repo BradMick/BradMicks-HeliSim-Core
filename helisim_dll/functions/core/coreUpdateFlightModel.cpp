@@ -18,11 +18,7 @@ Returns:
 namespace bmkhs {
 
 void coreUpdateFlightModel(Heli& heli) {
-    if (coreSettings().rotorModel == 1) {
-        rotorUpdate(heli);
-    } else {
-        simpleRotorUpdate(heli);
-    }
+    rotorUpdate(heli);
 
     //Fuselage
     fuselageUpdate(heli);

@@ -28,7 +28,7 @@ Returns:
 namespace bmkhs {
 
 void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
-    SimpleRotorRuntime& runtime = heli.simpleRotorRuntime[rotorIndex];
+    RotorRuntime& runtime = heli.rotorRuntime[rotorIndex];
     const double deltaTime      = heli.state.deltaTime;
     const Airfoil& airfoil      = airfoilGet(heli, rotor.airfoil, "rotor " + std::to_string(rotorIndex + 1));
 
