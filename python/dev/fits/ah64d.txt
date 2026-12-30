@@ -44,6 +44,23 @@ Stabilator  the aircraft's own schedule: never changed. No downwash table
 
 
 ==============================================================================
+THE BLADES SINCE 2026-12-30, the 08:07 build, flown: "definitely better", maneuvering "still a bit problematic", quick torque spikes with the stick still there. Where a line above differs, this one is right.
+The files before it are the pack's logs/bet_2026-12-29/n23012_before_*.txt
+
+Section     NACA 23012 Mach, the author's choice, 13 rows of the author's between the six fixed ones. Low speed from NACA Report 530's 23012. Below about -3 deg nothing is measured: its own
+              lift slope to -10, the NACA 0012 past it. Mach is by formula, not data: Prandtl and Glauert on the slope, airfoiltable.py's MAX_LIFT share, Korn and Lock on the drag. The stall comes in
+              earlier with Mach; the lift drops after it at Mach 0.3 and levels off above. Not airfoiltable.py's drag: written by a script through hpp.py on the author's go
+Corrections torque 1.347 / 1.334 / 1.314 at 0 / 20 / 40 kt, then one factor of 1.180 from 60 kt, the mean of what 60 to 130 kt need: not torquefit.py's row a speed. It would put those back.
+              Side force 0.07 in the hover, 0.42 to 0.50 from 70 to 140. Ground effect 3.496, 0.80 at 5 ft
+Drag        front 1.000 at 0 ft, 1.197 / 1.266 / 1.380 / 1.562 at 2,000 to 8,000: the old rows by one share. Set by hand for the flat torque factor, drag_trim.py not run. The area is the drawings'
+Rig         torque 94.0 90.7 82.0 70.6 62.0 52.8 47.2 46.9 48.8 52.3 57.5 64.6 73.9 85.4 at 0 to 130 kt. Nose -6.1 at 90, -7.5 at 120. Collective 0.63 in the hover, 0.73 at 130.
+              Hovers 94.0 / 102.7 / 110.6 / 116.4 for 94 / 100 / 112 / 125
+Turns       collective held from level at 122 kt, slowing to 70: 1.6 g 65 to 81%, the flown build 74 to 123. Most steady g at 122 kt 1.9, the flown build 2.3
+Not done    the autorotation check. Printouts n23012_*.txt
+Spikes      the 08:09 log: 60 torque jumps of 10 points or more inside half a second, the collective still in 57. The flown stick through the rig's rotor at 36 of them: the blades swing 21 points fore and
+              aft and 22 in roll, the gauge 19 and 23, so it is the blades and not the engine. The rotor leaves out the torque the blades give back as they flap and as the aircraft turns them. With it, on the
+              rig: 12 and 16 points, 6 of the 36 worse. A Core change, not made. A lag on the stick does not help
+==============================================================================
 OPEN
 
 - An autorotation and a full power climb are not flown since the torque correction. With no torque the fin pushes the nose left

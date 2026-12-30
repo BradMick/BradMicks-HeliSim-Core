@@ -35,6 +35,7 @@ yawPowerPerInch  = 25.64    # kNm
 # above it is 0 ft's times its share, from the pack's TASTable0-4 (helisim_misc.hpp, 18,000 lb), 15 C on the line between
 # 0 and 20 C, over 0 ft's (Claude's arithmetic, 2026-12-19): the speed from the RNG column, the torque from RNGQ
 # (0.8275 / 0.81 / 0.79 / 0.78 / 0.7925).
+# 2026-12-30, flown: the pack's front drag is set by hand with the NACA 23012, drag_trim.py not run.
 maxRange            = 124                       # kt
 maxRangeAlt         = 0 2000 4000 6000 8000     # ft
 maxRangeShare       = 1 0.986 0.978 0.946 0.907
