@@ -59,10 +59,13 @@ Turns       collective held from level at 122 kt, slowing to 70: 1.6 g 65 to 81%
 Not done    the autorotation check. Printouts n23012_*.txt
 Spikes      the 08:09 log: 60 torque jumps of 10 points or more inside half a second, the collective still in 57. The flown stick through the rig's rotor at 36 of them: the blades swing 21 points fore and
               aft and 22 in roll, the gauge 19 and 23, so it is the blades and not the engine. The rotor leaves out the torque the blades give back as they flap and as the aircraft turns them. With it, on the
-              rig: 12 and 16 points, 6 of the 36 worse. A Core change, not made. A lag on the stick does not help
+              rig: 12 and 16 points, 6 of the 36 worse. In Core since the 08:39 flight (rotorMomentumSolver): "this is it". The 72 kt doublet: +9.5 / -15.5%, the aircraft +10.6 / -11.2. A 0.12 s
+              lag on the stick halves the hover's spikes and does little at speed: not added
 ==============================================================================
 OPEN
 
+- Autorotation pitch, "a little weird", the 08:39 log. The collective down drops the nose: 19 deg/s and to 49 low at 225 s with the stick 0.4 back. Steady at 70 kt it wants the stick about 0.4 back, level flight 0.25
+  forward. In the flare the nose runs up, 16 deg/s to 28 deg, and takes 0.1 to 0.4 forward stick more to stop. Cause not looked for
 - An autorotation and a full power climb are not flown since the torque correction. With no torque the fin pushes the nose left
 - The collective has a hitch at the hover: the section has no row between 0 and 5 deg, and the drag turns up from 0. Torque also climbs on after the lever stops, 100 to 125% in the pickup
 - Tried for both, flown 2026-12-30 and put back: a table row at 2.5 deg and a gauge on the blades' torque, in one build. The slow rise was gone, but torque went over at small inputs in the takeoff. Which of the two

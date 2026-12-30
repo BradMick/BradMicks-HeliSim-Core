@@ -67,6 +67,8 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     const double torqueScale = (!rotor.torqueCorrection.empty() && heli.rotorState.rotorReactionTorque[rotorIndex] > 0.0)
         ? mathLinearInterp(rotor.torqueCorrection, V_fwd)[1] : 1.0;
 
+    const double momentum    = rotorMomentumSolver(heli, rotor, omega, hinge, cone, flap, rVec, fVec);
+
     double rotorThrust    = 0.0;
     double reactionTorque = 0.0;
     const double bladeSpacing = 360.0 / rotor.numBlades;
@@ -80,6 +82,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
         blade.hinge = hinge;
         blade.ground      = ground;
         blade.torqueScale = torqueScale;
+        blade.momentum    = momentum;
         //The blade's azimuth from the tail along the rotation, 90 the advancing side
         blade.psi   = (rotor.dir == CW) ? psi - 90.0 : 90.0 - psi;
         const double cosPsi = cosDeg(blade.psi);

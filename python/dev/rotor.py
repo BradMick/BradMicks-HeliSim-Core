@@ -1,5 +1,5 @@
 """The blade element rotor, outside Arma - a 1:1 port of Core's functions/rotor: fn_rotorControl, fn_rotorConeDynamics,
-fn_rotorFlapDynamics, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorBlade and fn_rotor, and of fn_airfoilCoefs.
+fn_rotorFlapDynamics, fn_rotorMomentumSolver, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorBlade and fn_rotor, and of fn_airfoilCoefs.
 
 Every tool flies it when BMKHS_ROTOR_MODEL is 1, as Core's Rotor Model setting does; airframe.py and engine.py call it.
 
@@ -150,10 +150,11 @@ class Rotor:
 
     # fn_rotorInducedFlowSolver and fn_rotorBlade, in the hub's axes about the hub
     def _blade(self, psi, vi, newtons, cone, coneRate, flap, pull, theta0, pitchF, rollF, v, w, hub, vFwd, rho, omega, coll, F, M,
-               ground, scale):
+               ground, scale, momentum=0.0):
         """One blade at psi, rad. Adds its force and moment (about the center of mass) to F and M, N and Nm.
         ground is the share of the induced
-        flow the ground leaves, scale the torque correction. Returns its thrust, torque, induced velocity and moment about its hinge."""
+        flow the ground leaves, scale the torque correction, momentum what its own adds to its torque. Returns its thrust,
+        torque, induced velocity and moment about its hinge."""
         s, c = math.sin(psi), math.cos(psi)
         side = -1.0 if self.dir == CW else 1.0
         a, b, ar, br = flap
@@ -187,7 +188,7 @@ class Rotor:
         phi = math.atan2(climb + flow, v75)
         lift, drag = liftPerCl * cl, liftPerCl * cd
         thrust = lift * math.cos(phi) - drag * math.sin(phi)
-        torque = (lift * math.sin(full) + drag * math.cos(full)) * self.r75 * scale
+        torque = (lift * math.sin(full) + drag * math.cos(full)) * self.r75 * scale + momentum
         hingePull = thrust + pull[0] * c + pull[1] * s
         for force, at in (([up[i] * hingePull for i in range(3)], hinge), ([-t[i] * torque / self.r75 for i in range(3)], point)):
             m = _cross([hub[i] + at[i] for i in range(3)], force)
@@ -199,6 +200,16 @@ class Rotor:
     def _turning(self, w, omega):
         """The spinning blades carried round by the aircraft's turning, 1/s2 (the rates are left-handed)."""
         return 2.0 * omega * w[1] * (1.0 if self.dir == CW else -1.0), 2.0 * omega * w[0]
+
+    # fn_rotorMomentumSolver
+    def _momentum(self, w, cone, coneRate, flap, omega):
+        """What a blade's own momentum adds to its torque about the mast, Nm, the mean round the disc (the rates are left-handed)."""
+        if self.type == TAIL:
+            return 0.0
+        a, b, ar, br = flap
+        right, fwd = -w[0], w[1] * (1.0 if self.dir == CW else -1.0)
+        return (self.inertia + self.hinge * self.massMoment) * (right * (omega * a - br) + fwd * (omega * b + ar)
+                                                                - omega * (2.0 * cone * coneRate + a * ar + b * br))
 
     def _pull(self, turn, flap, omega):
         hingeMass = self.massMoment + self.hinge * self.mass
@@ -246,12 +257,13 @@ class Rotor:
         hub = self._local([p - q for p, q in zip(self.pos, com)])
         vFwd = math.hypot(v[0], v[1])
         ground, scale = self.ground(hubHeight, vFwd, sum(self.vi) / n), self._torque_scale(vFwd)
+        momentum = self._momentum(w, cone, coneRate, flap, omega)
         for i in range(n):
             psi = self.azimuth + 2.0 * math.pi * i / n
             self.psis[i] = psi
             if omega > 1.0:
                 t, q, self.vi[i], self.moments[i] = self._blade(psi, self.vi[i], 1, cone, coneRate, flap, pull, theta0, pitchF, rollF, v, w, hub,
-                                                                vFwd, rho, omega, coll, F, M, ground, scale)
+                                                                vFwd, rho, omega, coll, F, M, ground, scale, momentum)
                 thrust, torque = thrust + t, torque + q
         self.driven = torque > 0.0
         F[0] += self._side_force(vFwd, torque)
@@ -281,9 +293,10 @@ class Rotor:
             theta0 = self.rootAngle + collF - math.degrees(cone) * self.delta3 + self.twist * 0.75
             moved = 0.0
             ground, scale = self.ground(hubHeight, vFwd, sum(vis) / AZIMUTHS), self._torque_scale(vFwd)
+            momentum = self._momentum(w, cone, 0.0, flap, omega)
             for i, psi in enumerate(psis):
                 t, q, vi, m = self._blade(psi, vis[i], 3 if n == 0 else 1, cone, 0.0, flap, pull, theta0, pitchF, rollF, v, w, hub, vFwd, rho,
-                                          omega, coll, F, M, ground, scale)
+                                          omega, coll, F, M, ground, scale, momentum)
                 moved = max(moved, abs(vi - vis[i]))
                 vis[i] = vi
                 moments.append(m)

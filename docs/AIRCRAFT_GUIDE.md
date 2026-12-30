@@ -1009,6 +1009,9 @@ chart. It is declared in `helisim_rotor.hpp`. Every array holds one value for ea
 
 Without all three required rows the rotor does nothing, and Core logs which is missing.
 
+The blade's mass and length also set how much of a quick stick reaches the torque: a flapping blade's own momentum gives some of it back
+(`rotorMomentumSolver`). Use the real blade's.
+
 The pack declares its simple rotors too, one for each. The drivetrain takes the gear ratios from them, and the auto pedal, the held keys' turn rates, the
 proportional collective, the G-stress, the rotor effects and the flight log read them whichever rotor flies.
 

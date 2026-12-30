@@ -86,8 +86,8 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
 
     //Thrust along the blade's normal, N, and torque about the mast, Nm - both act at the 75% radius point
     const double thrust       = (lift * cosDeg(inflowAngle)) - (drag * sinDeg(inflowAngle));
-    //The lift leaned by all that air, and the drag (Padfield, Helicopter Flight Dynamics, eqs 3.25 and 3.111)
-    const double torque       = ((lift * sinDeg(airAngle)) + (drag * cosDeg(airAngle))) * radius_75 * blade.torqueScale;
+    //The lift leaned by all that air, and the drag (Padfield, Helicopter Flight Dynamics, eqs 3.25 and 3.111), then its own momentum
+    const double torque       = ((lift * sinDeg(airAngle)) + (drag * cosDeg(airAngle))) * radius_75 * blade.torqueScale + blade.momentum;
 
     //The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius
     const Vec3 thrustVector  = blade.up * (thrust + blade.hingePull);

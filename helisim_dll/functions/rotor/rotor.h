@@ -86,6 +86,7 @@ struct RotorBlade {
     double psi = 0.0;                   //azimuth, deg: 0 tail, 90 the advancing side
     double ground = 1.0;                //the share of the induced flow the ground leaves
     double torqueScale = 1.0;           //the pack's torque correction at this airspeed
+    double momentum = 0.0;              //what its own momentum adds to its torque about the mast, Nm
 };
 
 struct BladeLoad {
@@ -103,6 +104,8 @@ RotorFlapping rotorFlapDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, 
 BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfoil& airfoil, const RotorBlade& blade,
     const Vec3& uVec, double omega, const RotorFeather& feather);
 double rotorGroundEffectSolver(Heli& heli, int rotorIndex, const Rotor& rotor, const Vec3& pos, double V_fwd);
+double rotorMomentumSolver(const Heli& heli, const Rotor& rotor, double omega, double hinge, const RotorCone& cone,
+    const RotorFlapping& flap, const Vec3& rVec, const Vec3& fVec);
 double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
     double bladeVel, double v_75, double k, const Airfoil& airfoil, double mach, double ground);
 

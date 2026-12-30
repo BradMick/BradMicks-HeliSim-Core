@@ -30,6 +30,7 @@ Parameters:
     _collFeather, _pitchFeather, _rollFeather - Blade pitch from the controls, deg
     _ground      - The share of the induced flow the ground leaves
     _torqueScale - The pack's torque correction at this airspeed
+    _momentum    - What its own momentum adds to its torque about the mast, Nm
 
 Returns:
     Nothing. Adds to the rotor's thrust and torque, sets the blade's flap moment
@@ -38,7 +39,7 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
-params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_airfoilMachs", "_bladeLength", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale"];
+params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_airfoilMachs", "_bladeLength", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale", "_momentum"];
 
 private _airDensity   = _heli getVariable "bmkhs_rho";
 private _radius_75    = _bladeLength * 0.75;
@@ -97,8 +98,8 @@ private _drag         = _liftPerCl * _dragCoef;
 
 //Thrust along the blade's normal, N, and torque about the mast, Nm - both act at the 75% radius point
 private _thrust       = (_lift * (cos _inflowAngle)) - (_drag * (sin _inflowAngle));
-//The lift leaned by all that air, and the drag (Padfield, Helicopter Flight Dynamics, eqs 3.25 and 3.111)
-private _torque       = ((_lift * (sin _airAngle)) + (_drag * (cos _airAngle))) * _radius_75 * _torqueScale;
+//The lift leaned by all that air, and the drag (Padfield, Helicopter Flight Dynamics, eqs 3.25 and 3.111), then its own momentum
+private _torque       = ((_lift * (sin _airAngle)) + (_drag * (cos _airAngle))) * _radius_75 * _torqueScale + _momentum;
 
 //The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius
 private _thrustVector = (_bladeUp vectorMultiply (_thrust + _hingePull)) vectorMultiply _deltaTime;
