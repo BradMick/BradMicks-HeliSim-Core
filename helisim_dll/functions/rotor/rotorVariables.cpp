@@ -31,37 +31,6 @@ static double rateOf(const std::vector<Rotor>& rotors, int kind, double Rotor::*
     return 0.0;
 }
 
-//The turn rates against what is typical of the aircraft's rateClass - to the log. An open range has no top.
-static void reportRates(Heli& heli, const std::vector<Rotor>& rotors, const std::string& rateClass) {
-    struct Range { double low; double high; };
-    struct Typical { const char* name; Range pitch; Range roll; Range yaw; bool open; };
-    static const Typical classes[] = {
-        {"cargo",   {10, 20}, {20,  40}, {20, 40}, false},
-        {"utility", {20, 35}, {40,  65}, {40, 60}, false},
-        {"light",   {30, 45}, {50,  80}, {50, 80}, false},
-        {"attack",  {35, 55}, {70, 110}, {60, 95}, true},
-    };
-    const Typical* typical = nullptr;
-    for (const Typical& each : classes) if (configSameName(each.name, rateClass)) typical = &each;
-    const auto line = [&](const char* axis, int kind, double Rotor::*field, Range Typical::*range) {
-        const double rate = rateOf(rotors, kind, field);
-        char text[96];
-        if (rate <= 0.0) {
-            std::snprintf(text, sizeof(text), "%s not declared", axis);
-        } else if (!typical) {
-            std::snprintf(text, sizeof(text), "%s %g", axis, rate);
-        } else {
-            const Range& r = typical->*range;
-            std::snprintf(text, sizeof(text), "%s %g, typical %g to %g%s: %s", axis, rate, r.low, r.high, typical->open ? "+" : "",
-                (rate < r.low) ? "under" : (!typical->open && rate > r.high) ? "over" : "within");
-        }
-        return std::string(text);
-    };
-    diagLog(heli, "[BMKHS] TURN RATES, class " + (rateClass.empty() ? std::string("not declared") : rateClass) + ", deg/s at full control: "
-        + line("pitch", MAIN, &Rotor::pitchRate, &Typical::pitch) + "; " + line("roll", MAIN, &Rotor::rollRate, &Typical::roll)
-        + "; " + line("yaw", TAIL, &Rotor::yawRate, &Typical::yaw));
-}
-
 void rotorVariables(Heli& heli, const Config& config) {
     const int numRotors = static_cast<int>(std::max(getNumber(config, "numRotors"), 0.0));
 
@@ -135,7 +104,6 @@ void rotorVariables(Heli& heli, const Config& config) {
     keyRate(heli.input.rateCommandPitch, "main", MAIN, "pitchRate", &Rotor::pitchRate);
     keyRate(heli.input.rateCommandRoll,  "main", MAIN, "rollRate",  &Rotor::rollRate);
     keyRate(heli.input.rateCommandYaw,   "tail", TAIL, "yawRate",   &Rotor::yawRate);
-    reportRates(heli, heli.rotors, getText(config, "rateClass"));
     //{normal low, normal high, high rotor, maximum}
     heli.nrLimits = configNumbers(getArray(config, "nrLimits"));
     //Cyclic against collective - {scale at the floor, collective at the floor, collective at full}.

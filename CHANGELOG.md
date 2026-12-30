@@ -4,7 +4,7 @@
 
 ### The simple rotor is gone
 - **Core flies one rotor, the blade element rotor, on every aircraft.** The simple rotor and the Rotor Model setting are out of the SQF and the DLL. **Every pack needs its `helisim_rotor.hpp`** as the guide's "The blade element rotor" has it; without one the aircraft has no rotors, and Core says so. Only the AH-64D has it. The rotor's own numbers are the same to the last digit. NOT FLOWN.
-- **`helisim_rotor.hpp` declares what the simple rotor's file did for the whole aircraft:** `nrLimits[]`, `cyclicFade[]` and `rateClass`, `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail, and each rotor's `damageRole`. No longer read: `numSimpleRotors`, `class SimpleRotors`, `fitGrossMass`, `controlScheme`. A tandem has no rotor model until the MH-47G is converted.
+- **`helisim_rotor.hpp` declares what the simple rotor's file did for the whole aircraft:** `nrLimits[]` and `cyclicFade[]`, `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail, and each rotor's `damageRole`. No longer read: `numSimpleRotors`, `class SimpleRotors`, `fitGrossMass`, `controlScheme`, and `rateClass` with its turn rate line in the RPT. A tandem has no rotor model until the MH-47G is converted.
 - **The proportional collective works out the lift and the torque from the blades,** in place of the simple rotor's tables: the lift the lever gives from their size, speed and inflow, within 8% of the rig from the hover to 120 kt on the AH-64D, and where the torque is going from what the rotors ask of the engines. NOT FLOWN.
 - The flight log has no `rotorModel` or `lct` column.
 
@@ -144,8 +144,7 @@
   pitched and rolled faster one way than the other; a table gives each side and each speed its own. The
   tandem numbers (`tandemPitchLiftCoef`, `tandemYawLiftCoef`) stay.
 - **The turn rates are set in the pack's rotors, once.** `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail, deg/s, the SAS off. The tools tune to them, a held key and full mouse travel ask them, and a tap asks a quarter.
-  `rateCommandPitch[]`, `rateCommandRoll[]` and `rateCommandYaw[]` are gone, and so are the targets files' rates: the tools stop on one that still has them. A pack without the rates has no keys on that axis, and Core says so. `rateClass`
-  ("cargo", "utility", "light", "attack") names what is typical, and Core writes the rates beside it to the RPT, `[BMKHS] TURN RATES`. The UH-60, AH-64D, EC665, OH-6A and AH-6J have them. SQF and DLL alike (`simpleRotorVariables`, `inputVariables`). Flown on the UH-60 on the DLL 2026-12-27.
+  `rateCommandPitch[]`, `rateCommandRoll[]` and `rateCommandYaw[]` are gone, and so are the targets files' rates: the tools stop on one that still has them. A pack without the rates has no keys on that axis, and Core says so. The UH-60, AH-64D, EC665, OH-6A and AH-6J have them. SQF and DLL alike (`simpleRotorVariables`, `inputVariables`). Flown on the UH-60 on the DLL 2026-12-27.
 - **EVERY HELICOPTER NEEDS ITS CYCLIC CHECKED OR REFITTED: a stick gives the same rate at any collective, and a hard pull digs in.** A main rotor's pitch and roll damping is now the lift that holds `fitGrossMass` level, by the air's density and the rotor's speed. In 1.6.1 it was a
   share of the lift the rotor made, so a stick did less at high power and more pushed over. Over 1 g it grows to 1.8 times that at 3.5 g, then falls off smoothly (`ROTOR_DAMP_G_GAIN`, `ROTOR_DAMP_G_PEAK`, core.hpp): in a break turn the nose keeps coming past about 2.5 g. SQF, DLL and rig
   alike (`simpleRotor`). Flown on the DLL on the UH-60 2026-12-27, to 4.9 g, and the AH-64D 2026-12-28. The UH-60, EC665, OH-6A and AH-6J are refitted since, NOT FLOWN. The SQF is not flown.

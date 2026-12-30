@@ -1326,7 +1326,7 @@ This is the procedure, for every aircraft. The author gives the rates, the tools
 | `heliSimStabTable[]`, with a `stabilator` | A first row of speeds, `{"A/S", 30, 40, ...}` in kt, one for each value in the rows under it | Without the row the stabilator sits at 0 deg, and Core logs it |
 | Wings, fins, fuselage sides | Check every scale and area again | Core 1.7.0 measures swept panels differently |
 | Anything that draws the stick or pedals | Call `bmkhs_fnc_inputFromTrim`, held to -1 to 1, in place of `bmkhs_fnc_inputGetInterp` | The control is the trim plus the input |
-| Main and tail rotor | `rateClass` beside `fitGrossMass`; `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail | The turn rates the tools tune to, deg/s |
+| Main and tail rotor | `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail | The turn rates the tools tune to, deg/s |
 | Main rotor | `sideForceCorrection[]` refitted | Its rows are a share of the rotor's torque |
 | Targets file | `pedalCurve` in, an old `rateYaw` out | Level flight's pedal. The pedals at speed follow from the hover's rate |
 
@@ -1546,14 +1546,14 @@ No aircraft has a rate until the author gives one: ask for it. The author may gi
 hover at that weight sits there, and the rate is a result: show both before and after.
 
 **The rates are set in the pack, and nowhere else:** `pitchRate` and `rollRate` in the main rotor's class, `yawRate` in the tail's, `helisim_simpleRotor.hpp`. The tools stop on a targets file
-that still gives one. A new number needs a refit. `rateClass`, beside `fitGrossMass`, names the row Core writes them to the RPT against, `[BMKHS] TURN RATES`. The rows are typical; over or under one is not a fault:
+that still gives one. A new number needs a refit. What is typical; over or under it is not a fault:
 
-| `rateClass` | Pitch | Roll | Yaw |
+| Aircraft | Pitch | Roll | Yaw |
 |---|---|---|---|
-| `cargo` (CH-47, CH-53) | 10 to 20 | 20 to 40 | 20 to 40 |
-| `utility` (UH-60, AW139) | 20 to 35 | 40 to 65 | 40 to 60 |
-| `light` (OH-6A, Bell 206, R44) | 30 to 45 | 50 to 80 | 50 to 80 |
-| `attack` (AH-64D, AH-1Z, Bo 105) | 35 to 55+ | 70 to 110+ | 60 to 95+ |
+| Cargo (CH-47, CH-53) | 10 to 20 | 20 to 40 | 20 to 40 |
+| Utility (UH-60, AW139) | 20 to 35 | 40 to 65 | 40 to 60 |
+| Light (OH-6A, Bell 206, R44) | 30 to 45 | 50 to 80 | 50 to 80 |
+| Attack (AH-64D, AH-1Z, Bo 105) | 35 to 55+ | 70 to 110+ | 60 to 95+ |
 
 Always give the weight with a rate. Beside a pedal number put the pedal the hover uses and the pedal left. With the torque the same tail turns far faster, to Core's limit of 240.
 Before taking a rate from a report, check whether it is at full control or for an inch of it.
