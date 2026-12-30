@@ -18,7 +18,7 @@ private _settings = [
     bmkhs_springlessCyclic, bmkhs_springlessPedals, bmkhs_keyboardStickyPitch, bmkhs_keyboardStickyRoll,
     bmkhs_keyboardGamepadStickyYaw, bmkhs_autoPedal, bmkhs_mouseSense,
     bmkhs_autoTaxi, [0, (parseNumber bmkhs_testGwtLbs) / KG_TO_LBS] select bmkhs_testGwtEnabled,
-    bmkhs_proportionalCollective, bmkhs_rotorModel, bmkhs_liftDifferential
+    bmkhs_proportionalCollective, bmkhs_rotorModel
 ];
 if (!_force && {_settings isEqualTo bmkhs_dllSettingsSent}) exitWith {};
 bmkhs_dllSettingsSent = _settings;

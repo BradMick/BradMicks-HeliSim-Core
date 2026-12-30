@@ -25,16 +25,6 @@ if (_name == "bmkhs_coreToggle") exitWith {
     if (_state) then { ["bmkhs_useDll", !bmkhs_useDll, 0, "server"] call CBA_settings_fnc_set };
 };
 
-//The BET main rotor's lift differential, on or off - fn_rotorBlade
-if (_name == "bmkhs_liftDifferentialToggle") exitWith {
-    if (!_state) exitWith {};
-    private _on = !bmkhs_liftDifferential;
-    ["bmkhs_liftDifferential", _on, 0, "server"] call CBA_settings_fnc_set;
-    private _is = ["OFF", "ON"] select _on;
-    systemChat format ["Lift differential %1", _is];
-    diag_log text format ["[BMKHS] LIFT DIFFERENTIAL %1 at %2 s", _is, CBA_missionTime toFixed 2];
-};
-
 //Wheels - on the press, step the brake control, or each castoring wheel's lock; the seat is checked there
 if (_name in ["bmkhs_parkingBrake", "bmkhs_tailWheelLock"]) exitWith {
     if (!_state) exitWith {};

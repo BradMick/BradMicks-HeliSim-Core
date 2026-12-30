@@ -65,7 +65,7 @@ TRIED AND PUT BACK
 - A table row at 2.5 deg and a gauge on the blades' torque, in one build, flown 2026-12-30. The slow rise after the lever stopped was gone, but torque went over at small inputs in the takeoff. Which of the two did it is
   not known. Copy in D:\helisim_saved\2026-12-30_blade_gauge
 - The rotor's torque on an induced flow without the ground, rejected by the author. The ground changes the one induced flow, and its angle both thrust and torque
-- The lift differential off, flown 2026-12-30: no difference to the torque. The switch stays in Core
+- The lift differential off, flown 2026-12-30: no difference to the torque. The switch is out of Core
 - On the rig only: a lag on the stick halves the hover's spikes and does little at speed; a softer governor, 2 points less and the pickup climbs; more drivetrain inertia, nothing; one inflow for the whole disc, worse
 
 ==============================================================================

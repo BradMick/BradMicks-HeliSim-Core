@@ -57,10 +57,7 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     const double V_climb    = vectorDotProduct(velModel, uVec);
     const double V_fwd      = vectorMagnitude(velModel - (uVec * V_climb));
     //This blade's share of the forward speed, m/s: more air over it advancing, less retreating
-    //Lift differential off, the main rotor's blades all meet the same: none of it, and its mean square
-    const bool liftDiffOff  = !coreSettings().liftDifferential && rotorIndex == 0;
-    const double u          = liftDiffOff ? 0.0 : vectorDotProduct(velModel, blade.travelDir);
-    const double uSquare    = liftDiffOff ? (V_fwd * V_fwd) / 2.0 : u * u;
+    const double u          = vectorDotProduct(velModel, blade.travelDir);
     //The blade point's own, m/s, + up: its flapping, the forward speed meeting it at its flap angle, and the aircraft's turning.
     //The rates are left-handed
     const Vec3 turnVel      = vectorCrossProduct(heli.state.angVelModelSpace, bladePos - heliCom);
@@ -74,7 +71,7 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     const double sweptArea  = (std::numbers::pi * (rotor.bladeRadius * rotor.bladeRadius)) / rotor.numBlades;
 
     //Blade lift for a lift coefficient of 1, N, and the same over 2 rho A of the blade's share of the disc
-    const double liftPerCl  = 0.5 * airDensity * (((V_tip * V_tip) / 3.0) + (V_tip * u) + uSquare) * area;
+    const double liftPerCl  = 0.5 * airDensity * (((V_tip * V_tip) / 3.0) + (V_tip * u) + (u * u)) * area;
     const double k          = liftPerCl / (2 * airDensity * sweptArea);
 
     const double vi         = rotorInducedFlowSolver(heli, rotorIndex, blade.index, theta, V_climb, V_fwd, bladeVel, v_75, k, airfoil, mach, blade.ground);

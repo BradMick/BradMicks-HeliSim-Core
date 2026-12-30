@@ -20,7 +20,6 @@ KNOTS_TO_MPS = 0.51444
 GND_EFF_HEIGHT_MIN = 0.6  # rotor.hpp - hub height over the radius the ground effect stops growing at
 GND_EFF_FLOW_MIN = 0.3  # rotor.hpp - the least of the induced flow the ground leaves
 AZIMUTHS = 12  # settled(): places round the disc
-LIFT_DIFFERENTIAL = True  # bmkhs_liftDifferential: the main rotor's advancing blade meets more air than its retreating one
 SOUND_SPEED = 340.3  # m/s, 15 C. Core takes it from the air's temperature
 
 _dot = lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
@@ -172,14 +171,11 @@ class Rotor:
 
         theta = theta0 - pitchF * s + rollF * c
         climb, u = v[2], v[0] * t[0] + v[1] * t[1]
-        uSquare = u * u
-        if not LIFT_DIFFERENTIAL and self.index == 0:
-            u, uSquare = 0.0, (v[0] * v[0] + v[1] * v[1]) / 2.0
         turn = _cross(w, [hub[i] + point[i] for i in range(3)])
         bladeVel = flapRate * self.arm + (_dot(v, up) - climb) - _dot(turn, up)
         tip = omega * self.R
         v75 = max(omega * self.r75 + u, 1.0)
-        liftPerCl = 0.5 * rho * (tip * tip / 3.0 + tip * u + uSquare) * self.R * self.chord
+        liftPerCl = 0.5 * rho * (tip * tip / 3.0 + tip * u + u * u) * self.R * self.chord
         k = liftPerCl / (2.0 * rho * math.pi * self.R ** 2 / self.numBlades)
         slope, mach = 5.73 / v75, v75 / SOUND_SPEED
         for _ in range(newtons):
