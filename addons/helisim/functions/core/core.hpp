@@ -87,8 +87,6 @@
 #define VEL_VRS                 24.384
 #define ROTOR_WEIGHT_LIFT_LOSS  0.40    //lift lost per unit of gross weight over the rotor tables' fitted weight
 #define ROTOR_WEIGHT_LIFT_GAIN  0.80    //lift gained per unit of gross weight under it
-#define ROTOR_DAMP_G_GAIN       0.80    //the most a main rotor's damping grows with g, a share of level flight's
-#define ROTOR_DAMP_G_PEAK       2.5     //g over 1 at which it is the most - past it the damping falls off and the nose can dig in
 #define ISA_STD_DAY_AIR_DENSITY 1.225
 
 #define VRS_SCALAR_EXPONENT     0.3

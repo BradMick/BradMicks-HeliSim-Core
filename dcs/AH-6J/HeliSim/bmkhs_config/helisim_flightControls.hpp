@@ -19,9 +19,9 @@
     //A held key and full mouse travel ask the rotors' pitchRate, rollRate and yawRate, a tap a quarter of it: helisim_simpleRotor.hpp
 
     //Keyboard rate command, sized to this aircraft's control authority: control per deg/s of rate error
-    //Scaled 2026-12-28 by the old control power over the new: pitch 1.1874, roll 0.9961, yaw 1.0396. Flown in Arma 2026-12-28.
-    pidRateCommandPitch[] = {0.04421, 0.221, 0.0004421, 1.0};
-    pidRateCommandRoll[]  = {0.02146, 0.1073, 0.0002146, 1.0};
+    //Scaled 2026-12-28 by the old rate over the new, 75 over 90 in pitch, 0.8333, and 80 over 100 in roll, 0.8000. Yaw as flown in Arma 2026-12-28: the tail did not move. Pitch and roll NOT FLOWN.
+    pidRateCommandPitch[] = {0.03684, 0.1842, 0.0003684, 1.0};
+    pidRateCommandRoll[]  = {0.01717, 0.08584, 0.0001717, 1.0};
     pidRateCommandYaw[]   = {0.0104, 0.02599, 0.000104, 1.0};
 
     //Auto-pedal

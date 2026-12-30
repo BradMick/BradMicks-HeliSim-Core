@@ -28,6 +28,7 @@
 #define GND_EFF_HEIGHT_MIN 0.6
 #define GND_EFF_FLOW_MIN   0.3
 
-//Blade pitch at full collective, deg - every rotor, for flap back
+//Blade pitch at full collective, deg - every rotor
 #define BLADE_PITCH_RANGE 10.0
-#define ROTOR_TILT_LOADED_SHARE 0.7   //share of the stick's tilt taken back at the blades as the rotor loads past 1 g: with all of it aft stick sags in a pull, with none it runs away
+//Lift coefficient per degree of angle on one blade
+#define BLADE_LIFT_SLOPE  0.1

@@ -311,14 +311,10 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
   the aircraft. A yawing tail rotor's axial flow and a pitching or rolling main rotor's blade inflow
   resist the rate. Until 2026-12-14 both took it only while Core's rigid body moved the aircraft,
   which it never does in DCS (Core 1.7.0.0).
-- The blades' turning inflow is kept apart from the flight's. On a main rotor it is
-  sized by the lift that holds `fitGrossMass` level, by the air's density and the rotor's speed, whatever the collective, and
-  over 1 g it grows to 1.8 times that at 3.5 g, then falls off: the dig in (`ROTOR_DAMP_G_GAIN`, `ROTOR_DAMP_G_PEAK`).
-- The cyclic's lift is the stick times its table, `rollLiftCoefTable[]` and `pitchLiftCoefTable[]`,
-  by collective and airspeed, each cell a pair by the side of the stick, times `cyclicFade[]`'s scale. The pairs are
-  split into two grids at load. Main rotors only; a missing table is a config error and gives no cyclic lift.
-- What the thrust is off the weight's, the blades make up for the stick's tilt past the trim's, `ROTOR_TILT_LOADED_SHARE` of
-  it past 1 g. One main rotor only.
+- A main rotor's blades flap: the disc's cone and two tilts are solved each frame from the lift, weight and spin at the four
+  positions, from last frame's (`SimpleRotorRuntime.flapAngles`), settled on the first frame and in a trim solve. The cyclic is blade
+  pitch, `lonCyclic` and `latCyclic` for a full input on top of the trim (`simpleRotorControl`), times `cyclicFade[]`'s scale.
+  The lift table is the four positions' average.
 - A rotor's thrust is kept, `SimpleRotorRuntime.rtrThrust`: auto pedal reads it for the weight the
   rotor carries on skids (3.14).
 - A blade's drag acts in the mast's plane, at its 75% point about the mast, so the rotor's torque

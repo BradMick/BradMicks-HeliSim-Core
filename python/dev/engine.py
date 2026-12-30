@@ -138,7 +138,7 @@ def simple_rotor_units(cfg):
     for r in cfg.get('SimpleRotors', {}).values():
         if not isinstance(r, dict):
             continue
-        for k in ('liftCoefTable', 'dragCoefTable', 'rollLiftCoefTable', 'pitchLiftCoefTable'):
+        for k in ('liftCoefTable', 'dragCoefTable'):
             if r.get(k):
                 r[k][0] = [c * KNOTS_TO_MPS if isinstance(c, (int, float)) else c for c in r[k][0]]
         for k in ('sideForceCorrection',):

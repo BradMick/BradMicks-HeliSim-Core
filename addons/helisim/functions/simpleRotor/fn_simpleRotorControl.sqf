@@ -15,19 +15,25 @@ private _yawInput               = _heli getVariable "bmkhs_fltCtrlYawOut";
 
 private _collInput              = _heli getVariable "bmkhs_fltCtrlCollOut";
 private _collOutput 			= 0.0;
-//Tandem only - the rotor applies these through tandemPitchLiftCoef and tandemYawLiftCoef.
+//Tandem only - tandemPitchLiftCoef applies the first, the lateral cyclic the second.
 private _tandemPitchOutput      = 0.0;
 private _tandemYawOutput        = 0.0;
 //LCT, deg of longitudinal cyclic - the tandem's
 private _lctOutput              = 0.0;
 
+//A main rotor's cyclic: the trim is the input's zero, so a full input is a full 1 on top of it, either way, whatever the trim.
+//The SAS, the holds and the mixing add to it as they do to the stick.
+private _fromTrim = {
+	params ["_input", "_trim", "_control"];
+	_trim + ((_input max -1.0) min 1.0) + (_control - ([_input, _trim] call bmkhs_fnc_inputFromTrim))
+};
+
 switch (_heli getVariable "bmkhs_controlScheme") do {
 	case CONVENTIONAL: {
 		switch (_type) do {
-			//Pitch, roll and yaw as fn_inputWrite limits them - the stops
 			case MAIN: {
-				_pitchOutput = _pitchInput;
-				_rollOutput  = _rollInput;
+				_pitchOutput = [_heli getVariable "bmkhs_cyclicFwdAft",    _heli getVariable "bmkhs_forceTrimPosPitch", _pitchInput] call _fromTrim;
+				_rollOutput  = [_heli getVariable "bmkhs_cyclicLeftRight", _heli getVariable "bmkhs_forceTrimPosRoll",  _rollInput]  call _fromTrim;
 				_collOutput  = [_collInput, 0.0, 1.0] call BIS_fnc_clamp;
 			};
 			case TAIL: {
@@ -50,7 +56,7 @@ switch (_heli getVariable "bmkhs_controlScheme") do {
 			case REAR:  {  1.0 };
 			default     {  0.0 };
 		};
-		_rollOutput        = _rollInput;
+		_rollOutput        = [_heli getVariable "bmkhs_cyclicLeftRight", _heli getVariable "bmkhs_forceTrimPosRoll", _rollInput] call _fromTrim;
 		_collOutput        = [_collInput, 0.0, 1.0] call BIS_fnc_clamp;
 		_tandemPitchOutput = _sign * _pitchInput;
 		_tandemYawOutput   = _sign * _yawInput;

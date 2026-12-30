@@ -15,6 +15,7 @@ Returns:
     its LCT [SimpleRotorControls]
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
+#include "functions/input/input.h"
 
 #include <algorithm>
 
@@ -31,15 +32,20 @@ SimpleRotorControls simpleRotorControl(Heli& heli, int rotorIndex, const SimpleR
 
     const auto clamp = [](double value, double low, double high) { return std::min(std::max(value, low), high); };
 
+    //A main rotor's cyclic: the trim is the input's zero, so a full input is a full 1 on top of it, either way, whatever the trim.
+    //The SAS, the holds and the mixing add to it as they do to the stick.
+    const auto fromTrim = [&](double input, double trim, double control) {
+        return trim + clamp(input, -1.0, 1.0) + (control - inputFromTrim(input, trim));
+    };
+
     SimpleRotorControls controls;
 
     switch (heli.controlScheme) {
         case CONVENTIONAL: {
             switch (rotor.type) {
-                //Pitch, roll and yaw as inputToRotors limits them - the stops
                 case MAIN: {
-                    controls.pitchOutput = pitchInput;
-                    controls.rollOutput  = rollInput;
+                    controls.pitchOutput = fromTrim(heli.input.cyclicFwdAft, heli.fmc.forceTrimPosPitch, pitchInput);
+                    controls.rollOutput  = fromTrim(heli.input.cyclicLeftRight, heli.fmc.forceTrimPosRoll, rollInput);
                     controls.collOutput  = clamp(collInput, 0.0, 1.0);
                     break;
                 }
@@ -60,7 +66,7 @@ SimpleRotorControls simpleRotorControl(Heli& heli, int rotorIndex, const SimpleR
             const double sign = (rotor.position == FRONT) ? -1.0
                               : (rotor.position == REAR)  ?  1.0
                               : 0.0;
-            controls.rollOutput        = rollInput;
+            controls.rollOutput        = fromTrim(heli.input.cyclicLeftRight, heli.fmc.forceTrimPosRoll, rollInput);
             controls.collOutput        = clamp(collInput, 0.0, 1.0);
             controls.tandemPitchOutput = sign * pitchInput;
             controls.tandemYawOutput   = sign * yawInput;

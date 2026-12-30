@@ -6,6 +6,9 @@ Description:
     helicopters rotor. Translational Lift, Ground Effect and Vortex Ring State
     are all simulated.
 
+    A main rotor's blades flap: the cyclic is their pitch, from the trim, and
+    the disc's cone and tilts are solved from their lift, weight and spin.
+
     The forces are handed to utilAddForce plain, in newtons. The frame time
     the SQF multiplies each by is put on by rigidBodyUpdate and coreForces.
 
@@ -40,12 +43,12 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
 
     //Fields are the config's own property names - see helisim_simpleRotor.hpp.
     const int type            = rotor.type;
+    const bool isMain         = type == MAIN;
     const int dir             = rotor.dir;
     const double numBlades    = rotor.numBlades;
     const double gearRatio    = rotor.gearRatio;
     const double bladeRadius  = rotor.bladeRadius;
     const double bladeMass    = rotor.bladeMass;
-    const double coneAngle    = rotor.coneAngle;
 
     //Delta time
     const double deltaTime = heli.state.deltaTime;
@@ -54,12 +57,18 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const SimpleRotorControls controls = simpleRotorControl(heli, rotorIndex, rotor);
     const double collOutput = controls.collOutput;
 
-    //Disc tilt - the LCT is longitudinal cyclic, - forward as rotation[]
-    const double flapLon = mathLinearInterpFromCenter(-1, 1, controls.pitchOutput, rotor.pitchFlapMin, rotor.pitchFlapMid, rotor.pitchFlapMax)
-                         - controls.lctOutput;
-    double flapLat       = mathLinearInterpFromCenter(-1, 1, controls.rollOutput, rotor.rollFlapMin, rotor.rollFlapMid, rotor.rollFlapMax);
-    //Tandem yaw is lateral cyclic too - it tilts the disc through the same range, on top of roll's
-    flapLat              = flapLat + mathLinearInterpFromCenter(-1, 1, controls.tandemYawOutput, rotor.rollFlapMin, rotor.rollFlapMid, rotor.rollFlapMax);
+    //Cyclic blade pitch, deg - the LCT is longitudinal cyclic, - forward; tandem yaw is lateral cyclic on top of roll's
+    double lonCyclic = 0.0;
+    double latCyclic = 0.0;
+    if (isMain) {
+        //The cyclic fades with collective, down to a floor - 1.0 where the pack declares none
+        const std::vector<double>& cyclicFade = heli.cyclicFade;
+        const double cyclicScale = cyclicFade.empty() ? 1.0
+            : mathLinearInterp(InterpPair{{{cyclicFade[1], cyclicFade[0]}, {cyclicFade[2], 1.0}}}, heli.input.collectiveOutput)[1];
+        lonCyclic = (controls.pitchOutput * rotor.lonCyclic * cyclicScale) - controls.lctOutput;
+        latCyclic = (controls.rollOutput + controls.tandemYawOutput) * rotor.latCyclic * cyclicScale;
+    }
+
     //Rotor orientation
     const double p = rotor.rotation[0];
     const double r = rotor.rotation[1];
@@ -115,11 +124,8 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const double bladeRad_75 = bladeRadius * 0.75;
     const double bladeVel_75 = omega * bladeRad_75;
 
-    //Rotor cone angle
-    const double collCone = collOutput * coneAngle;
-
     //Table key - the control through the rotor's optional controlMap, which shapes the response
-    //between the table's rows. Cone, autorotation and mixing still see the control itself.
+    //between the table's rows. Autorotation and mixing still see the control itself.
     const double tableKey = rotor.controlMap.empty() ? collOutput : mathLinearInterp(rotor.controlMap, collOutput)[1];
 
     //Gross weight over the weight the tables were fitted at, and the air they were fitted in - sea level,
@@ -128,7 +134,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const double fitGrossMass = heli.fitGrossMass;
     const double weightRatio  = (fitGrossMass > 0.0) ? (heli.mass.gwt / fitGrossMass) * (ISA_STD_DAY_AIR_DENSITY / airDensity) : 1.0;
 
-    //Blade lift coefficient - the same at all four positions. Air down through a lifting rotor's disc
+    //Blade lift coefficient - the table's, the four positions' average. Air down through a lifting rotor's disc
     //costs angle of attack, taken off the collective at the blade pitch range - more of it the more weight is carried.
     double liftKey       = tableKey;
     double gwtLiftScalar = 1.0;
@@ -150,6 +156,8 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     //only descent and VRS act here; a tail rotor takes both.
     const double viAxial  = (type == TAIL) ? axialVel : std::min(axialVel, 0.0);
     const double viScalar = (axialVel < -VEL_VRS && velXY < VEL_ETL) ? 0.0 : 1 - (viAxial / viScalarDenom);
+    //A main rotor's damping grows with the lift the upflow gives it, so a descent holds the nose as level flight does
+    const double dampScalar = (type == TAIL) ? 1.0 : std::max(viScalar, 1.0);
 
     //Because the model is 4 fixed points, we have to scale based on the number of blades
     const double bladeScalar = numBlades / 4;
@@ -197,31 +205,45 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     //Dynamic pressure on a blade, at 75% radius, times its area
     const double bladeDynPressure = 0.5 * airDensity * bladeArea * (bladeVel_75 * bladeVel_75);
 
-    //Damping's lift, a blade's. A main rotor's is what holds the fitted weight level, whatever the collective, so the
-    //stick turns the aircraft as fast at any power. It grows with the g the rotor pulls over 1, then falls off: dig in.
-    double dampLift = std::abs(liftCoef * bladeDynPressure * bladeScalar);
-    if (type == MAIN) {
-        const double gwt       = std::max(heli.mass.gwt, 1.0);
-        const double mains     = static_cast<double>(std::count_if(heli.simpleRotors.begin(), heli.simpleRotors.end(),
-            [](const SimpleRotor& each) { return each.type == MAIN; }));
-        const double nr        = (rpm * gearRatio) / heli.engDesignRpm;
-        const double levelLift = GRAVITY / (4.0 * mains);
-        const double rotorG    = (dampLift * std::max(viScalar, 1.0) * gndEffScalar) / (gwt * levelLift);
-        const double digIn     = (std::max(rotorG, 1.0) - 1.0) / ROTOR_DAMP_G_PEAK;
-        dampLift               = ((fitGrossMass > 0.0) ? fitGrossMass : gwt) * levelLift
-                               * (airDensity / ISA_STD_DAY_AIR_DENSITY) * (nr * nr)
-                               * (1.0 + (ROTOR_DAMP_G_GAIN * digIn * std::exp(1.0 - digIn)));
+    const double dragCoef = mathLinearInterp2D(rotor.dragCoefTable, tableKey, velXY);
+
+    //Tandem fore/aft stick - lift moved from one rotor to the other, the same on every blade
+    const double tandemLiftCoef = controls.tandemPitchOutput * rotor.tandemPitchLiftCoef;
+
+    //Blade positions, i * 90 deg about the mast: 0 right, 1 aft, 2 left, 3 front, each travelling along its forward axis.
+    //The air at its 75% point is the hub's and what the airframe's turning adds there, which damps
+    struct Frame { Vec3 locR; Vec3 locF; Vec3 trav; Vec3 point; Vec3 air; double gyro; Vec3 turn; };
+    std::array<Frame, 4> frames;
+    for (int i = 0; i < 4; ++i) {
+        const Vec3 locR  = mathVectorRotateAroundAxis(rVec, uVec, i * 90.0);
+        const Vec3 locF  = mathVectorRotateAroundAxis(fVec, uVec, i * 90.0);
+        const Vec3 point = pos + (locR * bladeRad_75);
+        const Vec3 turn  = vectorCrossProduct(angVelModel, point - pos);
+        const Vec3 trav  = locF * torqueSign;
+        //The blade's spin carried round by the airframe's turning, 1/s2 (NASA TM-78575 eq 1)
+        const double gyro = isMain ? 2.0 * omega * vectorDotProduct(angVelModel, vectorCrossProduct(trav, uVec)) * dampScalar : 0.0;
+        frames[i] = {locR, locF, trav, point, velHub - turn, gyro, turn};
+    }
+    //Azimuth from the tail along the rotation; cyclic pitch goes in a quarter turn ahead of where the blade rises
+    const std::array<double, 4> psi = (dir == CW) ? std::array<double, 4>{270.0, 0.0, 90.0, 180.0} : std::array<double, 4>{90.0, 0.0, 270.0, 180.0};
+    std::array<double, 4> cosPsi{};
+    std::array<double, 4> sinPsi{};
+    std::array<double, 4> cyclic{0.0, 0.0, 0.0, 0.0};
+    for (int i = 0; i < 4; ++i) {
+        cosPsi[i] = cosDeg(psi[i]);
+        sinPsi[i] = sinDeg(psi[i]);
+        if (isMain) {
+            const int ahead = ((dir == CW) ? i + 1 : i + 3) % 4;
+            cyclic[i] = (latCyclic * cosDeg(ahead * 90.0)) + (lonCyclic * sinDeg(ahead * 90.0));
+        }
     }
 
-    //Flap back - the disc tilts aft with speed and sideways with coning, main rotors only
-    double lonTilt = flapLon;
-    double latTilt = flapLat;
-    if (type == MAIN && tipVel > 1.0) {
-        const double mu          = velXY / tipVel;
-        const double windAzimuth = (velXY > 0.01) ? atan2Deg(velX, velY) : 0.0;
-        //Induced velocity - momentum theory on this rotor's thrust
-        const double thrust      = std::abs(4.0 * liftCoef * bladeDynPressure * bladeScalar * viScalar);
-        double vi                = 0.0;
+    //Downwash - momentum theory on the thrust, heavier at the back of the disc (Padfield eq 3.143-3.145)
+    double vi    = 0.0;
+    double kWake = 0.0;
+    Vec3 downstream{0.0, 0.0, 0.0};
+    if (isMain && tipVel > 1.0) {
+        const double thrust = std::abs(4.0 * liftCoef * bladeDynPressure * bladeScalar * viScalar);
         if (thrust > 0.0) {
             const double vh2 = thrust / (2.0 * airDensity * rotorArea);
             vi               = std::sqrt(vh2);
@@ -230,131 +252,182 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
                 vi              = (0.5 * vi) + (0.5 * (vh2 / std::max(vt, 0.5)));
             }
         }
-        const double lambda = (velZ + vi) / tipVel;
-        const double theta0 = rad(collOutput * BLADE_PITCH_RANGE);
-        //Aft, away from the relative wind
-        const double a1     = deg(mu * (((8.0 / 3.0) * theta0) - (2.0 * lambda)) / (1.0 - (0.5 * mu * mu)));
-        //Lateral - toward the advancing side: counter-clockwise leans right (Padfield 4.2), clockwise left
-        const double b1     = ((4.0 / 3.0) * mu * collCone / (1.0 + (0.5 * mu * mu))) * ((dir == CW) ? 1.0 : -1.0);
-        lonTilt             = lonTilt + (b1 * sinDeg(windAzimuth)) - (a1 * cosDeg(windAzimuth));
-        latTilt             = latTilt + (b1 * cosDeg(windAzimuth)) + (a1 * sinDeg(windAzimuth));
+        const Vec3 velInPlane = velHub - (uVec * velZ);
+        const double inPlane  = vectorMagnitude(velInPlane);
+        if (inPlane > 0.01) downstream = velInPlane * (-1.0 / inPlane);
+        const double chi      = atan2Deg(velXY, vi + velZ);
+        const double tanHalf  = std::tan(rad(chi / 2.0));
+        kWake                 = (chi < 90.0) ? tanHalf : 1.0 / tanHalf;
     }
 
-    //Disc frame - the whole disc tilts: longitudinal about the lateral axis, then lateral about
-    //the tilted forward axis
-    Vec3 discUVec       = mathVectorRotateAroundAxis(uVec, rVec, lonTilt);
-    const Vec3 discFVec = mathVectorRotateAroundAxis(fVec, rVec, lonTilt);
-    discUVec            = mathVectorRotateAroundAxis(discUVec, discFVec, latTilt);
-    const Vec3 discRVec = mathVectorRotateAroundAxis(rVec, discFVec, latTilt);
+    //Blade on its hinge - uniform outboard of it
+    const double hinge   = isMain ? rotor.hingeOffsetRatio * bladeRadius : 0.0;
+    const double flapS   = bladeMass * (bladeRadius - hinge) / 2.0;
+    const double flapI   = bladeMass * ((bladeRadius - hinge) * (bladeRadius - hinge)) / 3.0;
+    const double flapK   = flapI * omega * omega;
+    const double flapLb2 = (flapI > 0.0) ? 1.0 + (hinge * flapS / flapI) : 1.0;
 
-    //Blade frames in the tilted disc, lift coned along the blade, and each blade's axial flow along
-    //its own lift - per-blade inflow. The airframe's turning moves each blade through the air at its own point: kept
-    //apart, it damps a pitching or rolling airframe
-    const double thrustSign = (liftCoef < 0) ? -1.0 : 1.0;
-    struct BladeFrame { Vec3 liftDir; Vec3 bladeThrustPos; };
-    std::array<BladeFrame, 4> bladeFrames;
-    std::array<double, 4> bladeInflow{};
-    std::array<double, 4> bladeTurnInflow{};
-    for (int i = 0; i < 4; ++i) {
-        const double psi          = i * 90.0;
-        const Vec3 locRVec        = mathVectorRotateAroundAxis(discRVec, discUVec, psi);
-        const Vec3 locFVec        = mathVectorRotateAroundAxis(discFVec, discUVec, psi);
-        const Vec3 liftDir        = mathVectorRotateAroundAxis(discUVec, locFVec, collCone);
-        const Vec3 bladeOffset    = mathVectorRotateAroundAxis(locRVec * bladeRadius, locFVec, collCone);
-        const Vec3 bladeThrustPos = pos + (bladeOffset * 0.75);
-        const Vec3 turnVel        = vectorCrossProduct(angVelModel, bladeThrustPos - heliCom);
-        bladeFrames[i]     = {liftDir, bladeThrustPos};
-        bladeInflow[i]     = -(((vectorDotProduct(velModel, liftDir) * thrustSign) - axialVel) / VEL_VRS);
-        bladeTurnInflow[i] = vectorDotProduct(turnVel, liftDir) / VEL_VRS;
-    }
-    //Average held to the hub's
-    double inflowMean = 0.0;
-    for (const double inflow : bladeInflow) inflowMean = inflowMean + inflow;
-    inflowMean = inflowMean / 4;
-    double turnInflowMean = 0.0;
-    for (const double inflow : bladeTurnInflow) turnInflowMean = turnInflowMean + inflow;
-    turnInflowMean = turnInflowMean / 4;
+    //The disc lags the mast: it moves from last frame's. Settled, with no rate, on its first frame and in a trim solve
+    using Flap = std::array<double, 3>;
+    const Flap flapWas  = runtime.flapAngles;
+    const bool flapLags = runtime.flapSettled && deltaTime > 0.0 && !heli.trim.trimSolving;
+    const auto flapRates = [&](const Flap& f) {
+        Flap rate{0.0, 0.0, 0.0};
+        if (flapLags) for (int k = 0; k < 3; ++k) rate[k] = rad(f[k] - flapWas[k]) / deltaTime;
+        return rate;
+    };
 
-    //Cyclic lift coefficients fade with collective, down to a floor - 1.0 where the pack declares none
-    const std::vector<double>& cyclicFade = heli.cyclicFade;
-    const double cyclicScale = cyclicFade.empty() ? 1.0
-        : mathLinearInterp(InterpPair{{{cyclicFade[1], cyclicFade[0]}, {cyclicFade[2], 1.0}}}, heli.input.collectiveOutput)[1];
-    //The cyclic's lift coefficient change - the stick times its coefficient, which the tables give by collective and
-    //airspeed, a grid for each side of the stick. The disc's tilt goes with the thrust; these make up what it does not give
-    double rollLift  = 0.0;
-    double pitchLift = 0.0;
-    if (type == MAIN) {
-        rollLift  = controls.rollOutput  * mathLinearInterp2D(rotor.rollLiftCoefTable[(controls.rollOutput > 0.0) ? 1 : 0],   collOutput, velXY) * cyclicScale;
-        pitchLift = controls.pitchOutput * mathLinearInterp2D(rotor.pitchLiftCoefTable[(controls.pitchOutput > 0.0) ? 1 : 0], collOutput, velXY) * cyclicScale;
-    }
-    //The stick's tilt turns the aircraft by the thrust, which comes and goes with the collective and the g. What the thrust is off
-    //the weight's, the blades make up, so the stick answers the same unloaded, in a pull and with the collective down. Only for the
-    //tilt past the trim's: made up for the trim's too, a bump that adds g is not pushed back, and the nose wanders hands off
-    if (type == MAIN && heli.controlScheme == CONVENTIONAL && bladeDynPressure > 0.0) {
-        const double mains     = static_cast<double>(std::count_if(heli.simpleRotors.begin(), heli.simpleRotors.end(),
-            [](const SimpleRotor& each) { return each.type == MAIN; }));
-        const double nr        = (rpm * gearRatio) / heli.engDesignRpm;
-        const double levelLift = (heli.mass.gwt * GRAVITY / mains) * (nr * nr);
-        const double lift      = 4.0 * liftCoef * bladeDynPressure * bladeScalar * viScalar * gndEffScalar;
-        const double hubArm    = vectorDotProduct(pos - heliCom, uVec);
-        const double tiltCoef  = ((levelLift - lift) * hubArm) / (2.0 * bladeRad_75 * bladeDynPressure * bladeScalar)
-                               * ((lift > levelLift) ? ROTOR_TILT_LOADED_SHARE : 1.0);
-        const double trimLon   = mathLinearInterpFromCenter(-1, 1, heli.fmc.forceTrimPosPitch, rotor.pitchFlapMin, rotor.pitchFlapMid, rotor.pitchFlapMax);
-        const double trimLat   = mathLinearInterpFromCenter(-1, 1, heli.fmc.forceTrimPosRoll, rotor.rollFlapMin, rotor.rollFlapMid, rotor.rollFlapMax);
-        rollLift               = rollLift  + (tiltCoef * (sinDeg(flapLat) - sinDeg(trimLat)) * cyclicScale);
-        pitchLift              = pitchLift + (tiltCoef * (sinDeg(flapLon) - sinDeg(trimLon)) * cyclicScale);
-    }
+    //Each blade's lift for a disc flap state {coning, back, side} deg and its rate, rad/s, the table's average held
+    struct Station { double beta; Vec3 n; double dPhi; double qShare; double lift; };
+    const auto bladeLifts = [&](const Flap& flap, const Flap& rate) {
+        std::array<Station, 4> stations;
+        std::array<double, 4> phi{};
+        std::array<double, 4> uT{};
+        double phiMean = 0.0;
+        double uT2Mean = 0.0;
+        for (int i = 0; i < 4; ++i) {
+            const Frame& frame   = frames[i];
+            const double c       = cosPsi[i];
+            const double s       = sinPsi[i];
+            const double beta    = flap[0] + (flap[1] * c) + (flap[2] * s);
+            const double betaDot = (omega * rad((flap[2] * c) - (flap[1] * s))) + rate[0] + (rate[1] * c) + (rate[2] * s);
+            const Vec3 n         = mathVectorRotateAroundAxis(uVec, frame.locF, beta);
+            uT[i]                = bladeVel_75 + (isMain ? vectorDotProduct(frame.air, frame.trav) : 0.0);
+            const double viHere  = vi * (1.0 + (0.75 * kWake * vectorDotProduct(frame.locR, downstream)));
+            //Only the turning's air along the lift grows with the lift the upflow gives
+            const double uP      = vectorDotProduct(frame.air, n) - (vectorDotProduct(frame.turn, n) * (dampScalar - 1.0)) + viHere
+                                 + ((bladeRad_75 - hinge) * betaDot);
+            phi[i]               = atan2Deg(uP, uT[i]);
+            phiMean              = phiMean + (phi[i] / 4.0);
+            uT2Mean              = uT2Mean + ((uT[i] * uT[i]) / 4.0);
+            stations[i].beta     = beta;
+            stations[i].n        = n;
+        }
+        double shift = 0.0;
+        for (int i = 0; i < 4; ++i) {
+            //What the upflow adds to the lift is the same on all four. The rest goes by each blade's airspeed
+            const double cl     = (liftCoef * liftMults[i]) + (pcLiftCoef * pcShares[i]);
+            const double clMean = cl * std::min(viScalar, 1.0);
+            const double clRise = cl * std::max(viScalar - 1.0, 0.0);
+            const double qShare = (uT2Mean > 0.0) ? (uT[i] * uT[i]) / uT2Mean : 1.0;
+            const double dAlpha = (cyclic[i] * cycMults[i]) - (phi[i] - phiMean);
+            stations[i].lift    = (((clMean + (BLADE_LIFT_SLOPE * dAlpha)) * qShare) + clRise) * bladeDynPressure;
+            stations[i].qShare  = qShare;
+            stations[i].dPhi    = phi[i] - phiMean;
+            shift               = shift + ((((clMean + clRise) * bladeDynPressure) - stations[i].lift) / 4.0);
+        }
+        for (int i = 0; i < 4; ++i) {
+            stations[i].lift = ((stations[i].lift + shift) * gndEffScalar) + (tandemLiftCoef * bladeDynPressure * cycMults[i]);
+        }
+        return stations;
+    };
 
-    //Blade drag coefficient - the same at all four positions
-    const double dragCoef = mathLinearInterp2D(rotor.dragCoefTable, tableKey, velXY);
+    //Flap - the disc's coning and two tilts where each blade's lift moment about its hinge meets its spin pull and the
+    //airframe's turning, solved every frame from last frame's
+    Flap flap{0.0, 0.0, 0.0};
+    Flap rate{0.0, 0.0, 0.0};
+    if (isMain && omega > 1.0 && flapI > 0.0) {
+        flap = flapWas;
+        const auto flapResidual = [&](const Flap& f) {
+            const Flap fr = flapRates(f);
+            const std::array<Station, 4> stations = bladeLifts(f, fr);
+            double m0  = 0.0;
+            double m1c = 0.0;
+            double m1s = 0.0;
+            for (int i = 0; i < 4; ++i) {
+                const double m = (stations[i].lift * (bladeRad_75 - hinge)) + ((flapI + (hinge * flapS)) * frames[i].gyro);
+                m0  = m0  + (m / 4.0);
+                m1c = m1c + ((m * cosPsi[i]) / 2.0);
+                m1s = m1s + ((m * sinPsi[i]) / 2.0);
+            }
+            return Flap{(flapK * flapLb2 * rad(f[0])) + (flapS * GRAVITY) - m0,
+                        (flapK * (flapLb2 - 1.0) * rad(f[1])) + (2.0 * flapI * omega * fr[2]) - m1c,
+                        (flapK * (flapLb2 - 1.0) * rad(f[2])) - (2.0 * flapI * omega * fr[1]) - m1s};
+        };
+        //Cramer's rule on J dx = -r0, J's columns the three unknowns
+        const auto det = [](const Flap& a, const Flap& b, const Flap& c) {
+            return (a[0] * ((b[1] * c[2]) - (b[2] * c[1]))) - (b[0] * ((a[1] * c[2]) - (a[2] * c[1]))) + (c[0] * ((a[1] * b[2]) - (a[2] * b[1])));
+        };
+        for (int it = 1; it <= 6; ++it) {
+            const Flap r0 = flapResidual(flap);
+            std::array<Flap, 3> j{};
+            for (int k = 0; k < 3; ++k) {
+                Flap fp = flap;
+                fp[k]   = fp[k] + 0.001;
+                const Flap rp = flapResidual(fp);
+                for (int m = 0; m < 3; ++m) j[k][m] = (rp[m] - r0[m]) / 0.001;
+            }
+            const double d = det(j[0], j[1], j[2]);
+            if (std::abs(d) < 1e-9) break;
+            const Flap rhs{-r0[0], -r0[1], -r0[2]};
+            const Flap dx{det(rhs, j[1], j[2]) / d, det(j[0], rhs, j[2]) / d, det(j[0], j[1], rhs) / d};
+            double most = 0.0;
+            for (int k = 0; k < 3; ++k) {
+                const double move = std::min(std::max(dx[k], -5.0), 5.0);
+                flap[k] = flap[k] + move;
+                most    = std::max(most, std::abs(move));
+            }
+            if (most < 0.0001) break;
+        }
+        if (mathIsInf(flap[0]) || mathIsInf(flap[1]) || mathIsInf(flap[2])) flap = {0.0, 0.0, 0.0};
+        rate = flapRates(flap);
+        //A trim solve leaves the disc as it found it
+        if (!heli.trim.trimSolving) {
+            runtime.flapAngles  = flap;
+            runtime.flapSettled = true;
+        }
+    }
+    const std::array<Station, 4> stations = bladeLifts(flap, rate);
 
     double rotorThrust = 0.0;
     double reacTorque  = 0.0;
     for (int i = 0; i < 4; ++i) {
-        const double psi = i * 90.0;
-        const BladeFrame& frame = bladeFrames[i];
-
-        //Blade lift
-        double bladeLift = ((liftCoef * liftMults[i]) + (pcLiftCoef * pcShares[i])) * bladeDynPressure;
-        bladeLift        = bladeLift * bladeScalar;
-        const double bladeDampLift = dampLift * (liftMults[i] + pcShares[i]);
-
-        //Differential lift from the controls, mixed for the control scheme
-        const LiftCoefDelta delta   = simpleRotorGetLiftCoefDelta(heli, rotor, psi, controls, rollLift, pitchLift);
-        const double liftCoefDelta  = delta.rollLiftCoef + delta.pitchLiftCoef;
-        double bladeLiftDelta       = liftCoefDelta * bladeDynPressure * cycMults[i];
-        bladeLiftDelta              = bladeLiftDelta * bladeScalar;
-
-        //Blade drag
-        double bladeDrag      = dragCoef * bladeDynPressure * dragMults[i];
-        bladeDrag             = bladeDrag * bladeScalar;
+        const Frame& frame     = frames[i];
+        const Station& station = stations[i];
+        //Build the thrust position, flapped about its hinge
+        const Vec3 bladeDir       = mathVectorRotateAroundAxis(frame.locR, frame.locF, station.beta);
+        const Vec3 bladeThrustPos = pos + (frame.locR * hinge) + (bladeDir * (bladeRad_75 - hinge));
 
         //Total rotor torque - drag brakes the rotor, upflow in a descent drives it
+        const double bladeDrag = dragCoef * bladeDynPressure * dragMults[i] * bladeScalar;
         rotorTorque = rotorTorque + (bladeDrag * bladeRad_75);
         reacTorque  = reacTorque  + (bladeDrag * bladeRad_75 * rotor.reacTqScalar);
-        if (type == MAIN) {
+        if (isMain) {
             const double upflow = std::max(-velZ, 0.0);
             rotorTorque         = rotorTorque - (autoTorque * upflow * (1.0 - collOutput) * bladeScalar);
         }
 
-
-        //Build the lift vector
-        bladeLift                  = (bladeLift * (viScalar + bladeInflow[i] - inflowMean) * gndEffScalar)
-                                   + (bladeDampLift * (bladeTurnInflow[i] - turnInflowMean)) + bladeLiftDelta;
-        const Vec3 bladeLiftVector = frame.liftDir * bladeLift;
-        rotorThrust                = rotorThrust + bladeLift;
+        //Lift across the blade's own airflow
+        const Vec3 liftDir         = (station.n * cosDeg(station.dPhi)) - (frame.trav * sinDeg(station.dPhi));
+        const Vec3 bladeLiftVector = liftDir * (station.lift * bladeScalar);
+        rotorThrust                = rotorThrust + (station.lift * bladeScalar);
         //Build the drag vector - in the mast's plane, at the blade's 75% point about the mast: the rotor's torque
         //reaches the airframe about the mast, whatever the disc's tilt
-        const Vec3 bladeDragPos    = pos + (mathVectorRotateAroundAxis(rVec, uVec, psi) * bladeRad_75);
-        const Vec3 bladeDragVector = mathVectorRotateAroundAxis(fVec, uVec, psi) * (-bladeDrag * torqueSign * rotor.reacTqScalar);
+        const Vec3 bladeDragVector = frame.locF * (-bladeDrag * station.qShare * torqueSign * rotor.reacTqScalar);
 
         //Thrust acts at the thrust position, drag at the drag position
-        utilAddForce(heli, bladeLiftVector, frame.bladeThrustPos);
-        utilAddForce(heli, bladeDragVector, bladeDragPos);
+        utilAddForce(heli, bladeLiftVector, bladeThrustPos);
+        utilAddForce(heli, bladeDragVector, frame.point);
+
+        //Only the blade's pull at its hinge reaches the hub: the share of its lift that turns the blade itself does not.
+        //A couple about the blade's flap axis, no net force
+        Vec3 hubCouple{0.0, 0.0, 0.0};
+        if (isMain) {
+            const double moving = (((2.0 * omega * rate[2]) - (omega * omega * rad(flap[1]))) * cosPsi[i])
+                                - (((2.0 * omega * rate[1]) + (omega * omega * rad(flap[2]))) * sinPsi[i]);
+            const double pull   = station.lift - (flapS * moving) + ((flapS + (hinge * bladeMass)) * frame.gyro);
+            hubCouple           = uVec * (((hinge * pull) - (bladeRad_75 * station.lift)) * bladeScalar);
+            utilAddForce(heli, hubCouple, pos + frame.locR);
+            utilAddForce(heli, hubCouple * -1.0, pos);
+        }
         if (logForces) {
             const std::string name = logName + " blade " + std::to_string(i);
-            heli.dbgForces.push_back({name, bladeLiftVector, frame.bladeThrustPos - heliCom});
-            heli.dbgForces.push_back({name, bladeDragVector, bladeDragPos - heliCom});
+            heli.dbgForces.push_back({name, bladeLiftVector, bladeThrustPos - heliCom});
+            heli.dbgForces.push_back({name, bladeDragVector, frame.point - heliCom});
+            if (isMain) {
+                heli.dbgForces.push_back({name, hubCouple, (pos + frame.locR) - heliCom});
+                heli.dbgForces.push_back({name, hubCouple * -1.0, pos - heliCom});
+            }
         }
     }
 
@@ -376,7 +449,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
         const double pull = bladeMass * (bladeRadius * BLADE_CG_FRACTION) * (omega * omega);
         for (std::size_t b = 0; b < blades.size(); ++b) {
             if (blades[b].failureMode == BLADE_SEPARATED) {
-                const Vec3 radial = mathVectorRotateAroundAxis(discRVec, discUVec, azimuth + (b * 360.0 / numBlades));
+                const Vec3 radial = mathVectorRotateAroundAxis(rVec, uVec, azimuth + (b * 360.0 / numBlades));
                 imbalance = imbalance - (radial * pull);
             }
         }

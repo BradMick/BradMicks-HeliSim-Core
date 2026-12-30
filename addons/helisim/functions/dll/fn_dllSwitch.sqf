@@ -59,6 +59,8 @@ if (!bmkhs_useDll) exitWith {
     //The rigid body goes on from where the DLL had it, with no force left over from the SQF's last flight
     _heli setVariable ["bmkhs_rigidBodyForceImpulse",  [0.0, 0.0, 0.0]];
     _heli setVariable ["bmkhs_rigidBodyMomentImpulse", [0.0, 0.0, 0.0]];
+    //The disc settles again: where the SQF left it is old
+    { _x set ["flapSettled", false] } forEach (_heli getVariable "bmkhs_simpleRotors");
     //Every component is solved again from what it now puts out: nothing it fed before the DLL had it stands
     _heli setVariable ["bmkhs_sysFeeds",          createHashMap];
     _heli setVariable ["bmkhs_sysFeedIsProducer", createHashMap];

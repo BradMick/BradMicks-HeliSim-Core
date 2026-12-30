@@ -534,9 +534,6 @@
     <ClCompile Include="functions\simpleRotor\simpleRotorControl.cpp">
       <Filter>functions\simpleRotor</Filter>
     </ClCompile>
-    <ClCompile Include="functions\simpleRotor\simpleRotorGetLiftCoefDelta.cpp">
-      <Filter>functions\simpleRotor</Filter>
-    </ClCompile>
     <ClCompile Include="functions\simpleRotor\simpleRotorTorque.cpp">
       <Filter>functions\simpleRotor</Filter>
     </ClCompile>

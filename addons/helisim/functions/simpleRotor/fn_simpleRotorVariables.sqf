@@ -37,18 +37,13 @@ private _numFields = [
    , "bladeRadius"
    , "bladeChord"
    , "bladeMass"
-   , "pitchFlapMin"
-   , "pitchFlapMid"
-   , "pitchFlapMax"
-   , "rollFlapMin"
-   ,  "rollFlapMid"
-   ,  "rollFlapMax"
-   , "coneAngle"
+   , "hingeOffsetRatio"
+   , "lonCyclic"
+   , "latCyclic"
    , "gndEffValue"
    , "reacTqScalar"
    , "autoTorque"
    , "tandemPitchLiftCoef"
-   , "tandemYawLiftCoef"
    , "lctTime"
    , "pitchRate"
    , "rollRate"
@@ -59,8 +54,6 @@ private _arrFields   = ["pivot", "rotation", "controlMap"];
 private _ktFields    = ["sideForceCorrection"];
 //Header row in kt, held in m/s
 private _gridFields  = ["liftCoefTable", "dragCoefTable"];
-//The cyclic's, by collective and airspeed, each cell {-1 stick, +1 stick} - main rotors only
-private _cyclicFields = ["rollLiftCoefTable", "pitchLiftCoefTable"];
 
 private _numSimpleRotors = getNumber (_config >> "numSimpleRotors");
 private _rotors          = [];
@@ -99,26 +92,13 @@ for "_i" from 1 to _numSimpleRotors do {
         _rotor set [_field, [_grid, format ["simple rotor %1 %2", _i - 1, _field]] call bmkhs_fnc_mathBuildInterpGrid];
     } forEach _gridFields;
 
-    if ((_rotor get "type") == MAIN) then {
-        //The cyclic's pairs, held as a grid a side: [-1 stick, +1 stick]. A cell that is not a pair is reported by the builder.
-        {
-            private _field = _x;
-            private _grid  = getArray (_r >> _field);
-            _rotor set [_field, [0, 1] apply {
-                private _side = _x;
-                private _half = _grid apply {
-                    if (!(_x isEqualType []) || {_x isEqualTo []}) then { _x } else {
-                        if ((_x select 0) isEqualType "") then {
-                            _x apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }
-                        } else {
-                            [_x select 0] + ((_x select [1]) apply { if (_x isEqualType [] && {count _x == 2}) then { _x select _side } else { "" } })
-                        }
-                    }
-                };
-                [_half, format ["simple rotor %1 %2, each cell {-1 stick, +1 stick}", _i - 1, _field]] call bmkhs_fnc_mathBuildInterpGrid
-            }];
-        } forEach _cyclicFields;
+    //A main rotor's blades flap on their hinge, and the stick is their pitch
+    if ((_rotor get "type") == MAIN && {!isNumber (_r >> "hingeOffsetRatio") || !isNumber (_r >> "lonCyclic") || !isNumber (_r >> "latCyclic")}) then {
+        (format ["[BMKHS] ROTOR CONFIG ERROR: simple rotor %1 declares no hingeOffsetRatio, lonCyclic or latCyclic. The cyclic does nothing.", _i - 1]) call bmkhs_fnc_utilConfigError;
     };
+    //Disc flap, deg - {coning, back, side}; each frame's solve starts from the last, the first one settled
+    _rotor set ["flapAngles", [0.0, 0.0, 0.0]];
+    _rotor set ["flapSettled", false];
 
     //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is
     //the actuator's full travel, so lctTime sets its rate.
@@ -183,7 +163,7 @@ _heli setVariable ["bmkhs_controlScheme",   (["conventional", "tandem", "coaxial
 _heli setVariable ["bmkhs_nrLimits",        getArray (_config >> "nrLimits")];
 //Gross mass the rotor tables were fitted at, kg - 0 when not declared, and lift takes no weight adjustment
 _heli setVariable ["bmkhs_fitGrossMass",    getNumber (_config >> "fitGrossMass")];
-//Cyclic lift coefficients against collective - {scale at the floor, collective at the floor, collective at full}.
+//Cyclic against collective - {scale at the floor, collective at the floor, collective at full}.
 //Empty when not declared, and they do not fade. Wheels declared without it is a config error.
 private _cyclicFade = getArray (_config >> "cyclicFade");
 if (count _cyclicFade != 3) then {

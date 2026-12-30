@@ -1114,41 +1114,27 @@ liftCoefTable[] =
 };
 ```
 
-### The cyclic's lift tables
+### The cyclic
 
-`pitchLiftCoefTable[]` and `rollLiftCoefTable[]` are the main rotor's pitch and roll control power: the
-cyclic's coefficient by collective (rows, 0 to 1) and airspeed (columns). Each cell is a pair, {-1 stick, +1 stick}:
-{aft, forward} in pitch, {right, left} in roll.
-
-```
-blades' lift coefficient change = stick x coefficient(collective, airspeed, the stick's side) x the collective fade (cyclicFade[], 1.0 without one)
-```
-
-The change is taken off the blade on one side of the disc and put on the other. The stick also tilts the disc, and the
-tilt turns the aircraft by the rotor's thrust: a lot with the collective up, little with it down. The coefficient makes up
-what the tilt leaves, so full stick turns the aircraft at the same rate wherever the collective is. It is large on the floor
-and small at high collective, where a cell may go past zero and hold the tilt back.
-
-**The tilt's thrust.** The tilt turns the aircraft by the thrust, which goes with the collective and the g. What the thrust is short of
-the weight, or over it, the blades make up, so the stick answers alike unloaded, in a pull and with the collective down. Past 1 g it is
-`ROTOR_TILT_LOADED_SHARE` of it, 0.7: with all of it aft stick sags in a pull, with none it runs away. Only the tilt past the trim's is
-made up. It is Core's (`fn_simpleRotor`), on aircraft with one main rotor; a pack sets nothing.
+A main rotor's blades flap, and the cyclic is their pitch:
 
 ```cpp
-pitchLiftCoefTable[] =
-{
- {"A/S",               0,              20, ...}   //airspeed, kt
-,{ 0.00, {0.0465,0.0360}, {0.0417,0.0345}, ...}   //collective on the floor, {aft, forward}
-,{ 0.50, ...                                 }
-,{ 0.85, ...                                 }   //where the lift peaks
-};
+bladeMass        = 13.200;    //kg, an even bar outboard of the hinge
+hingeOffsetRatio = 0.0349;    //the flap hinge's distance from the mast over bladeRadius
+lonCyclic        = 6.293;     //deg of blade pitch for a full input, + forward
+latCyclic        = 5.481;     //deg, + left
 ```
 
-Full stick reaches the stop, -1 or 1, from any trim (`bmkhs_fnc_inputFromTrim`). Rows every 0.1 of collective up to the lift's peak,
-and columns up to VNE: roll and aft change quickly between them. The end rows and columns hold past the ends.
+```
+blade pitch, deg = (the trim + the input, -1 to 1 + the SAS, the holds and the mixing) x lonCyclic or latCyclic x the collective fade (cyclicFade[], 1.0 without one)
+```
 
-`ratefit.py` writes both tables. Every main rotor declares both - without one Core logs it by name and that axis has only
-the disc's tilt. A rotor with no cyclic lift on an axis (a tandem's pitch) declares two rows of {0,0}. A tail rotor declares neither.
+The trim is the input's zero: a full input is the same blade pitch either way from any trim, and the rotor turns the aircraft with about the
+same moment for it at every airspeed. The moment goes with the thrust, so it is less with the collective down and more with it up. What rate
+that gives is the rotor, the tail and the fuselage together.
+
+`ratefit.py` fits `lonCyclic` and `latCyclic`, and prints the moment for a full input and the rates. Every main rotor declares
+`hingeOffsetRatio`, `lonCyclic` and `latCyclic` - without one Core logs it by name and the cyclic does nothing. A tail rotor declares none.
 
 ### Rotor side force correction
 
@@ -1176,12 +1162,11 @@ speeds, means something else is carrying a side force it should not: find that p
 through a main rotor's disc comes off the collective the lift table is read at. The descent and VRS factor acts only in descent.
 A tail rotor takes both through the factor.
 
-**The disc tilts as one.** Cyclic tilts the whole disc and every blade's lift with it. Flap back comes from the rotor's own state,
-with nothing to declare: aft with speed, and sideways with coning toward the advancing side.
+**The disc is where the blades flap to.** Its cone and two tilts are solved every frame from the lift, weight and spin of the four blade
+positions, each at its own airspeed and airflow. Nothing is declared for them. The lift table is the four positions' average.
 
-**The damping** is not a table. Turning moves each blade through the air, and Core turns that into lift that resists the turn, sized by
-the lift that holds `fitGrossMass` level. It grows with the g pulled over 1, most at 3.5 g, then falls off, so a hard pull at speed
-can dig in. It is Core's, for every aircraft: do not change it for one.
+**The damping** is the disc lagging the mast as the aircraft turns, and the spinning blades resisting being carried round. It is not a
+table. It is Core's, for every aircraft: do not change it for one.
 
 **`cyclicFade[]`** (aircraft level, beside `nrLimits[]`) is {scale at the floor, collective at or below which the floor applies,
 collective at or above which authority is full}. It is for ground taxi only: it keeps the stick from lifting a wheel. Required on an
@@ -2730,7 +2715,7 @@ machines, and what it means. Inputs are the config field references
 | `bmkhs_nrLimits` | array of 4 numbers, fraction | local | From config `nrLimits[]`: {normal low, normal high, high rotor, maximum} (e.g. {0.96, 1.05, 1.06, 1.10}). Core only stores it (set in `simpleRotor/fn_simpleRotorVariables.sqf`). |
 | `bmkhs_drivetrainDrag` | number, fraction | local | From config `drivetrainDrag` (aircraft level, under `numEngines`; 0 when not declared): constant drivetrain drag torque - gearboxes, shafting, accessories - as a fraction of each engine's 100% torque. Added to the rotor load in `transmission/fn_transmissionUpdate.sqf`; it only resists, so a stopped drivetrain stays stopped. |
 | `bmkhs_fitGrossMass` | number, kg | local | From config `fitGrossMass` (aircraft level, beside `nrLimits[]`; 0 when not declared): the gross mass the main rotor tables were fitted at - the mid gross weight of the fit. Core adjusts a lifting rotor's lift for gross weight from it, so torque moves with weight in forward flight: the collective lost to air coming down through the disc is multiplied by the square root of gross mass over this; above it lift falls by `ROTOR_WEIGHT_LIFT_LOSS` for each unit of excess and below it rises by `ROTOR_WEIGHT_LIFT_GAIN` for each unit short, brought in from the hover over `VEL_ETL`. The hover and the fitted weight are untouched. Not declared, lift takes no weight adjustment (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
-| `bmkhs_cyclicFade` | array of 3 numbers | local | From config `cyclicFade[]` (aircraft level, beside `nrLimits[]`; empty when not declared): {scale at the floor, collective at the floor, collective at full}. Core scales what each main rotor's `rollLiftCoefTable` and `pitchLiftCoefTable` give by it from `bmkhs_collectiveOutput`, linear between the two collectives and clamped. Required with `class Wheels` - a config error without it. Not declared, they do not fade (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
+| `bmkhs_cyclicFade` | array of 3 numbers | local | From config `cyclicFade[]` (aircraft level, beside `nrLimits[]`; empty when not declared): {scale at the floor, collective at the floor, collective at full}. Core scales each main rotor's cyclic blade pitch by it from `bmkhs_collectiveOutput`, linear between the two collectives and clamped. Required with `class Wheels` - a config error without it. Not declared, they do not fade (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
 | `bmkhs_reqEngTorque` | array of numbers, per rotor, Nm at the engine shaft | 10 Hz | Rotor torque demand referred to the engine shaft, filtered. Sum it for total load. Seeded as 2 slots (set in `simpleRotor/fn_simpleRotorTorque.sqf`, or `rotor/fn_rotor.sqf` with the BET model). |
 | `bmkhs_rtrThrust` | array of numbers, per rotor, N | net on change with the BET rotor model (`bmkhs_rotorModel` = 1); local with the Simple model (default) | Rotor thrust (set in `simpleRotor/fn_simpleRotor.sqf`, or `rotor/fn_rotor.sqf` with the BET model). |
 
@@ -3012,8 +2997,8 @@ Fuselage and airfoil folders publish no designer-facing values.
 | `bmkhs_flightControlLockOut` | Bool | local (pilot's machine) | Only used with the center-trim mode settings. It is true after a force-trim release while the controls are off centre, and pilot cyclic/pedal input is ignored until they come back within ±0.05. A pack could show a "centre controls" cue from it. (set in `input/fn_inputCenterTrimMode.sqf`, `input/fn_inputWrite.sqf`) |
 
 The control position the rotors get is worked out each frame in `input/fn_inputToRotors.sqf`, and `rotor/fn_rotorControl.sqf` and `simpleRotor/fn_simpleRotorControl.sqf` read it as `bmkhs_fltCtrlPitchOut`, `bmkhs_fltCtrlRollOut`, `bmkhs_fltCtrlYawOut` and `bmkhs_fltCtrlCollOut`, on the pilot's machine only:
-  - pitch = `inputFromTrim(cyclicFwdAft, forceTrimPosPitch) + fmcSasPitchOut + fmcAttHoldCycPitchOut + mixPitchOut`, held to the trim ± 1
-  - roll = `inputFromTrim(cyclicLeftRight, forceTrimPosRoll) + fmcSasRollOut + fmcAttHoldCycRollOut + mixRollOut`, held to the trim ± 1
+  - pitch = `inputFromTrim(cyclicFwdAft, forceTrimPosPitch) + fmcSasPitchOut + fmcAttHoldCycPitchOut + mixPitchOut`, held to -1 to 1. A main rotor takes the input itself on top of the trim (`fn_simpleRotorControl`, `fn_rotorControl`)
+  - roll = `inputFromTrim(cyclicLeftRight, forceTrimPosRoll) + fmcSasRollOut + fmcAttHoldCycRollOut + mixRollOut`, held to -1 to 1. A main rotor takes the input itself on top of the trim (`fn_simpleRotorControl`, `fn_rotorControl`)
   - yaw = `inputFromTrim(pedalLeftRight, forceTrimPosYaw) + fmcSasYawOut + fmcHdgHoldPedalYawOut + mixYawOut`, held to the trim ± 1
   - collective = `collectiveOutput + fmcAltHoldCollOut + mixCollOut`
 

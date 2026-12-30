@@ -29,18 +29,13 @@ struct SimpleRotor {
     double bladeRadius = 0.0;           //m
     double bladeChord = 0.0;            //m
     double bladeMass = 0.0;             //kg, one blade
-    double pitchFlapMin = 0.0;          //deg
-    double pitchFlapMid = 0.0;
-    double pitchFlapMax = 0.0;
-    double rollFlapMin = 0.0;
-    double rollFlapMid = 0.0;
-    double rollFlapMax = 0.0;
-    double coneAngle = 0.0;             //deg at full collective
+    double hingeOffsetRatio = 0.0;      //the flap hinge's distance from the mast over bladeRadius - main rotors only
+    double lonCyclic = 0.0;             //blade pitch for a full input from the trim, deg - main rotors only
+    double latCyclic = 0.0;
     double gndEffValue = 0.0;
     double reacTqScalar = 0.0;
     double autoTorque = 0.0;            //per m/s of descent; per fpm in the pack
     double tandemPitchLiftCoef = 0.0;
-    double tandemYawLiftCoef = 0.0;
     double lctTime = 0.0;               //s
     //The turn rates the tables were tuned to, deg/s - pitch and roll a main rotor's, yaw a tail's - and what a held key asks
     double pitchRate = 0.0;
@@ -59,9 +54,6 @@ struct SimpleRotor {
     //Rows are the control axis that loads this rotor, columns the airspeeds, m/s - kt in the pack
     InterpGrid liftCoefTable;
     InterpGrid dragCoefTable;
-    //The cyclic's, rows the collective, columns the airspeeds, m/s, a grid a side: {-1 stick, +1 stick} - main rotors only
-    std::array<InterpGrid, 2> rollLiftCoefTable;
-    std::array<InterpGrid, 2> pitchLiftCoefTable;
 
     //LCT schedule - tandem only, optional
     InterpGrid lctSchedule;
@@ -84,6 +76,8 @@ struct SimpleRotorRuntime {
     double rtrAzimuth = 0.0;            //deg
     double rtrImbalance = 0.0;          //N
     std::vector<BladeState> bladeState; //per blade, main rotors only
+    std::array<double, 3> flapAngles{}; //the disc's flap, {coning, back, side} deg; each frame's solve starts from the last
+    bool flapSettled = false;           //none until its first frame, which is settled
     std::optional<double> lctPos;       //where the LCT actuator is, deg; none until its first frame
     double rpm = 0.0;                   //what it turned at this frame - kept for coreRotorRpm, C++ only
     double hubHeight = 0.0;             //its hub's height over what is under the aircraft, m - for dcsDebugWatch, C++ only
@@ -94,24 +88,16 @@ struct SimpleRotorControls {
     double pitchOutput = 0.0;
     double rollOutput = 0.0;
     double collOutput = 0.0;
-    //Tandem only - the rotor applies these through tandemPitchLiftCoef and tandemYawLiftCoef.
+    //Tandem only - tandemPitchLiftCoef applies the first, the lateral cyclic the second.
     double tandemPitchOutput = 0.0;
     double tandemYawOutput = 0.0;
     double lctOutput = 0.0;             //LCT, deg of longitudinal cyclic - the tandem's
-};
-
-//One blade's lift coefficient change from the controls
-struct LiftCoefDelta {
-    double rollLiftCoef = 0.0;
-    double pitchLiftCoef = 0.0;
 };
 
 void simpleRotorVariables(Heli& heli, const Config& config);
 void simpleRotorUpdate(Heli& heli);
 void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool destroyed);
 SimpleRotorControls simpleRotorControl(Heli& heli, int rotorIndex, const SimpleRotor& rotor);
-LiftCoefDelta simpleRotorGetLiftCoefDelta(const Heli& heli, const SimpleRotor& rotor, double psi,
-    const SimpleRotorControls& controls, double rollLift, double pitchLift);
 void simpleRotorTorque(Heli& heli, int rotorIndex, double rotorTorque, double gearRatio, double numBlades,
     double bladeMass, double bladeRadius, double torqueTau, double deltaTime, bool destroyed);
 

@@ -100,18 +100,13 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
         rotor.bladeRadius         = getNumber(r, "bladeRadius");
         rotor.bladeChord          = getNumber(r, "bladeChord");
         rotor.bladeMass           = getNumber(r, "bladeMass");
-        rotor.pitchFlapMin        = getNumber(r, "pitchFlapMin");
-        rotor.pitchFlapMid        = getNumber(r, "pitchFlapMid");
-        rotor.pitchFlapMax        = getNumber(r, "pitchFlapMax");
-        rotor.rollFlapMin         = getNumber(r, "rollFlapMin");
-        rotor.rollFlapMid         = getNumber(r, "rollFlapMid");
-        rotor.rollFlapMax         = getNumber(r, "rollFlapMax");
-        rotor.coneAngle           = getNumber(r, "coneAngle");
+        rotor.hingeOffsetRatio    = getNumber(r, "hingeOffsetRatio");
+        rotor.lonCyclic           = getNumber(r, "lonCyclic");
+        rotor.latCyclic           = getNumber(r, "latCyclic");
         rotor.gndEffValue         = getNumber(r, "gndEffValue");
         rotor.reacTqScalar        = getNumber(r, "reacTqScalar");
         rotor.autoTorque          = getNumber(r, "autoTorque");
         rotor.tandemPitchLiftCoef = getNumber(r, "tandemPitchLiftCoef");
-        rotor.tandemYawLiftCoef   = getNumber(r, "tandemYawLiftCoef");
         rotor.lctTime             = getNumber(r, "lctTime");
         rotor.pitchRate           = getNumber(r, "pitchRate");
         rotor.rollRate            = getNumber(r, "rollRate");
@@ -144,30 +139,10 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
         const std::string named = "simple rotor " + std::to_string(i - 1) + " ";
         rotor.liftCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "liftCoefTable")), named + "liftCoefTable");
         rotor.dragCoefTable = mathBuildInterpGrid(heli, headerInMetres(getArray(r, "dragCoefTable")), named + "dragCoefTable");
-        //The cyclic's, by collective and airspeed, each cell {-1 stick, +1 stick} - main rotors only. Held as a grid a side.
-        //A cell that is not a pair is reported by the builder.
-        if (rotor.type == MAIN) {
-            const auto pairGrids = [&](const char* field) {
-                const ConfigArray authored = headerInMetres(getArray(r, field));
-                std::array<InterpGrid, 2> sides;
-                for (std::size_t side = 0; side < 2; ++side) {
-                    ConfigArray half = authored;
-                    for (std::size_t row = 1; row < half.size(); ++row) {
-                        ConfigArray* cells = std::get_if<ConfigArray>(&half[row].value);
-                        for (std::size_t cell = 1; cells && cell < cells->size(); ++cell) {
-                            const ConfigArray* pair = std::get_if<ConfigArray>(&(*cells)[cell].value);
-                            const double* value = (pair && pair->size() == 2) ? std::get_if<double>(&(*pair)[side].value) : nullptr;
-                            ConfigValue one;
-                            if (value) one.value = *value; else one.value = std::string();
-                            (*cells)[cell] = one;
-                        }
-                    }
-                    sides[side] = mathBuildInterpGrid(heli, half, named + field + ", each cell {-1 stick, +1 stick}");
-                }
-                return sides;
-            };
-            rotor.rollLiftCoefTable  = pairGrids("rollLiftCoefTable");
-            rotor.pitchLiftCoefTable = pairGrids("pitchLiftCoefTable");
+        //A main rotor's blades flap on their hinge, and the stick is their pitch
+        if (rotor.type == MAIN && (!isNumber(r, "hingeOffsetRatio") || !isNumber(r, "lonCyclic") || !isNumber(r, "latCyclic"))) {
+            utilConfigError(heli, "[BMKHS] ROTOR CONFIG ERROR: simple rotor " + std::to_string(i - 1)
+                + " declares no hingeOffsetRatio, lonCyclic or latCyclic. The cyclic does nothing.");
         }
 
         //LCT schedule - tandem only, optional: built only where a rotor declares one. lctStroke is
@@ -216,7 +191,7 @@ void simpleRotorVariables(Heli& heli, const Config& config) {
     heli.nrLimits = configNumbers(getArray(config, "nrLimits"));
     //Gross mass the rotor tables were fitted at, kg - 0 when not declared, and lift takes no weight adjustment
     heli.fitGrossMass = getNumber(config, "fitGrossMass");
-    //Cyclic lift coefficients against collective - {scale at the floor, collective at the floor, collective at full}.
+    //Cyclic against collective - {scale at the floor, collective at the floor, collective at full}.
     //Empty when not declared, and they do not fade. Wheels declared without it is a config error.
     heli.cyclicFade = configNumbers(getArray(config, "cyclicFade"));
     if (heli.cyclicFade.size() != 3) {

@@ -318,7 +318,6 @@
     <ClCompile Include="functions\rotor\rotorVariables.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotor.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotorControl.cpp" />
-    <ClCompile Include="functions\simpleRotor\simpleRotorGetLiftCoefDelta.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotorTorque.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotorUpdate.cpp" />
     <ClCompile Include="functions\simpleRotor\simpleRotorVariables.cpp" />
