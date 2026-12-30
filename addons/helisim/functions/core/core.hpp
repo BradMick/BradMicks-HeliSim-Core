@@ -380,9 +380,10 @@
 //RATE COMMAND, keyboard and mouse cyclic, and the pedal under auto pedal. The control commands a rate and
 //releasing it holds the attitude. It is driven from the error between the commanded rate and the measured body rate.
 //A held key, and full mouse travel, ask the pack's pitchRate, rollRate and yawRate.
-#define RATECMD_TAP_TIME              0.15    //s - a key down no longer than this is a tap
+#define RATECMD_TAP_TIME              0.15    //s - a pedal key down no longer than this is a tap
 #define RATECMD_TAP_SHARE             0.25    //of the held rate, what a tap asks
 #define RATECMD_EASE_YAW              80.0    //deg/s2 - in the hover a held pedal's rate builds from nothing at this, a pilot easing in
+#define RATECMD_EASE_CYCLIC           1.0     //s - a cyclic key's rate builds from nothing to the full one over this
 #define RATECMD_DEADBAND              0.02    //control travel below this is released
 #define RATECMD_HOLD_GAIN             2.0     //deg/s commanded per deg off the held attitude
 #define RATECMD_COAST                 0.2     //s of the rate at release added to the held attitude

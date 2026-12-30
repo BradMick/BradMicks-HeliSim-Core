@@ -42,7 +42,7 @@ double rotorGroundEffectSolver(Heli& heli, int rotorIndex, const Rotor& rotor, c
     for (const double blade : blades) vi += blade;
     vi = std::max(vi / static_cast<double>(blades.size()), 1.0);
 
-    const double reach = rotor.bladeLength / (4.0 * std::max(hubHeight, GND_EFF_HEIGHT_MIN * rotor.bladeLength));
+    const double reach = rotor.bladeRadius / (4.0 * std::max(hubHeight, GND_EFF_HEIGHT_MIN * rotor.bladeRadius));
     const double speed = V_fwd / vi;
     return std::max(1.0 - (rotor.groundEffect * (reach * reach) / (1.0 + (speed * speed))), GND_EFF_FLOW_MIN);
 }

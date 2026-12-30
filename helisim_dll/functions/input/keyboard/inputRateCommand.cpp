@@ -11,13 +11,13 @@ Parameters:
     deltaTime  - Frame time [Number]
     axis       - Pitch, roll or yaw [ControlAxis]
     key        - The key or mouse, in the control's sense: + forward, + left, + right pedal, -1..1 [Number]
-    isKeyboard - The control is a key, so a short press is a tap at the tap rate [Boolean]
+    isKeyboard - The control is a key: the cyclic's rate builds up, a short press of the pedal is a tap at the tap rate [Boolean]
     measured   - Measured rate in the control's sense: + nose down, + roll left, + yaw right, deg/s [Number]
     attitude   - Pitch (+ nose up), bank (+ right) or minus the heading, deg [Number]
     onGround   - Weight on the ground [Boolean]
     share      - Share of its rate the key asks for; the rest asks rest. 0 on the wheels, under 1 climbing out of a rolling takeoff [Number]
     rest       - The rate the rest of the key asks for, in the control's sense, deg/s [Number]
-    ease       - Taking the control, the rate asked builds from start at this, deg/s2; 0 at once [Number]
+    ease       - The pedal's: taking the control, the rate asked builds from start at this, deg/s2; 0 at once. The cyclic's has its own [Number]
     start      - The rate it builds from, in the control's sense, deg/s [Number]
 
 Returns:
@@ -67,14 +67,20 @@ double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double k
     //The rate asked for, in the cyclic's sense
     double command = 0.0;
     if (key != 0) {
-        //A key's tap is slow, its hold quick. The mouse has no tap - its travel is the rate.
-        command = key * ((isKeyboard && held <= RATECMD_TAP_TIME) ? rateTap : rateHold);
+        //A pedal key's tap is slow, its hold quick. The mouse's travel is the rate.
+        command = key * ((axis == ControlAxis::yaw && isKeyboard && held <= RATECMD_TAP_TIME) ? rateTap : rateHold);
         //On the wheels, or climbing out of a rolling takeoff, the key is all or partly the ground's
         if (share < 1.0) command = share * command + (1.0 - share) * rest;
         //Eased in as the control is taken
         if (ease > 0.0) {
             const double from = rateCommand->on ? rateCommand->rate : start;
             command = from + std::clamp(command - from, -ease * deltaTime, ease * deltaTime);
+        }
+        //A cyclic key's builds from nothing, as a hand moves the stick
+        if (axis != ControlAxis::yaw && isKeyboard) {
+            const double sense = (command < 0.0) ? -1.0 : 1.0;
+            const double was   = std::max(rateCommand->on ? sense * rateCommand->rate : 0.0, 0.0);
+            command = sense * std::min(std::abs(command), was + (rateHold * deltaTime / RATECMD_EASE_CYCLIC));
         }
     } else {
         //Hold where the rotation will have stopped - forward and left both lower the attitude

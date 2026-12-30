@@ -34,13 +34,15 @@ _marks pushBack diag_tickTime;
 private _placed = false;
 if (_heli getVariable "bmkhs_engFirstFrame") then { _placed = isEngineOn _heli };
 private _allOff = ((_heli getVariable "bmkhs_engState") findIf {_x != "OFF"}) < 0;
-if (_heli getVariable ["bmkhs_hotStart", false]) then {
+private _ticked = _heli getVariable ["bmkhs_hotStart", false];
+if (_ticked) then {
     _heli setVariable ["bmkhs_hotStart", false, true];
     if (_allOff) then {
         _heli engineOn true;
         _placed = true;
     };
 };
+if (_placed) then { [_heli, _ticked] call bmkhs_fnc_engineSayRunning };
 private _awake = _placed || {isEngineOn _heli};
 if (!_useSystems) then {
     if (isNil {_heli getVariable "bmkhs_getOutEH"}) then {

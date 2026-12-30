@@ -42,7 +42,7 @@ namespace bmkhs {
 BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfoil& airfoil, const RotorBlade& blade,
     const Vec3& uVec, double omega, const RotorFeather& feather) {
     const double airDensity = heli.environment.rho;
-    const double radius_75  = rotor.bladeLength * 0.75;
+    const double radius_75  = rotor.bladeRadius * 0.75;
     const Vec3 bladePos     = blade.hingePos + (blade.dir * (radius_75 - blade.hinge));
 
     //Blade pitch at 75% radius. A blade is highest a quarter turn after its lift, so the cyclic goes in a quarter turn before:
@@ -64,11 +64,11 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     const double bladeVel   = (blade.flapRate * (radius_75 - blade.hinge)) + (vectorDotProduct(velModel, blade.up) - V_climb)
                             - vectorDotProduct(turnVel, blade.up);
 
-    const double V_tip      = omega * rotor.bladeLength;
+    const double V_tip      = omega * rotor.bladeRadius;
     const double v_75       = std::max((omega * radius_75) + u, 1.0);
     const double mach       = v_75 / std::sqrt(HEAT_RATIO_AIR * GAS_CONSTANT_DRY_AIR * (heli.environment.fat + DEG_C_TO_KELVIN));
-    const double area       = rotor.bladeLength * rotor.bladeChord;
-    const double sweptArea  = (std::numbers::pi * (rotor.bladeLength * rotor.bladeLength)) / rotor.numBlades;
+    const double area       = rotor.bladeRadius * rotor.bladeChord;
+    const double sweptArea  = (std::numbers::pi * (rotor.bladeRadius * rotor.bladeRadius)) / rotor.numBlades;
 
     //Blade lift for a lift coefficient of 1, N, and the same over 2 rho A of the blade's share of the disc
     const double liftPerCl  = 0.5 * airDensity * (((V_tip * V_tip) / 3.0) + (V_tip * u) + (u * u)) * area;

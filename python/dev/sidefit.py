@@ -108,11 +108,11 @@ def fit(af, targets, gwt, rho, pa, wingsLevelFrom):
 
 
 def write(af, out, log):
-    """The rows into the pack, logged: rotorSideForceCorrection[] for the BET rotor, sideForceCorrection[] in the main rotor's
-    class for the simple one. Cells changed."""
+    """The rows into the pack, logged: sideForceCorrection[] in the main rotor's class, the BET rotor's or the simple
+    one's. Cells changed."""
     if af.bet:
-        return H.write_table(os.path.join(E.AH64_CONFIG, 'helisim_rotor.hpp'), 'rotorSideForceCorrection',
-                             [[kt, sf] for kt, _, sf, _, _, _ in out], log, ('%g', '%.5f'))
+        return H.write_table(os.path.join(E.AH64_CONFIG, 'helisim_rotor.hpp'), 'sideForceCorrection',
+                             [[kt, sf] for kt, _, sf, _, _, _ in out], log, ('%g', '%.5f'), where=('type', 'main'))
     return H.write_table(os.path.join(E.AH64_CONFIG, 'helisim_simpleRotor.hpp'), 'sideForceCorrection',
                          [[H.Raw(A.kt_key(V)), sf] for _, V, sf, _, _, _ in out], log, ('%g', '%.5f'), where=('type', 'main'))
 
@@ -133,7 +133,7 @@ if __name__ == '__main__':
             kt, r['sideslip'], r['bank'], sf, was, t['pedal'], T._real(r, 'pedal', '%+.3f'), t['cycLR'], T._real(r, 'cycLeft', '%+.2f'),
             t['pitch'], t['coll'], t['tq'] * 100, '' if ok else 'NO: ' + t['why']))
     n = write(af, out, a.log)
-    print('\n' + ('helisim_rotor.hpp: rotorSideForceCorrection[]' if af.bet else 'helisim_simpleRotor.hpp: sideForceCorrection[] (type main)') + ' written, %d cell%s changed, logged to %s' % (
+    print('\n' + ('helisim_rotor.hpp' if af.bet else 'helisim_simpleRotor.hpp') + ': sideForceCorrection[] (type main)' + ' written, %d cell%s changed, logged to %s' % (
         n, '' if n == 1 else 's', a.log))
     bad = [(kt, t['why']) for kt, _, _, t, ok, _ in out if not ok]
     if bad:

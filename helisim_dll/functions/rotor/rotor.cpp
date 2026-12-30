@@ -48,7 +48,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     runtime.rtrAzimuth = std::fmod(runtime.rtrAzimuth + (((rotor.dir == CW) ? 1.0 : -1.0) * rpm * 6.0 * deltaTime), 360.0);
 
     //Coning, then the disc's tilt
-    const double hinge       = rotor.hingeOffset * rotor.bladeLength;
+    const double hinge       = rotor.hingeOffsetRatio * rotor.bladeRadius;
     const RotorCone cone     = rotorConeDynamics(heli, rotorIndex, rotor, omega, hinge);
     const RotorFlapping flap = rotorFlapDynamics(heli, rotorIndex, rotor, omega, hinge, cone.angle <= -rotor.droopAngle, rVec, fVec);
 
@@ -117,7 +117,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     //It balances the tail rotor's push, which goes with the torque. A force only: it pushes without rolling the aircraft
     if (!rotor.sideForceCorrection.empty()) {
         const Vec3 sideForce = (rVec * ((rotor.dir == CW) ? 1.0 : -1.0))
-                             * (mathLinearInterp(rotor.sideForceCorrection, V_fwd)[1] * (reactionTorque / rotor.bladeLength));
+                             * (mathLinearInterp(rotor.sideForceCorrection, V_fwd)[1] * (reactionTorque / rotor.bladeRadius));
         utilAddForce(heli, sideForce, pos, false);
         if (coreSettings().flightLog) heli.dbgForces.push_back({"main" + std::to_string(rotorIndex) + " side force", sideForce, Vec3{}});
     }
@@ -130,7 +130,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     runtime.reqEngTorque        = runtime.reqEngTorque + ((reqEngTorque - runtime.reqEngTorque) * tqAlpha);
     runtime.rtrThrust           = rotorThrust;
 
-    const double Icm = (1.0 / 3.0)  * rotor.bladeMass * (rotor.bladeLength * rotor.bladeLength);
+    const double Icm = (1.0 / 3.0)  * rotor.bladeMass * (rotor.bladeRadius * rotor.bladeRadius);
     const double Iy  = (1.0 / 12.0) * rotor.bladeMass * (rotor.bladeChord * rotor.bladeChord);
     runtime.rtrMoi   = (Iy + Icm) * rotor.numBlades;
 }

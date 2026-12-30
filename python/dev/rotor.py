@@ -62,35 +62,37 @@ def _coefs(table, machs, aoa, mach):
 def declared(cfg):
     """Whether the pack declares all the BET rotor needs (fn_rotorVariables)."""
     n = int(cfg.get('numRotors', 0))
-    return n > 0 and all(len(cfg.get(k, [])) >= n for k in ('rotorBladeRootAngle', 'rotorHingeOffset', 'rotorDroopAngle'))
+    return n > 0 and all(k in cfg.get('Rotors', {}).get('Rotor%02d' % (i + 1), {}) for i in range(n)
+                         for k in ('numBlades', 'bladeRootAngle', 'hingeOffsetRatio', 'droopAngle'))
 
 
 class Rotor:
-    """One rotor: what helisim_rotor.hpp declares at its index, and what it carries frame to frame."""
+    """One rotor: its class in helisim_rotor.hpp's Rotors, and what it carries frame to frame."""
 
     def __init__(self, cfg, index, airfoils):
-        at = lambda key: cfg[key][index]
+        r = cfg['Rotors']['Rotor%02d' % (index + 1)]
+        num = lambda key: float(r.get(key, 0.0))
         self.index = index
-        self.type, self.dir = int(at('rotorType')), int(at('rotorDirection'))
-        self.numBlades, self.gearRatio = int(at('rotorNumBlades')), float(at('rotorGearRatio'))
-        self.delta3, self.table = float(at('rotorDelta3')), airfoils[at('rotorAirfoil')]
-        self.machs = next((a['mach'] for a in cfg.get('Airfoils', {}).values() if a['name'] == at('rotorAirfoil') and 'mach' in a), [])
-        self.R, self.chord = float(at('rotorBladeLength')), float(at('rotorBladeChord'))
-        self.rootAngle, self.twist, self.mass = float(at('rotorBladeRootAngle')), float(at('rotorBladeTwist')), float(at('rotorBladeMass'))
-        self.hinge, self.droop = float(at('rotorHingeOffset')) * self.R, float(at('rotorDroopAngle'))
-        for axis in ('Pitch', 'Roll', 'Coll'):
-            setattr(self, axis.lower(), [float(at('rotor%s%s' % (axis, end))) for end in ('Min', 'Mid', 'Max')])
+        self.type, self.dir = TAIL if r['type'].lower() == 'tail' else MAIN, CW if r['direction'].lower() == 'cw' else CCW
+        self.numBlades, self.gearRatio = int(num('numBlades')), num('gearRatio')
+        self.delta3, self.table = num('delta3'), airfoils[r['airfoil']]
+        self.machs = next((a['mach'] for a in cfg.get('Airfoils', {}).values() if a['name'] == r['airfoil'] and 'mach' in a), [])
+        self.R, self.chord = num('bladeRadius'), num('bladeChord')
+        self.rootAngle, self.twist, self.mass = num('bladeRootAngle'), num('bladeTwist'), num('bladeMass')
+        self.hinge, self.droop = num('hingeOffsetRatio') * self.R, num('droopAngle')
+        for axis in ('pitch', 'roll', 'coll'):
+            setattr(self, axis, [num(axis + end) for end in ('Min', 'Mid', 'Max')])
         #The hub's axes in model space: right, forward, up
         import forces as FO
-        turned = lambda v: FO.math_vector_rotate(v, *at('rotorRotation'))
+        turned = lambda v: FO.math_vector_rotate(v, *r['rotation'])
         self.axes = [turned([1.0, 0.0, 0.0]), turned([0.0, 1.0, 0.0]), turned([0.0, 0.0, 1.0])]
-        self.pos = [p + u * float(at('rotorMastLength')) for p, u in zip(at('rotorPivot'), self.axes[2])]
+        self.pos = [p + u * num('mastLength') for p, u in zip(r['pivot'], self.axes[2])]
         #The main rotor's alone: its torque against the chart's by airspeed, m/s - kt in the pack - and how strong the ground is
         main = self.type == MAIN
-        self.torqueCorrection = [[kt * KNOTS_TO_MPS, f] for kt, f in cfg.get('rotorTorqueCorrection', [])] if main else []
+        self.torqueCorrection = [[kt * KNOTS_TO_MPS, f] for kt, f in r.get('torqueCorrection', [])] if main else []
         #Its side force, a share of its torque over its radius by airspeed, m/s - kt in the pack
-        self.sideForceCorrection = [[kt * KNOTS_TO_MPS, sf] for kt, sf in cfg.get('rotorSideForceCorrection', [])] if main else []
-        self.groundEffect = float(cfg.get('rotorGroundEffect', 0.0)) if main else 0.0
+        self.sideForceCorrection = [[kt * KNOTS_TO_MPS, sf] for kt, sf in r.get('sideForceCorrection', [])] if main else []
+        self.groundEffect = num('groundEffect') if main else 0.0
         length = self.R - self.hinge
         self.massMoment, self.inertia = self.mass * length / 2.0, self.mass * length ** 2 / 3.0
         self.r75 = self.R * 0.75

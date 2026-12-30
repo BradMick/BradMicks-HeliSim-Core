@@ -13,7 +13,7 @@ namespace bmkhs {
 
 struct Heli;
 
-//One blade element rotor as its pack declares it: its place in each of helisim_rotor.hpp's arrays, 0 main, 1 tail
+//One blade element rotor as its pack declares it, a class in helisim_rotor.hpp's Rotors
 struct Rotor {
     Vec3 pivot;                         //m
     std::array<double, 3> rotation{};   //disc orientation, {pitch, roll, yaw} in deg
@@ -24,12 +24,12 @@ struct Rotor {
     double gearRatio = 0.0;             //rotor to engine shaft
     double delta3 = 0.0;                //pitch-flap coupling
     std::string airfoil;                //its section's name
-    double bladeLength = 0.0;           //m
+    double bladeRadius = 0.0;           //m
     double bladeChord = 0.0;            //m
     double bladeRootAngle = 0.0;        //deg
     double bladeTwist = 0.0;            //deg
     double bladeMass = 0.0;             //kg, one blade
-    double hingeOffset = 0.0;           //the flap hinge's distance from the mast over bladeLength
+    double hingeOffsetRatio = 0.0;      //the flap hinge's distance from the mast over bladeRadius
     double droopAngle = 0.0;            //the droop stop below flat, deg
     //Blade pitch ranges, deg - min, mid, max
     double pitchMin = 0.0, pitchMid = 0.0, pitchMax = 0.0;

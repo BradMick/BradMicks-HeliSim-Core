@@ -25,7 +25,7 @@ Parameters:
     _psi          - Azimuth, deg: 0 tail, 90 the advancing side
     _omega        - rad/s
     _airfoilTable, _airfoilMachs - Its section (bmkhs_fnc_airfoilCoefs)
-    _bladeLength, _bladeChord - m
+    _bladeRadius, _bladeChord - m
     _rootAngle, _bladeTwist   - deg
     _collFeather, _pitchFeather, _rollFeather - Blade pitch from the controls, deg
     _ground      - The share of the induced flow the ground leaves
@@ -39,10 +39,10 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
-params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_airfoilMachs", "_bladeLength", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale", "_momentum"];
+params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_airfoilMachs", "_bladeRadius", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale", "_momentum"];
 
 private _airDensity   = _heli getVariable "bmkhs_rho";
-private _radius_75    = _bladeLength * 0.75;
+private _radius_75    = _bladeRadius * 0.75;
 private _bladePos     = _hingePos vectorAdd (_bladeDir vectorMultiply (_radius_75 - _hinge));
 
 //Blade pitch at 75% radius. A blade is highest a quarter turn after its lift, so the cyclic goes in a quarter turn before:
@@ -63,11 +63,11 @@ private _u            = _velModel vectorDotProduct _travelDir;
 private _turnVel      = (_heli getVariable "bmkhs_angVelModelSpace") vectorCrossProduct (_bladePos vectorDiff _heliCom);
 private _bladeVel     = (_flapRate * (_radius_75 - _hinge)) + ((_velModel vectorDotProduct _bladeUp) - _V_climb) - (_turnVel vectorDotProduct _bladeUp);
 
-private _V_tip        = _omega * _bladeLength;
+private _V_tip        = _omega * _bladeRadius;
 private _v_75         = ((_omega * _radius_75) + _u) max 1.0;
 private _mach         = _v_75 / (sqrt (HEAT_RATIO_AIR * GAS_CONSTANT_DRY_AIR * ((_heli getVariable "bmkhs_fat") + DEG_C_TO_KELVIN)));
-private _area         = _bladeLength * _bladeChord;
-private _sweptArea    = (pi * _bladeLength^2) / _numBlades;
+private _area         = _bladeRadius * _bladeChord;
+private _sweptArea    = (pi * _bladeRadius^2) / _numBlades;
 
 //Blade lift for a lift coefficient of 1, N, and the same over 2 rho A of the blade's share of the disc
 private _liftPerCl    = 0.5 * _airDensity * (((_V_tip^2) / 3.0) + (_V_tip * _u) + _u^2) * _area;

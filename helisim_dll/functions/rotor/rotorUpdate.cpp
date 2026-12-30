@@ -14,6 +14,8 @@ Returns:
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
 
+#include "functions/rotor/rotor.hpp"
+
 namespace bmkhs {
 
 void rotorUpdate(Heli& heli) {
@@ -26,7 +28,7 @@ void rotorUpdate(Heli& heli) {
         const Rotor& declared  = heli.rotors[rotorIndex];
         const auto hit         = heli.sim.hitPointDamage.find(declared.hitPoint);
         const double damage    = (hit != heli.sim.hitPointDamage.end()) ? hit->second : 0.0;
-        const double threshold = DMG_THRESHOLD[rotorIndex == 0 ? 0 : 1];
+        const double threshold = DMG_THRESHOLD[declared.type == TAIL ? 1 : 0];
         if (damage < threshold) rotor(heli, static_cast<int>(rotorIndex), declared);
     }
 }

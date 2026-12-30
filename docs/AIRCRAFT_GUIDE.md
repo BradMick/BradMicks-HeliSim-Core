@@ -428,6 +428,9 @@ If the class you build on already has `Attributes`, inherit them
 | Nobody aboard, or only AI | Cold. A player who gets in later starts it as usual |
 | In the air, engine already on | Running, as it does without the tick |
 
+An aircraft that starts running says so in the RPT, and why: `starts running: Hot Start is ticked`, or `Arma had its engine on at the first
+frame` (`engine/fn_engineSayRunning.sqf`).
+
 The checkbox only marks the aircraft (`bmkhs_hotStart`). On Core's first frame
 `core/fn_coreUpdate.sqf` takes the mark off an aircraft with no player aboard, and
 `engine/fn_engineUpdate.sqf` uses it once on any other, so it never starts an
@@ -982,32 +985,39 @@ change back into fm.p3d so the two agree.
 
 Core has two rotors, picked by the Rotor Model setting. The simple rotor flies on tables fitted to the aircraft. The blade element (BET)
 rotor works its lift and torque out from the blades, so it needs the aircraft's own blades and rigging, and small corrections to put it on the
-chart. It is declared in `helisim_rotor.hpp`. Every array holds one value for each rotor, the main rotor first.
+chart. It is declared in `helisim_rotor.hpp`, a class for each rotor as in `helisim_simpleRotor.hpp`, the main rotor first:
+
+```cpp
+numRotors = 2;
+class Rotors {
+    class Rotor01 { type = "main"; direction = "ccw"; numBlades = 4; /* ... */ };
+    class Rotor02 { type = "tail"; direction = "ccw"; numBlades = 4; /* ... */ };
+};
+```
 
 **The rotors**
 
 | Row | Is |
 |---|---|
-| `numRotors` | How many |
-| `rotorType[]`, `rotorDirection[]` | 0 main, 1 tail; 0 counter-clockwise from above, 1 clockwise |
-| `rotorPivot[]`, `rotorRotation[]`, `rotorMastLength[]` | Where the mast starts, m; how the disc is turned, deg {pitch, roll, yaw}; the hub's distance up the mast, m |
-| `rotorGearRatio[]` | The rotor's to the engine shaft |
-| `rotorHitPoint[]` | The hitpoint that stops it |
-| `rotorAnimSource[]` | The model's rotor animation: the SQF reads the blades' place from it. The DLL works it out |
+| `type`, `direction` | `main` or `tail`; `ccw` or `cw`, from above |
+| `pivot[]`, `rotation[]`, `mastLength` | Where the mast starts, m; how the disc is turned, deg {pitch, roll, yaw}; the hub's distance up the mast, m |
+| `gearRatio` | The rotor's to the engine shaft |
+| `hitPoint` | The hitpoint that stops it |
+| `animSource` | The model's rotor animation: the SQF reads the blades' place from it. The DLL works it out |
 
 **The blades**
 
 | Row | Is |
 |---|---|
-| `rotorNumBlades[]`, `rotorBladeLength[]`, `rotorBladeChord[]`, `rotorBladeMass[]` | How many; mast to tip, m; m; one blade, kg |
-| `rotorAirfoil[]` | A section named in `helisim_airfoils.hpp` |
-| `rotorBladeRootAngle[]` | **Required.** Blade pitch at the root with the controls at zero, deg. The control ranges are added to it: do not count an angle in both |
-| `rotorBladeTwist[]` | Root to tip, deg. The blade is worked at 75% radius, so three quarters of it counts there |
-| `rotorHingeOffset[]` | **Required.** The flap hinge's distance from the mast over the blade's length |
-| `rotorDroopAngle[]` | **Required.** How far below flat the droop stop holds a stopped blade, deg |
-| `rotorDelta3[]` | Pitch taken off for each degree of coning |
+| `numBlades`, `bladeRadius`, `bladeChord`, `bladeMass` | How many, **required**; mast to tip, m; m; one blade, kg |
+| `airfoil` | A section named in `helisim_airfoils.hpp` |
+| `bladeRootAngle` | **Required.** Blade pitch at the root with the controls at zero, deg. The control ranges are added to it: do not count an angle in both |
+| `bladeTwist` | Root to tip, deg. The blade is worked at 75% radius, so three quarters of it counts there |
+| `hingeOffsetRatio` | **Required.** The flap hinge's distance from the mast over `bladeRadius` |
+| `droopAngle` | **Required.** How far below flat the droop stop holds a stopped blade, deg |
+| `delta3` | Pitch taken off for each degree of coning |
 
-Without all three required rows the rotor does nothing, and Core logs which is missing.
+Without every required row the rotor does nothing, and Core logs which is missing.
 
 The blade's mass and length also set how much of a quick stick reaches the torque: a flapping blade's own momentum gives some of it back
 (`rotorMomentumSolver`). Use the real blade's.
@@ -1015,23 +1025,33 @@ The blade's mass and length also set how much of a quick stick reaches the torqu
 The pack declares its simple rotors too, one for each. The drivetrain takes the gear ratios from them, and the auto pedal, the held keys' turn rates, the
 proportional collective, the G-stress, the rotor effects and the flight log read them whichever rotor flies.
 
-**The controls**, blade pitch in deg, as the aircraft is rigged. Each has a `Min`, a `Mid` and a `Max` row.
+**The controls**, blade pitch in deg, as the aircraft is rigged. Each has a `Min`, a `Mid` and a `Max`.
 
 | Rows | Min | Max |
 |---|---|---|
-| `rotorPitchMin[]`, `Mid`, `Max` | Full aft, - | Full forward, + |
-| `rotorRollMin[]`, `Mid`, `Max` | Full left, - | Full right, + |
-| `rotorCollMin[]`, `Mid`, `Max`, a main rotor | Collective down | Collective up. `Mid` is not read |
-| `rotorCollMin[]`, `Mid`, `Max`, a tail rotor | Full right pedal | Full left pedal. `Mid` is centered pedals: halfway between them where the rigging is a straight line |
+| `pitchMin`, `Mid`, `Max` | Full aft, - | Full forward, + |
+| `rollMin`, `Mid`, `Max` | Full left, - | Full right, + |
+| `collMin`, `Mid`, `Max`, a main rotor | Collective down | Collective up. `Mid` is not read |
+| `collMin`, `Mid`, `Max`, a tail rotor | Full right pedal | Full left pedal. `Mid` is centered pedals: halfway between them where the rigging is a straight line |
 
 **The corrections**, the main rotor's, each optional. The tools solve them and write them: do not type them, and do not carry them over from
 another aircraft.
 
 | Row | Does | Solved by |
 |---|---|---|
-| `rotorTorqueCorrection[]`, {kt, factor} | Multiplies the rotor's torque, to put it on the power curve. Nothing where the air drives the rotor. Lift does not change | `torquefit.py`, to `curve` |
-| `rotorGroundEffect` | How strong the ground is. The ground takes away part of the induced flow, on Cheeseman and Bennett's shape by hub height and airspeed (`rotorGroundEffectSolver`) | `torquefit.py`, to `groundEffect` |
-| `rotorSideForceCorrection[]`, {kt, share} | A side force to the retreating side, a share of the rotor's torque over its radius. It balances the tail rotor's push, so the ball stays centered as the power changes | `sidefit.py`, to each row's sideslip and bank |
+| `torqueCorrection[]`, {kt, factor} | Multiplies the rotor's torque, to put it on the power curve. Nothing where the air drives the rotor. Lift does not change | `torquefit.py`, to `curve` |
+| `groundEffect` | How strong the ground is. The ground takes away part of the induced flow, on Cheeseman and Bennett's shape by hub height and airspeed (`rotorGroundEffectSolver`) | `torquefit.py`, to `groundEffect` |
+| `sideForceCorrection[]`, {kt, share} | A side force to the retreating side, a share of the rotor's torque over its radius. It balances the tail rotor's push, so the ball stays centered as the power changes | `sidefit.py`, to each row's sideslip and bank |
+
+**The blade tables.** Every pack's `helisim_airfoils.hpp` has two sections by Mach for main rotor blades, beside the low speed ones:
+
+| Section | For | Low speed from |
+|---|---|---|
+| `Early Blade Table` | Symmetric blades | The NACA 0012 |
+| `Modern Blade Table` | Cambered blades | The NACA 23012 (NACA Report 530) |
+
+Their Mach is by formula. Each has 13 rows to edit between the six fixed ones, placed on the stall. Wings and surfaces take the low speed
+sections: there is no Mach correction up to 0.3, and they fly under it.
 
 **A main rotor's airfoil by Mach.** `airfoiltable.py` makes one from a low speed section, on three corrections: the lift's rise with Mach
 (`--lift`), the maximum lift lost (`--stall`) and the drag's rise (`--drag`), each 1 as given and 0 for none.
@@ -1043,7 +1063,7 @@ python python/dev/airfoiltable.py --section "NACA 4418" --log <log>     write it
 
 It is a section of its own, `mach[]` and a `table[]` of {AoA, a CL for each Mach, a CD for each Mach} on the baseline's angles, -180 to 180.
 The baseline stays for the wings and surfaces that use it. The last line it prints is how far off the table is between its columns; `--mach`
-moves them. Name it in `rotorAirfoil[]`: each blade reads it at its own Mach, from its speed at 75% radius and the air's temperature
+moves them. Name it in `airfoil`: each blade reads it at its own Mach, from its speed at 75% radius and the air's temperature
 (`airfoilCoefs`). A rotor's alone, not a wing's.
 
 In the targets file, `groundEffect = 5:0.80` is the hover with the wheels at 5 ft taking 0.80 of the torque it takes out of ground effect.
@@ -1688,8 +1708,8 @@ Which rows follow which axis (the fields are `fmc.hpp`'s):
 Scale kp, ki and kd; leave the limit, the fourth value. Rows that output an attitude or the collective are not scaled: `AttitudeHold` `spdPitch[]`, `FlightDirector` `ias[]`,
 `hvrPitch[]`, `hvrRoll[]` and `vs[]`, and `AltitudeHold`. Write each gain to 4 significant figures. Then tune the pedal key and the heading hold on the bench.
 
-**The keys ask the same rates.** A held key and full mouse travel ask `pitchRate`, `rollRate` and `yawRate`; a key's first 0.15 s, the tap, asks a quarter of it (`RATECMD_TAP_SHARE`).
-There is nothing to set.
+**The keys ask the same rates.** A held key and full mouse travel ask `pitchRate`, `rollRate` and `yawRate`; a cyclic key's builds up
+from nothing over 1 s (`RATECMD_EASE_CYCLIC`), and a pedal key's first 0.15 s, the tap, asks a quarter of it (`RATECMD_TAP_SHARE`). There is nothing to set.
 
 **Reading a miss.** Not every target will land. The fit record says which and why. The trim stick is a result. The sideslip and the hover's bank land on their targets.
 
@@ -3096,13 +3116,11 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_rtrMoi` - rotor inertia for transmission.
 - `bmkhs_reqEngTorqueInstant` - each simple rotor's torque demand at the engine shaft before its filter, Nm: the trim solve's torque, and what `bmkhs_reqEngTorque` starts at on an aircraft placed running (`simpleRotor/fn_simpleRotorTorque.sqf`, read in `trim/fn_trimForces.sqf`).
 - `bmkhs_trimSolving`, `bmkhs_trimSolveForce`, `bmkhs_trimSolveMoment` - a trim solve's run of the flight model: while it is on, `util/fn_utilAddForce.sqf` tallies the force impulse and its moment here instead of applying them (`trim/fn_trimForces.sqf`), and `wing/fn_wing.sqf` has the stabilator where its schedule puts it, not travelling there.
-- `bmkhs_numRotors` - BET rotor config mirror.
-- `bmkhs_rotorType`, `bmkhs_rotorDirection`, `bmkhs_rotorNumBlades`, `bmkhs_rotorMastLength`, `bmkhs_rotorGearRatioArr`, `bmkhs_rotorPivot`, `bmkhs_rotorRotation`, `bmkhs_rotorAirfoil`, `bmkhs_rotorBladeLength`, `bmkhs_rotorBladeChordArr`, `bmkhs_rotorBladeRootAngle`, `bmkhs_rotorHingeOffset`, `bmkhs_rotorDroopAngle`, `bmkhs_rotorBladeTwist`, `bmkhs_rotorBladeMassArr`, `bmkhs_rotorDelta3`, `bmkhs_rotorPitchMin`, `bmkhs_rotorPitchMid`, `bmkhs_rotorPitchMax`, `bmkhs_rotorRollMin`, `bmkhs_rotorRollMid`, `bmkhs_rotorRollMax`, `bmkhs_rotorCollMin`, `bmkhs_rotorCollMid`, `bmkhs_rotorCollMax`, `bmkhs_rotorAnimSource`, `bmkhs_rotorHitPoint` - BET rotor config mirrors.
+- `bmkhs_numRotors`, `bmkhs_rotors` - the BET rotors: how many, and one hashmap each, keyed by the config's own names. The corrections' airspeeds are in m/s.
 - `bmkhs_rotorFlapMoment` - BET per-blade working accumulator.
 - `bmkhs_rotorBladeAzimuth` - BET per-blade working state.
 - `bmkhs_rotorInducedFlow` - BET induced velocity, m/s, one per blade, carried from frame to frame.
 - `bmkhs_rotorReactionTorque` - BET torque about the mast, one per rotor, Nm.
-- `bmkhs_rotorGroundEffect`, `bmkhs_rotorTorqueCorrection`, `bmkhs_rotorSideForceCorrection` - the main rotor's corrections, their airspeeds in m/s.
 - `bmkhs_rotorThrustAccum` - BET thrust accumulator.
 - `bmkhs_rotorCone` (deg, + up), `bmkhs_rotorConeRate` (rad/s) - BET coning, one per rotor.
 - `bmkhs_rotorFlap` - BET disc tilt, one set per rotor: {tail up, advancing side up} rad and their rates, rad/s.

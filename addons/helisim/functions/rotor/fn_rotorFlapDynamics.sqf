@@ -21,7 +21,7 @@ Parameters:
     _numBlades   - Blades on this rotor
     _omega       - rad/s
     _bladeMass   - One blade, kg, an even bar outboard of its hinge
-    _bladeLength, _bladeChord, _hinge - m
+    _bladeRadius, _bladeChord, _hinge - m
     _onStop      - The blades are on their droop stop [Bool]
     _rVec, _fVec - The hub's right and forward, model space
 
@@ -34,7 +34,7 @@ Author:
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
-params ["_heli", "_rotorIndex", "_type", "_dir", "_deltaTime", "_numBlades", "_omega", "_bladeMass", "_bladeLength", "_bladeChord", "_hinge", "_onStop", "_rVec", "_fVec"];
+params ["_heli", "_rotorIndex", "_type", "_dir", "_deltaTime", "_numBlades", "_omega", "_bladeMass", "_bladeRadius", "_bladeChord", "_hinge", "_onStop", "_rVec", "_fVec"];
 
 if (_type == TAIL) exitWith { [0.0, 0.0, 0.0, 0.0, 0.0, 0.0] };
 _deltaTime = _deltaTime max 0.001;
@@ -45,15 +45,15 @@ if (_onStop || {_omega < 1.0}) exitWith {
     [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
 };
 
-private _length     = _bladeLength - _hinge;
+private _length     = _bladeRadius - _hinge;
 private _massMoment = _bladeMass * _length / 2.0;
 private _inertia    = _bladeMass * _length^2 / 3.0;
 //The hinge's distance from the mast makes the disc stiff to tilt, Nm per rad
 private _stiffness  = _hinge * _massMoment * _omega^2;
 //What a rising blade's lift loses, Nm per rad/s: lift slope 0.1 per deg, at 75% radius
-private _arm        = (_bladeLength * 0.75) - _hinge;
-private _damping    = 0.5 * (_heli getVariable "bmkhs_rho") * ((_omega * _bladeLength)^2 / 3.0) * _bladeLength * _bladeChord
-                    * 5.73 / (_omega * _bladeLength * 0.75) * _arm^2;
+private _arm        = (_bladeRadius * 0.75) - _hinge;
+private _damping    = 0.5 * (_heli getVariable "bmkhs_rho") * ((_omega * _bladeRadius)^2 / 3.0) * _bladeRadius * _bladeChord
+                    * 5.73 / (_omega * _bladeRadius * 0.75) * _arm^2;
 
 ((_heli getVariable "bmkhs_rotorFlap") select _rotorIndex) params ["_wasCos", "_wasSin", "_wasCosRate", "_wasSinRate"];
 

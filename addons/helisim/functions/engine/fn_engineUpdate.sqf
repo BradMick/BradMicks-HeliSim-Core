@@ -74,13 +74,15 @@ if (local _heli) then {
         _placedRunning = isEngineOn _heli;
     };
     //Hot Start, ticked in the editor: with a player aboard (bmkhs_fnc_coreUpdate), it starts as one placed running. Used once.
-    if (_heli getVariable ["bmkhs_hotStart", false]) then {
+    private _ticked = _heli getVariable ["bmkhs_hotStart", false];
+    if (_ticked) then {
         _heli setVariable ["bmkhs_hotStart", false, true];
         if (_allOff) then {
             _heli engineOn true;
             _placedRunning = true;
         };
     };
+    if (_placedRunning) then { [_heli, _ticked] call bmkhs_fnc_engineSayRunning };
 
     if (_useSystems) then {
         if (_placedRunning) then {

@@ -13,7 +13,7 @@ Parameters:
     _rotorIndex  - Which rotor [Number]
     _strength    - rotorGroundEffect, 0 for none [Number]
     _pos         - The hub, model space, m [Array]
-    _bladeLength - m [Number]
+    _bladeRadius - m [Number]
     _V_fwd       - The disc's speed in its own plane, m/s [Number]
 
 Returns:
@@ -23,7 +23,7 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
-params ["_heli", "_rotorIndex", "_strength", "_pos", "_bladeLength", "_V_fwd"];
+params ["_heli", "_rotorIndex", "_strength", "_pos", "_bladeRadius", "_V_fwd"];
 
 if (_strength <= 0.0) exitWith { 1.0 };
 
@@ -36,6 +36,6 @@ private _vi     = 0.0;
 { _vi = _vi + _x } forEach _blades;
 _vi = (_vi / (count _blades)) max 1.0;
 
-private _near = (_bladeLength / (4.0 * (_hubHeight max (GND_EFF_HEIGHT_MIN * _bladeLength))))^2;
+private _near = (_bladeRadius / (4.0 * (_hubHeight max (GND_EFF_HEIGHT_MIN * _bladeRadius))))^2;
 
 (1.0 - (_strength * _near / (1.0 + (_V_fwd / _vi)^2))) max GND_EFF_FLOW_MIN

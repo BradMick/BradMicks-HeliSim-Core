@@ -2,23 +2,37 @@
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 #include "\bmkhs_helisim\functions\systems\systems.hpp"
 
-params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_delta3", "_airfoilTable", "_airfoilMachs", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_hingeOffset", "_droopAngle", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold", "_groundEffect", "_torqueCorrection", "_sideForceCorr"];
+params ["_heli", "_rotorIndex", "_rotor", "_airfoilTable", "_airfoilMachs"];
 
 if (!local _heli) exitWith {};
 
+private _pivot            = _rotor get "pivot";
+private _rot              = _rotor get "rotation";
+private _type             = _rotor get "type";
+private _dir              = _rotor get "dir";
+private _numBlades        = _rotor get "numBlades";
+private _mastLength       = _rotor get "mastLength";
+private _gearRatio        = _rotor get "gearRatio";
+private _delta3           = _rotor get "delta3";
+private _bladeRadius      = _rotor get "bladeRadius";
+private _bladeChord       = _rotor get "bladeChord";
+private _bladeRootAngle   = _rotor get "bladeRootAngle";
+private _bladeTwist       = _rotor get "bladeTwist";
+private _bladeMass        = _rotor get "bladeMass";
+private _hingeOffsetRatio = _rotor get "hingeOffsetRatio";
+private _droopAngle       = _rotor get "droopAngle";
+private _animSource       = _rotor get "animSource";
+private _hitPoint         = _rotor get "hitPoint";
+//The main rotor's alone
+private _groundEffect     = [0.0, _rotor get "groundEffect"]        select (_type == MAIN);
+private _torqueCorrection = [[],  _rotor get "torqueCorrection"]    select (_type == MAIN);
+private _sideForceCorr    = [[],  _rotor get "sideForceCorrection"] select (_type == MAIN);
+//How the model behaves, not what the aircraft is, so it stays in Core
+private _dmgThreshold     = [0.99, 0.85] select (_type == TAIL);
+
 private _deltaTime = _heli getVariable "bmkhs_deltaTime";
 
-([ _heli
- , _type
- , _pitchMin
- , _pitchMid
- , _pitchMax
- , _rollMin
- , _rollMid
- , _rollMax
- , _collMin
- , _collMid
- , _collMax ] call bmkhs_fnc_rotorControl)
+([_heli, _rotor] call bmkhs_fnc_rotorControl)
 	params [ "_pitchFeather"
 		   , "_rollFeather"
 		   , "_collFeather"];
@@ -42,7 +56,7 @@ if (_heli getHitPointDamage _hitPoint < _dmgThreshold) then {
 //The disc's speed in its own plane, m/s
 private _velModel    = _heli getVariable "bmkhs_velModelSpace";
 private _V_fwd       = vectorMagnitude (_velModel vectorDiff (_uVec vectorMultiply (_velModel vectorDotProduct _uVec)));
-private _ground      = [_heli, _rotorIndex, _groundEffect, _pos, _bladeLength, _V_fwd] call bmkhs_fnc_rotorGroundEffectSolver;
+private _ground      = [_heli, _rotorIndex, _groundEffect, _pos, _bladeRadius, _V_fwd] call bmkhs_fnc_rotorGroundEffectSolver;
 //The pack's correction to the torque the engines supply. The air driving the rotor, there is none
 private _torqueScale = 1.0;
 if (_torqueCorrection isNotEqualTo [] && {((_heli getVariable "bmkhs_rotorReactionTorque") select _rotorIndex) > 0.0}) then {
@@ -54,7 +68,7 @@ if (_torqueCorrection isNotEqualTo [] && {((_heli getVariable "bmkhs_rotorReacti
 [_heli, "bmkhs_rotorThrustAccum",    _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable;
 
 //Coning, then the disc's tilt
-private _hinge = _hingeOffset * _bladeLength;
+private _hinge = _hingeOffsetRatio * _bladeRadius;
 ([ _heli
  , _rotorIndex
  , _type
@@ -62,7 +76,7 @@ private _hinge = _hingeOffset * _bladeLength;
  , _numBlades
  , _omega
  , _bladeMass
- , _bladeLength
+ , _bladeRadius
  , _bladeChord
  , _hinge
  , _droopAngle ] call bmkhs_fnc_rotorConeDynamics)
@@ -76,7 +90,7 @@ private _hinge = _hingeOffset * _bladeLength;
  , _numBlades
  , _omega
  , _bladeMass
- , _bladeLength
+ , _bladeRadius
  , _bladeChord
  , _hinge
  , _beta0 <= (0.0 - _droopAngle)
@@ -92,7 +106,7 @@ private _momentum = [ _heli
                     , _dir
                     , _omega
                     , _bladeMass
-                    , _bladeLength
+                    , _bladeRadius
                     , _hinge
                     , _beta0
                     , _coneRate
@@ -129,7 +143,7 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 	private _hingePos     = _pos vectorAdd (_bladeDir vectorMultiply _hinge);
 	if (BMKHS_FM_DEBUG) then {
 		[_heli, _pos,      _hingePos, "white"] call bmkhs_fnc_debugDrawLine;
-		[_heli, _hingePos, _hingePos vectorAdd (_bladeDirFlap vectorMultiply (_bladeLength - _hinge)), "white"] call bmkhs_fnc_debugDrawLine;
+		[_heli, _hingePos, _hingePos vectorAdd (_bladeDirFlap vectorMultiply (_bladeRadius - _hinge)), "white"] call bmkhs_fnc_debugDrawLine;
 	};
 
 	// Store this blade's azimuth so the decomposition next frame uses the correct position
@@ -154,7 +168,7 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 		, _omega
 		, _airfoilTable
 		, _airfoilMachs
-		, _bladeLength
+		, _bladeRadius
 		, _bladeChord
 		, _bladeRootAngle
 		, _bladeTwist
@@ -175,7 +189,7 @@ private _totalPower     = _reactionTorque * _omega;
 //It balances the tail rotor's push, which goes with the torque. A force only: it pushes without rolling the aircraft
 if (_sideForceCorr isNotEqualTo []) then {
     private _sideForce = (_rVec vectorMultiply ([-1.0, 1.0] select (_dir == CW)))
-                         vectorMultiply ((([_sideForceCorr, _V_fwd] call bmkhs_fnc_mathLinearInterp) select 1) * (_reactionTorque / _bladeLength) * _deltaTime);
+                         vectorMultiply ((([_sideForceCorr, _V_fwd] call bmkhs_fnc_mathLinearInterp) select 1) * (_reactionTorque / _bladeRadius) * _deltaTime);
     [_heli, _sideForce, _pos, false] call bmkhs_fnc_utilAddForce;
     if (BMKHS_FORCES_DEBUG) then {
         private _acc = _heli getVariable "bmkhs_dbgForces";
@@ -209,7 +223,7 @@ _tqSmoothed             = _tqSmoothed + (_reqEngTorque - _tqSmoothed) * _tqAlpha
 private _rotorThrust = (_heli getVariable "bmkhs_rotorThrustAccum") select _rotorIndex;
 [_heli, "bmkhs_rtrThrust", _rotorIndex, _rotorThrust, true] call bmkhs_fnc_utilSetArrayVariable;
 
-private _Icm  = (1.0 / 3.0) * _bladeMass * (_bladeLength * _bladeLength);
+private _Icm  = (1.0 / 3.0) * _bladeMass * (_bladeRadius * _bladeRadius);
 private _Iy   = (1.0 / 12.0) * _bladeMass * (_bladeChord * _bladeChord);
 private _Itot = _Icm;
 private _Jtot = (_Iy + _Itot) * _numBlades;

@@ -1,10 +1,10 @@
 """The BET main rotor's torque put on the power curve, and its ground effect on the chart's hover.
 
-rotorTorqueCorrection[] (helisim_rotor.hpp) is {airspeed kt, what the main rotor's torque is multiplied by}. Each row is solved with
+torqueCorrection[] (helisim_rotor.hpp, the main rotor's) is {airspeed kt, what the main rotor's torque is multiplied by}. Each row is solved with
 the aircraft in the six-axis trim at that speed, so the torque it reads there is the targets' curve. A row past the curve's last speed
 is not written: the last one holds.
 
-rotorGroundEffect is how strong the ground is on Cheeseman and Bennett's shape. It is solved so the hover at the targets'
+groundEffect is how strong the ground is on Cheeseman and Bennett's shape. It is solved so the hover at the targets'
 groundEffect height takes that share of the hover's torque out of ground effect:
 
     groundEffect = 5:0.80     wheel height ft : share of the OGE torque
@@ -132,11 +132,11 @@ if __name__ == '__main__':
     if not a.check:
         path = os.path.join(E.AH64_CONFIG, FILE)
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
-        n = H.write_table(path, 'rotorTorqueCorrection', [[kt, f] for kt, f, _, _ in rows], a.log, ('%g', '%.4f'))
+        n = H.write_table(path, 'torqueCorrection', [[kt, f] for kt, f, _, _ in rows], a.log, ('%g', '%.4f'), where=('type', 'main'))
         if ground is not None:
-            n += H.write_field(path, 'rotorGroundEffect', H.Raw('%.4f' % ground), a.log)
+            n += H.write_field(path, 'groundEffect', H.Raw('%.4f' % ground), a.log, ('type', 'main'))
         print('\nPast %.0f kt, the curve\'s last speed, the last factor holds.' % rows[-1][0])
-        print('\n%s: rotorTorqueCorrection[] and rotorGroundEffect written, %d changed, logged to %s' % (FILE, n, a.log))
+        print('\n%s: torqueCorrection[] and groundEffect (type main) written, %d changed, logged to %s' % (FILE, n, a.log))
     if bad:
         print('\n%d PROBLEM%s:' % (len(bad), '' if len(bad) == 1 else 'S'))
         for line in bad:

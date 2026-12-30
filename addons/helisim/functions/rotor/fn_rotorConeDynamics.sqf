@@ -17,7 +17,7 @@ Parameters:
     _numBlades    - Blades on this rotor
     _omega        - rad/s
     _bladeMass    - One blade, kg, an even bar outboard of its hinge
-    _bladeLength, _bladeChord, _hinge - m
+    _bladeRadius, _bladeChord, _hinge - m
     _droopAngle   - The droop stop below flat, deg
 
 Returns:
@@ -28,20 +28,20 @@ Author:
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
-params ["_heli", "_rotorIndex", "_type", "_deltaTime", "_numBlades", "_omega", "_bladeMass", "_bladeLength", "_bladeChord", "_hinge", "_droopAngle"];
+params ["_heli", "_rotorIndex", "_type", "_deltaTime", "_numBlades", "_omega", "_bladeMass", "_bladeRadius", "_bladeChord", "_hinge", "_droopAngle"];
 
 if (_type == TAIL) exitWith { [0.0, 0.0] };
 _deltaTime = _deltaTime max 0.001;
 
-private _length      = _bladeLength - _hinge;
+private _length      = _bladeRadius - _hinge;
 private _massMoment  = _bladeMass * _length / 2.0;
 private _inertia     = _bladeMass * _length^2 / 3.0;
 //The spin's pull, Nm per rad of cone
 private _stiffness   = (_inertia + (_hinge * _massMoment)) * _omega^2;
 //What a rising blade's lift loses, Nm per rad/s: lift slope 0.1 per deg, at 75% radius
-private _arm         = (_bladeLength * 0.75) - _hinge;
-private _damping     = 0.5 * (_heli getVariable "bmkhs_rho") * ((_omega * _bladeLength)^2 / 3.0) * _bladeLength * _bladeChord
-                     * 5.73 / ((_omega * _bladeLength * 0.75) max 1.0) * _arm^2;
+private _arm         = (_bladeRadius * 0.75) - _hinge;
+private _damping     = 0.5 * (_heli getVariable "bmkhs_rho") * ((_omega * _bladeRadius)^2 / 3.0) * _bladeRadius * _bladeChord
+                     * 5.73 / ((_omega * _bladeRadius * 0.75) max 1.0) * _arm^2;
 
 //The blades' average lift moment about the hinge last frame, with what their rate had taken off it put back
 private _wasCone     = rad ((_heli getVariable "bmkhs_rotorCone")     select _rotorIndex);

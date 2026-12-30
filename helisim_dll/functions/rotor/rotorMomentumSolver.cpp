@@ -35,7 +35,7 @@ double rotorMomentumSolver(const Heli& heli, const Rotor& rotor, double omega, d
     const RotorFlapping& flap, const Vec3& rVec, const Vec3& fVec) {
     if (rotor.type == TAIL) return 0.0;
 
-    const double length    = rotor.bladeLength - hinge;
+    const double length    = rotor.bladeRadius - hinge;
     const double inertia   = rotor.bladeMass * length * ((length / 3.0) + (hinge / 2.0));
     const double tiltCos   = rad(flap.flapCos);
     const double tiltSin   = rad(flap.flapSin);

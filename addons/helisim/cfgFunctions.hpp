@@ -108,6 +108,7 @@ class CfgFunctions
             class engineDamage {R;};
             class engineFuelAvail {R;};
             class engineSeedLoad {R;};
+            class engineSayRunning {R;};
             class engineSeedRunning {R;};
             class engineVariables {R;};
         };

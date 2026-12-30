@@ -33,14 +33,14 @@ RotorCone rotorConeDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, doub
     if (rotor.type == TAIL) return {};
     const double deltaTime   = std::max(heli.state.deltaTime, 0.001);
 
-    const double length      = rotor.bladeLength - hinge;
+    const double length      = rotor.bladeRadius - hinge;
     const double massMoment  = rotor.bladeMass * length / 2.0;
     const double inertia     = rotor.bladeMass * (length * length) / 3.0;
     const double stiffness   = (inertia + (hinge * massMoment)) * (omega * omega);
     //What a rising blade's lift loses, Nm per rad/s: lift slope 0.1 per deg, at 75% radius
-    const double arm         = (rotor.bladeLength * 0.75) - hinge;
-    const double tipVel      = omega * rotor.bladeLength;
-    const double damping     = 0.5 * heli.environment.rho * ((tipVel * tipVel) / 3.0) * rotor.bladeLength * rotor.bladeChord
+    const double arm         = (rotor.bladeRadius * 0.75) - hinge;
+    const double tipVel      = omega * rotor.bladeRadius;
+    const double damping     = 0.5 * heli.environment.rho * ((tipVel * tipVel) / 3.0) * rotor.bladeRadius * rotor.bladeChord
                              * 5.73 / std::max(tipVel * 0.75, 1.0) * (arm * arm);
 
     const double wasCone     = rad(heli.rotorState.rotorCone[rotorIndex]);

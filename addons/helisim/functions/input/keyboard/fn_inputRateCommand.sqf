@@ -11,13 +11,13 @@ Parameters:
     _deltaTime - Frame time [Number].
     _axis      - "Pitch", "Roll" or "Yaw" [String].
     _key       - The key or mouse, in the control's sense: + forward, + left, + right pedal, -1..1 [Number].
-    _isKeyboard - The control is a key, so a short press is a tap at the tap rate [Bool].
+    _isKeyboard - The control is a key: the cyclic's rate builds up, a short press of the pedal is a tap at the tap rate [Bool].
     _measured  - Measured rate in the control's sense: + nose down, + roll left, + yaw right, deg/s [Number].
     _attitude  - Pitch (+ nose up), bank (+ right) or minus the heading, deg [Number].
     _onGround  - Weight on the ground [Bool].
     _share     - Share of its rate the key asks for; the rest asks _rest. 0 on the wheels, under 1 climbing out of a rolling takeoff [Number].
     _rest      - The rate the rest of the key asks for, in the control's sense, deg/s [Number].
-    _ease      - Taking the control, the rate asked builds from _start at this, deg/s2; 0 at once [Number].
+    _ease      - The pedal's: taking the control, the rate asked builds from _start at this, deg/s2; 0 at once. The cyclic's has its own [Number].
     _start     - The rate it builds from, in the control's sense, deg/s [Number].
 
 Returns:
@@ -50,14 +50,20 @@ _held = [0.0, _held + _deltaTime] select (_key != 0);
 //The rate asked for, in the cyclic's sense
 private _command = 0.0;
 if (_key != 0) then {
-    //A key's tap is slow, its hold quick. The mouse has no tap - its travel is the rate.
-    _command = _key * ([_rateHold, _rateTap] select (_isKeyboard && {_held <= RATECMD_TAP_TIME}));
+    //A pedal key's tap is slow, its hold quick. The mouse's travel is the rate.
+    _command = _key * ([_rateHold, _rateTap] select (_axis == "Yaw" && {_isKeyboard} && {_held <= RATECMD_TAP_TIME}));
     //On the wheels, or climbing out of a rolling takeoff, the key is all or partly the ground's
     if (_share < 1.0) then { _command = _share * _command + (1.0 - _share) * _rest };
     //Eased in as the control is taken
     if (_ease > 0.0) then {
         private _from = [_start, _heli getVariable ("bmkhs_rateCommand" + _axis + "Rate")] select (_heli getVariable ("bmkhs_rateCommand" + _axis + "On"));
         _command = _from + ([_command - _from, -_ease * _deltaTime, _ease * _deltaTime] call BIS_fnc_clamp);
+    };
+    //A cyclic key's builds from nothing, as a hand moves the stick
+    if (_axis != "Yaw" && {_isKeyboard}) then {
+        private _sense = [1.0, -1.0] select (_command < 0.0);
+        private _was   = ([0.0, _sense * (_heli getVariable ("bmkhs_rateCommand" + _axis + "Rate"))] select (_heli getVariable ("bmkhs_rateCommand" + _axis + "On"))) max 0.0;
+        _command = _sense * ((abs _command) min (_was + (_rateHold * _deltaTime / RATECMD_EASE_CYCLIC)));
     };
 } else {
     //Hold where the rotation will have stopped - forward and left both lower the attitude

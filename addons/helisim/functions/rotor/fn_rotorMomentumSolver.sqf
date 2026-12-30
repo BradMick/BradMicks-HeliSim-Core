@@ -19,7 +19,7 @@ Parameters:
     _dir                - CW or CCW, from above
     _omega              - rad/s
     _bladeMass          - One blade, kg, an even bar outboard of its hinge
-    _bladeLength, _hinge - m
+    _bladeRadius, _hinge - m
     _cone, _coneRate    - deg, rad/s (bmkhs_fnc_rotorConeDynamics)
     _flapCos, _flapSin  - The disc's tilt, deg (bmkhs_fnc_rotorFlapDynamics)
     _cosRate, _sinRate  - Their rates, rad/s
@@ -32,11 +32,11 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
-params ["_heli", "_type", "_dir", "_omega", "_bladeMass", "_bladeLength", "_hinge", "_cone", "_coneRate", "_flapCos", "_flapSin", "_cosRate", "_sinRate", "_rVec", "_fVec"];
+params ["_heli", "_type", "_dir", "_omega", "_bladeMass", "_bladeRadius", "_hinge", "_cone", "_coneRate", "_flapCos", "_flapSin", "_cosRate", "_sinRate", "_rVec", "_fVec"];
 
 if (_type == TAIL) exitWith { 0.0 };
 
-private _length    = _bladeLength - _hinge;
+private _length    = _bladeRadius - _hinge;
 private _inertia   = _bladeMass * _length * ((_length / 3.0) + (_hinge / 2.0));
 private _tiltCos   = rad _flapCos;
 private _tiltSin   = rad _flapSin;
