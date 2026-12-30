@@ -40,7 +40,7 @@ def build(folder):
     objects = [os.path.join(OBJECTS, n + '.obj') for n in names]
     if not objects or not all(map(os.path.exists, objects)):
         raise SystemExit('The DLL\'s objects are not all in %s: build the DLL first' % OBJECTS)
-    built = os.path.getmtime(os.path.join(OBJECTS, 'rotorBlade.obj'))
+    built = os.path.getmtime(os.path.join(DLL, 'x64', 'Release', 'bmkhs_helisim_core.dll'))
     newer = [f for f in glob.glob(os.path.join(DLL, 'functions', 'rotor', '*.*')) if os.path.getmtime(f) > built]
     if newer:
         raise SystemExit('%s changed since the DLL was built: build it first' % ', '.join(os.path.basename(f) for f in newer))
