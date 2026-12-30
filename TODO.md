@@ -19,28 +19,28 @@ and the start peaks around 490 C in game (482 C in the rig). `startFuelBase` can
 - The bench's `EXPECTED` light-off time (2.6 s) belongs to the old 15% light-off; it moves to
   about 5.7 s.
 
-## Bring every aircraft up to 1.4.0
-Each aircraft, in sequence, is updated with all of the variables added in this Core update - Bo 105,
-EC665 (Tiger), AH-64D, H-60. Where a variable doesn't apply, declare it at its "none" value so
-the config says so.
+## The packs, from the 1.4.0 list
+- `drivetrainDrag` is declared by the AH-64D and the MH-47G only. It moves the torque everywhere, so it goes in with a refit, when each aircraft is opened.
+- `compressor_map.py` scales the low end on the engine's own pressure ratio and takes an idle rating with its own efficiency. Which packs' maps were
+  rebuilt with it, with their real idle point, is not recorded.
 
-- Simple rotor config, aircraft level: `controlScheme`, `drivetrainDrag`; `type` may be main, tail,
-  propeller or proprotor.
-- Simple rotor config, per rotor: `position`; tandem only - `tandemPitchLiftCoef`,
-  `tandemYawLiftCoef`, `lctSchedule[]`, `lctTime`.
-- `ControlMixing`: the `collective` target.
-- Flight controls: `alwaysOn` in each FMC hold class; `class HydraulicBoost` on aircraft with no FMC;
-  `class Trim` (`forceTrim`, `Beep`).
-- Engine: `ngOvrspdProt`, `npOvrspdProt`; `maxNg` is now the spool's real ceiling (no fixed 1.1).
-- Torque is power over shaft speed: idle Np/Nr rises on every pack (Bo 105 37.8 -> 52.5%,
-  EC665 48.8 -> 62.1%, AH-64D 54.9 -> 67.1%, H-60 52.7 -> 65.4%). Fit `drivetrainDrag` and the
-  rotor's flat-pitch drag to each aircraft's real idle Ng / torque / Np / Nr, then refit its tables.
-- `compressor_map.py` now scales the low end on the engine's own pressure ratio and takes an idle
-  rating with its own efficiency - rebuild each map with its real idle point.
-- Standardize every config file to the MH-47G's layout (`helisim_simpleRotor.hpp`,
-  `helisim_engine.hpp`): fields grouped under section headers in the same order, a header listing
-  each field by group, and comments pruned to one short description per term - no sourcing,
-  history, rescale notes, TODOs or explanations.
+## Flight controls, not built
+From the flight controls refactor. What it built is in the guide, "The FMC", and in `fmc.hpp`.
+
+- CH-47: the pitch reference taken from the stick's trim, so the hover holds with the stick anywhere. With the trim centered the reference is the hover's
+  attitude, 4 deg up.
+- Hold sub-modes the pilot arms with a key, inside their speed bands (the 47's TRC and position hold).
+- The flight director shown and not flown: it works out its commands and moves nothing (the CPLR button).
+- The altitude hold's source chosen by the pilot, radar or barometric.
+- A flight director for the MH-47G, from the CH-47F's manual.
+- A 1 deg/s coordinated turn from the lateral beep. No design yet.
+- Auto pedal tuned in each attitude hold regime: position, velocity and attitude.
+- The UH-60's flight director will not engage in the hover under its `floorKts`, 50 kt, and says nothing. Whether to keep the floor is open.
+- Later: indicated airspeed; the stabilator by hand; the director's VS, GO AROUND and HOV; SAS channels; the longitudinal cyclic trim by hand; torque
+  limiting by pushing the collective down.
+
+Built, not flown on the MH-47G: airspeed hold capturing once the speed settles, the altitude beep, and its longitudinal cyclic trim's altitude columns above 40 kt,
+which carry the hover row's offset up and are not checked against the chart.
 
 ## Rain: one thing to measure
 Rain is in the environment model (AIRCRAFT_GUIDE, "How the air is solved"). Still to measure in game:

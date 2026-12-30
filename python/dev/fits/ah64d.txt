@@ -6,91 +6,77 @@ Targets   python/dev/fits/ah64d_targets.txt, the real aircraft's numbers and the
 Printouts the pack's logs/bet_2026-12-29, every write in writes.log. The method: the guide, "The blade element rotor"
 
 ==============================================================================
-AS IT STANDS, 18,000 lb, sea level, 15 C, OGE, ball centered from 40 kt, on the rig. The blades by Mach, flown 2026-12-29, the 22:15 build, 19,900 and 18,000 lb: "this is really good", "maneuvering is exactly as expected"
+AS IT STANDS, flown 2026-12-30, the 11:45 log, and accepted: "that was the missing piece, the drive train". 18,000 lb, sea level, 15 C, OGE, ball centered from 40 kt, on the rig
 
                           kt    0       40      70      90      100     120     130
-  torque, %                    94.0    62.0    48.0    52.0    56.0    72.0    85.0      the chart: 94 62 48 52 56 72 85
-  nose, deg                    +2.1    -2.1    -4.6    -6.1    -6.8    -8.0    -9.2      real: -5 at 90, -8 at 120
-  stick, + forward             0.07    0.07    0.18    0.32    0.42    0.64    0.74      real: -0.07 0.02 0.15 0.26 0.33 0.50 0.59
-  pedal, + right               -0.60   -0.46   -0.16   -0.11   -0.10   -0.09   -0.10     the author's: -0.60 in the hover, 90:0 140:-0.25. "It should trend towards 0, not stay pegged to one side"
+  torque, %                    94.0    62.0    49.4    53.2    57.2    70.0    79.1      the chart: 94 62 48 52 56 72 85
+  nose, deg                    +2.1    -1.3    -4.8    -6.0    -6.5    -7.6    -8.2      real: -5 at 90, -8 at 120
+  stick, + forward             0.08    0.08    0.10    0.20    0.27    0.43    0.52      real: -0.07 0.02 0.15 0.26 0.33 0.50 0.59
+  pedal, + right               -0.57   -0.42   -0.13   -0.08   -0.07   -0.05   -0.05     the author's: -0.60 in the hover, 90:0 140:-0.25. "It should trend towards 0, not stay pegged to one side"
   sideslip, deg                0       15.5    3.0     3.0     3.0     3.0     3.0       the author's
-Hover     18,000 / 19,200 / 20,260 / 21,000 lb: 94.0 / 103.5 / 113.8 / 121.2% for 94 / 100 / 112 / 125. Hangs 3 deg left. Flat pitch at 100% rotor 16 to 18%, the author's 18
-Ground    0.80 of the OGE torque with the wheels at 5 ft, 0.89 at 10, 0.95 at 20. On the wheels 0.69, no data behind it
-Yaw       full pedal in the hover, one second, the SAS off: 42 deg/s against the torque, 125 with it. The author's is 60 against it: short
-Rates     flown 15:29 at 55 to 98 kt: roll 83 to 102 each way; pitch about 50 each way on -10 / 20 and rotorDelta3 0.5. Not measured since rotorDelta3 went to 0
+Hovers    18,000 / 19,200 / 20,260 / 21,000 lb: 94.0 / 102.2 / 109.6 / 114.9% for 94 / 100 / 112 / 125. Hangs 3 deg left
+Ground    0.80 of the OGE torque with the wheels at 5 ft, 0.89 at 10, 0.95 at 20. On the wheels 0.71, no data behind it
+Flat pitch, on the wheels   21.8% for the author's 18
+Turns     the collective held from level at 100 kt: 57% at 1.5 g, 54 at 1.8. Most steady g 1.9 to 2.0
+Rates     yaw, full pedal in the hover, one second, the SAS off: 42 deg/s against the torque, 125 with it. The author's is 60 against it: short. Roll and pitch flown 2026-12-29 at 55 to 98 kt, before
+            delta3 went to 0: 83 to 102 each way, about 50 each way. Not measured since
+The rig against the aircraft   the 11:45 log's own controls, speed, attitude, air and rotor speed through the rig: 21 steady moments, 49 to 125 kt, 0.2 points of torque high in the mean, 0.6 at the most. Flat pitch on
+            the ground 21.8 and 21.8, with the ground under the rig. Without it the rig reads 0.9 low
+Against the 11:10 log   the collective still, on the stick. Not the same flying, so a guide only. Jumps of 8 points or more in half a second 7.4 a minute, was 19.2; the worst 24, was 31. Small inputs past 1.3 g 2.0
+            points in the middle, was 5.3. Level 0.5, was 0.6. The hard ones left are full stick at 40 to 70 kt and rolling into a turn past 1.5 g
 
 ==============================================================================
 WHAT IT STANDS ON
 
-Rotor     Core's BET rotor. Blades from helisim_rotor.hpp: cyclic rigging -10 / 20 and -10.5 left / 7 right, the author's. Main blades 2.6 deg at the root, 5.0 before: rotorDelta3 took
-            2.4 off with the cone, and it is 0 now, which had no source. Droop stop 3 deg, an estimate
-Section   the main rotor's is NACA 4418 Mach, airfoiltable.py's from the NACA 4418, lift, stall and drag corrections 1, at Mach 0.3 0.5 0.6 0.7 0.8. No Mach data for the 4418 itself
+Rotor     Core's BET rotor. Blades from helisim_rotor.hpp: cyclic rigging -10 / 20 and -10.5 left / 7 right, the author's. Main blades 2.6 deg at the root. delta3 is 0: the 0.5 it had had no
+            source. Droop stop 3 deg, an estimate
+Section   Modern Blade Table, airfoiltable.py --blade modern: the NACA 23012, the author's choice, on 13 rows of the author's. Low speed from NACA Report 530. Below about -3 deg nothing is measured: its own lift
+            slope to -10, the NACA 0012 past it. Mach is by formula, not data
+Blade drag  from 5.5 deg up the author drew it: a gentle climb, a knee at each Mach's stall, then steep. Tuned, not the 23012's: at 7 deg and low Mach about three times it. It stands in for what one point a blade
+            does not see. --blade modern writes over it: put it back with --edit
+Drivetrain  drivetrainDrag 0.08, the author's: the CAMRAD II paper's 8% power losses. The simple rotor reads it too and is not refitted for it
+Corrections torque 1.044 / 1.003 / 0.918 at 0 / 20 / 40 kt, then 0.832 from 60, the mean of what 60 to 130 kt need (torqueRows in the targets file). One factor there keeps it from changing as the aircraft slows in a
+            turn, and costs 6 points at 130 kt. Side force 0.03 in the hover, 0.42 to 0.48 from 70 to 140. Ground effect 4.332, on 0.80 from the pack's own hover tables; the 5 ft is an assumption
+Engine    fuelFly 3.6, ffwdGain 4, spoolInertia 3.5, flown 2026-12-30: "the torque stayed steady" in the hover pickup. The blades were flat after the lever stopped; the engine sat on its fuel ceiling for 1.2 s, and now
+            0.35. Same maximum power. A replay of a pickup needs the flight's own air temperature
+Keys      the cyclic keys' kp and kd halved and ki a fifth for this rotor, flown 2026-12-30
+Tail      rigged -15 to 27 deg at the root with -8 of twist, the author's: 6 at the center, which is no pitch at 75% radius. The NACA 0012, low speed
 Inertias  the author's: main rotor 3,800 slug ft2, tail rotor 10. The pack's come to the same
-Tail      rigged -15 to 27 deg at the root with -8 of twist, the author's: 6 at the center, which is no pitch at 75% radius
-Fuselage  the sides' coefTable[] is 3 ft2/deg through 20 deg: CAMRAD II paper, Table 3, p. 4, read as the targets file says. Padfield's Table 4B.4 past it
+Fuselage  front 1.000 at 0 ft, 1.197 / 1.266 / 1.380 / 1.562 at 2,000 to 8,000, set by hand for the flat torque factor, drag_trim.py not run. The area is the drawings'. The sides' coefTable[] is 3 ft2/deg through 20 deg:
+            CAMRAD II paper, Table 3, p. 4, read as the targets file says. Padfield's Table 4B.4 past it
 Fin       the NACA 4418 moved 9 deg. The real one is a NACA 4415 with its trailing edge 16 deg left above W.L. 196 (USAAEFA 84-10, PDF p. 65); how much of the chord is bent
             is not given, so 9 is the author's, chosen for the pedals. It stalls with the air about 7 deg from the left
-Corrections  torque 1.38 in the hover, 1.01 at 80 kt, 0.93 at 90, 0.83 to 0.78 from 110 to 130. Side force 0.07 in the hover, 0.47 to 0.58 from 70 to 130. Ground effect 3.43, on 0.80 from the
-            pack's own hover tables; the 5 ft is an assumption
-Flown     17:17 log, before the side force: 90 kt, 4.3 deg of sideslip, the ball 0.02 g left, 0.17 of left pedal, 56% torque; ball centered it took 8.2 deg and 0.32. The rig had 7.2 and
-            0.24. In ground effect at 10 to 20 ft 83.5%, the rig 83
 Inertia   60160 / 10033 / 61463, yz 2513 kg m2, at 18,000 lb: NASA TM 108863 Table 1 (p. 42), Ixx 6852, Iyy 37961, Izz 38260, Ixz 4379 slug ft2, turned 5 deg to fm.p3d's line, {51468, 8583, 52581} and 2150,
             x 18,000 / 15,400. The table gives no weight; 15,400 is the mean of the report's hover flights (Table 2, 15,184 to 15,619 lb). "Best estimates", no data on the test aircraft (p. 19)
-Hovers    18,000 / 19,200 / 20,260 / 21,000 lb at 94 / 100 / 112 / 125% torque
 Curve     the author's, to 130 kt. 140 and up is extrapolated, --extra-cols 140 150 160 180
-Drag      1.528 at 0 ft, 1.829 / 1.934 / 2.109 / 2.386 at 2,000 to 8,000 ft
 Mast      upright; fm.p3d is drawn 5 deg nose up of the reports' line, so the pitch targets are the reports' less 5
 Stabilator  the aircraft's own schedule: never changed. No downwash table
 
+==============================================================================
+AGAINST THE REAL AIRCRAFT, torquetest.py, the build above
+
+- The AH-64A's 72 kt stick doublet (NASA TM 108863, maneuver 4912), change from trim: the aircraft +10.6 / -11.2%, the rig +3.6 / -5.6. The rig dips as the nose drops, where the aircraft does not. Before the drivetrain and the
+  new blade drag it was +9.5 / -15.5: the steadier torque is steadier than the aircraft's
+- The author's own demonstration, in at 130 kt, 2 g to 110, 0.2 g for a second, the collective held: about 5% each way and the rotor speed 2%. The rig, on made-up hands that overshoot the g: 18 points up, 21 down, 0.5%
 
 ==============================================================================
-THE BLADES SINCE 2026-12-30, the 08:07 build, flown: "definitely better", maneuvering "still a bit problematic", quick torque spikes with the stick still there. Where a line above differs, this one is right.
-The files before it are the pack's logs/bet_2026-12-29/n23012_before_*.txt
+TRIED AND PUT BACK
 
-Section     NACA 23012 Mach, the author's choice, 13 rows of the author's between the six fixed ones. Low speed from NACA Report 530's 23012. Below about -3 deg nothing is measured: its own
-              lift slope to -10, the NACA 0012 past it. Mach is by formula, not data: Prandtl and Glauert on the slope, airfoiltable.py's MAX_LIFT share, Korn and Lock on the drag. The stall comes in
-              earlier with Mach; the lift drops after it at Mach 0.3 and levels off above. Not airfoiltable.py's drag: written by a script through hpp.py on the author's go
-Corrections torque 1.347 / 1.334 / 1.314 at 0 / 20 / 40 kt, then one factor of 1.180 from 60 kt, the mean of what 60 to 130 kt need: not torquefit.py's row a speed. It would put those back.
-              Side force 0.07 in the hover, 0.42 to 0.50 from 70 to 140. Ground effect 3.496, 0.80 at 5 ft
-Drag        front 1.000 at 0 ft, 1.197 / 1.266 / 1.380 / 1.562 at 2,000 to 8,000: the old rows by one share. Set by hand for the flat torque factor, drag_trim.py not run. The area is the drawings'
-Rig         torque 94.0 90.7 82.0 70.6 62.0 52.8 47.2 46.9 48.8 52.3 57.5 64.6 73.9 85.4 at 0 to 130 kt. Nose -6.1 at 90, -7.5 at 120. Collective 0.63 in the hover, 0.73 at 130.
-              Hovers 94.0 / 102.7 / 110.6 / 116.4 for 94 / 100 / 112 / 125
-Turns       collective held from level at 122 kt, slowing to 70: 1.6 g 65 to 81%, the flown build 74 to 123. Most steady g at 122 kt 1.9, the flown build 2.3
-Not done    the autorotation check. Printouts n23012_*.txt
-Spikes      the 08:09 log: 60 torque jumps of 10 points or more inside half a second, the collective still in 57. The flown stick through the rig's rotor at 36 of them: the blades swing 21 points fore and
-              aft and 22 in roll, the gauge 19 and 23, so it is the blades and not the engine. The rotor leaves out the torque the blades give back as they flap and as the aircraft turns them. With it, on the
-              rig: 12 and 16 points, 6 of the 36 worse. In Core since the 08:39 flight (rotorMomentumSolver): "this is it". The 72 kt doublet: +9.5 / -15.5%, the aircraft +10.6 / -11.2. A 0.12 s
-              lag on the stick halves the hover's spikes and does little at speed: not added
-==============================================================================
-Flown 2026-12-30, the 11:45 log, and accepted: "that was the missing piece, the drive train". For the torque's swings in maneuvers. The files before it are the pack's logs/bet_2026-12-29/drag_before_*.txt
+- A table row at 2.5 deg and a gauge on the blades' torque, in one build, flown 2026-12-30. The slow rise after the lever stopped was gone, but torque went over at small inputs in the takeoff. Which of the two did it is
+  not known. Copy in D:\helisim_saved\2026-12-30_blade_gauge
+- The rotor's torque on an induced flow without the ground, rejected by the author. The ground changes the one induced flow, and its angle both thrust and torque
+- The lift differential off, flown 2026-12-30: no difference to the torque. The switch stays in Core
+- On the rig only: a lag on the stick halves the hover's spikes and does little at speed; a softer governor, 2 points less and the pickup climbs; more drivetrain inertia, nothing; one inflow for the whole disc, worse
 
-Blade drag  the Modern Blade Table's from 5.5 deg up, in the shape the author drew: a gentle climb, a knee at each Mach's stall, then steep. Tuned, not the 23012's: at 7 deg and low Mach about three times it. It stands in
-              for what one point a blade does not see. Lift is as it was
-Drivetrain  drivetrainDrag 0.08, the author's: the CAMRAD II paper's 8% power losses. The simple rotor reads it too and is not refitted for it
-Core        torqueCorrection[] on the blades' momentum too
-Corrections torque 1.044 / 1.003 / 0.918 at 0 / 20 / 40 kt, then 0.832 from 60, the mean of what 60 to 130 kt need. Ground effect 4.332
-Rig         torque 94.0 90.1 82.0 70.6 62.0 54.5 49.8 49.4 50.7 53.2 57.2 62.7 70.0 79.1 at 0 to 130 kt: 6 short at 130. Flat pitch 20.9 for the author's 18. Hovers 94.0 / 102.2 / 109.6 / 114.9 for 94 / 100 / 112 / 125
-Flown       against the 11:10 log, the collective still. Not the same flying, so a guide only. Jumps of 8 points or more in half a second, on the stick: 7.4 a minute, was 19.2; the worst 24, was 31. Small inputs past 1.3 g: 2.0
-              points in the middle, was 5.3. Level: 0.5, was 0.6. The hard ones left are full stick near the hover and rolling into a turn past 1.5 g. Flat pitch on the ground 21.8, was 17.5
-              Drag, drivetrain and Core flew in one build: what each one did by itself is not known
-Not done    the autorotation check. Printouts drag_*.txt
 ==============================================================================
 OPEN
 
 - Autorotation pitch, "a little weird", the 08:39 log. The collective down drops the nose: 19 deg/s and to 49 low at 225 s with the stick 0.4 back. Steady at 70 kt it wants the stick about 0.4 back, level flight 0.25
   forward. In the flare the nose runs up, 16 deg/s to 28 deg, and takes 0.1 to 0.4 forward stick more to stop. Cause not looked for
-- An autorotation and a full power climb are not flown since the torque correction. With no torque the fin pushes the nose left
-- The collective has a hitch at the hover: the section has no row between 0 and 5 deg, and the drag turns up from 0. Torque also climbs on after the lever stops, 100 to 125% in the pickup
-- Tried for both, flown 2026-12-30 and put back: a table row at 2.5 deg and a gauge on the blades' torque, in one build. The slow rise was gone, but torque went over at small inputs in the takeoff. Which of the two
-  did it is not known: both changed at once. The 22:15 build stands. One change to a flight from here. Copy in D:\helisim_saved\2026-12-30_blade_gauge, printouts rise_*.txt and onerow_*.txt
-- Flown 2026-12-30, the 05:51 build: "the torque stayed steady" in the hover pickup. fuelFly 3.136 to 3.6, ffwdGain 1 to 4, spoolInertia 5.0 to 3.5, for torque climbing on after the lever stops. The blades were flat; the engine sat on its fuel ceiling for 1.2 s. The 22:15
-  pickup on the rig at the flight's 23.3 C: 100 to 124% in 1.37 s, Nr 98.2, before; 112 to 124 in 0.35 s, Nr 100.3, after. Same maximum power. A cold start is quicker. A replay needs the flight's own air temperature
-- Torque in maneuvers with the collective held is worse, flown 2026-12-30: 74 to 139% in a 2.3 g turn from 122 to 69 kt at 0.69 collective. The blades ask for it; the quicker engine adds 0 to 9 points, about 3 on average
-- Tried and rejected by the author: the rotor's torque on an induced flow without the ground. The ground changes the one induced flow, and its angle both thrust and torque
-- Torque in a pull with the collective held. The author's own, in at 130 kt, 2 g to 110, 0.2 g for a second: about 5% each way and the rotor speed 2%. The rig: 25 points up and 5 down, 0.5%
-  of rotor speed. The doublet NASA TM 108863 flew at 72 kt (maneuver 4912): +8 / -9%, the aircraft +11 / -11. The 20:50 flight's pull, on its own stick: 74 to 102 to 57%
-- Steady 2 g with the collective held, 18,000 lb: 72 to 59% at 120 kt, 52 to 33 at 90
-- The keyboard, SAS and hold gains are not scaled to the new cyclic. autoPedalCollective[] and the keyboard and heading retunes are out, saved in D:\helisim_saved
+- No autorotation since the drivetrain and the new blade drag, and no full power climb on the BET rotor. The guide's autorotation check is ratefit.py's, the simple rotor's: there is none for this one
+- The hold gains are the simple rotor's. Position hold swings the nose 4 to 5 deg every 9 to 10 s, the 08:39 log at 296 s
+- The pitch key asks 80 deg/s and the aircraft gives about 23
 - Pitch rates and the dig in: together, with -10 / 20 back in. A bank past 70 deg held at 2 g pitches the nose up at 40 to 59 deg/s
 - Full left pedal is 42 deg/s for 60 in the hover
+- autoPedalCollective[] and the keyboard and heading retunes are out, saved in D:\helisim_saved
 - The author's tail sheet has 2 blades and the NACA 4418; the pack has 4 and the NACA 0012

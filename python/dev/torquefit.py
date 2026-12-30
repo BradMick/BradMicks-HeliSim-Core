@@ -4,10 +4,20 @@ torqueCorrection[] (helisim_rotor.hpp, the main rotor's) is {airspeed kt, what t
 the aircraft in the six-axis trim at that speed, so the torque it reads there is the targets' curve. A row past the curve's last speed
 is not written: the last one holds.
 
+Without torqueRows in the targets file there is a row for every speed of the curve. With it, only for the speeds it names, and the last is one
+factor from there up, the mean of what the curve needs from there:
+
+    torqueRows = 0 20 40 60
+
+Fewer rows leave a miss between them and past the last. They keep the correction from changing as the aircraft slows in a turn.
+
 groundEffect is how strong the ground is on Cheeseman and Bennett's shape. It is solved so the hover at the targets'
 groundEffect height takes that share of the hover's torque out of ground effect:
 
     groundEffect = 5:0.80     wheel height ft : share of the OGE torque
+
+flatPitch in the targets file is the torque with the collective down, on the wheels, the ground under it. It is read, not solved: the blades'
+drag about no lift sets it (airfoiltable.py --edit), and the correction and the pack's drivetrainDrag move it too.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          set BMKHS_ROTOR_MODEL=1
@@ -27,7 +37,7 @@ import hpp as H  # noqa: E402
 import trim6 as T  # noqa: E402
 
 FILE = 'helisim_rotor.hpp'
-CLOSE = 0.05  # torque, points
+SETTLED = 5e-5  # the factors, from one round to the next
 SWEEPS_MAX = 12
 
 
@@ -38,26 +48,50 @@ def hub_over_wheels(af):
     return af.bet[0].pos[2] - min(w['position'][2] - af.bc[2] - w['radius'] for w in wheels if not w.get('castors'))
 
 
+def not_main(af, t, rho):
+    """What the gauge reads at a trim that is not the main rotor's, %: the tail rotor's torque and the drivetrain's drag."""
+    controls = af.control_outputs(t['cyc'], t['cycLR'], t['pedal'], t['coll'], t['vel'])
+    tail = sum(r.settled(controls, t['vel'], [0.0, 0.0, 0.0], rho, af.rpm, af.cg, t['coll'])[3] / r.gearRatio for r in af.bet[1:])
+    return 100.0 * (tail / (af.numEngines * af.refTq) + float(E.CFG.get('drivetrainDrag', 0.0)))
+
+
 def fit_torque(af, targets, gwt, rho, pa, wingsLevelFrom):
-    """[(kt, factor, trim, target torque %)], the rig left with the rows set."""
+    """[(kt, factor, trim, target torque %)] for every speed of the curve, the rig left with the rows set."""
     main = af.bet[0]
     curve = targets['cond']['curve']
-    factors = {kt: 1.0 for kt, _ in curve}
-    main.torqueCorrection = []
-    trims = T.sweep(af, sorted(factors), gwt, rho, pa, wingsLevelFrom)
-    for _ in range(SWEEPS_MAX):
-        off = 0.0
-        for kt, want in curve:
-            t = trims[kt]
-            off = max(off, abs(t['tq'] * 100.0 - want))
-            factors[kt] *= 1.0 + (want / (t['tq'] * 100.0) - 1.0)
-        if off < CLOSE:
-            break
+    want, last = dict(curve), curve[-1][0]
+    named = targets['cond'].get('torqueRows')
+    if named and (not isinstance(named, list) or sorted(set(named)) != named or named[-1] >= last or not all(kt in want for kt in named)):
+        raise SystemExit('torqueRows: two or more of the curve\'s speeds, going up, the last before %.0f kt' % last)
+    factors = dict.fromkeys(named + [last] if named else sorted(want), 1.0)
+
+    def put():
         main.torqueCorrection = [[kt * A.KNOTS_TO_MPS, f] for kt, f in sorted(factors.items())]
-        for kt in factors:
+    put()
+    trims = T.sweep(af, sorted(want), gwt, rho, pa, wingsLevelFrom)
+    for _ in range(SWEEPS_MAX):
+        need = {}
+        for kt in want:
+            other = not_main(af, trims[kt], rho)
+            need[kt] = main._row(main.torqueCorrection, kt * A.KNOTS_TO_MPS) * (want[kt] - other) / (trims[kt]['tq'] * 100.0 - other)
+        new = {kt: need[kt] for kt in factors}
+        if named:
+            above = [f for kt, f in need.items() if kt >= named[-1]]
+            new[named[-1]] = new[last] = sum(above) / len(above)
+        moved, factors = max(abs(new[kt] - factors[kt]) for kt in new), new
+        put()
+        for kt in want:
             trims[kt] = T.solve(af, kt, gwt, rho, pa, {'beta': 0.0} if kt < wingsLevelFrom else {'bank': 0.0}, trims[kt]['x'])
-    used = dict((round(v / A.KNOTS_TO_MPS, 6), f) for v, f in main.torqueCorrection)
-    return [(kt, used.get(round(kt, 6), 1.0), trims[kt], want) for kt, want in curve]
+        if moved < SETTLED:
+            break
+    return [(kt, main._row(main.torqueCorrection, kt * A.KNOTS_TO_MPS), trims[kt], tq) for kt, tq in curve]
+
+
+def flat_pitch(af, rho):
+    """The torque with the collective down and the controls centered, on the wheels, %."""
+    still, up = [0.0, 0.0, 0.0], hub_over_wheels(af)
+    tq = sum(r.settled((0.0, 0.0, 0.0, 0.0), still, still, rho, af.rpm, af.cg, 0.0, up)[3] / r.gearRatio for r in af.bet)
+    return 100.0 * (tq / (af.numEngines * af.refTq) + float(E.CFG.get('drivetrainDrag', 0.0)))
 
 
 def hover(af, gwt, rho, pa, x, height=None):
@@ -127,12 +161,19 @@ if __name__ == '__main__':
             ground, wasGround, feet, height, t['tq'] * 100.0, out['tq'] * 100.0, got, share))
         for ft in (0.0, 10.0, 20.0, 50.0):
             print('   wheels at %2.0f ft: %.3f of it' % (ft, hover(af, gwt, rho, pa, t['x'], ft * A.FT + hub_over_wheels(af))['tq'] / out['tq']))
+        #Left as solved, so what follows is the pack as it will be
+        main.groundEffect = ground
         if abs(got - share) > 0.005:
             bad.append('ground effect: %.3f for %.2f' % (got, share))
+    if 'flatPitch' in targets['cond']:
+        flat, wantFlat = flat_pitch(af, rho), targets['cond']['flatPitch']
+        print('Flat pitch, on its wheels: %.1f%% (%.1f)' % (flat, wantFlat))
+        if abs(flat - wantFlat) > 0.5:
+            bad.append('flat pitch: %.1f%% for %.1f' % (flat, wantFlat))
     if not a.check:
         path = os.path.join(E.AH64_CONFIG, FILE)
         os.makedirs(os.path.dirname(os.path.abspath(a.log)), exist_ok=True)
-        n = H.write_table(path, 'torqueCorrection', [[kt, f] for kt, f, _, _ in rows], a.log, ('%g', '%.4f'), where=('type', 'main'))
+        n = H.write_table(path, 'torqueCorrection', [[round(v / A.KNOTS_TO_MPS, 6), f] for v, f in main.torqueCorrection], a.log, ('%g', '%.4f'), where=('type', 'main'))
         if ground is not None:
             n += H.write_field(path, 'groundEffect', H.Raw('%.4f' % ground), a.log, ('type', 'main'))
         print('\nPast %.0f kt, the curve\'s last speed, the last factor holds.' % rows[-1][0])

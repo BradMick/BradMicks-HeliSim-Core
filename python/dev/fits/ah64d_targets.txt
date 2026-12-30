@@ -1,5 +1,5 @@
 # AH-64D - the real aircraft's numbers the pack is fitted to.
-# Read by trim6.py, windtunnel.py, rotortables.py, ratefit.py, sidefit.py, tailfit.py and drag_trim.py (--targets).
+# Read by trim6.py, windtunnel.py, rotortables.py, ratefit.py, sidefit.py, tailfit.py, drag_trim.py, torquefit.py and torquetest.py (--targets).
 # A "-" is a number the aircraft's data does not give; nothing is solved against it.
 # Sources: a number with none beside it has no report or page on file (looked for 2026-12-16). Fig 3 is NASA TM 108863's
 # (p. 52), AH-64A flight data read off the page. The report gives no weight for its points; its maneuver flights were at
@@ -70,6 +70,12 @@ peak  = 0.766
 # 0 ft, 20 C): 0.59/0.73, 0.70/0.87, 0.81/1.02 and 0.92/1.17 at 15,000, 17,000, 19,000 and 21,000 lb. The tables give no wheel height: 5 ft is
 # Claude's assumption, told to the user 2026-12-29 before their go.
 groundEffect = 5:0.80
+
+# The torque correction's rows (torquefit.py): one factor from 60 kt up, flown since 2026-12-30. A row a speed moved the torque as the aircraft
+# slowed in a turn.
+torqueRows = 0 20 40 60
+# The torque with the collective down, on the wheels, the user, 2026-12-30.
+flatPitch = 18
 
 # By airspeed.
 #   sideslip  deg, + = the air from the right (flight path marker right of the nose), ball centered

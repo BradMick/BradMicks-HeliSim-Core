@@ -35,9 +35,11 @@ Needs Visual Studio with the v143 C++ toolset. Produces
 | `docs/AIRCRAFT_GUIDE.md` | step by step: taking an aircraft from nothing to full systems, including how your mod builds against Core's headers |
 | `addons/helisim/components.hpp` | field reference for components |
 | `addons/helisim/controls.hpp` | field reference for switches, buttons and levers |
-| `python/dev/` | the rig: the flight model outside the game, and the tools that fit an aircraft's tables to its real numbers. Each file opens with how to run it; the guide's "Refitting an aircraft, start to finish" gives the order |
+| `python/dev/` | the rig: the flight model outside the game, and the tools that fit an aircraft's tables to its real numbers. Each file opens with how to run it; the guide's "Refitting an aircraft, start to finish" gives the order, "The blade element rotor" its own |
 | `python/dev/fits/` | per aircraft: the fit record, and the targets file the whole-aircraft fit is solved against |
-| `docs/DLL_PORT_PLAN.md` | the C++ port: what is decided, the order of work, and where it stands |
+| `docs/DLL_PORT_PLAN.md` | the C++ port: what is decided, its design, the order of work, and what is open |
+| `helisim_dll/check/` | the DLL's side of `python/dev/dllcheck.py`, which flies the DLL's rotor and the rig's together |
+| `TODO.md` | what is known and not built |
 
 Start with the guide. The two `.hpp` files are the authority on what each field
 means, and they sit beside the code so they stay honest.
