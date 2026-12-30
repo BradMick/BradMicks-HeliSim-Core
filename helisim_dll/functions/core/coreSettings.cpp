@@ -30,7 +30,8 @@ Settings& coreSettings() {
         .autoPedal = true,
         .proportionalCollective = true,
         .mouseSense = 1.0,
-        .flightLog = false
+        .flightLog = false,
+        .forcesDebug = false
     };
     return settings;
 }

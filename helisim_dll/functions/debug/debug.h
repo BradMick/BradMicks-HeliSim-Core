@@ -18,6 +18,7 @@ struct ForceRow {
 };
 
 void debugFlightLog(Heli& heli);
+std::string debugForces(const Heli& heli);
 
 }
 

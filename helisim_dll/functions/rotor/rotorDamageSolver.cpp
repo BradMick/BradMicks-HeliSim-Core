@@ -61,7 +61,7 @@ RotorDamage rotorDamageSolver(Heli& heli, int rotorIndex, const Rotor& rotor, do
     runtime.rtrImbalance = vectorMagnitude(imbalance);
     if (runtime.rtrImbalance > 0.0) {
         utilAddForce(heli, imbalance, pos);
-        if (coreSettings().flightLog) {
+        if (coreSettings().keepsForces()) {
             heli.dbgForces.push_back({std::string((rotor.type == TAIL) ? "tail" : "main") + std::to_string(rotorIndex) + " imbalance",
                 imbalance, pos - heli.sim.centerOfMass});
         }

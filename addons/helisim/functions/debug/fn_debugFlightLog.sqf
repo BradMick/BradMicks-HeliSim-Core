@@ -132,7 +132,8 @@ private _forceItems = [];
     (_fSums select _forEachIndex) params ["_fv", "_mv"];
     _forceItems pushBack (_x + ":" + (((_fv + _mv) apply {_x toFixed 0}) joinString "|"));
 } forEach _fNames;
-private _forces = _forceItems joinString ";";
+//The DLL has summed its own
+private _forces = if (_heli getVariable ["bmkhs_coreDll", false]) then { _heli getVariable ["bmkhs_dllForces", ""] } else { _forceItems joinString ";" };
 //Every control scheme's own cyclic and pedal, whichever scheme has the axis, summed as
 //fn_inputRead sums them: + forward, + left, + right pedal. [the cyclic's scheme, the pedal's]
 private _schemeIn = [];

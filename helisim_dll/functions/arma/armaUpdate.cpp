@@ -148,6 +148,7 @@ const Published PUBLISHED[] = {
     {"bmkhs_engFuelFlow",        [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return e.engFuelFlow; }); }},
     {"bmkhs_engineOverspeed",    [](Writer& w, const Heli& h) { engines(w, h, [](const EngineRuntime& e) { return e.engineOverspeed; }); }},
     //Where the BET rotor has its blades - fn_rotorBladeAngles
+    {"bmkhs_dllForces",          [](Writer& w, const Heli& h) { w.put(std::string_view(coreSettings().keepsForces() ? debugForces(h) : std::string())); }},
     {"bmkhs_rotorCone",          [](Writer& w, const Heli& h) {
         w.open();
         for (const double cone : h.rotorState.rotorCone) w.put(cone);

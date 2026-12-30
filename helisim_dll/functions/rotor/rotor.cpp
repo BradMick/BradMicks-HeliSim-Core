@@ -143,7 +143,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
         const Vec3 sideForce = (rVec * ((rotor.dir == CW) ? 1.0 : -1.0))
                              * (mathLinearInterp(rotor.sideForceCorrection, V_fwd)[1] * (reactionTorque / rotor.bladeRadius));
         utilAddForce(heli, sideForce, pos, false);
-        if (coreSettings().flightLog) heli.dbgForces.push_back({"main" + std::to_string(rotorIndex) + " side force", sideForce, Vec3{}});
+        if (coreSettings().keepsForces()) heli.dbgForces.push_back({"main" + std::to_string(rotorIndex) + " side force", sideForce, Vec3{}});
     }
 
     //The blades' torque about the mast, referred to the engine shaft through the gear ratio

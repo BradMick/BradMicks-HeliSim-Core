@@ -76,7 +76,7 @@ void aeroSurfaceAddForce(Heli& heli, const std::string& label, std::span<const A
         //Drag acts along the relative wind
         const Vec3 dragVector = relativeWindNormalized * drag;
 
-        if (coreSettings().flightLog) heli.dbgForces.push_back({label, liftVector + dragVector, e - heliCom});
+        if (coreSettings().keepsForces()) heli.dbgForces.push_back({label, liftVector + dragVector, e - heliCom});
 
         utilAddForce(heli, liftVector, e);
         utilAddForce(heli, dragVector, e);
@@ -84,7 +84,7 @@ void aeroSurfaceAddForce(Heli& heli, const std::string& label, std::span<const A
         //The surface's own moment - a couple about the chord crossed with the normal, no net force
         if (CM != 0.0) {
             const Vec3 couple = up * (CM * 0.5 * rho * area * (v * v) * element.length);
-            if (coreSettings().flightLog) {
+            if (coreSettings().keepsForces()) {
                 heli.dbgForces.push_back({label, couple, (e + chordLine) - heliCom});
                 heli.dbgForces.push_back({label, couple * -1.0, e - heliCom});
             }

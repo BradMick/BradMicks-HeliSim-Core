@@ -158,6 +158,8 @@ struct Settings {
     //Testing
     double testGwt = 0.0;           //Fixed Test Gross Weight, kg; 0 for none
     bool flightLog = false;         //Enable Flight Log - debugFlightLog's rows to Core's log
+    bool forcesDebug = false;       //each force generator keeps its rows, for the SQF's own flight log
+    bool keepsForces() const { return flightLog || forcesDebug; }
 };
 
 //One helicopter - what the SQF keeps as variables on the aircraft

@@ -98,7 +98,7 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     heli.rotorState.rotorFlapMoment[rotorIndex][blade.index] = thrust * (radius_75 - blade.hinge);
 
     //Two rows per blade under its name, as the simple rotor has them
-    if (coreSettings().flightLog) {
+    if (coreSettings().keepsForces()) {
         const std::string name = std::string((rotorIndex == 1) ? "tail" : "main") + std::to_string(rotorIndex)
             + " blade " + std::to_string(blade.index);
         heli.dbgForces.push_back({name, thrustVector, blade.hingePos - heliCom});

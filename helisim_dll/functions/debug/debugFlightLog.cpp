@@ -93,6 +93,31 @@ const char* engStateName(EngState state) {
 
 }
 
+//Every force generator's rows this frame, summed per generator (a rotor's blades together):
+//name:Fx|Fy|Fz|Mx|My|Mz, model space N and Nm about the center of mass
+std::string debugForces(const Heli& heli) {
+    std::vector<std::string> names;
+    std::vector<std::pair<Vec3, Vec3>> sums;
+    for (const ForceRow& row : heli.dbgForces) {
+        const std::string name = row.name.substr(0, row.name.find(" blade"));
+        const auto at = std::find(names.begin(), names.end(), name);
+        std::size_t i = static_cast<std::size_t>(at - names.begin());
+        if (at == names.end()) {
+            names.push_back(name);
+            sums.push_back({Vec3{}, Vec3{}});
+        }
+        sums[i].first  = sums[i].first + row.force;
+        sums[i].second = sums[i].second + vectorCrossProduct(row.arm, row.force);
+    }
+    std::vector<std::string> forceItems;
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        const Vec3& f = sums[i].first;
+        const Vec3& m = sums[i].second;
+        forceItems.push_back(names[i] + ":" + joined({fixed(f.x, 0), fixed(f.y, 0), fixed(f.z, 0), fixed(m.x, 0), fixed(m.y, 0), fixed(m.z, 0)}, "|"));
+    }
+    return joined(forceItems, ";");
+}
+
 void debugFlightLog(Heli& heli) {
     if (!coreSettings().flightLog) {
         heli.flightLogHdr = false;
@@ -155,28 +180,6 @@ void debugFlightLog(Heli& heli) {
     for (const EngineRuntime& e : heli.engineRuntime) {
         engStates.push_back(engStateName(e.engState));
         overspeeds.push_back(flag(e.engineOverspeed));
-    }
-
-    //Every force generator's rows this frame, summed per generator (a rotor's blades together):
-    //name:Fx|Fy|Fz|Mx|My|Mz, model space N and Nm about the CoM
-    std::vector<std::string> names;
-    std::vector<std::pair<Vec3, Vec3>> sums;
-    for (const ForceRow& row : heli.dbgForces) {
-        const std::string name = row.name.substr(0, row.name.find(" blade"));
-        const auto at = std::find(names.begin(), names.end(), name);
-        std::size_t i = static_cast<std::size_t>(at - names.begin());
-        if (at == names.end()) {
-            names.push_back(name);
-            sums.push_back({Vec3{}, Vec3{}});
-        }
-        sums[i].first  = sums[i].first + row.force;
-        sums[i].second = sums[i].second + vectorCrossProduct(row.arm, row.force);
-    }
-    std::vector<std::string> forceItems;
-    for (std::size_t i = 0; i < names.size(); ++i) {
-        const Vec3& f = sums[i].first;
-        const Vec3& m = sums[i].second;
-        forceItems.push_back(names[i] + ":" + joined({fixed(f.x, 0), fixed(f.y, 0), fixed(f.z, 0), fixed(m.x, 0), fixed(m.y, 0), fixed(m.z, 0)}, "|"));
     }
 
     const std::string blank;
@@ -249,7 +252,7 @@ void debugFlightLog(Heli& heli) {
         blank, blank, blank, blank, blank, blank, blank, blank,
         blank, blank, blank, blank, blank,
         "DLL", blank, blank, blank,
-        joined(forceItems, ";")
+        debugForces(heli)
     };
 
     diagLog(heli, "BMKHSLOG," + joined(row, ","));

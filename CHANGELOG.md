@@ -12,6 +12,7 @@
 - **An aircraft placed running starts in trim on the blade element rotor** (`trimSolve`, `trimForces`, `trimSeedRunning`, SQF and DLL alike), its engines at their load and its rotors settled. The solver is the one Core had. A trial of it now lets the rotors' coning, tilt and inflow settle first, `TRIM_SETTLE_FRAMES` with the blades held where they are. The AH-64D on the DLL against the rig's own trim, hover to 130 kt: the same collective to 0.003, stick 0.006, pedal 0.006, torque 1.7 points, in 3 to 6 ms. NOT FLOWN.
 - **A trial run of the flight model no longer moves the rotors** (`trimForces`, SQF): holding a pedal key runs a few, and each had carried their coning, tilt and inflow on by a frame. NOT FLOWN.
 - The flight log has no `rotorModel` or `lct` column.
+- **The flight log's `forces` column is filled in when the DLL flies** (`debugForces`, `bmkhs_dllForces`): every rotor, wing and fuselage set's force and moment, as with the SQF. It was blank. NOT FLOWN.
 - **A blade reads its airfoil once a frame, and again only when its new inflow takes it past a row of the table** (`rotorInducedFlowSolver`, `airfoilCoefs`): 9.5 reads a frame for both rotors on a flight, 16 before. The numbers are the same: the AH-64D's 13:16 flight of 2026-12-30 replayed through both on the rig, no difference. `mathLinearInterp` hands back the slope and the two rows when asked. SQF, DLL and rig alike. NOT FLOWN.
 
 ### Core's DLL in Arma - a test
