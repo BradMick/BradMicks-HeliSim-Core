@@ -59,6 +59,7 @@ struct RotorRuntime {
     double reqEngTorque = 0.0;          //what it asks of the engines, at their shaft, Nm
     double reqEngTorqueInstant = 0.0;   //the same this frame, before its filter, Nm
     double rtrThrust = 0.0;             //N
+    double thrustPerDeg = 0.0;          //what a degree more collective adds to it, N, its induced flow settled
     double rtrMoi = 0.0;                //kg m2 at the rotor
     double rtrAzimuth = 0.0;            //deg
     double rtrImbalance = 0.0;          //N
@@ -123,6 +124,7 @@ struct InducedFlow {
 struct BladeLoad {
     double thrust = 0.0;                //N
     double torque = 0.0;                //Nm about the mast
+    double thrustPerDeg = 0.0;          //what a degree more collective adds to the thrust, N, the induced flow it draws settled
 };
 
 void rotorVariables(Heli& heli, const Config& config);

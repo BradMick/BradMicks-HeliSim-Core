@@ -66,6 +66,7 @@ if (_torqueCorrection isNotEqualTo [] && {((_heli getVariable "bmkhs_rotorReacti
 // Reset accumulators before blade loop
 [_heli, "bmkhs_rotorReactionTorque", _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable;
 [_heli, "bmkhs_rotorThrustAccum",    _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable;
+[_heli, "bmkhs_rotorThrustPerDeg",   _rotorIndex, 0.0] call bmkhs_fnc_utilSetArrayVariable;
 
 //Coning, then the disc's tilt
 private _hinge = _hingeOffsetRatio * _bladeRadius;

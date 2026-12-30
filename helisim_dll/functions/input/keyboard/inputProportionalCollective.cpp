@@ -114,27 +114,11 @@ double inputProportionalCollective(Heli& heli, double deltaTime) {
     /////////////////////////////////////////////////////////////////////////////////////////////
     // Vertical acceleration for the lever, m/s2 per unit   /////////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////////////////////
-    const Vec3& vel    = heli.state.velModelSpace;
-    const double velXY = std::min(vectorMagnitude(Vec3{vel.x, vel.y, 0.0}), VEL_VNE);
-    double lift        = 0.0;
+    const Vec3& vel = heli.state.velModelSpace;
+    //The blades' own, from last frame's solution - rotorBlade
+    double lift = 0.0;
     for (std::size_t i = 0; i < heli.rotors.size(); ++i) {
-        const Rotor& rotor = heli.rotors[i];
-        if (rotor.type != MAIN) continue;
-        //Blade lift per unit of lever, less what the inflow it draws takes back
-        const double radius = rotor.bladeRadius;
-        const double tip    = (2.0 * std::numbers::pi) * ((heli.xmsnOutputRpm / rotor.gearRatio) / 60.0) * radius;
-        if (tip <= 1.0) continue;
-        const std::vector<double>& flows = heli.rotorState.rotorInducedFlow[i];
-        double flow = 0.0;
-        for (const double each : flows) flow += each / static_cast<double>(flows.size());
-        const double through  = vel.z + flow;
-        const double air      = std::max(std::sqrt((velXY * velXY) + (through * through)), 1.0);
-        const double rho      = heli.environment.rho;
-        const double blades   = 0.5 * rho * rotor.numBlades * rotor.bladeChord * radius * BLADE_LIFT_SLOPE;
-        const double perRad   = blades * (((tip * tip) / 3.0) + ((velXY * velXY) / 2.0));
-        const double perFlow  = blades * tip / 2.0;
-        const double flowPerN = 1.0 / (2.0 * rho * std::numbers::pi * radius * radius * (air + (flow * through / air)));
-        lift += rad(rotor.collMax - rotor.collMin) * perRad / std::max(1.0 + (perFlow * flowPerN), 1.0);
+        if (heli.rotors[i].type == MAIN) lift += heli.rotorRuntime[i].thrustPerDeg * (heli.rotors[i].collMax - heli.rotors[i].collMin);
     }
     //What the rotors and the drivetrain ask now over what they asked PROPCOLL_TQ_LAG ago: where the gauge is going
     const double demand = tqDemand(heli);

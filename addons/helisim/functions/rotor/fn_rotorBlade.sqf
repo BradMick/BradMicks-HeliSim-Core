@@ -39,6 +39,7 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
+#include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_airfoilMachs", "_bladeRadius", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale", "_momentum"];
 
 private _airDensity   = _heli getVariable "bmkhs_rho";
@@ -86,7 +87,7 @@ private _k            = _liftPerCl / (2 * _airDensity * _sweptArea);
   , _airfoilMachs
   , _mach
   , _ground ] call bmkhs_fnc_rotorInducedFlowSolver)
-    params ["_vi", "_liftCoef", "_dragCoef"];
+    params ["_vi", "_liftCoef", "_dragCoef", "_liftSlope", "_dragSlope"];
 
 //All the air the blade meets: the disc's climb, the induced flow and its own motion
 private _airAngle     = (_V_climb + _vi + _bladeVel) atan2 _v_75;
@@ -109,6 +110,18 @@ private _dragVector   = _travelDir vectorMultiply (-(_torque / _radius_75) * _de
 
 [_heli, "bmkhs_rotorThrustAccum",    _rotorIndex, ((_heli getVariable "bmkhs_rotorThrustAccum")    select _rotorIndex) + _thrust] call bmkhs_fnc_utilSetArrayVariable;
 [_heli, "bmkhs_rotorReactionTorque", _rotorIndex, ((_heli getVariable "bmkhs_rotorReactionTorque") select _rotorIndex) + _torque] call bmkhs_fnc_utilSetArrayVariable;
+//What a degree more collective adds to that thrust, N, with the induced flow it draws settled: the solver's own equation and the thrust's,
+//each by the blade's pitch. The proportional collective flies by it
+if (bmkhs_proportionalCollective && {(((_heli getVariable "bmkhs_rotors") select _rotorIndex) get "type") == MAIN}) then {
+    private _through   = _V_climb + _vi;
+    private _wake      = (sqrt (_V_fwd^2 + _through^2)) max 1.0;
+    private _airPerMps = deg (_v_75 / (_v_75^2 + (_through + _bladeVel)^2));
+    private _flowPer   = _ground * _k * _liftSlope / (_wake + (_vi * _through / _wake) + (_k * _liftSlope * _ground * _airPerMps));
+    private _aoaPer    = 1.0 - (_airPerMps * _flowPer);
+    private _perDeg    = _liftPerCl * ((((_liftSlope * (cos _inflowAngle)) - (_dragSlope * (sin _inflowAngle))) * _aoaPer)
+                       - (((_liftCoef * (sin _inflowAngle)) + (_dragCoef * (cos _inflowAngle))) * _flowPer * _v_75 / (_v_75^2 + _through^2)));
+    [_heli, "bmkhs_rotorThrustPerDeg", _rotorIndex, ((_heli getVariable "bmkhs_rotorThrustPerDeg") select _rotorIndex) + _perDeg] call bmkhs_fnc_utilSetArrayVariable;
+};
 [_heli, "bmkhs_rotorFlapMoment", _rotorIndex, _bladeIndex, _thrust * (_radius_75 - _hinge)] call bmkhs_fnc_utilSetMultiArrayVariable;
 
 //Two rows per blade under its name, as the simple rotor has them

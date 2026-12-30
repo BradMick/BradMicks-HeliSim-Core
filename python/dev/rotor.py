@@ -109,6 +109,7 @@ class Rotor:
         n = self.numBlades
         self.cone, self.coneRate, self.flap = -math.radians(self.droop), 0.0, [0.0] * 4
         self.vi, self.moments, self.psis, self.azimuth = [5.0] * n, [0.0] * n, [0.0] * n, 0.0
+        self.thrustPerDeg, self.wantSlope = 0.0, False  # N a degree of collective, worked out when wanted
         self.driven = False  # its torque last frame was the engines' to supply
 
     # fn_rotorGroundEffectSolver
@@ -201,6 +202,15 @@ class Rotor:
         lift, drag = liftPerCl * cl, liftPerCl * cd
         thrust = lift * math.cos(phi) - drag * math.sin(phi)
         torque = ((lift * math.sin(full) + drag * math.cos(full)) * self.r75 + momentum) * scale
+        if self.wantSlope:
+            #What a degree more collective adds to the thrust, the induced flow it draws settled
+            dcl, dcd = clSlope, cdSlope
+            through = climb + flow
+            wake = max(math.sqrt(vFwd * vFwd + through * through), 1.0)
+            airPer = math.degrees(v75 / (v75 * v75 + (through + bladeVel) ** 2))
+            flowPer = ground * k * dcl / (wake + flow * through / wake + k * dcl * ground * airPer)
+            self.thrustPerDeg += liftPerCl * ((dcl * math.cos(phi) - dcd * math.sin(phi)) * (1.0 - airPer * flowPer)
+                                              - (cl * math.sin(phi) + cd * math.cos(phi)) * flowPer * v75 / (v75 * v75 + through * through))
         hingePull = thrust + pull[0] * c + pull[1] * s
         for force, at in (([up[i] * hingePull for i in range(3)], hinge), ([-t[i] * torque / self.r75 for i in range(3)], point)):
             m = _cross([hub[i] + at[i] for i in range(3)], force)
@@ -261,7 +271,7 @@ class Rotor:
                 pull = self._pull(turn, self.flap, omega)
             flap = self.flap
         cone, coneRate = (0.0, 0.0) if self.type == TAIL else (self.cone, self.coneRate)
-        F, M, thrust, torque = [0.0] * 3, [0.0] * 3, 0.0, 0.0
+        F, M, thrust, torque, self.thrustPerDeg = [0.0] * 3, [0.0] * 3, 0.0, 0.0, 0.0
         pitchF, rollF, collF = self.feather(*controls)
         theta0 = self.rootAngle + collF - math.degrees(cone) * self.delta3 + self.twist * 0.75
         rollF *= -1.0 if self.dir == CW else 1.0
@@ -299,7 +309,7 @@ class Rotor:
         vis, cone, a, b = [8.0] * AZIMUTHS, 0.0, 0.0, 0.0
         stop = -math.radians(self.droop)
         for n in range(60):
-            F, M, thrust, torque, moments = [0.0] * 3, [0.0] * 3, 0.0, 0.0, []
+            F, M, thrust, torque, moments, self.thrustPerDeg = [0.0] * 3, [0.0] * 3, 0.0, 0.0, [], 0.0
             flap = [a, b, 0.0, 0.0]
             pull = (0.0, 0.0) if self.type == TAIL or cone <= stop else self._pull(turn, flap, omega)
             theta0 = self.rootAngle + collF - math.degrees(cone) * self.delta3 + self.twist * 0.75
@@ -329,6 +339,7 @@ class Rotor:
             if moved < 1e-9:
                 break
         k = self.numBlades / AZIMUTHS
+        self.thrustPerDeg *= k
         self.cone, self.coneRate, self.flap = cone, 0.0, [a, b, 0.0, 0.0]
         for i in range(self.numBlades):
             at = ((self.azimuth + 2.0 * math.pi * i / self.numBlades) % (2.0 * math.pi)) / (2.0 * math.pi) * AZIMUTHS

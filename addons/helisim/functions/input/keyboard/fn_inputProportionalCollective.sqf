@@ -125,26 +125,11 @@ if (_state == "level") then {
 // Vertical acceleration for the lever, m/s2 per unit   /////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
 private _vel   = _heli getVariable "bmkhs_velModelSpace";
-private _velXY = (vectorMagnitude [_vel select 0, _vel select 1, 0.0]) min VEL_VNE;
+//The blades' own, from last frame's solution - bmkhs_fnc_rotorBlade
 private _lift  = 0.0;
 {
     if ((_x get "type") == MAIN) then {
-        //Blade lift per unit of lever, less what the inflow it draws takes back
-        private _radius   = _x get "bladeRadius";
-        private _tip      = (2.0 * pi) * (((_heli getVariable "bmkhs_xmsnOutputRpm") / (_x get "gearRatio")) / 60.0) * _radius;
-        if (_tip > 1.0) then {
-            private _flows    = (_heli getVariable "bmkhs_rotorInducedFlow") select _forEachIndex;
-            private _flow     = 0.0;
-            { _flow = _flow + (_x / (count _flows)) } forEach _flows;
-            private _through  = (_vel select 2) + _flow;
-            private _air      = (sqrt ((_velXY * _velXY) + (_through * _through))) max 1.0;
-            private _rho      = _heli getVariable "bmkhs_rho";
-            private _blades   = 0.5 * _rho * (_x get "numBlades") * (_x get "bladeChord") * _radius * BLADE_LIFT_SLOPE;
-            private _perRad   = _blades * (((_tip * _tip) / 3.0) + ((_velXY * _velXY) / 2.0));
-            private _perFlow  = _blades * _tip / 2.0;
-            private _flowPerN = 1.0 / (2.0 * _rho * pi * _radius * _radius * (_air + (_flow * _through / _air)));
-            _lift = _lift + ((rad ((_x get "collMax") - (_x get "collMin"))) * _perRad / ((1.0 + (_perFlow * _flowPerN)) max 1.0));
-        };
+        _lift = _lift + (((_heli getVariable "bmkhs_rotorThrustPerDeg") select _forEachIndex) * ((_x get "collMax") - (_x get "collMin")));
     };
 } forEach (_heli getVariable "bmkhs_rotors");
 //What the rotors and the drivetrain ask now over what they asked PROPCOLL_TQ_LAG ago: where the gauge is going

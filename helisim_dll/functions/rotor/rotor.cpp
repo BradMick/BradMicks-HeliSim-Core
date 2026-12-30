@@ -70,6 +70,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     const double momentum    = rotorMomentumSolver(heli, rotor, omega, hinge, cone, flap, rVec, fVec);
 
     double rotorThrust    = 0.0;
+    double thrustPerDeg   = 0.0;
     double reactionTorque = 0.0;
     const double bladeSpacing = 360.0 / rotor.numBlades;
     for (int bladeIndex = 0; bladeIndex < rotor.numBlades; ++bladeIndex) {
@@ -107,6 +108,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
         if (omega > 1.0) {
             const BladeLoad load = rotorBlade(heli, rotorIndex, rotor, airfoil, blade, uVec, omega, feather);
             rotorThrust    += load.thrust;
+            thrustPerDeg   += load.thrustPerDeg;
             reactionTorque += load.torque;
         }
     }
@@ -129,6 +131,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     const double tqAlpha        = 1.0 - std::exp(-deltaTime / 0.1);
     runtime.reqEngTorque        = runtime.reqEngTorque + ((reqEngTorque - runtime.reqEngTorque) * tqAlpha);
     runtime.rtrThrust           = rotorThrust;
+    runtime.thrustPerDeg        = thrustPerDeg;
 
     const double Icm = (1.0 / 3.0)  * rotor.bladeMass * (rotor.bladeRadius * rotor.bladeRadius);
     const double Iy  = (1.0 / 12.0) * rotor.bladeMass * (rotor.bladeChord * rotor.bladeChord);

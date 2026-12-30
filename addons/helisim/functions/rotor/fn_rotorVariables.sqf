@@ -137,6 +137,8 @@ _heli setVariable ["bmkhs_rotorInducedFlow", _rotors apply {
 _heli setVariable ["bmkhs_rotorReactionTorque", [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
 // Accumulated rotor thrust (N) per rotor — sum of all element lift across all blades this frame
 _heli setVariable ["bmkhs_rotorThrustAccum",    [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]];
+// What a degree more collective adds to a main rotor's thrust, N, its induced flow settled
+_heli setVariable ["bmkhs_rotorThrustPerDeg",   _rotors apply { 0.0 }];
 // Coning, deg, and its rate, rad/s, one per rotor. A main rotor starts on its droop stop
 _heli setVariable ["bmkhs_rotorCone",     _rotors apply { -(_x get "droopAngle") }];
 _heli setVariable ["bmkhs_rotorConeRate", _rotors apply { 0.0 }];

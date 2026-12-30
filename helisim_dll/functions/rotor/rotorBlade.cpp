@@ -24,7 +24,7 @@ Parameters:
     feather      - Blade pitch from the controls, deg [RotorFeather]
 
 Returns:
-    Its thrust and torque [BladeLoad]. Sets its flap moment
+    Its thrust, its torque and what a degree more collective adds [BladeLoad]. Sets its flap moment
 ---------------------------------------------------------------------------- */
 #include "functions/core/core.h"
 #include "functions/util/util.h"
@@ -105,7 +105,19 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
         heli.dbgForces.push_back({name, dragVector, bladePos - heliCom});
     }
 
-    return {thrust, torque};
+    //The solver's own equation and the thrust's, each by the blade's pitch. The proportional collective flies by it
+    const double liftSlope  = coefs.liftSlope;
+    const double dragSlope  = coefs.dragSlope;
+    const double through    = V_climb + vi;
+    const double wake       = std::max(std::sqrt((V_fwd * V_fwd) + (through * through)), 1.0);
+    const double air        = through + bladeVel;
+    const double airPerMps  = deg(v_75 / ((v_75 * v_75) + (air * air)));
+    const double flowPer    = blade.ground * k * liftSlope / (wake + (vi * through / wake) + (k * liftSlope * blade.ground * airPerMps));
+    const double aoaPer     = 1.0 - (airPerMps * flowPer);
+    const double perDeg     = liftPerCl * ((((liftSlope * cosDeg(inflowAngle)) - (dragSlope * sinDeg(inflowAngle))) * aoaPer)
+                            - (((coefs.lift * sinDeg(inflowAngle)) + (coefs.drag * cosDeg(inflowAngle))) * flowPer * v_75 / ((v_75 * v_75) + (through * through))));
+
+    return {thrust, torque, perDeg};
 }
 
 }

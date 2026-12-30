@@ -65,8 +65,9 @@ int main(int argc, char** argv) {
             heli.moment = {};
             rotor(heli, r, heli.rotors[r]);
             if (frame % 10 == 9) {
-                std::printf("%d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n", frame, r, heli.force.x, heli.force.y, heli.force.z,
-                    heli.moment.x, heli.moment.y, heli.moment.z, heli.rotorRuntime[r].rtrThrust, heli.rotorState.rotorReactionTorque[r]);
+                std::printf("%d %d %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n", frame, r, heli.force.x, heli.force.y, heli.force.z,
+                    heli.moment.x, heli.moment.y, heli.moment.z, heli.rotorRuntime[r].rtrThrust, heli.rotorState.rotorReactionTorque[r],
+                    heli.rotorRuntime[r].thrustPerDeg);
             }
         }
     }

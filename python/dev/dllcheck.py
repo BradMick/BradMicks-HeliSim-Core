@@ -1,7 +1,7 @@
 """The BET rotor in the DLL against the BET rotor on the rig: the same flight through both, frame by frame.
 
 helisim_dll/check/rotorCheck.cpp flies the DLL's own code, built from the objects of the last DLL build. rotor.py flies the same 30
-seconds here. Every force, moment, thrust and torque of each rotor is compared, and the largest difference is printed.
+seconds here. Every force, moment, thrust and torque of each rotor, and what the collective adds to its thrust, is compared, and the largest difference is printed.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/dllcheck.py
@@ -29,7 +29,7 @@ VSWHERE = r'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe
 FILES = ('helisim_airfoils.hpp', 'helisim_rotor.hpp')
 COM = (0.0, 1.952, -0.895)  # m, any will do: both sides take the same
 CLOSE = 1e-3  # N and Nm: past it the two are not the same
-NAMES = ('Fx', 'Fy', 'Fz', 'Mx', 'My', 'Mz', 'thrust', 'torque')
+NAMES = ('Fx', 'Fy', 'Fz', 'Mx', 'My', 'Mz', 'thrust', 'torque', 'per deg')
 
 
 def build(folder):
@@ -84,7 +84,7 @@ if __name__ == '__main__':
     rotors = [R.Rotor(E.CFG, i, A.AIRFOILS) for i in range(int(E.CFG['numRotors']))]
     #The DLL's first blade starts out to the right
     for r in rotors:
-        r.azimuth = math.pi / 2.0
+        r.azimuth, r.wantSlope = math.pi / 2.0, True
     dt, worst, most, seen = 1.0 / 30.0, [[0.0] * len(NAMES) for _ in rotors], [0.0] * len(rotors), 0
     for frame in range(900):
         controls, vel, turning, rpm, height = flight(frame * dt, designRpm)
@@ -92,7 +92,7 @@ if __name__ == '__main__':
             F, M, thrust, torque = r.step(controls, vel, turning, 1.1448, rpm, list(COM), controls[3], dt, height + r.pos[2])
             if (frame, i) in flown:
                 seen += 1
-                here = F + M + [thrust, torque]
+                here = F + M + [thrust, torque, r.thrustPerDeg]
                 worst[i] = [max(w, abs(p - q)) for w, p, q in zip(worst[i], here, flown[frame, i])]
                 most[i] = max(most[i], abs(thrust))
     if seen != len(flown) or not seen:

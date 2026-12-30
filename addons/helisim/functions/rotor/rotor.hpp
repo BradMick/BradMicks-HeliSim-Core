@@ -11,5 +11,3 @@
 #define GND_EFF_HEIGHT_MIN 0.6
 #define GND_EFF_FLOW_MIN   0.3
 
-//Lift coefficient per radian of angle on one blade, before its Mach
-#define BLADE_LIFT_SLOPE   5.73
