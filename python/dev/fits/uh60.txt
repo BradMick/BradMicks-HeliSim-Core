@@ -40,7 +40,7 @@ Inertia   58742 / 7107 / 56125, yz 2871 kg m2, at 18,000 lb: the published 38,51
 Cone      coneAngle 7.5: 4.4 deg in the hover from the blade's Lock number, 8.19
 Ground    gndEffValue 1.280: hub 3.217 m over the wheel bottoms, disc 16.356 m
 Stabilator  one surface across both sides, dynPressureRatio 0.4 (NASA TM-85890). downwashTable[]: to 100 kt the airspeed times the tangent of the scheduled incidence, above it 3.0 times the mean induced velocity
-Fin       its scale has not been checked since Core 1.6.2 measured swept panels right
+Fin       its scale has not been checked since Core 1.7.0 measured swept panels right
 
 Mixing    the mixing unit's: NASA CR-166309 figs. 5.1.6(a)-(d), fig. 6.3.1 and p. 5.5-20, NASA TM-85890 table 2. Collective 10 in = 0..1, cyclic +/-5 in, pedal +/-2.69 in = -1..1, head stops 36.5 / 4.5 deg
   CollectiveToPitch 0.328, CollectiveToRoll 0.320, PedalToYaw 0.069 as published

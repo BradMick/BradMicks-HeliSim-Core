@@ -27,7 +27,7 @@ Returns:
 
 namespace {
 
-constexpr const char* VERSION = "1.6.2";
+constexpr const char* VERSION = "1.7.0";
 
 int answer(char* output, unsigned int outputSize, const std::string& text, int code) {
     if (text.size() + 1 > outputSize) return answer(output, outputSize, "The answer is too long for Arma.", 1);

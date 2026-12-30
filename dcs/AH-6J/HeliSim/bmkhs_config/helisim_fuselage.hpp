@@ -13,7 +13,7 @@
 //  facing          - the way the force acts.
 //  coefTable[]     - fuselageTop, fuselageSide: {angle deg, CL, CD}. From Padfield Table 4B.4, tuned for the OH-6A.
 //                    A fourth number is CM, the moment coefficient on the set's area and length, + nose up on the top.
-//                    On a right-facing side + is nose right. Read by Core 1.6.2.
+//                    On a right-facing side + is nose right. Read by Core 1.7.0.
 //  dragCoefTable[] - fuselageFront only, {pressure altitude ft, CD}.
 //  panels[]        - quads, corners {right, forward, up} m.
 

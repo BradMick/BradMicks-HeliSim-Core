@@ -64,5 +64,5 @@ WHAT DID NOT WORK - do not go back to one without a new reason
 OPEN
 
 - Not flown: this refit, all of it
-- The stabilizer is one surface across both sides, and the fins' scales have not been checked since Core 1.6.2 measured swept panels right
+- The stabilizer is one surface across both sides, and the fins' scales have not been checked since Core 1.7.0 measured swept panels right
 - No Tiger max range chart by altitude, and no Tiger flight test data

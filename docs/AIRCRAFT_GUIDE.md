@@ -1324,7 +1324,7 @@ This is the procedure, for every aircraft. The author gives the rates, the tools
 - **Have the work checked.** Core's guide enforcer, `.claude/agents/guide-enforcer.md`, holds the work to this guide and answers PASS or FAIL. Call it before
   each step, before each write to a pack and before reporting a result. From a pack's folder, have an agent read that file, and give it the paths to Core and the pack.
 
-#### A. Bring the pack to Core 1.6.2
+#### A. Bring the pack to Core 1.7.0
 
 | Where | Change | Why |
 |---|---|---|
@@ -1339,7 +1339,7 @@ This is the procedure, for every aircraft. The author gives the rates, the tools
 | `helisim_flightControls.hpp` | `pidRateCommandPitch[]`, `Roll[]`, `Yaw[]`; `pidAutoPedalAero[]`'s third value resized | Keyboard and mouse fly from them. On the rigid body the third value is pedal per deg/s of yaw rate |
 | Wings | One surface each side of the aircraft, not one across both | A surface acts at one point, so one across both sides does not resist roll |
 | `heliSimStabTable[]`, with a `stabilator` | A first row of speeds, `{"A/S", 30, 40, ...}` in kt, one for each value in the rows under it | Without the row the stabilator sits at 0 deg, and Core logs it |
-| Wings, fins, fuselage sides | Check every scale and area again | Core 1.6.2 measures swept panels differently |
+| Wings, fins, fuselage sides | Check every scale and area again | Core 1.7.0 measures swept panels differently |
 | Anything that draws the stick or pedals | Call `bmkhs_fnc_inputFromTrim`, held to -1 to 1, in place of `bmkhs_fnc_inputGetInterp` | The control is the trim plus the input |
 | Main and tail rotor | `rateClass` beside `fitGrossMass`; `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail | The turn rates the tools tune to, deg/s |
 | Main rotor | `sideForceCorrection[]` refitted | Its rows are a share of the rotor's torque |

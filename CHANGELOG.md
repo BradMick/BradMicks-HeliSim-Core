@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.6.2.0
+## 1.7.0.0
 
 ### Core's DLL in Arma - a test
 - **Core flies whole on its DLL in Arma:** the flight model, engines, systems, switches, SAS, holds and flight director, fuel, weight, damage and
@@ -373,7 +373,7 @@
 - **`loopbench.py --stick` re-flies a logged upset on the pilot's own cyclic.** The bench flew the cyclic
   with its own hands, holding the logged attitude, so it could not show what the stick did. With `--stick`
   it flies the logged cyclic over the logged force trim, from the logged rates, and prints pitch and the
-  three rates beside the flight's. The hands now start from the stick under 1.6.2's input law.
+  three rates beside the flight's. The hands now start from the stick under 1.7.0's input law.
 - **`loopbench.py --hover` flies auto pedal whole**: the heading hold in the hover, the pilot's pedal key and its rate
   command, nose-to-tail and the ball. It flew forward flight only, so the hover's rows had no tool. The key is the log's,
   or `--keys` from a trim, and rows for `pidRateCommandYaw[]` and `pidAutoPedalHdg[]` can be flown beside the pack's. For

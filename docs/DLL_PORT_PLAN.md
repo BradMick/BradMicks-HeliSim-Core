@@ -310,7 +310,7 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
   `fn_simpleRotor` does: the center of mass's velocity plus the airframe's turning, whatever moves
   the aircraft. A yawing tail rotor's axial flow and a pitching or rolling main rotor's blade inflow
   resist the rate. Until 2026-12-14 both took it only while Core's rigid body moved the aircraft,
-  which it never does in DCS (Core 1.6.2.0).
+  which it never does in DCS (Core 1.7.0.0).
 - The blades' turning inflow is kept apart from the flight's. On a main rotor it is
   sized by the lift that holds `fitGrossMass` level, by the air's density and the rotor's speed, whatever the collective, and
   over 1 g it grows to 1.8 times that at 3.5 g, then falls off: the dig in (`ROTOR_DAMP_G_GAIN`, `ROTOR_DAMP_G_PEAK`).
@@ -357,7 +357,7 @@ EFM API world is the scripting engine's; and whether Unity's angular velocity is
     each with its point on the chord line at `chordLinePos`, its area, its chord and its normal -
     an `AeroElement`.
   - `aeroSurfaceGroup` makes a surface's elements one, its point, chord and normal weighted by area.
-    Every surface goes through it, the wings as the fuselage sets (Core 1.6.2.0).
+    Every surface goes through it, the wings as the fuselage sets (Core 1.7.0.0).
   - `aeroSurfaceAddForce` gives each element its lift and drag: the relative wind at the element,
     the aircraft's rotation and any downwash in it, less its spanwise part; the AoA from the
     normal; CL and CD from a coefficient table; lift square to the wind, drag along it. Each goes
@@ -775,7 +775,7 @@ The GAU-19 is 81.6 kg, the user's, for the mod's 63 (`Weapons\AH6J_LittleBird_We
 The weapons plank, 2026-12-25: 89.8 kg (`helisim_dcs.hpp` says from where). The mod shows it unless a mission takes it off, loadout or none, so its weight
 goes by the draw argument, 310, not the loadout: `Weapons.lua` gives `HELISIM_PLANK`, the EFM `dcsSetEquipment`. The M134s carry 3,000 rounds for 2,000.
 
-Ground effect is by the hub's height (CHANGELOG 1.6.2.0), so Arma's and DCS's different heights for the aircraft no longer matter to it.
+Ground effect is by the hub's height (CHANGELOG 1.7.0.0), so Arma's and DCS's different heights for the aircraft no longer matter to it.
 
 What follows is how it was until then. The declarations were the OH-6A pack's flight model whole - `BradMicks-HeliSim-OH6A`
 0.1.2, `f09827b`, its `bmkhs_oh6a_config.hpp` and `bmkhs_config/` (user, 2026-12-16). Its
@@ -1128,7 +1128,7 @@ at its next frame.
 - Pack positions are measured from the Arma model's origin; a DCS model has its own. The AH-6J's
   are moved onto its DCS model (3.16).
 - 1.6 requires `pidRateCommandPitch[]`, `pidRateCommandRoll[]` and `pidRateCommandYaw[]`; without
-  them the keyboard and the mouse do not fly. 1.6.2 requires `pitchRate`, `rollRate` and
+  them the keyboard and the mouse do not fly. 1.7.0 requires `pitchRate`, `rollRate` and
   `yawRate` in the rotors with them, and `autoPedalCollective[]` on skids. The AH-6J declares the OH-6A's (3.16).
 - `frameMotion` gives `Sim.posWorld` and `Sim.posASL` the same point, the game's position: only
   Arma places an aircraft by a second point on the gear animation. The Arma entry gives its
