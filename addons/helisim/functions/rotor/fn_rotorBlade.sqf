@@ -101,8 +101,9 @@ private _drag         = _liftPerCl * _dragCoef;
 
 //Thrust along the blade's normal, N, and torque about the mast, Nm - both act at the 75% radius point
 private _thrust       = (_lift * (cos _inflowAngle)) - (_drag * (sin _inflowAngle));
-//The lift leaned by all that air, and the drag (Padfield, Helicopter Flight Dynamics, eqs 3.25 and 3.111), then its own momentum
-private _torque       = ((_lift * (sin _airAngle)) + (_drag * (cos _airAngle))) * _radius_75 * _torqueScale + _momentum;
+//The lift leaned by all that air, and the drag (Padfield, Helicopter Flight Dynamics, eqs 3.25 and 3.111), then its own momentum. The pack's
+//correction is on both: what the air puts into a blade's flapping, its momentum gives back
+private _torque       = ((((_lift * (sin _airAngle)) + (_drag * (cos _airAngle))) * _radius_75) + _momentum) * _torqueScale;
 
 //The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius
 private _thrustVector = (_bladeUp vectorMultiply (_thrust + _hingePull)) vectorMultiply _deltaTime;

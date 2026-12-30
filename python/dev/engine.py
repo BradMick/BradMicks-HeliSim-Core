@@ -19,6 +19,7 @@ If this file and the SQF ever disagree, the SQF is right and this file is the bu
 import math
 import os
 import random
+import re
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from hpp import parse_hpp  # noqa: E402 - the config reader, shared with every tool that writes a table
@@ -108,10 +109,26 @@ CCW, CW = 0, 1
 # Config - the .hpp files, parsed
 # ---------------------------------------------------------------------------------------------
 
+def aircraft_wide():
+    """What the pack declares for the whole aircraft that the rig reads, drivetrainDrag, from the file beside bmkhs_config that
+    declares class BMKHS_HeliSim. {} where it declares none."""
+    folder = os.path.dirname(os.path.normpath(AH64_CONFIG))
+    for name in sorted(os.listdir(folder)):
+        if not name.endswith('.hpp'):
+            continue
+        with open(os.path.join(folder, name), encoding='utf-8') as f:
+            text = re.sub(r'//[^\n]*', '', f.read())
+        if re.search(r'\bclass\s+BMKHS_HeliSim\b', text):
+            found = re.search(r'\bdrivetrainDrag\s*=\s*([\d.]+)\s*;', text)
+            return {'drivetrainDrag': float(found.group(1))} if found else {}
+    return {}
+
+
 def load_config():
     cfg = {}
     for f in ('helisim_engine.hpp', 'helisim_simpleRotor.hpp', 'helisim_rotor.hpp', 'helisim_airfoils.hpp'):
         cfg.update(parse_hpp(AH64_CONFIG + '\\' + f))
+    cfg.update(aircraft_wide())
     simple_rotor_units(cfg)
     return cfg
 

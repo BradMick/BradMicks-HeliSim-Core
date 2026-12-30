@@ -194,7 +194,7 @@ class Rotor:
         phi = math.atan2(climb + flow, v75)
         lift, drag = liftPerCl * cl, liftPerCl * cd
         thrust = lift * math.cos(phi) - drag * math.sin(phi)
-        torque = (lift * math.sin(full) + drag * math.cos(full)) * self.r75 * scale + momentum
+        torque = ((lift * math.sin(full) + drag * math.cos(full)) * self.r75 + momentum) * scale
         hingePull = thrust + pull[0] * c + pull[1] * s
         for force, at in (([up[i] * hingePull for i in range(3)], hinge), ([-t[i] * torque / self.r75 for i in range(3)], point)):
             m = _cross([hub[i] + at[i] for i in range(3)], force)
