@@ -48,6 +48,12 @@ OPEN
 
 - An autorotation and a full power climb are not flown since the torque correction. With no torque the fin pushes the nose left
 - The collective has a hitch at the hover: the section has no row between 0 and 5 deg, and the drag turns up from 0. Torque also climbs on after the lever stops, 100 to 125% in the pickup
+- Tried for both, flown 2026-12-30 and put back: a table row at 2.5 deg and a gauge on the blades' torque, in one build. The slow rise was gone, but torque went over at small inputs in the takeoff. Which of the two
+  did it is not known: both changed at once. The 22:15 build stands. One change to a flight from here. Copy in D:\helisim_saved\2026-12-30_blade_gauge, printouts rise_*.txt and onerow_*.txt
+- Flown 2026-12-30, the 05:51 build: "the torque stayed steady" in the hover pickup. fuelFly 3.136 to 3.6, ffwdGain 1 to 4, spoolInertia 5.0 to 3.5, for torque climbing on after the lever stops. The blades were flat; the engine sat on its fuel ceiling for 1.2 s. The 22:15
+  pickup on the rig at the flight's 23.3 C: 100 to 124% in 1.37 s, Nr 98.2, before; 112 to 124 in 0.35 s, Nr 100.3, after. Same maximum power. A cold start is quicker. A replay needs the flight's own air temperature
+- Torque in maneuvers with the collective held is worse, flown 2026-12-30: 74 to 139% in a 2.3 g turn from 122 to 69 kt at 0.69 collective. The blades ask for it; the quicker engine adds 0 to 9 points, about 3 on average
+- Tried and rejected by the author: the rotor's torque on an induced flow without the ground. The ground changes the one induced flow, and its angle both thrust and torque
 - Torque in a pull with the collective held. The author's own, in at 130 kt, 2 g to 110, 0.2 g for a second: about 5% each way and the rotor speed 2%. The rig: 25 points up and 5 down, 0.5%
   of rotor speed. The doublet NASA TM 108863 flew at 72 kt (maneuver 4912): +8 / -9%, the aircraft +11 / -11. The 20:50 flight's pull, on its own stick: 74 to 102 to 57%
 - Steady 2 g with the collective held, 18,000 lb: 72 to 59% at 120 kt, 52 to 33 at 90
