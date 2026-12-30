@@ -65,6 +65,11 @@ def flight(t, designRpm):
     controls = (0.5 + 0.6 * math.sin(1.3 * t) + 0.05, 0.15 + 0.5 * math.cos(0.9 * t) - 0.03, 0.7 * math.sin(0.7 * t), 0.45 + 0.35 * math.sin(0.4 * t))
     vel = [3.0 * math.sin(t), 40.0 + 25.0 * math.sin(0.3 * t), 12.0 * math.sin(0.5 * t)]
     turning = [0.6 * math.sin(1.1 * t), 0.8 * math.cos(1.7 * t), 0.3 * math.sin(0.8 * t)]
+    #The rig leaves the pack's taxi fade out of its trims; Core has it on the cyclic
+    fade = E.CFG.get('cyclicFade')
+    if fade:
+        scale = E.math_linear_interp([[fade[1], fade[0]], [fade[2], 1.0]], controls[3])[1]
+        controls = (controls[0] * scale, controls[1] * scale) + controls[2:]
     return controls, vel, turning, designRpm * min(t / 5.0, 1.01), 8.0 + 7.5 * math.sin(0.6 * t)
 
 

@@ -33,8 +33,12 @@ RotorFeather rotorControl(const Heli& heli, const Rotor& rotor) {
     RotorFeather feather;
     switch (rotor.type) {
         case MAIN: {
-            const double pitchInput = fromTrim(heli.input.cyclicFwdAft, heli.fmc.forceTrimPosPitch, heli.input.fltCtrlPitchOut);
-            const double rollInput  = fromTrim(heli.input.cyclicLeftRight, heli.fmc.forceTrimPosRoll, heli.input.fltCtrlRollOut);
+            //The cyclic fades with the collective, for ground taxi: {scale at the floor, collective at the floor, collective at full}
+            const std::vector<double>& fade = heli.cyclicFade;
+            const double scale = fade.empty() ? 1.0
+                : mathLinearInterp(InterpPair{{{fade[1], fade[0]}, {fade[2], 1.0}}}, heli.input.collectiveOutput)[1];
+            const double pitchInput = scale * fromTrim(heli.input.cyclicFwdAft, heli.fmc.forceTrimPosPitch, heli.input.fltCtrlPitchOut);
+            const double rollInput  = scale * fromTrim(heli.input.cyclicLeftRight, heli.fmc.forceTrimPosRoll, heli.input.fltCtrlRollOut);
             feather.pitch = mathLinearInterpFromCenter(-1, 1, pitchInput, rotor.pitchMin, rotor.pitchMid, rotor.pitchMax);
             //The range is as the aircraft is rigged, left - and right +. The stick and the blades' roll are + left
             feather.roll  = -mathLinearInterpFromCenter(-1, 1, -rollInput, rotor.rollMin, rotor.rollMid, rotor.rollMax);

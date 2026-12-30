@@ -24,6 +24,14 @@ switch (_rotor get "type") do {
 	case MAIN: {
 		_pitchInput    = [_heli getVariable "bmkhs_cyclicFwdAft",    _heli getVariable "bmkhs_forceTrimPosPitch", _pitchInput] call _fromTrim;
 		_rollInput     = [_heli getVariable "bmkhs_cyclicLeftRight", _heli getVariable "bmkhs_forceTrimPosRoll",  _rollInput]  call _fromTrim;
+		//The cyclic fades with the collective, for ground taxi - bmkhs_fnc_rotorVariables
+		private _cyclicFade = _heli getVariable "bmkhs_cyclicFade";
+		if (_cyclicFade isNotEqualTo []) then {
+			_cyclicFade params ["_floorScale", "_collAtFloor", "_collAtFull"];
+			private _scale = ([[[_collAtFloor, _floorScale], [_collAtFull, 1.0]], _heli getVariable "bmkhs_collectiveOutput"] call bmkhs_fnc_mathLinearInterp) select 1;
+			_pitchInput = _pitchInput * _scale;
+			_rollInput  = _rollInput  * _scale;
+		};
 		_pitchFeather  = [-1, 1, _pitchInput, _rotor get "pitchMin", _rotor get "pitchMid", _rotor get "pitchMax"] call bmkhs_fnc_mathLinearInterpFromCenter;
 		//The range is as the aircraft is rigged, left - and right +. The stick and the blades' roll are + left
 		_rollFeather   = -([-1, 1, -_rollInput, _rotor get "rollMin", _rotor get "rollMid", _rotor get "rollMax"] call bmkhs_fnc_mathLinearInterpFromCenter);
