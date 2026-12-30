@@ -32,7 +32,7 @@ private _up     = _heli vectorWorldToModel [0, 0, 1];
 //What is left over - the lift short of the weight, and the three moments - the torque, and the rotors' demand
 private _residual = {
     params ["_at"];
-    ([_heli, _at] call bmkhs_fnc_trimForces) params ["_force", "_moment", "_torque", "_rotorTq"];
+    ([_heli, _at, true] call bmkhs_fnc_trimForces) params ["_force", "_moment", "_torque", "_rotorTq"];
     [[(_force vectorDotProduct _up) - _weight] + _moment, _torque, _rotorTq]
 };
 

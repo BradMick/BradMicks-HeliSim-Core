@@ -88,7 +88,6 @@
 #define ISA_STD_DAY_AIR_DENSITY 1.225
 
 #define VRS_SCALAR_EXPONENT     0.3
-#define TRIM_SOLVE_OFF          true    //until the trim solve settles the rotors: a start in the air is not in trim
 
 //Vortex ring state warning bands. Metres per second of descent, because the flight model
 //works in metres - the feet per minute are what they were specified in. VEL_VRS is the
@@ -404,6 +403,8 @@
 #define TRIM_SOLVE_DONE               0.0001  //control travel - the largest move of a step under this is trimmed
 #define TRIM_SOLVE_LIFT_TOL           0.001   //of the weight - lift this close to it holds the aircraft up
 #define TRIM_SOLVE_BISECTIONS         14      //halvings to find the collective at the torque limit
+#define TRIM_SETTLE_FRAMES            16      //frames the rotors are given to settle at a trial's controls, their blades held where they are
+#define TRIM_SETTLE_DT                0.1     //s - and how long each is
 #define TRIM_SEED_KTS_STEP            5.0     //kt - too heavy to hold level, the airspeed is raised by this until it can
 #define TRIM_SEED_KTS_MAX             80.0    //kt - and no further than this
 

@@ -29,10 +29,8 @@ Author:
 params ["_heli"];
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
-//The trim solve does not settle a blade element rotor yet: the engines idle
-if (TRIM_SOLVE_OFF) exitWith { [0.0, _heli getVariable "bmkhs_reqEngTorque"] };
 if ([_heli] call bmkhs_fnc_stateOnGround) exitWith {
-    ([_heli, [_heli getVariable "bmkhs_collectiveOutput", 0.0, 0.0, 0.0]] call bmkhs_fnc_trimForces) params ["", "", "_torque", "_rotorTq"];
+    ([_heli, [_heli getVariable "bmkhs_collectiveOutput", 0.0, 0.0, 0.0], true] call bmkhs_fnc_trimForces) params ["", "", "_torque", "_rotorTq"];
     [_torque, _rotorTq]
 };
 
@@ -84,7 +82,7 @@ if (_torque > _limit) then {
     for "_i" from 1 to TRIM_SOLVE_BISECTIONS do {
         private _at = +_controls;
         _at set [0, 0.5 * (_low + _high)];
-        if ((([_heli, _at] call bmkhs_fnc_trimForces) select 2) > _limit) then { _high = _at select 0 } else { _low = _at select 0 };
+        if ((([_heli, _at, true] call bmkhs_fnc_trimForces) select 2) > _limit) then { _high = _at select 0 } else { _low = _at select 0 };
     };
     private _atLimit = [_heli, _low] call bmkhs_fnc_trimSolve;
     _controls = _atLimit select 0;
@@ -103,6 +101,8 @@ if (_msg != "") then {
 };
 
 _controls params ["_coll", "_trimPitch", "_trimRoll", "_trimYaw"];
+//The rotors start settled at them
+[_heli, _controls, true] call bmkhs_fnc_trimForces;
 _heli setVariable ["bmkhs_collectiveOutput",  _coll];
 _heli setVariable ["bmkhs_collectivePickup",  true];
 _heli setVariable ["bmkhs_prevLagInputColl",  _coll];

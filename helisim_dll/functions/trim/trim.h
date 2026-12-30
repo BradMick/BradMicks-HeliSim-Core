@@ -14,6 +14,7 @@
 namespace bmkhs {
 
 struct Heli;
+struct RotorState;
 
 //Beep trim as the pack declares it - class Beep
 struct TrimBeep {
@@ -77,8 +78,9 @@ void trimForceHold(Heli& heli);
 void trimForceRelease(Heli& heli);
 void trimForceReset(Heli& heli);
 void trimForceSet(Heli& heli);
-TrimForces trimForces(const Heli& heli, const TrimControls& controls);
-TrimSolution trimSolve(const Heli& heli, std::optional<double> collective = std::nullopt);
+//settled: the rotors' state to settle them from at the controls, and where they end up; none, one run from where they are
+TrimForces trimForces(const Heli& heli, const TrimControls& controls, RotorState* settled = nullptr);
+TrimSolution trimSolve(const Heli& heli, RotorState& settled, std::optional<double> collective = std::nullopt);
 TrimLoad trimSeedRunning(Heli& heli);
 
 }

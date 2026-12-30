@@ -39,15 +39,11 @@ Returns:
 namespace bmkhs {
 
 TrimLoad trimSeedRunning(Heli& heli) {
-    //The trim solve does not settle a blade element rotor yet: the engines idle
-    if (TRIM_SOLVE_OFF) {
-        std::vector<double> rotorTq;
-        for (const RotorRuntime& runtime : heli.rotorRuntime) rotorTq.push_back(runtime.reqEngTorque);
-        return {0.0, rotorTq};
-    }
+    RotorState settled = heli.rotorState;
     if (!heli.sim.placedInAir) {
-        const TrimForces forces = trimForces(heli, {heli.input.collectiveOutput, 0.0, 0.0, 0.0});
+        const TrimForces forces = trimForces(heli, {heli.input.collectiveOutput, 0.0, 0.0, 0.0}, &settled);
         heli.stabilatorPosition = forces.stabilatorPosition;
+        heli.rotorState         = settled;
         return {forces.torque, forces.rotorTq};
     }
 
@@ -58,7 +54,7 @@ TrimLoad trimSeedRunning(Heli& heli) {
         if (!tiers.empty()) limit = std::min(limit, tiers[0][0]);
     }
 
-    TrimSolution solution = trimSolve(heli);
+    TrimSolution solution = trimSolve(heli, settled);
     const std::string placed = std::to_string(std::lround(heli.state.vel3D * MPS_TO_KNOTS)) + " kt, "
         + std::to_string(std::lround(heli.environment.barAlt)) + " ft";
     //Too heavy to hold level here: the first airspeed along the nose that does. A sim that gives its own air, DCS, takes no speed.
@@ -71,7 +67,7 @@ TrimLoad trimSeedRunning(Heli& heli) {
         while (!holds && kts + TRIM_SEED_KTS_STEP <= TRIM_SEED_KTS_MAX) {
             kts += TRIM_SEED_KTS_STEP;
             trimSeedVelocity(heli, placedVel + nose * (kts * KNOTS_TO_MPS - airspeed));
-            TrimSolution raised = trimSolve(heli);
+            TrimSolution raised = trimSolve(heli, settled);
             holds = raised.torque <= limit && raised.trimmed;
             if (holds) solution = std::move(raised);
         }
@@ -89,9 +85,9 @@ TrimLoad trimSeedRunning(Heli& heli) {
         for (int i = 0; i < TRIM_SOLVE_BISECTIONS; ++i) {
             TrimControls at = solution.controls;
             at[0] = 0.5 * (low + high);
-            if (trimForces(heli, at).torque > limit) high = at[0]; else low = at[0];
+            if (trimForces(heli, at, &settled).torque > limit) high = at[0]; else low = at[0];
         }
-        solution = trimSolve(heli, low);
+        solution = trimSolve(heli, settled, low);
         flyable  = "torque at its continuous limit, descending";
     } else if (!solution.trimmed) {
         flyable = "the controls as far as they go";
@@ -101,6 +97,9 @@ TrimLoad trimSeedRunning(Heli& heli) {
     }
 
     const TrimControls& trim = solution.controls;
+    //The rotors start settled at them
+    trimForces(heli, trim, &settled);
+    heli.rotorState = settled;
     Input& input = heli.input;
     Fmc& fmc     = heli.fmc;
 

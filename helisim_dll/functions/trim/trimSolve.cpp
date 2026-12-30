@@ -13,6 +13,7 @@ Description:
 
 Parameters:
     heli       - The helicopter [Heli]
+    settled    - The rotors' state: where the solve settles them from, and where it leaves them [RotorState]
     collective - Held at this, 0 to 1; none, solved [Number, optional]
 
 Returns:
@@ -29,7 +30,7 @@ Returns:
 
 namespace bmkhs {
 
-TrimSolution trimSolve(const Heli& heli, std::optional<double> collective) {
+TrimSolution trimSolve(const Heli& heli, RotorState& settled, std::optional<double> collective) {
     const double weight = heli.mass.gwt * GRAVITY;
     //vectorWorldToModel - the world's up along the aircraft's right, forward and up axes
     const Vec3 right = vectorCrossProduct(heli.sim.vectorDir, heli.sim.vectorUp);
@@ -37,7 +38,7 @@ TrimSolution trimSolve(const Heli& heli, std::optional<double> collective) {
 
     //What is left over: the lift short of the weight, and the three moments
     const auto residual = [&](const TrimControls& controls, TrimSolution* found = nullptr) {
-        const TrimForces forces = trimForces(heli, controls);
+        const TrimForces forces = trimForces(heli, controls, &settled);
         if (found) {
             found->torque             = forces.torque;
             found->rotorTq            = forces.rotorTq;

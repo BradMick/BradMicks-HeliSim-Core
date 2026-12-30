@@ -205,11 +205,13 @@ if (_sideForceCorr isNotEqualTo []) then {
 };
 
 private _reqEngTorque   = if (_gearRatio > 0.0) then { _reactionTorque / _gearRatio } else { 0.0 };
+//Unfiltered - the trim solve's torque (bmkhs_fnc_trimForces)
+[_heli, "bmkhs_reqEngTorqueInstant", _rotorIndex, _reqEngTorque] call bmkhs_fnc_utilSetArrayVariable;
 
 //DIAG (power-vs-collective): main rotor only. kW = total rotor power; thrust = accumulated
 //lift (N); vi = induced velocity, each blade. At full collective OGE this should climb
 //high enough to exceed 2x engine power (~2100 kW) and droop NR. Remove when fixed.
-if (_type == MAIN) then {
+if (_type == MAIN && {!(_heli getVariable "bmkhs_trimSolving")}) then {
     private _thr = (_heli getVariable "bmkhs_rotorThrustAccum") select _rotorIndex;
     private _viArr = (_heli getVariable "bmkhs_rotorInducedFlow") select _rotorIndex;
     systemChat format ["ROTOR kW=%1 thrust=%2N vi=[%3] coll=%4",
