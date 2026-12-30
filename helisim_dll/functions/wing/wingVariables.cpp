@@ -58,7 +58,7 @@ void wingVariables(Heli& heli, const Config& config) {
         if (wing.name.empty()) wing.name = "wing " + std::to_string(wings.size() + 1);
 
         //Section resolved once at init, not per element per frame.
-        wing.airfoilTable = airfoilGet(heli, wing.airfoil, wing.name);
+        wing.airfoilTable = airfoilGet(heli, wing.airfoil, wing.name).table;
 
         //The stabilator's incidence by collective and airspeed, header row in kt - held in m/s
         if (configSameName(wing.name, "stabilator")) {

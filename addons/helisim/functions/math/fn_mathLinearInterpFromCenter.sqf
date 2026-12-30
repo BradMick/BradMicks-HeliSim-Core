@@ -1,7 +1,7 @@
 params ["_inMin", "_inMax", "_input", "_outMin", "_outMid", "_outMax"];
 
 if (_input < 0) then {
-    linearConversion[_inMin, 0, _input, _outMin, _outMid, true];
+    (([[[_inMin, _outMin], [0, _outMid]], _input] call bmkhs_fnc_mathLinearInterp) select 1);
 } else {
-    linearConversion[0, _inMax, _input, _outMid, _outMax, true];
+    (([[[0, _outMid], [_inMax, _outMax]], _input] call bmkhs_fnc_mathLinearInterp) select 1);
 };

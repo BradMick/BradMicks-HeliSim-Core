@@ -30,7 +30,7 @@ namespace bmkhs {
 void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     SimpleRotorRuntime& runtime = heli.simpleRotorRuntime[rotorIndex];
     const double deltaTime      = heli.state.deltaTime;
-    const AirfoilTable& airfoilTable = airfoilGet(heli, rotor.airfoil, "rotor " + std::to_string(rotorIndex + 1));
+    const Airfoil& airfoil      = airfoilGet(heli, rotor.airfoil, "rotor " + std::to_string(rotorIndex + 1));
 
     RotorFeather feather = rotorControl(heli, rotor);
 
@@ -102,7 +102,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
         heli.rotorState.rotorBladeAzimuth[rotorIndex][bladeIndex] = blade.psi;
 
         if (omega > 1.0) {
-            const BladeLoad load = rotorBlade(heli, rotorIndex, rotor, airfoilTable, blade, uVec, omega, feather);
+            const BladeLoad load = rotorBlade(heli, rotorIndex, rotor, airfoil, blade, uVec, omega, feather);
             rotorThrust    += load.thrust;
             reactionTorque += load.torque;
         }

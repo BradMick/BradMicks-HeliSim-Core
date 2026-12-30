@@ -64,8 +64,8 @@ def math_vector_rotate_around_axis(v, a, ang):
 
 def math_linear_interp_from_center(inMin, inMax, x, outMin, outMid, outMax):
     if x < 0:
-        return E.linear_conversion(inMin, 0, x, outMin, outMid, True)
-    return E.linear_conversion(0, inMax, x, outMid, outMax, True)
+        return E.math_linear_interp([[inMin, outMin], [0, outMid]], x)[1]
+    return E.math_linear_interp([[0, outMid], [inMax, outMax]], x)[1]
 
 
 def _add(a, b): return [a[i] + b[i] for i in range(3)]

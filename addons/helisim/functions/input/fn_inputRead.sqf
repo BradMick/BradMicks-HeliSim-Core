@@ -177,7 +177,7 @@ if (bmkhs_keyboardCollective) then {
     private _joyCollectiveDn = _heli getVariable "bmkhs_heliCollectiveLowerOut";
     private _axis = _joyCollectiveUp - _joyCollectiveDn;
     _axis = [_axis, -1.0, 1.0] call BIS_fnc_clamp;
-    _axis = linearConversion[ -1.0, 1.0, _axis, 0.0, 1.0];
+    _axis = (([[[-1.0, 0.0], [1.0, 1.0]], _axis] call bmkhs_fnc_mathLinearInterp) select 1);
     private _axisPrev = _heli getVariable ["bmkhs_collectiveAxisPrev", _axis];
     _heli setVariable ["bmkhs_collectiveAxisPrev", _axis];
     if (_isPlaying) then {

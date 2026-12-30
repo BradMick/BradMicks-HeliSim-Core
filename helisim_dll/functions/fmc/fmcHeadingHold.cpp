@@ -136,7 +136,7 @@ double fmcHeadingHold(Heli& heli, bool on) {
         }
 
         //Ball share - 0 at hdgBelowKts, 1 at blendToKts
-        const double w = (turn == HdgSubMode::hdg) ? 0.0 : linearConversion(hdgBelow, blendTo, gndSpeed, 0.0, 1.0, true);
+        const double w = (turn == HdgSubMode::hdg) ? 0.0 : mathLinearInterp(InterpPair{{{hdgBelow, 0.0}, {blendTo, 1.0}}}, gndSpeed)[1];
 
         //Heading on the pedals
         if (subMode == HdgSubMode::hdg && w < 1.0) hdgOutput = std::clamp(pidRun(hold.hdg, deltaTime, 0.0, hdgError), -1.0, 1.0);

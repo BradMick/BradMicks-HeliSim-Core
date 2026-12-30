@@ -2,7 +2,7 @@
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 #include "\bmkhs_helisim\functions\systems\systems.hpp"
 
-params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_delta3", "_airfoilTable", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_hingeOffset", "_droopAngle", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold", "_groundEffect", "_torqueCorrection", "_sideForceCorr"];
+params ["_heli", "_rotorIndex", "_pivot", "_rot", "_type", "_dir", "_numBlades", "_mastLength", "_gearRatio", "_delta3", "_airfoilTable", "_airfoilMachs", "_bladeLength", "_bladeChord", "_bladeRootAngle", "_bladeTwist", "_bladeMass", "_hingeOffset", "_droopAngle", "_pitchMin", "_pitchMid", "_pitchMax", "_rollMin", "_rollMid", "_rollMax", "_collMin", "_collMid", "_collMax", "_animSource", "_hitPoint", "_dmgThreshold", "_groundEffect", "_torqueCorrection", "_sideForceCorr"];
 
 if (!local _heli) exitWith {};
 
@@ -137,6 +137,7 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 		, _psiBlade
 		, _omega
 		, _airfoilTable
+		, _airfoilMachs
 		, _bladeLength
 		, _bladeChord
 		, _bladeRootAngle

@@ -35,7 +35,7 @@ bool systemProducer(Heli& heli, int index, double deltaTime) {
 
     //Scales rather than gates, so a leak shows as falling pressure; zero below the level where it loses prime.
     const double supply = comp.requiresVar.empty() ? 1.0
-        : linearConversion(comp.requiresAbove, 1.0, varNumber(heli, comp.requiresVar, 1.0), 0.0, 1.0, true);
+        : mathLinearInterp(InterpPair{{{comp.requiresAbove, 0.0}, {1.0, 1.0}}}, varNumber(heli, comp.requiresVar, 1.0))[1];
 
     //No nominal carries whatever drives it, as a shaft does.
     const double full    = (comp.nominal > 0.0) ? comp.nominal : systemCircuit(heli, comp.drivenBy);

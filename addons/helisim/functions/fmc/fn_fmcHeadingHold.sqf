@@ -157,7 +157,7 @@ if (_heli getVariable "bmkhs_hdgHoldActive") then {
     };
 
     //Ball share - 0 at hdgBelowKts, 1 at blendToKts
-    private _w = [linearConversion [_hdgBelow, _blendTo, _gndSpeed, 0, 1, true], 0] select (_turn == "hdg");
+    private _w = [(([[[_hdgBelow, 0], [_blendTo, 1]], _gndSpeed] call bmkhs_fnc_mathLinearInterp) select 1), 0] select (_turn == "hdg");
 
     //Heading on the pedals
     if (_subMode == "hdg" && {_w < 1}) then {

@@ -17,7 +17,8 @@ Parameters:
                    turning, m/s, + up. It is no part of the disc's climb
     v_75         - The air's speed along the blade's travel at 75% radius, m/s
     k            - Lift for a lift coefficient of 1 over 2 rho A
-    airfoilTable - {AoA deg, CL, CD} rows
+    airfoil      - Its section
+    mach         - The blade point's
     ground       - The share of it the ground leaves (rotorGroundEffectSolver)
 
 Returns:
@@ -31,14 +32,14 @@ Returns:
 namespace bmkhs {
 
 double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
-    double bladeVel, double v_75, double k, const AirfoilTable& airfoilTable, double ground) {
+    double bladeVel, double v_75, double k, const Airfoil& airfoil, double mach, double ground) {
     double& inducedFlow = heli.rotorState.rotorInducedFlow[rotorIndex][bladeIndex];
 
     const double vi       = inducedFlow;
     const double s        = V_climb + (ground * vi);
     const double w        = std::max(std::sqrt((V_fwd * V_fwd) + (s * s)), 1.0);
     const double aoa      = theta - atan2Deg(s + bladeVel, v_75);
-    const double liftCoef = mathLinearInterp(airfoilTable, aoa)[1];
+    const double liftCoef = airfoilCoefs(airfoil, aoa, mach).lift;
 
     //Lift slope, 0.1 per deg
     const double slope    = 5.73 / v_75;

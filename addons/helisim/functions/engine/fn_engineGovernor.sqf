@@ -86,7 +86,7 @@ if (_lever == "FLY" && {_govPowered}) then {
         _npRef = _np;
     };
     //The Np it holds follows the lever, reaching trim as the lever reaches fly.
-    private _npTarget = _npRef + ((1.0 - _npRef) * linearConversion [_fuelIdle, _fuelFly, _fuelSched, 0.0, 1.0, true]);
+    private _npTarget = _npRef + ((1.0 - _npRef) * (([[[_fuelIdle, 0.0], [_fuelFly, 1.0]], _fuelSched] call bmkhs_fnc_mathLinearInterp) select 1));
 
     //Collective anticipation - from the collective the rotor gets, the pilot's and the holds'
     private _coll     = (((_heli getVariable "bmkhs_collectiveOutput") + (_heli getVariable ["bmkhs_fmcAltHoldCollOut", 0.0])) max 0.0) min 1.0;

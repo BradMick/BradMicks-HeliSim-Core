@@ -61,9 +61,9 @@ if (_active) then {
     _velX = _aaVelX;
     _velY = _aaVelY;
 
-    _wPos = 1.0 - (linearConversion [AUTO_ATT_POS_SPD_LO, AUTO_ATT_POS_SPD_HI, _gndSpd, 0.0, 1.0, true]);
-    private _wFast = linearConversion [AUTO_ATT_ATT_SPD_LO, AUTO_ATT_ATT_SPD_HI, _gndSpd,  0.0, 1.0, true];
-    private _wHigh = linearConversion [AUTO_ATT_ATT_AGL_LO, AUTO_ATT_ATT_AGL_HI, _agl, 0.0, 1.0, true];
+    _wPos = 1.0 - (([[[AUTO_ATT_POS_SPD_LO, 0.0], [AUTO_ATT_POS_SPD_HI, 1.0]], _gndSpd] call bmkhs_fnc_mathLinearInterp) select 1);
+    private _wFast = (([[[AUTO_ATT_ATT_SPD_LO, 0.0], [AUTO_ATT_ATT_SPD_HI, 1.0]], _gndSpd] call bmkhs_fnc_mathLinearInterp) select 1);
+    private _wHigh = (([[[AUTO_ATT_ATT_AGL_LO, 0.0], [AUTO_ATT_ATT_AGL_HI, 1.0]], _agl] call bmkhs_fnc_mathLinearInterp) select 1);
     //ATT takes its share of whatever POS has left; VEL gets the remainder.
     _wAtt = (1.0 - _wPos) * (_wFast min _wHigh);
     _wVel = 1.0 - _wPos - _wAtt;
@@ -121,8 +121,8 @@ if (_active) then {
     //expands both to 30 and bypasses the nose-down gates.
     private _pitchUpLimit = AUTO_ATT_PITCH_UP_LIMIT;
     //Nose-down: speed schedule first (5 -> 10 deg), then the height gate opens it toward 15.
-    private _dnBySpeed    = linearConversion [AUTO_ATT_PITCH_DN_SPD_LO, AUTO_ATT_PITCH_DN_SPD_HI, _gndSpd, AUTO_ATT_PITCH_DN_LIMIT_GND, AUTO_ATT_PITCH_DN_LIMIT_LOW, true];
-    private _dnByHeight   = linearConversion [AUTO_ATT_PITCH_GND_AGL, AUTO_ATT_ATT_AGL_HI, _agl, 0.0, 1.0, true];
+    private _dnBySpeed    = (([[[AUTO_ATT_PITCH_DN_SPD_LO, AUTO_ATT_PITCH_DN_LIMIT_GND], [AUTO_ATT_PITCH_DN_SPD_HI, AUTO_ATT_PITCH_DN_LIMIT_LOW]], _gndSpd] call bmkhs_fnc_mathLinearInterp) select 1);
+    private _dnByHeight   = (([[[AUTO_ATT_PITCH_GND_AGL, 0.0], [AUTO_ATT_ATT_AGL_HI, 1.0]], _agl] call bmkhs_fnc_mathLinearInterp) select 1);
     private _pitchDnLimit = _dnBySpeed + ((AUTO_ATT_PITCH_DN_LIMIT_HI - _dnBySpeed) * _dnByHeight);
     //Within GND_AGL of the ground the ground clamp is absolute (no speed credit) - this is what
     //stops a fast, low pass from unlocking nose-down authority right above the deck.

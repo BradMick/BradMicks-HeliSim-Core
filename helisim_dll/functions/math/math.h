@@ -92,12 +92,8 @@ inline double simplifyAngle180(double angle) {
     return (simplified > 180.0) ? simplified - 360.0 : simplified;
 }
 
-//Arma's linearConversion: where value is between minFrom and maxFrom, taken to the same place between
-//minTo and maxTo. clip holds the answer between those two.
-inline double linearConversion(double minFrom, double maxFrom, double value, double minTo, double maxTo, bool clip) {
-    const double out = minTo + ((value - minFrom) * (maxTo - minTo) / (maxFrom - minFrom));
-    return clip ? std::min(std::max(out, std::min(minTo, maxTo)), std::max(minTo, maxTo)) : out;
-}
+//A table of two rows, {key, value}, for mathLinearInterp
+using InterpPair = std::array<std::array<double, 2>, 2>;
 
 /* ----------------------------------------------------------------------------
 Function: mathLinearInterp
@@ -141,8 +137,8 @@ inline bool mathIsInf(double val) { return !std::isfinite(val); }
 
 //mathLinearInterpFromCenter: a control either side of its centre, each side to its own end
 inline double mathLinearInterpFromCenter(double inMin, double inMax, double input, double outMin, double outMid, double outMax) {
-    return (input < 0) ? linearConversion(inMin, 0, input, outMin, outMid, true)
-                       : linearConversion(0, inMax, input, outMid, outMax, true);
+    return (input < 0) ? mathLinearInterp(InterpPair{{{inMin, outMin}, {0, outMid}}}, input)[1]
+                       : mathLinearInterp(InterpPair{{{0, outMid}, {inMax, outMax}}}, input)[1];
 }
 
 //mathVectorRotate: a vector turned by pitch, roll and yaw, deg

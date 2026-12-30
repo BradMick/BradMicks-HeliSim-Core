@@ -154,7 +154,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     if (input.autoPedalFeedGain != 0.0 && input.autoPedalFeedSpd > 0.0) {
         const auto main   = std::find_if(heli.simpleRotors.begin(), heli.simpleRotors.end(), [](const SimpleRotor& r) { return r.type != TAIL; });
         const double side = (main != heli.simpleRotors.end() && main->dir == CW) ? 1.0 : -1.0;
-        feed = side * input.autoPedalFeedGain * input.collectiveOutput * linearConversion(0.0, input.autoPedalFeedSpd, velFwd, 1.0, 0.0, true);
+        feed = side * input.autoPedalFeedGain * input.collectiveOutput * mathLinearInterp(InterpPair{{{0.0, 1.0}, {input.autoPedalFeedSpd, 0.0}}}, velFwd)[1];
         feed = std::clamp(feed, -1.0, 1.0);
     }
     //What it has moved since the last frame: nothing when the feet have just taken the pedals
@@ -333,7 +333,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
                 const Vec3& up       = heli.sim.vectorUp;
                 const double cosBank = up.z / std::max(std::sqrt(std::max(1.0 - dir.z * dir.z, 0.0)), 0.05);
                 const double offG    = std::max(std::abs(heli.state.loadFactor.z - 1.0), 1.0 / std::max(cosBank, 0.05) - 1.0);
-                ball     = linearConversion(AUTOPEDAL_AERO_G_IN, AUTOPEDAL_AERO_G_OUT, offG, 1.0, 0.0, true);
+                ball     = mathLinearInterp(InterpPair{{{AUTOPEDAL_AERO_G_IN, 1.0}, {AUTOPEDAL_AERO_G_OUT, 0.0}}}, offG)[1];
                 turnRate = deg(-GRAVITY * vectorCrossProduct(dir, up).z / std::max(vectorMagnitude(heli.state.velModelSpaceNoWind), 1.0));
             }
             double path = input.autoPedalPath.value_or(slip);

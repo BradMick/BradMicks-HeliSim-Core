@@ -82,7 +82,7 @@ Governor engineGovernor(Heli& heli, int index, const Engine& engine, double ng, 
             npRef = np;
         }
         //The Np it holds follows the lever, reaching trim as the lever reaches fly.
-        const double npTarget = npRef + ((1.0 - npRef) * linearConversion(fuelIdle, fuelFly, fuelSched, 0.0, 1.0, true));
+        const double npTarget = npRef + ((1.0 - npRef) * mathLinearInterp(InterpPair{{{fuelIdle, 0.0}, {fuelFly, 1.0}}}, fuelSched)[1]);
 
         //Collective anticipation - from the collective the rotor gets, the pilot's and the holds'
         const double coll     = std::min(std::max(heli.input.collectiveOutput + heli.fmc.fmcAltHoldCollOut, 0.0), 1.0);

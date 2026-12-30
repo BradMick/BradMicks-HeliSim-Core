@@ -17,7 +17,7 @@ Parameters:
     heli         - The helicopter [Heli]
     rotorIndex   - Which rotor [Number]
     rotor        - That rotor [Rotor]
-    airfoilTable - {AoA deg, CL, CD} rows [AirfoilTable]
+    airfoil      - Its section [Airfoil]
     blade        - The blade [RotorBlade]
     uVec         - Up along the mast [Vec3]
     omega        - rad/s [Number]
@@ -34,11 +34,12 @@ Returns:
 #include <numbers>
 #include <string>
 
+#include "functions/core/core.hpp"
 #include "functions/rotor/rotor.hpp"
 
 namespace bmkhs {
 
-BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const AirfoilTable& airfoilTable, const RotorBlade& blade,
+BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfoil& airfoil, const RotorBlade& blade,
     const Vec3& uVec, double omega, const RotorFeather& feather) {
     const double airDensity = heli.environment.rho;
     const double radius_75  = rotor.bladeLength * 0.75;
@@ -65,6 +66,7 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
 
     const double V_tip      = omega * rotor.bladeLength;
     const double v_75       = std::max((omega * radius_75) + u, 1.0);
+    const double mach       = v_75 / std::sqrt(HEAT_RATIO_AIR * GAS_CONSTANT_DRY_AIR * (heli.environment.fat + DEG_C_TO_KELVIN));
     const double area       = rotor.bladeLength * rotor.bladeChord;
     const double sweptArea  = (std::numbers::pi * (rotor.bladeLength * rotor.bladeLength)) / rotor.numBlades;
 
@@ -72,28 +74,23 @@ BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfo
     const double liftPerCl  = 0.5 * airDensity * (((V_tip * V_tip) / 3.0) + (V_tip * u) + (u * u)) * area;
     const double k          = liftPerCl / (2 * airDensity * sweptArea);
 
-    const double vi         = rotorInducedFlowSolver(heli, rotorIndex, blade.index, theta, V_climb, V_fwd, bladeVel, v_75, k, airfoilTable, blade.ground);
+    const double vi         = rotorInducedFlowSolver(heli, rotorIndex, blade.index, theta, V_climb, V_fwd, bladeVel, v_75, k, airfoil, mach, blade.ground);
 
-    const double aoa        = theta - atan2Deg(V_climb + vi + bladeVel, v_75);
-    const auto section      = mathLinearInterp(airfoilTable, aoa);
-    const double liftCoef   = section[1];
-    const double dragCoef   = section[2];
+    //All the air the blade meets: the disc's climb, the induced flow and its own motion
+    const double airAngle    = atan2Deg(V_climb + vi + bladeVel, v_75);
+    const AirfoilCoefs coefs = airfoilCoefs(airfoil, theta - airAngle, mach);
 
     const double inflowAngle = atan2Deg(V_climb + vi, v_75);
-    const double lift        = liftPerCl * liftCoef;
-    const double drag        = liftPerCl * dragCoef;
+    const double lift        = liftPerCl * coefs.lift;
+    const double drag        = liftPerCl * coefs.drag;
 
     //Thrust along the blade's normal, N, and torque about the mast, Nm - both act at the 75% radius point
     const double thrust       = (lift * cosDeg(inflowAngle)) - (drag * sinDeg(inflowAngle));
-    //Air up through the main rotor drives the engines' torque less as the collective comes up, as on the simple rotor
-    const double upflowScale  = (rotorIndex == 1) ? 1.0 : 1.0 - heli.input.collectiveOutput;
-    const double torqueInflow = atan2Deg(std::max(V_climb, 0.0) + (std::min(V_climb, 0.0) * upflowScale) + vi, v_75);
-    const double torque       = ((lift * sinDeg(torqueInflow)) + (drag * cosDeg(torqueInflow))) * radius_75 * blade.torqueScale;
+    //The lift leaned by all that air, and the drag (Padfield, Helicopter Flight Dynamics, eqs 3.25 and 3.111)
+    const double torque       = ((lift * sinDeg(airAngle)) + (drag * cosDeg(airAngle))) * radius_75 * blade.torqueScale;
 
-    //The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius. The lift leans
-    //with the blade's own motion too: at the hinge, and not in the engines' torque
-    const double lean        = lift * (sinDeg(atan2Deg(V_climb + vi + bladeVel, v_75)) - sinDeg(inflowAngle));
-    const Vec3 thrustVector  = (blade.up * (thrust + blade.hingePull)) - (blade.travelDir * lean);
+    //The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius
+    const Vec3 thrustVector  = blade.up * (thrust + blade.hingePull);
     const Vec3 dragVector    = blade.travelDir * -(torque / radius_75);
     utilAddForce(heli, thrustVector, blade.hingePos);
     utilAddForce(heli, dragVector, bladePos);

@@ -204,6 +204,9 @@
     <ClCompile Include="functions\aeroSurface\aeroSurfaceGroup.cpp">
       <Filter>functions\aeroSurface</Filter>
     </ClCompile>
+    <ClCompile Include="functions\airfoil\airfoilCoefs.cpp">
+      <Filter>functions\airfoil</Filter>
+    </ClCompile>
     <ClCompile Include="functions\airfoil\airfoilGet.cpp">
       <Filter>functions\airfoil</Filter>
     </ClCompile>

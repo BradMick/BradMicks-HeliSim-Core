@@ -129,6 +129,7 @@
     <ClCompile Include="functions\aeroSurface\aeroSurface.cpp" />
     <ClCompile Include="functions\aeroSurface\aeroSurfaceAddForce.cpp" />
     <ClCompile Include="functions\aeroSurface\aeroSurfaceGroup.cpp" />
+    <ClCompile Include="functions\airfoil\airfoilCoefs.cpp" />
     <ClCompile Include="functions\airfoil\airfoilGet.cpp" />
     <ClCompile Include="functions\airfoil\airfoilVariables.cpp" />
     <ClCompile Include="functions\arma\armaAfter.cpp" />

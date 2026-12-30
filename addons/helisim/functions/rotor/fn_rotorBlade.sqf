@@ -24,7 +24,7 @@ Parameters:
     _travelDir    - The way it travels
     _psi          - Azimuth, deg: 0 tail, 90 the advancing side
     _omega        - rad/s
-    _airfoilTable - [AoA deg, CL, CD] rows
+    _airfoilTable, _airfoilMachs - Its section (bmkhs_fnc_airfoilCoefs)
     _bladeLength, _bladeChord - m
     _rootAngle, _bladeTwist   - deg
     _collFeather, _pitchFeather, _rollFeather - Blade pitch from the controls, deg
@@ -38,7 +38,7 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
-params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_bladeLength", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale"];
+params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_airfoilTable", "_airfoilMachs", "_bladeLength", "_bladeChord", "_rootAngle", "_bladeTwist", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale"];
 
 private _airDensity   = _heli getVariable "bmkhs_rho";
 private _radius_75    = _bladeLength * 0.75;
@@ -64,6 +64,7 @@ private _bladeVel     = (_flapRate * (_radius_75 - _hinge)) + ((_velModel vector
 
 private _V_tip        = _omega * _bladeLength;
 private _v_75         = ((_omega * _radius_75) + _u) max 1.0;
+private _mach         = _v_75 / (sqrt (HEAT_RATIO_AIR * GAS_CONSTANT_DRY_AIR * ((_heli getVariable "bmkhs_fat") + DEG_C_TO_KELVIN)));
 private _area         = _bladeLength * _bladeChord;
 private _sweptArea    = (pi * _bladeLength^2) / _numBlades;
 
@@ -81,10 +82,14 @@ private _vi           = [ _heli
                         , _v_75
                         , _k
                         , _airfoilTable
+                        , _airfoilMachs
+                        , _mach
                         , _ground ] call bmkhs_fnc_rotorInducedFlowSolver;
 
-private _aoa          = _theta - ((_V_climb + _vi + _bladeVel) atan2 _v_75);
-([_airfoilTable, _aoa] call bmkhs_fnc_mathLinearInterp) params ["", "_liftCoef", "_dragCoef"];
+//All the air the blade meets: the disc's climb, the induced flow and its own motion
+private _airAngle     = (_V_climb + _vi + _bladeVel) atan2 _v_75;
+private _aoa          = _theta - _airAngle;
+([_airfoilTable, _airfoilMachs, _aoa, _mach] call bmkhs_fnc_airfoilCoefs) params ["_liftCoef", "_dragCoef"];
 
 private _inflowAngle  = (_V_climb + _vi) atan2 _v_75;
 private _lift         = _liftPerCl * _liftCoef;
@@ -92,15 +97,11 @@ private _drag         = _liftPerCl * _dragCoef;
 
 //Thrust along the blade's normal, N, and torque about the mast, Nm - both act at the 75% radius point
 private _thrust       = (_lift * (cos _inflowAngle)) - (_drag * (sin _inflowAngle));
-//Air up through the main rotor drives the engines' torque less as the collective comes up, as on the simple rotor
-private _upflowScale  = if (_rotorIndex == 1) then { 1.0 } else { 1.0 - (_heli getVariable "bmkhs_collectiveOutput") };
-private _torqueInflow = ((_V_climb max 0.0) + ((_V_climb min 0.0) * _upflowScale) + _vi) atan2 _v_75;
-private _torque       = ((_lift * (sin _torqueInflow)) + (_drag * (cos _torqueInflow))) * _radius_75 * _torqueScale;
+//The lift leaned by all that air, and the drag (Padfield, Helicopter Flight Dynamics, eqs 3.25 and 3.111)
+private _torque       = ((_lift * (sin _airAngle)) + (_drag * (cos _airAngle))) * _radius_75 * _torqueScale;
 
-//The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius. The lift leans
-//with the blade's own motion too: at the hinge, and not in the engines' torque
-private _lean         = _lift * ((sin ((_V_climb + _vi + _bladeVel) atan2 _v_75)) - (sin _inflowAngle));
-private _thrustVector = ((_bladeUp vectorMultiply (_thrust + _hingePull)) vectorDiff (_travelDir vectorMultiply _lean)) vectorMultiply _deltaTime;
+//The aircraft gets the pull at the hinge, along the flapped blade's normal, and the torque's drag at 75% radius
+private _thrustVector = (_bladeUp vectorMultiply (_thrust + _hingePull)) vectorMultiply _deltaTime;
 private _dragVector   = _travelDir vectorMultiply (-(_torque / _radius_75) * _deltaTime);
 [_heli, _thrustVector, _hingePos] call bmkhs_fnc_utilAddForce;
 [_heli, _dragVector,   _bladePos] call bmkhs_fnc_utilAddForce;

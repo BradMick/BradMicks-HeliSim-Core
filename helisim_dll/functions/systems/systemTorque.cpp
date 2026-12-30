@@ -194,7 +194,7 @@ void systemTorque(Heli& heli, double deltaTime) {
                 if (wait <= 0.0) {
                     t = 0.0;
                     runtime.engSlipDepth = driveDmg[e] * SYS_SLIP_DEPTH * (0.5 + utilRandom(0.5));
-                    wait = linearConversion(0.25, 1.0, driveDmg[e], SYS_SLIP_WAIT_LOW_DMG, SYS_SLIP_WAIT_HIGH_DMG, true)
+                    wait = mathLinearInterp(InterpPair{{{0.25, SYS_SLIP_WAIT_LOW_DMG}, {1.0, SYS_SLIP_WAIT_HIGH_DMG}}}, driveDmg[e])[1]
                          * (0.8 + utilRandom(0.4));
                 }
                 runtime.engSlipWait = wait;
@@ -207,9 +207,9 @@ void systemTorque(Heli& heli, double deltaTime) {
                 if (t < SYS_SLIP_DROP_SEC) {
                     slip = 1.0 - (depth * (t / SYS_SLIP_DROP_SEC));
                 } else if (t < SYS_SLIP_GRAB_SEC) {
-                    slip = 1.0 + linearConversion(SYS_SLIP_DROP_SEC, SYS_SLIP_GRAB_SEC, t, -depth, over, false);
+                    slip = 1.0 + mathLinearInterp(InterpPair{{{SYS_SLIP_DROP_SEC, -depth}, {SYS_SLIP_GRAB_SEC, over}}}, t)[1];
                 } else if (t < SYS_SLIP_END_SEC) {
-                    slip = 1.0 + linearConversion(SYS_SLIP_GRAB_SEC, SYS_SLIP_END_SEC, t, over, 0.0, false);
+                    slip = 1.0 + mathLinearInterp(InterpPair{{{SYS_SLIP_GRAB_SEC, over}, {SYS_SLIP_END_SEC, 0.0}}}, t)[1];
                 } else {
                     t = -1.0;
                 }

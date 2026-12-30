@@ -1,5 +1,5 @@
 """The blade element rotor, outside Arma - a 1:1 port of Core's functions/rotor: fn_rotorControl, fn_rotorConeDynamics,
-fn_rotorFlapDynamics, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorBlade and fn_rotor.
+fn_rotorFlapDynamics, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorBlade and fn_rotor, and of fn_airfoilCoefs.
 
 Every tool flies it when BMKHS_ROTOR_MODEL is 1, as Core's Rotor Model setting does; airframe.py and engine.py call it.
 
@@ -20,6 +20,7 @@ KNOTS_TO_MPS = 0.51444
 GND_EFF_HEIGHT_MIN = 0.6  # rotor.hpp - hub height over the radius the ground effect stops growing at
 GND_EFF_FLOW_MIN = 0.3  # rotor.hpp - the least of the induced flow the ground leaves
 AZIMUTHS = 12  # settled(): places round the disc
+SOUND_SPEED = 340.3  # m/s, 15 C. Core takes it from the air's temperature
 
 _dot = lambda a, b: a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 
@@ -34,18 +35,29 @@ def _from_center(x, lo, mid, hi):
     return mid + (mid - lo) * x if x < 0.0 else mid + (hi - mid) * x
 
 
-def _coefs(table, aoa):
-    """fn_mathLinearInterp - CL and CD."""
-    if table[0][0] > aoa:
-        return table[0][1], table[0][2]
+def _between(table, key, columns):
+    """fn_mathLinearInterp - the columns asked for."""
+    if table[0][0] > key:
+        return [table[0][j] for j in columns]
     for i in range(1, len(table)):
         hi = table[i]
-        if hi[0] > aoa:
+        if hi[0] > key:
             lo = table[i - 1]
-            k = (aoa - lo[0]) / (hi[0] - lo[0])
-            return lo[1] + (hi[1] - lo[1]) * k, lo[2] + (hi[2] - lo[2]) * k
-    return table[-1][1], table[-1][2]
+            k = (key - lo[0]) / (hi[0] - lo[0])
+            return [lo[j] + (hi[j] - lo[j]) * k for j in columns]
+    return [table[-1][j] for j in columns]
 
+
+# fn_airfoilCoefs
+def _coefs(table, machs, aoa, mach):
+    """CL and CD. machs is empty for a low speed section, {AoA, CL, CD}; else a row is {AoA, a CL for each, a CD for each}."""
+    n = len(machs)
+    if n < 2:
+        return _between(table, aoa, (1, 2))
+    i = next((j for j in range(1, n - 1) if machs[j] > mach), n - 1)
+    part = max(0.0, min(1.0, (mach - machs[i - 1]) / (machs[i] - machs[i - 1])))
+    lo, hi, dragLo, dragHi = _between(table, aoa, (i, i + 1, n + i, n + i + 1))
+    return lo + (hi - lo) * part, dragLo + (dragHi - dragLo) * part
 
 def declared(cfg):
     """Whether the pack declares all the BET rotor needs (fn_rotorVariables)."""
@@ -62,6 +74,7 @@ class Rotor:
         self.type, self.dir = int(at('rotorType')), int(at('rotorDirection'))
         self.numBlades, self.gearRatio = int(at('rotorNumBlades')), float(at('rotorGearRatio'))
         self.delta3, self.table = float(at('rotorDelta3')), airfoils[at('rotorAirfoil')]
+        self.machs = next((a['mach'] for a in cfg.get('Airfoils', {}).values() if a['name'] == at('rotorAirfoil') and 'mach' in a), [])
         self.R, self.chord = float(at('rotorBladeLength')), float(at('rotorBladeChord'))
         self.rootAngle, self.twist, self.mass = float(at('rotorBladeRootAngle')), float(at('rotorBladeTwist')), float(at('rotorBladeMass'))
         self.hinge, self.droop = float(at('rotorHingeOffset')) * self.R, float(at('rotorDroopAngle'))
@@ -161,25 +174,22 @@ class Rotor:
         v75 = max(omega * self.r75 + u, 1.0)
         liftPerCl = 0.5 * rho * (tip * tip / 3.0 + tip * u + u * u) * self.R * self.chord
         k = liftPerCl / (2.0 * rho * math.pi * self.R ** 2 / self.numBlades)
-        slope = 5.73 / v75
+        slope, mach = 5.73 / v75, v75 / SOUND_SPEED
         for _ in range(newtons):
             q = climb + ground * vi
             W = max(math.sqrt(vFwd * vFwd + q * q), 1.0)
-            cl = _coefs(self.table, theta - math.degrees(math.atan2(q + bladeVel, v75)))[0]
+            cl = _coefs(self.table, self.machs, theta - math.degrees(math.atan2(q + bladeVel, v75)), mach)[0]
             vi -= (vi * W - k * (cl + slope * bladeVel)) / (W + vi * q * ground / W + k * slope * ground)
         flow = ground * vi
 
         full = math.atan2(climb + flow + bladeVel, v75)
-        cl, cd = _coefs(self.table, theta - math.degrees(full))
+        cl, cd = _coefs(self.table, self.machs, theta - math.degrees(full), mach)
         phi = math.atan2(climb + flow, v75)
         lift, drag = liftPerCl * cl, liftPerCl * cd
         thrust = lift * math.cos(phi) - drag * math.sin(phi)
-        share = 1.0 if self.index == 1 else 1.0 - coll
-        phiTq = math.atan2(max(climb, 0.0) + min(climb, 0.0) * share + flow, v75)
-        torque = (lift * math.sin(phiTq) + drag * math.cos(phiTq)) * self.r75 * scale
-        lean = lift * (math.sin(full) - math.sin(phi))
+        torque = (lift * math.sin(full) + drag * math.cos(full)) * self.r75 * scale
         hingePull = thrust + pull[0] * c + pull[1] * s
-        for force, at in (([up[i] * hingePull - t[i] * lean for i in range(3)], hinge), ([-t[i] * torque / self.r75 for i in range(3)], point)):
+        for force, at in (([up[i] * hingePull for i in range(3)], hinge), ([-t[i] * torque / self.r75 for i in range(3)], point)):
             m = _cross([hub[i] + at[i] for i in range(3)], force)
             for i in range(3):
                 F[i] += force[i]

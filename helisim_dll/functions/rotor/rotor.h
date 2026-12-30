@@ -100,11 +100,11 @@ RotorFeather rotorControl(const Heli& heli, const Rotor& rotor);
 RotorCone rotorConeDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, double omega, double hinge);
 RotorFlapping rotorFlapDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, double omega, double hinge, bool onStop,
     const Vec3& rVec, const Vec3& fVec);
-BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const AirfoilTable& airfoilTable, const RotorBlade& blade,
+BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfoil& airfoil, const RotorBlade& blade,
     const Vec3& uVec, double omega, const RotorFeather& feather);
 double rotorGroundEffectSolver(Heli& heli, int rotorIndex, const Rotor& rotor, const Vec3& pos, double V_fwd);
 double rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
-    double bladeVel, double v_75, double k, const AirfoilTable& airfoilTable, double ground);
+    double bladeVel, double v_75, double k, const Airfoil& airfoil, double mach, double ground);
 
 }
 

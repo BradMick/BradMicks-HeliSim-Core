@@ -47,6 +47,7 @@ class CfgFunctions
         };
         class airfoil {
             file = "\bmkhs_helisim\functions\airfoil";
+            class airfoilCoefs {R;};
             class airfoilGet {R;};
             class airfoilVariables {R;};
         };

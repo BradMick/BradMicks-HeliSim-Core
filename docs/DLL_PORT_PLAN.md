@@ -392,7 +392,7 @@ Status: IN PROGRESS.
   values, the same to 4e-15.
 - The engine, second part: the `pid` group (`pidCreate`, `pidRun`, `pidReset`), `gasTurbineStarter`,
   `engineGovernor`, `turboShaftEngine`, and each engine's running state, seeded by `engineVariables`
-  (3.9). With them `utilGateOpen`, `systemCircuit` and `linearConversion`. Against the rig on the
+  (3.9). With them `utilGateOpen` and `systemCircuit`. Against the rig on the
   same two aircraft, free running - ten runs from a cold start through idle, fly, load, limiters,
   a trip, an overrunning rotor and shutdown, 88,604 frames - and the governor, starter and PID
   alone on drawn states: 3,360,809 values, the same to 4e-14. The rig is older than the SQF in two
@@ -1545,9 +1545,8 @@ at its next frame.
   (the SQF divides it by ki since `63528e7`), and its torque gauge has no freewheel grip
   (`8b00be6`). The check writes both as the SQF has them before comparing. The rig itself is
   unchanged.
-- `BIS_fnc_clamp` with its limits the wrong way round - a negative ki or limit - and
-  `linearConversion` between two equal ends: what Arma gives is not sourced. No pack declares
-  either.
+- `BIS_fnc_clamp` with its limits the wrong way round, a negative ki or limit: what Arma gives is not
+  sourced. No pack declares one.
 - The suspension is not ported. `Suspension` holds only what the state group reads, started as an
   aircraft with no wheels.
 - The DCS entry sets `Sim` and `Mission.missionTime` (3.15). Of `Settings`, a DCS player sets the flight

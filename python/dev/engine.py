@@ -144,11 +144,6 @@ def lerp(a, b, t):
     return a + (b - a) * t
 
 
-def linear_conversion(lo, hi, v, a, b, clip):
-    out = a + (v - lo) * (b - a) / (hi - lo)
-    return clamp(out, min(a, b), max(a, b)) if clip else out
-
-
 def sqf_round(x):
     return math.floor(x + 0.5)
 
@@ -254,8 +249,8 @@ def math_get_area(A, B, C, D):
 def math_linear_interp_from_center(inMin, inMax, x, outMin, outMid, outMax):
     """fn_mathLinearInterpFromCenter."""
     if x < 0:
-        return linear_conversion(inMin, 0, x, outMin, outMid, True)
-    return linear_conversion(0, inMax, x, outMid, outMax, True)
+        return math_linear_interp([[inMin, outMin], [0, outMid]], x)[1]
+    return math_linear_interp([[0, outMid], [inMax, outMax]], x)[1]
 
 
 # ---------------------------------------------------------------------------------------------
@@ -841,7 +836,7 @@ def engine_governor(H, i, eng, ng, nc, np_, tgt, lever, fat, dt):
             pid['integral'] = sched / pid['ki']
             pid['prevError'] = 0.0
             npRef = np_
-        npTarget = npRef + (1.0 - npRef) * linear_conversion(eng['fuelIdle'], eng['fuelFly'], sched, 0.0, 1.0, True)
+        npTarget = npRef + (1.0 - npRef) * math_linear_interp([[eng['fuelIdle'], 0.0], [eng['fuelFly'], 1.0]], sched)[1]
         integral = pid['integral']
         coll = clamp(H['bmkhs_collectiveOutput'] + H.get('bmkhs_fmcAltHoldCollOut', 0.0), 0.0, 1.0)
         govFuel = pid_run(pid, dt, npTarget, np_) + coll * eng['ffwdGain']
@@ -1158,7 +1153,7 @@ def simple_rotor_thrust(H, rotor):
     bladeVel75 = omega * rotor['bladeRadius'] * 0.75
     liftCoef = math_linear_interp_2d(rotor['liftCoefTable'], simple_rotor_table_key(rotor, collOutput), velXY)
     axialVel = H['hubVelZ'] * (-1.0 if liftCoef < 0 else 1.0)
-    viScalarDenom = linear_conversion(-7.62, -19.30, axialVel, VEL_VRS, VEL_VRS * 0.1, True)
+    viScalarDenom = math_linear_interp([[-19.30, VEL_VRS * 0.1], [-7.62, VEL_VRS]], axialVel)[1]
     viScalar = 0.0 if (axialVel < -VEL_VRS and velXY < VEL_ETL) else 1 - (axialVel / viScalarDenom)
     bladeLift = liftCoef * 0.5 * rho * (rotor['bladeRadius'] * rotor['bladeChord']) * (bladeVel75 * bladeVel75)
     return 4 * bladeLift * (rotor['numBlades'] / 4) * viScalar

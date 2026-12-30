@@ -47,6 +47,7 @@
 #define ISA_EXPONENT            5.25588
 #define DRY_ADIABATIC_LAPSE     0.0098  //K per m - 3 C per 1,000 ft, the afternoon's air above the ground
 #define GAS_CONSTANT_DRY_AIR    287.05  //J/kg K
+#define HEAT_RATIO_AIR          1.4
 #define VAPOUR_DENSITY_DEFICIT  0.378   //the share of its own pressure by which vapour lightens the air
 #define VAPOUR_MASS_RATIO       0.622   //water vapour's molar mass over dry air's
 #define LATENT_HEAT_VAPOUR      2.5e6   //J/kg, taken from the air by the water it evaporates

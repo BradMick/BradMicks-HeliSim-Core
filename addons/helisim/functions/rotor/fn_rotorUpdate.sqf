@@ -21,6 +21,7 @@ private _airfoilTable  = [];
 {
     _airfoilTable pushBack ([_heli, _x, format ["rotor %1", _forEachIndex + 1]] call bmkhs_fnc_airfoilGet);
 } forEach _rotorAirfoil;
+private _airfoilMachs  = _rotorAirfoil apply { (_heli getVariable "bmkhs_airfoilMachs") getOrDefault [_x, []] };
 private _bladeLength   = _heli getVariable "bmkhs_rotorBladeLength";
 private _bladeChord    = _heli getVariable "bmkhs_rotorBladeChordArr";
 private _bladeRootAngle = _heli getVariable "bmkhs_rotorBladeRootAngle";
@@ -60,6 +61,7 @@ for "_rotorIndex" from 0 to (_numRotor - 1) do {
     , _gearRatio     select _rotorIndex
     , _delta3        select _rotorIndex
     , _airfoilTable  select _rotorIndex
+    , _airfoilMachs  select _rotorIndex
     , _bladeLength   select _rotorIndex
     , _bladeChord    select _rotorIndex
     , _bladeRootAngle select _rotorIndex

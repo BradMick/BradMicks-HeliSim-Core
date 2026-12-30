@@ -16,7 +16,7 @@ if (_name in _fdTarget) exitWith {
     private _t = ((((_heli getVariable "bmkhs_fmc") getOrDefault ["FlightDirector", createHashMap]) getOrDefault ["targets", createHashMap])
         getOrDefault [_fdTarget get _name, []]);
     if (_t isNotEqualTo []) then {
-        [_heli, _fdTarget get _name, linearConversion [0, 1, _value, _t select 0, _t select 1, true]] call bmkhs_fnc_fmcFdTarget;
+        [_heli, _fdTarget get _name, (([[[0, _t select 0], [1, _t select 1]], _value] call bmkhs_fnc_mathLinearInterp) select 1)] call bmkhs_fnc_fmcFdTarget;
     };
 };
 
@@ -48,7 +48,7 @@ if (_name in _binds) exitWith {
     } forEach actionKeysEx _name;
 
     private _out = if (_devices isEqualTo []) then { 1.0; } else {1.0 / (count _devices); };
-    _out         = linearConversion [0.0, _out, _value, 0.0, 1.0, true];
+    _out         = (([[[0.0, 0.0], [_out, 1.0]], _value] call bmkhs_fnc_mathLinearInterp) select 1);
     _heli setVariable [_name + "Out", _out];
     [_heli, _axis, _scheme] call bmkhs_fnc_inputScheme;
 };
@@ -67,7 +67,7 @@ switch (_name) do {
         } forEach actionKeysEx "bmkhs_collectiveUp";
 
         _heliCollectiveRaiseOut = if (_heliCollectiveRaiseDevices isEqualTo []) then { 1.0; } else {1.0 / (count _heliCollectiveRaiseDevices); };
-        _heliCollectiveRaiseOut = linearConversion [0.0, _heliCollectiveRaiseOut, _value, 0.0, 1.0, true];
+        _heliCollectiveRaiseOut = (([[[0.0, 0.0], [_heliCollectiveRaiseOut, 1.0]], _value] call bmkhs_fnc_mathLinearInterp) select 1);
 
         _heli setVariable ["bmkhs_heliCollectiveRaiseOut", _heliCollectiveRaiseOut];
         [_heli, "collective", "hotas"] call bmkhs_fnc_inputScheme;
@@ -81,7 +81,7 @@ switch (_name) do {
         } forEach actionKeysEx "bmkhs_collectiveDn";
 
         _heliCollectiveLowerOut = if (_heliCollectiveLowerDevices isEqualTo []) then { 1.0; } else {1.0 / (count _heliCollectiveLowerDevices); };
-        _heliCollectiveLowerOut = linearConversion [0.0, _heliCollectiveLowerOut, _value, 0.0, 1.0, true];
+        _heliCollectiveLowerOut = (([[[0.0, 0.0], [_heliCollectiveLowerOut, 1.0]], _value] call bmkhs_fnc_mathLinearInterp) select 1);
 
         _heli setVariable ["bmkhs_heliCollectiveLowerOut", _heliCollectiveLowerOut];
         [_heli, "collective", "hotas"] call bmkhs_fnc_inputScheme;

@@ -23,6 +23,7 @@ Author:
 params ["_heli", "_config"];
 
 private _airfoils = createHashMap;
+private _machs    = createHashMap;
 
 for "_i" from 1 to (getNumber (_config >> "numAirfoils")) do {
     private _a    = (_config >> "Airfoils") >> format ["Airfoil%1%2", ["0", ""] select (_i > 9), _i];
@@ -39,7 +40,10 @@ for "_i" from 1 to (getNumber (_config >> "numAirfoils")) do {
             ]) call bmkhs_fnc_utilConfigError;
         };
         _airfoils set [_name, getArray (_a >> "table")];
+        _machs    set [_name, getArray (_a >> "mach")];
     };
 };
 
 _heli setVariable ["bmkhs_airfoils", _airfoils];
+//A section by Mach's columns, [] for a low speed one - bmkhs_fnc_airfoilCoefs
+_heli setVariable ["bmkhs_airfoilMachs", _machs];

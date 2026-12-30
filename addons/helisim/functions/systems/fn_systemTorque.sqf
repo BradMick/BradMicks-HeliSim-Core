@@ -219,7 +219,7 @@ _heli setVariable ["bmkhs_engTqTimer", _tqTimers];
             if (_wait <= 0) then {
                 _t = 0;
                 [_heli, "bmkhs_engSlipDepth", _i, _x * SYS_SLIP_DEPTH * (0.5 + random 0.5)] call bmkhs_fnc_utilSetArrayVariable;
-                _wait = (linearConversion [0.25, 1.0, _x, SYS_SLIP_WAIT_LOW_DMG, SYS_SLIP_WAIT_HIGH_DMG, true])
+                _wait = (([[[0.25, SYS_SLIP_WAIT_LOW_DMG], [1.0, SYS_SLIP_WAIT_HIGH_DMG]], _x] call bmkhs_fnc_mathLinearInterp) select 1)
                       * (0.8 + random 0.4);
             };
             [_heli, "bmkhs_engSlipWait", _i, _wait] call bmkhs_fnc_utilSetArrayVariable;
@@ -232,10 +232,10 @@ _heli setVariable ["bmkhs_engTqTimer", _tqTimers];
                 _slip = 1.0 - (_d * (_t / SYS_SLIP_DROP_SEC));
             } else {
                 if (_t < SYS_SLIP_GRAB_SEC) then {
-                    _slip = 1.0 + linearConversion [SYS_SLIP_DROP_SEC, SYS_SLIP_GRAB_SEC, _t, -_d, _d * SYS_SLIP_OVERSHOOT];
+                    _slip = 1.0 + (([[[SYS_SLIP_DROP_SEC, -_d], [SYS_SLIP_GRAB_SEC, _d * SYS_SLIP_OVERSHOOT]], _t] call bmkhs_fnc_mathLinearInterp) select 1);
                 } else {
                     if (_t < SYS_SLIP_END_SEC) then {
-                        _slip = 1.0 + linearConversion [SYS_SLIP_GRAB_SEC, SYS_SLIP_END_SEC, _t, _d * SYS_SLIP_OVERSHOOT, 0];
+                        _slip = 1.0 + (([[[SYS_SLIP_GRAB_SEC, _d * SYS_SLIP_OVERSHOOT], [SYS_SLIP_END_SEC, 0]], _t] call bmkhs_fnc_mathLinearInterp) select 1);
                     } else {
                         _t = -1;
                     };

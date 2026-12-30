@@ -472,6 +472,8 @@ def window(rows, t0, secs, feet=None, settle=0.0, dt=0.025, every=0.5, stick=Fal
     r0 = min(rows, key=lambda r: abs(_f(r, 't') - start))
     gwt, rho = _f(r0, 'massKg'), _f(r0, 'rho')
     af = A.Airframe(_vec(r0['bc']), _vec(r0['com']))
+    if af.bet is not None:
+        af.stickTrim = (_f(r0, 'ftPitch'), _f(r0, 'ftRoll'))
     trim = dict(pitch=_f(r0, 'pitch'), bank=_f(r0, 'bank'), beta=_f(r0, 'betaDeg'))
     b = S.from_trim(trim, _f(r0, 'kts'), climbFpm=_f(r0, 'vsFpm'))
     if stick:

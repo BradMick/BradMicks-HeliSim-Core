@@ -1030,6 +1030,19 @@ another aircraft.
 | `rotorGroundEffect` | How strong the ground is. The ground takes away part of the induced flow, on Cheeseman and Bennett's shape by hub height and airspeed (`rotorGroundEffectSolver`) | `torquefit.py`, to `groundEffect` |
 | `rotorSideForceCorrection[]`, {kt, share} | A side force to the retreating side, a share of the rotor's torque over its radius. It balances the tail rotor's push, so the ball stays centered as the power changes | `sidefit.py`, to each row's sideslip and bank |
 
+**A main rotor's airfoil by Mach.** `airfoiltable.py` makes one from a low speed section, on three corrections: the lift's rise with Mach
+(`--lift`), the maximum lift lost (`--stall`) and the drag's rise (`--drag`), each 1 as given and 0 for none.
+
+```
+python python/dev/airfoiltable.py --section "NACA 4418"                 print it, write nothing
+python python/dev/airfoiltable.py --section "NACA 4418" --log <log>     write it into helisim_airfoils.hpp
+```
+
+It is a section of its own, `mach[]` and a `table[]` of {AoA, a CL for each Mach, a CD for each Mach} on the baseline's angles, -180 to 180.
+The baseline stays for the wings and surfaces that use it. The last line it prints is how far off the table is between its columns; `--mach`
+moves them. Name it in `rotorAirfoil[]`: each blade reads it at its own Mach, from its speed at 75% radius and the air's temperature
+(`airfoilCoefs`). A rotor's alone, not a wing's.
+
 In the targets file, `groundEffect = 5:0.80` is the hover with the wheels at 5 ft taking 0.80 of the torque it takes out of ground effect.
 
 **The tools.** Set `BMKHS_ROTOR_MODEL` to 1 and every tool flies the BET rotor (`rotor.py`). Left out, it is the simple rotor.
@@ -3157,7 +3170,8 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_stores` - cached config table.
 - `bmkhs_magazines` - cached config table.
 - `bmkhs_equipment` - cached config table.
-- `bmkhs_airfoils` - cached airfoil lift/drag tables.
+- `bmkhs_airfoils` - cached airfoil lift/drag tables, by name.
+- `bmkhs_airfoilMachs` - the Mach columns of a section by Mach, by name; `[]` for a low speed one.
 - `bmkhs_wings` - cached wing geometry hashmaps.
 - `bmkhs_numWings` - count of cached wings.
 - `bmkhs_fuselagePanels` - cached fuselage panel geometry.

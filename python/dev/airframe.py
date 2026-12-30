@@ -178,7 +178,7 @@ def simple_rotor(r, ctl, vel, rho, xmsnRpm, com, weightRatio=1.0, angVel=(0.0, 0
         gwtLiftScalar = 1.0 - (ROTOR_WEIGHT_LIFT_LOSS if weightRatio > 1.0 else ROTOR_WEIGHT_LIFT_GAIN) * (weightRatio - 1.0) * min(velXY / E.VEL_ETL, 1.0)
     liftCoef = E.math_linear_interp_2d(liftGrid, liftKey, velXY) * gwtLiftScalar
     axialVel = velZ * (-1.0 if liftCoef < 0 else 1.0)
-    viDenom = E.linear_conversion(-7.62, -19.30, axialVel, E.VEL_VRS, E.VEL_VRS * 0.1, True)
+    viDenom = E.math_linear_interp([[-19.30, E.VEL_VRS * 0.1], [-7.62, E.VEL_VRS]], axialVel)[1]
     torqueSign = -1.0 if isCw else 1.0
     q = 0.5 * rho * bladeArea * (bladeVel75 * bladeVel75)
     bladeScalar = r['numBlades'] / 4
@@ -475,6 +475,8 @@ class Airframe:
         #sea level, 15 C - over the air it is flown in
         weightRatio = ((gwt / self.fitGwt) * (E.ISA_STD_DAY_AIR_DENSITY / rho)) if (gwt and self.fitGwt > 0.0) else 1.0
         #The rotors take the mixed controls; the wings the pilot's collective, as fn_wing reads it
+        if self.stickTrim is not None and self.bet is not None:
+            pitch, roll = from_trim(pitch, self.stickTrim[0]), from_trim(roll, self.stickTrim[1])
         pitch, roll, yaw, rotorColl = self.control_outputs(pitch, roll, yaw, coll, vel, mixPedal, mix)
         mass = gwt or self.fitGwt
         damp = (self.fitGwt, mass, sum(r['type'].lower() == 'main' for r in self.rotors), self.designRpm) if mass else None
@@ -620,6 +622,14 @@ def report_parts(af, a, kt):
     for k, (f, m) in parts.items():
         print('  %-22s %+9.0f %+9.0f %+9.0f' % (k, f[0], f[1], f[2]))
     print('  %-22s %+9.0f %+9.0f %+9.0f' % ('TOTAL aero', F[0], F[1], F[2]))
+
+
+def from_trim(position, trim):
+    """fn_rotorControl - the cyclic the BET main rotor gets for a stick position off its trim: the trim, and on top of it the
+    input that put the stick there, a full 1 either way whatever the trim."""
+    past = position - trim
+    travel = (1.0 - trim) if past > 0.0 else (1.0 + trim)
+    return trim + (past / travel if travel > 1e-6 else 0.0)
 
 
 def input_interp(current, trim):

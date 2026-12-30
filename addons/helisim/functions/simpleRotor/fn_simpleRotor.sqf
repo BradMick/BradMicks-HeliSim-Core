@@ -149,7 +149,7 @@ private _liftCoef       = ([_liftCoefTable, _liftKey, _velXY] call bmkhs_fnc_mat
 private _axialVel       = _velZ * ([1.0, -1.0] select (_liftCoef < 0));
 
 //Total torque of the four blade positions
-private _viScalarDenom  = linearConversion [-7.62, -19.30, _axialVel, VEL_VRS, VEL_VRS * 0.1, true];
+private _viScalarDenom  = (([[[-19.30, VEL_VRS * 0.1], [-7.62, VEL_VRS]], _axialVel] call bmkhs_fnc_mathLinearInterp) select 1);
 private _rotorTorque    = 0.0;
 private _torqueSign     = [1.0, -1.0] select (_dir == CW);
 
@@ -284,7 +284,7 @@ _turnInflowMean         = _turnInflowMean / 4;
 private _cyclicFade     = _heli getVariable "bmkhs_cyclicFade";
 private _cyclicScale    = if (_cyclicFade isEqualTo []) then { 1.0 } else {
     _cyclicFade params ["_floorScale", "_collAtFloor", "_collAtFull"];
-    linearConversion [_collAtFloor, _collAtFull, _heli getVariable "bmkhs_collectiveOutput", _floorScale, 1.0, true]
+    (([[[_collAtFloor, _floorScale], [_collAtFull, 1.0]], _heli getVariable "bmkhs_collectiveOutput"] call bmkhs_fnc_mathLinearInterp) select 1)
 };
 //The cyclic's lift coefficient change - the stick times its coefficient, which the tables give by collective and
 //airspeed, a grid for each side of the stick. The disc's tilt goes with the thrust; these make up what it does not give

@@ -65,7 +65,7 @@ private _nominal = _comp get "nominal";
     private _supply   = if (_requires == "") then {1} else {
         //Full output down to the level where it loses prime, zero below that.
         private _level = _heli getVariable [_requires, 1];
-        (linearConversion [_comp get "requiresAbove", 1, _level, 0, 1, true])
+        (([[[_comp get "requiresAbove", 0], [1, 1]], _level] call bmkhs_fnc_mathLinearInterp) select 1)
     };
 
     //No nominal means it carries whatever drives it - a shaft turns at the speed of the

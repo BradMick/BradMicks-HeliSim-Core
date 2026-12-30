@@ -142,7 +142,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     const double axialVel     = velZ * ((liftCoef < 0) ? -1.0 : 1.0);
 
     //Total torque of the four blade positions
-    const double viScalarDenom = linearConversion(-7.62, -19.30, axialVel, VEL_VRS, VEL_VRS * 0.1, true);
+    const double viScalarDenom = mathLinearInterp(InterpPair{{{-19.30, VEL_VRS * 0.1}, {-7.62, VEL_VRS}}}, axialVel)[1];
     double rotorTorque         = 0.0;
     const double torqueSign    = (dir == CW) ? -1.0 : 1.0;
 
@@ -278,7 +278,7 @@ void simpleRotor(Heli& heli, int rotorIndex, const SimpleRotor& rotor, bool dest
     //Cyclic lift coefficients fade with collective, down to a floor - 1.0 where the pack declares none
     const std::vector<double>& cyclicFade = heli.cyclicFade;
     const double cyclicScale = cyclicFade.empty() ? 1.0
-        : linearConversion(cyclicFade[1], cyclicFade[2], heli.input.collectiveOutput, cyclicFade[0], 1.0, true);
+        : mathLinearInterp(InterpPair{{{cyclicFade[1], cyclicFade[0]}, {cyclicFade[2], 1.0}}}, heli.input.collectiveOutput)[1];
     //The cyclic's lift coefficient change - the stick times its coefficient, which the tables give by collective and
     //airspeed, a grid for each side of the stick. The disc's tilt goes with the thrust; these make up what it does not give
     double rollLift  = 0.0;

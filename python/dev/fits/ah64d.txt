@@ -6,29 +6,31 @@ Targets   python/dev/fits/ah64d_targets.txt, the real aircraft's numbers and the
 Printouts the pack's logs/bet_2026-12-29, every write in writes.log. The method: the guide, "The blade element rotor"
 
 ==============================================================================
-AS IT STANDS, 18,000 lb, sea level, 15 C, OGE, ball centered from 40 kt, on the rig. Flown 2026-12-29, the 17:29 build: "this is good"
+AS IT STANDS, 18,000 lb, sea level, 15 C, OGE, ball centered from 40 kt, on the rig. The blades by Mach, flown 2026-12-29, the 22:15 build, 19,900 and 18,000 lb: "this is really good", "maneuvering is exactly as expected"
 
                           kt    0       40      70      90      100     120     130
   torque, %                    94.0    62.0    48.0    52.0    56.0    72.0    85.0      the chart: 94 62 48 52 56 72 85
-  nose, deg                    +2.2    -2.1    -4.7    -6.2    -6.7    -7.8    -9.0      real: -5 at 90, -8 at 120
-  stick, + forward             0.07    0.05    0.15    0.26    0.33    0.50    0.57      real: -0.07 0.02 0.15 0.26 0.33 0.50 0.59
+  nose, deg                    +2.1    -2.1    -4.6    -6.1    -6.8    -8.0    -9.2      real: -5 at 90, -8 at 120
+  stick, + forward             0.07    0.07    0.18    0.32    0.42    0.64    0.74      real: -0.07 0.02 0.15 0.26 0.33 0.50 0.59
   pedal, + right               -0.60   -0.46   -0.16   -0.11   -0.10   -0.09   -0.10     the author's: -0.60 in the hover, 90:0 140:-0.25. "It should trend towards 0, not stay pegged to one side"
   sideslip, deg                0       15.5    3.0     3.0     3.0     3.0     3.0       the author's
-Hover     18,000 / 19,200 / 20,260 / 21,000 lb: 94.0 / 102.4 / 110.2 / 115.8% for 94 / 100 / 112 / 125. Hangs 3 deg left
+Hover     18,000 / 19,200 / 20,260 / 21,000 lb: 94.0 / 103.5 / 113.8 / 121.2% for 94 / 100 / 112 / 125. Hangs 3 deg left. Flat pitch at 100% rotor 16 to 18%, the author's 18
 Ground    0.80 of the OGE torque with the wheels at 5 ft, 0.89 at 10, 0.95 at 20. On the wheels 0.69, no data behind it
 Yaw       full pedal in the hover, one second, the SAS off: 42 deg/s against the torque, 125 with it. The author's is 60 against it: short
-Rates     flown 15:29 at 55 to 98 kt: roll 83 to 102 each way; pitch about 50 each way on -10 / 20. "About 25% too low": -13 / 24 since
+Rates     flown 15:29 at 55 to 98 kt: roll 83 to 102 each way; pitch about 50 each way on -10 / 20 and rotorDelta3 0.5. Not measured since rotorDelta3 went to 0
 
 ==============================================================================
 WHAT IT STANDS ON
 
-Rotor     Core's BET rotor, settled by the author 2026-12-29. Blades from helisim_rotor.hpp: cyclic rigging -10 / 20 and -10.5 left / 7 right, the author's; flying -13 / 24 in pitch until
-            the rates are done, then back. Droop stop 3 deg, an estimate
+Rotor     Core's BET rotor. Blades from helisim_rotor.hpp: cyclic rigging -10 / 20 and -10.5 left / 7 right, the author's. Main blades 2.6 deg at the root, 5.0 before: rotorDelta3 took
+            2.4 off with the cone, and it is 0 now, which had no source. Droop stop 3 deg, an estimate
+Section   the main rotor's is NACA 4418 Mach, airfoiltable.py's from the NACA 4418, lift, stall and drag corrections 1, at Mach 0.3 0.5 0.6 0.7 0.8. No Mach data for the 4418 itself
+Inertias  the author's: main rotor 3,800 slug ft2, tail rotor 10. The pack's come to the same
 Tail      rigged -15 to 27 deg at the root with -8 of twist, the author's: 6 at the center, which is no pitch at 75% radius
 Fuselage  the sides' coefTable[] is 3 ft2/deg through 20 deg: CAMRAD II paper, Table 3, p. 4, read as the targets file says. Padfield's Table 4B.4 past it
 Fin       the NACA 4418 moved 9 deg. The real one is a NACA 4415 with its trailing edge 16 deg left above W.L. 196 (USAAEFA 84-10, PDF p. 65); how much of the chord is bent
             is not given, so 9 is the author's, chosen for the pedals. It stalls with the air about 7 deg from the left
-Corrections  torque 1.38 in the hover, 1.14 at 90 to 100 kt, 1.21 to 1.22 from 110 to 130. Side force 0.07 in the hover, 0.44 to 0.52 from 70 to 130. Ground effect 3.43, on 0.80 from the
+Corrections  torque 1.38 in the hover, 1.01 at 80 kt, 0.93 at 90, 0.83 to 0.78 from 110 to 130. Side force 0.07 in the hover, 0.47 to 0.58 from 70 to 130. Ground effect 3.43, on 0.80 from the
             pack's own hover tables; the 5 ft is an assumption
 Flown     17:17 log, before the side force: 90 kt, 4.3 deg of sideslip, the ball 0.02 g left, 0.17 of left pedal, 56% torque; ball centered it took 8.2 deg and 0.32. The rig had 7.2 and
             0.24. In ground effect at 10 to 20 ft 83.5%, the rig 83
@@ -45,6 +47,11 @@ Stabilator  the aircraft's own schedule: never changed. No downwash table
 OPEN
 
 - An autorotation and a full power climb are not flown since the torque correction. With no torque the fin pushes the nose left
+- The collective has a hitch at the hover: the section has no row between 0 and 5 deg, and the drag turns up from 0. Torque also climbs on after the lever stops, 100 to 125% in the pickup
+- Torque in a pull with the collective held. The author's own, in at 130 kt, 2 g to 110, 0.2 g for a second: about 5% each way and the rotor speed 2%. The rig: 25 points up and 5 down, 0.5%
+  of rotor speed. The doublet NASA TM 108863 flew at 72 kt (maneuver 4912): +8 / -9%, the aircraft +11 / -11. The 20:50 flight's pull, on its own stick: 74 to 102 to 57%
+- Steady 2 g with the collective held, 18,000 lb: 72 to 59% at 120 kt, 52 to 33 at 90
+- The keyboard, SAS and hold gains are not scaled to the new cyclic. autoPedalCollective[] and the keyboard and heading retunes are out, saved in D:\helisim_saved
 - Pitch rates and the dig in: together, with -10 / 20 back in. A bank past 70 deg held at 2 g pitches the nose up at 40 to 59 deg/s
 - Full left pedal is 42 deg/s for 60 in the hover
 - The author's tail sheet has 2 blades and the NACA 4418; the pack has 4 and the NACA 0012

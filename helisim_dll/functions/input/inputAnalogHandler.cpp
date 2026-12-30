@@ -37,7 +37,7 @@ void inputAnalogHandler(Heli& heli, std::string_view name, double value) {
         if (!heli.fmc.flightDirector) return;
         const auto declared = heli.fmc.flightDirector->targets.find(target);
         if (declared == heli.fmc.flightDirector->targets.end()) return;
-        fmcFdTarget(heli, target, linearConversion(0.0, 1.0, value, declared->second.min, declared->second.max, true));
+        fmcFdTarget(heli, target, mathLinearInterp(InterpPair{{{0.0, declared->second.min}, {1.0, declared->second.max}}}, value)[1]);
         return;
     }
 

@@ -148,7 +148,7 @@ if (_feedGain != 0.0 && {_feedSpd > 0.0}) then {
     private _rotors = _heli getVariable "bmkhs_simpleRotors";
     private _main   = _rotors findIf {(_x get "type") != TAIL};
     private _side   = [-1.0, 1.0] select (_main > -1 && {((_rotors select _main) get "dir") == CW});
-    _feed = _side * _feedGain * (_heli getVariable "bmkhs_collectiveOutput") * linearConversion [0.0, _feedSpd, _velFwd, 1.0, 0.0, true];
+    _feed = _side * _feedGain * (_heli getVariable "bmkhs_collectiveOutput") * (([[[0.0, 1.0], [_feedSpd, 0.0]], _velFwd] call bmkhs_fnc_mathLinearInterp) select 1);
     _feed = [_feed, -1.0, 1.0] call BIS_fnc_clamp;
 };
 //What it has moved since the last frame: nothing when the feet have just taken the pedals
@@ -351,7 +351,7 @@ switch (_regime) do {
             private _up      = vectorUp _heli;
             private _cosBank = (_up select 2) / ((sqrt ((1.0 - ((_dir select 2) ^ 2)) max 0.0)) max 0.05);
             private _offG    = (abs (((_heli getVariable "bmkhs_loadFactor") select 2) - 1.0)) max ((1.0 / (_cosBank max 0.05)) - 1.0);
-            _ball     = linearConversion [AUTOPEDAL_AERO_G_IN, AUTOPEDAL_AERO_G_OUT, _offG, 1.0, 0.0, true];
+            _ball     = (([[[AUTOPEDAL_AERO_G_IN, 1.0], [AUTOPEDAL_AERO_G_OUT, 0.0]], _offG] call bmkhs_fnc_mathLinearInterp) select 1);
             _turnRate = deg (-GRAVITY * ((_dir vectorCrossProduct _up) select 2) / ((vectorMagnitude (_heli getVariable "bmkhs_velModelSpaceNoWind")) max 1.0));
         };
         _path = if (_engaged) then { _slip } else { _path + (_slip - _path) * ((_deltaTime / AUTOPEDAL_AERO_PATH_TIME) min 1.0) * _ball };
