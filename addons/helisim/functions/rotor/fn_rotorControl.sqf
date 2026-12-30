@@ -24,9 +24,9 @@ switch (_rotor get "type") do {
 	case MAIN: {
 		_pitchInput    = [_heli getVariable "bmkhs_cyclicFwdAft",    _heli getVariable "bmkhs_forceTrimPosPitch", _pitchInput] call _fromTrim;
 		_rollInput     = [_heli getVariable "bmkhs_cyclicLeftRight", _heli getVariable "bmkhs_forceTrimPosRoll",  _rollInput]  call _fromTrim;
-		//The cyclic fades with the collective, for ground taxi - bmkhs_fnc_rotorVariables
+		//The cyclic fades with the collective on the ground alone, for taxi: in the air it is all there - bmkhs_fnc_rotorVariables
 		private _cyclicFade = _heli getVariable "bmkhs_cyclicFade";
-		if (_cyclicFade isNotEqualTo []) then {
+		if (_cyclicFade isNotEqualTo [] && {[_heli] call bmkhs_fnc_stateOnGround}) then {
 			_cyclicFade params ["_floorScale", "_collAtFloor", "_collAtFull"];
 			private _scale = ([[[_collAtFloor, _floorScale], [_collAtFull, 1.0]], _heli getVariable "bmkhs_collectiveOutput"] call bmkhs_fnc_mathLinearInterp) select 1;
 			_pitchInput = _pitchInput * _scale;
