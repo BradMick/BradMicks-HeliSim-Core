@@ -11,7 +11,7 @@ gwt = 8165                  # kg
 pa  = 0                     # pressure altitude, ft
 fat = 15                    # C
 bc  = -0.002 -0.725 1.395   # boundingCenter vehicle player
-cg  = 0.002 1.952 -0.895    # getCenterOfMass vehicle player, at this weight
+cg  = 0.002 2.030 -0.895    # getCenterOfMass vehicle player, at this weight
 
 # pedalNeutral: the airspeed level flight has the pedals at zero, the user, 2026-12-23.
 pedalNeutral = 90           # kt, sets no pedal while pedalCurve is given
@@ -71,9 +71,8 @@ peak  = 0.766
 # Claude's assumption, told to the user 2026-12-29 before their go.
 groundEffect = 5:0.80
 
-# The torque correction's rows (torquefit.py): one factor from 60 kt up, flown since 2026-12-30. A row a speed moved the torque as the aircraft
-# slowed in a turn.
-torqueRows = 0 20 40 60
+# No torqueRows: the blades are tuned to the OGE hover's 94 with no correction, and torquefit.py makes a row for every speed of the curve from there,
+# the user, 2026-12-30.
 # The torque with the collective down, on the wheels, the user, 2026-12-30.
 flatPitch = 18
 
