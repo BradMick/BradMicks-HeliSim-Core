@@ -47,11 +47,7 @@ if (_isStab) then {
     _elements = [[[_panels, _wing get "facing", _wing get "numElements", _wing get "chordLinePos"] call bmkhs_fnc_aeroSurface] call bmkhs_fnc_aeroSurfaceGroup];
 };
 
-//Rotor downwash at the surface, by airspeed - straight down. None where the surface declares no table
-private _downwash      = [0.0, 0.0, 0.0];
-private _downwashTable = _wing get "downwashTable";
-if (_downwashTable isNotEqualTo []) then {
-    _downwash = [0.0, 0.0, -(([_downwashTable, _heli getVariable "bmkhs_vel2D"] call bmkhs_fnc_mathLinearInterp) select 1)];
-};
+//The main rotor's wake at the surface. None where it declares no tables
+private _wake = [_heli, _wing] call bmkhs_fnc_rotorWakeSolver;
 
-[_heli, format ["wing %1", _wingIndex], _elements, _wing get "airfoilTable", _downwash, _wing get "dynPressureRatio"] call bmkhs_fnc_aeroSurfaceAddForce;
+[_heli, format ["wing %1", _wingIndex], _elements, _wing get "airfoilTable", _wake, _wing get "dynPressureRatio"] call bmkhs_fnc_aeroSurfaceAddForce;

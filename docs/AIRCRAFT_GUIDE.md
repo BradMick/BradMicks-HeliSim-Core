@@ -320,7 +320,7 @@ class BMKHS_HeliSim {
 Include it from your `cfgVehicles.hpp` inside the vehicle class.
 
 **Speeds are written in pilot units.** Airspeeds in kt, vertical speeds in fpm, altitudes in ft:
-the rotor tables' airspeed columns, `sideForceCorrection[]`, `downwashTable[]`, `autoTorque` (per
+the rotor tables' airspeed columns, `sideForceCorrection[]`, `autoTorque` (per
 fpm of descent), `pidAutoTaxi[]` (per kt of taxi speed error). Core converts them as it reads the
 config and works in m/s inside; nothing it publishes changes.
 
@@ -614,7 +614,7 @@ written (it is case-sensitive):
 | `fuselageFront` | Fuselage | Drag against airspeed |
 | `leftWing`, `rightWing` | Wing | Lift and drag |
 | `horizontalStabilizer` | Wing | Lift and drag; **fixed** |
-| `stabilator` | Wing | Lift and drag; **moves** - Core schedules its incidence from `heliSimStabTable`, it is damaged through the `"stabilator"` damage role, and it animates `Hstab` |
+| `stabilator` | Wing | Lift and drag; **moves** - Core schedules its incidence from its own `heliSimStabTable`, it is damaged through the `"stabilator"` damage role, and it animates `Hstab` |
 | `verticalFin` | Wing | Lift and drag - the side force |
 | `leftVerticalFin`, `rightVerticalFin` | Wing | Lift and drag - end-plate fins |
 
@@ -773,9 +773,9 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | ... `airfoil` | `"NACA 4418"`; `"NACA 0012"` for `stabilator` and `horizontalStabilizer`; or a section of your own (below) | Section, by name from `helisim_airfoils.hpp` |
 | ... `chordLinePos` | `0.25` | Where along the chord the force acts, as a fraction back from the leading edge |
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
-| ... `downwashTable[]` | optional; a horizontal stabilizer or stabilator | Rotor downwash at the surface: `{airspeed kt, downwash fpm}` rows, added straight down to the air the surface meets. Not declared: none. See "The stabilator's downwash" below |
+| ... `rotorWake[]` | optional; a surface behind the main rotor | The rotor's wake at the surface, as a share of its induced flow. First row the disc's tilt aft, `{"Tilt", -6, 0, 6}` in deg; every row after it a wake skew, deg, then the share down at each tilt, then the share aft at each. Not declared: none. See "The rotor's wake on a surface" below |
 | ... `dynPressureRatio` | optional; `0.4` on the UH-60's stabilator | The dynamic pressure the surface works in over the free stream's - a tail in the fuselage's wake. Not declared: `1.0` |
-| `heliSimStabTable[]` | only with a `stabilator` | The stabilator's incidence, deg, by collective (rows) and airspeed (columns). The first row is the speeds, `{"A/S", 30, 40, ...}` in kt, as many as it needs, and every row after it starts with its collective. Core checks it as the aircraft loads. A table it logs as bad, or one with no speeds, leaves the stabilator at 0 deg |
+| ... `heliSimStabTable[]` | the `stabilator`'s class only | The stabilator's incidence, deg, by collective (rows) and airspeed (columns). The first row is the speeds, `{"A/S", 30, 40, ...}` in kt, as many as it needs, and every row after it starts with its collective. Core checks it as the aircraft loads. A table it logs as bad, or one with no speeds, leaves the stabilator at 0 deg |
 
 Tune `airfoil`, `numElements`, `chordLinePos`, the fuselage tables and the
 stabilator schedule in the written files once the geometry is right. Running the
@@ -791,33 +791,30 @@ in the pack's file:
   anchor's zero at 90 deg.
 - Say where every number comes from, and the method, in the fit record.
 
-**The stabilator's downwash.** A stabilator scheduled trailing edge down at low speed is being lined up
-with the main rotor's downwash. Core has no rotor wake, so without that air the surface meets the free
-stream at its full incidence and lifts the tail. Give the surface the downwash its schedule was built against:
+**The rotor's wake on a surface.** A stabilator scheduled trailing edge down at low speed is being lined up
+with the main rotor's downwash. Give the surface the wake, and Core works out the air it adds every frame
+(`rotorWakeSolver`), so it follows the rotor's thrust:
+
+    skew = atan(forward speed / |climb through the disc + induced flow|) + the disc's tilt aft
+    down = induced flow x the table's share down at that skew and tilt, and aft the same
 
 ```cpp
-downwashTable[] =    //{airspeed kt, downwash fpm}
+rotorWake[] =    //skew deg: down, then aft, at each disc tilt aft deg
 {
- {  0,    0}
-,{ 40, 3400}
-,{100, 1785}
-,{140, 1276}
+ {"Tilt",    -6,     0,     6}
+,{     0, -0.065, 0.200, 0.390,   0.000, -0.200, -0.280}
+,{    80,  0.845, 0.945, 1.080,   0.775,  0.650,  0.560}
+,{   100,  0.570, 0.675, 0.780,   0.000,  0.000,  0.000}
 };
-dynPressureRatio = 0.4;
 ```
 
-- **Up to the middle of the schedule** each row is the airspeed times the tangent of the scheduled
-  incidence there, one row per schedule column: the stabilator then lies along the local air in
-  trim, carrying no lift, as it does at cruise.
-  The hover row is zero - the tail is outside the wake until it sweeps back.
-- **Above it** hold the proportion to the rotor's mean induced velocity that the schedule shows
-  at its last matched row, so the downwash falls off as the induced velocity does and not to zero
-  with the schedule.
+- The form and the UH-60's own tables are in NASA CR-166309. The AH-64D flies them at half strength.
+- It has no sideways part, and it does not work out whether the surface is inside the wake.
+- `downwashTable[]`, by airspeed alone, is no longer read.
 - **`dynPressureRatio`** is the tail's dynamic pressure over the free stream's, from the
   aircraft's data where it has one. It sets how hard the surface holds the nose.
 
-The table is by airspeed alone, at the fit weight: it does not follow the rotor's thrust. On
-any change to either value, fly the trims with the SAS off as well
+On any change to either value, fly the trims with the SAS off as well
 (`sixdof.py --no-sas`). A fixed horizontal stabilizer takes both fields the same way. A surface
 that declares neither is unchanged.
 
@@ -1322,7 +1319,7 @@ This is the procedure, for every aircraft. The author gives the rates, the tools
 | `helisim_flightControls.hpp`, required on skids | `autoPedalCollective[]`, {pedal per unit of collective in the hover, kt it has faded out by} | Auto pedal's foot moves with the collective ("Tuning auto pedal from a flight") |
 | `helisim_flightControls.hpp` | `pidRateCommandPitch[]`, `Roll[]`, `Yaw[]`; `pidAutoPedalAero[]`'s third value resized | Keyboard and mouse fly from them. On the rigid body the third value is pedal per deg/s of yaw rate |
 | Wings | One surface each side of the aircraft, not one across both | A surface acts at one point, so one across both sides does not resist roll |
-| `heliSimStabTable[]`, with a `stabilator` | A first row of speeds, `{"A/S", 30, 40, ...}` in kt, one for each value in the rows under it | Without the row the stabilator sits at 0 deg, and Core logs it |
+| `heliSimStabTable[]`, in the `stabilator`'s own class | A first row of speeds, `{"A/S", 30, 40, ...}` in kt, one for each value in the rows under it | Without the row the stabilator sits at 0 deg, and Core logs it |
 | Wings, fins, fuselage sides | Check every scale and area again | Core 1.7.0 measures swept panels differently |
 | Anything that draws the stick or pedals | Call `bmkhs_fnc_inputFromTrim`, held to -1 to 1, in place of `bmkhs_fnc_inputGetInterp` | The control is the trim plus the input |
 | Main and tail rotor | `pitchRate` and `rollRate` in the main rotor, `yawRate` in the tail | The turn rates the tools tune to, deg/s |

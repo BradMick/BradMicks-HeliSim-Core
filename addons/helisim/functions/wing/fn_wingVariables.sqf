@@ -26,7 +26,7 @@ private _numFields = [
      "numElements"
    , "chordLinePos"
 ];
-private _arrFields  = ["panels", "downwashTable"];
+private _arrFields  = ["panels"];
 private _textFields = ["name", "facing", "airfoil"];
 
 private _wings = [];
@@ -46,8 +46,16 @@ private _modelOffset = boundingCenter _heli;
     { _wing set [_x, getArray  (_w >> _x)]; } forEach _arrFields;
     { _wing set [_x, getText   (_w >> _x)]; } forEach _textFields;
     _wing set ["facing", toLower (_wing get "facing")];
-    //Rotor downwash, {airspeed kt, downwash fpm} - held in m/s
-    _wing set ["downwashTable", (_wing get "downwashTable") apply { [(_x select 0) * KNOTS_TO_MPS, (_x select 1) * FPM_TO_MPS] }];
+    //What of the main rotor's induced flow reaches it, by the wake's skew and the disc's tilt aft, deg - optional
+    //One table: its header the tilts, each row the skew, the share down at each tilt, then the share aft
+    private _wake  = getArray (_w >> "rotorWake");
+    private _tilts = (count (_wake param [0, []])) - 1;
+    {
+        _x params ["_part", "_from"];
+        _wing set [_part, if (_wake isEqualTo []) then { [] } else {
+            [_wake apply { [_x select 0] + (_x select [[_from, 1] select ((_x select 0) isEqualType ""), _tilts]) }, "rotorWake"] call bmkhs_fnc_mathBuildInterpGrid
+        }];
+    } forEach [["rotorWakeDown", 1], ["rotorWakeAft", 1 + _tilts]];
     //Dynamic pressure ratio - optional, 1.0 when not declared
     _wing set ["dynPressureRatio", [1.0, getNumber (_w >> "dynPressureRatio")] select (isNumber (_w >> "dynPressureRatio"))];
     _wing set ["panels", (_wing get "panels") apply { _x apply { _x vectorDiff _modelOffset } }];
@@ -64,7 +72,7 @@ private _modelOffset = boundingCenter _heli;
 
     //The stabilator's incidence by collective and airspeed, header row in kt - held in m/s
     if (_name == "stabilator") then {
-        private _grid = getArray (_config >> "heliSimStabTable");
+        private _grid = getArray (_w >> "heliSimStabTable");
         if (_grid isNotEqualTo [] && {(_grid select 0) isEqualType []}) then {
             _grid set [0, (_grid select 0) apply { if (_x isEqualType 0) then { _x * KNOTS_TO_MPS } else { _x } }];
         };

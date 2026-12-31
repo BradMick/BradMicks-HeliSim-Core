@@ -33,9 +33,26 @@ void wingVariables(Heli& heli, const Config& config) {
         wing.airfoil      = getText(*w, "airfoil");
         std::transform(wing.facing.begin(), wing.facing.end(), wing.facing.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        //Rotor downwash, {airspeed kt, downwash fpm} - held in m/s
-        wing.downwashTable = configRows<2>(getArray(*w, "downwashTable"));
-        for (std::array<double, 2>& row : wing.downwashTable) row = {row[0] * KNOTS_TO_MPS, row[1] * FPM_TO_MPS};
+        //What of the main rotor's induced flow reaches it, by the wake's skew and the disc's tilt aft, deg - optional
+        //One table: its header the tilts, each row the skew, the share down at each tilt, then the share aft
+        const ConfigArray wakeTable = getArray(*w, "rotorWake");
+        const auto wake = [&](bool aft) {
+            if (wakeTable.empty()) return InterpGrid{};
+            const ConfigArray* header = std::get_if<ConfigArray>(&wakeTable[0].value);
+            const std::size_t tilts   = (header && !header->empty()) ? header->size() - 1 : 0;
+            ConfigArray grid;
+            for (std::size_t r = 0; r < wakeTable.size(); ++r) {
+                const ConfigArray* cells = std::get_if<ConfigArray>(&wakeTable[r].value);
+                const std::size_t from   = (aft && r > 0) ? 1 + tilts : 1;
+                ConfigArray row;
+                if (cells && !cells->empty()) row.push_back((*cells)[0]);
+                for (std::size_t k = from; cells && k < from + tilts && k < cells->size(); ++k) row.push_back((*cells)[k]);
+                grid.push_back({row});
+            }
+            return mathBuildInterpGrid(heli, grid, "rotorWake");
+        };
+        wing.rotorWakeDown = wake(false);
+        wing.rotorWakeAft  = wake(true);
         //Dynamic pressure ratio - optional, 1.0 when not declared
         wing.dynPressureRatio = isNumber(*w, "dynPressureRatio") ? getNumber(*w, "dynPressureRatio") : 1.0;
         for (const ConfigValue& panel : getArray(*w, "panels")) {
@@ -62,7 +79,7 @@ void wingVariables(Heli& heli, const Config& config) {
 
         //The stabilator's incidence by collective and airspeed, header row in kt - held in m/s
         if (configSameName(wing.name, "stabilator")) {
-            ConfigArray grid    = getArray(config, "heliSimStabTable");
+            ConfigArray grid    = getArray(*w, "heliSimStabTable");
             ConfigArray* header = grid.empty() ? nullptr : std::get_if<ConfigArray>(&grid[0].value);
             for (std::size_t cell = 0; header && cell < header->size(); ++cell) {
                 if (double* value = std::get_if<double>(&(*header)[cell].value)) *value = *value * KNOTS_TO_MPS;

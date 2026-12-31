@@ -88,6 +88,23 @@ _FUS = _load('helisim_fuselage.hpp')
 _WINGS = _load('helisim_wings.hpp')
 
 
+def wake_grids(c):
+    """A surface's rotorWake cut in two, the shares aft and down, by skew and tilt. None for one that declares none."""
+    table = c.get('rotorWake')
+    if not table:
+        return [None, None]
+    n = len(table[0]) - 1
+    return [E.math_build_interp_grid([table[0]] + [[r[0]] + r[1 + k * n:1 + (k + 1) * n] for r in table[1:]]) for k in (1, 0)]
+
+
+def rotor_wake(s, vel, rotor):
+    """fn_rotorWakeSolver: the air the BET main rotor's wake adds at a surface, None for no rotor."""
+    if rotor is None or not any(s['rotorWake']):
+        return [0.0, 0.0, 0.0]
+    vi, skew, tilt = rotor.wake(vel)
+    return [0.0] + [-vi * E.math_linear_interp_2d(grid, skew, tilt) if grid else 0.0 for grid in s['rotorWake']]
+
+
 def fuselage_sets(bc):
     """fn_fuselageVariables - panel sets by name, panels less boundingCenter, each one group element."""
     out = {}
@@ -109,9 +126,9 @@ def wings(bc):
         facing, n, cp = w['facing'].lower(), int(w['numElements']), w['chordLinePos']
         out.append(dict(name=w.get('name') or 'wing %d' % (i + 1), facing=facing, numElements=n, chordLinePos=cp,
                         airfoilTable=AIRFOILS[w['airfoil']], panels=panels,
-                        downwashTable=[[kt * KNOTS_TO_MPS, fpm * E.FPM_TO_MPS] for kt, fpm in (w.get('downwashTable') or [])],
+                        rotorWake=wake_grids(w),
                         dynPressureRatio=float(w.get('dynPressureRatio', 1.0)),
-                        heliSimStabTable=stabilator_grid() if w.get('name') == 'stabilator' else [],
+                        heliSimStabTable=stabilator_grid(w) if w.get('name') == 'stabilator' else [],
                         elements=[aero_surface_group(aero_surface(panels, facing, n, cp))]))
     return out
 
@@ -448,9 +465,9 @@ def fuselage_panels(s, vel, rho, com, angVel=(0.0, 0.0, 0.0)):
 # ---------------------------------------------------------------------------------------------
 
 
-def stabilator_grid():
+def stabilator_grid(w):
     """fn_wingVariables' heliSimStabTable - its header row's kt held in m/s."""
-    table = _WINGS['heliSimStabTable']
+    table = w['heliSimStabTable']
     return E.math_build_interp_grid([[c * KNOTS_TO_MPS if isinstance(c, (int, float)) else c for c in table[0]]] + table[1:])
 
 
@@ -460,7 +477,8 @@ def stabilator_theta(w, vel, coll):
     return E.math_linear_interp_2d(w['heliSimStabTable'], coll, vel2D)
 
 
-def wing(w, vel, rho, com, coll, angVel=(0.0, 0.0, 0.0)):
+def wing(w, vel, rho, com, coll, angVel=(0.0, 0.0, 0.0), rotor=None):
+    """rotor is the BET main rotor whose wake reaches the surface, None for none."""
     elements = w['elements']
     if w['name'] == 'stabilator':
         stabTheta = stabilator_theta(w, vel, coll)
@@ -469,12 +487,7 @@ def wing(w, vel, rho, com, coll, angVel=(0.0, 0.0, 0.0)):
                    _sub(A, FO.math_vector_rotate_around_axis(_sub(A, D), [1.0, 0.0, 0.0], stabTheta))]
                   for A, B, C, D in w['panels']]
         elements = [aero_surface_group(aero_surface(panels, w['facing'], w['numElements'], w['chordLinePos']))]
-    #Rotor downwash at the surface, by airspeed - straight down
-    downwash = [0.0, 0.0, 0.0]
-    if w['downwashTable']:
-        vel2D = E.clamp(vel[1], 0.0, 180.0 * KNOTS_TO_MPS)  #fn_stateVelocities
-        downwash = [0.0, 0.0, -E.math_linear_interp(w['downwashTable'], vel2D)[1]]
-    return aero_surface_add_force(elements, w['airfoilTable'], vel, rho, com, angVel, downwash, w['dynPressureRatio'])
+    return aero_surface_add_force(elements, w['airfoilTable'], vel, rho, com, angVel, rotor_wake(w, vel, rotor), w['dynPressureRatio'])
 
 
 # ---------------------------------------------------------------------------------------------
@@ -554,11 +567,12 @@ class Airframe:
             #A tandem has two main rotors - the position keeps their keys apart.
             out[r['type'] + ' rotor' + (' ' + r['position'] if r.get('position') else '')] = (f, m)
             tq += rt / r['gearRatio']
+        wakeOf = next((r for r in self.bet or () if r.type == R.MAIN), None)
         out['fuse front'] = fuselage_front(self.fus['fuselageFront'], vel, rho, paFt, self.cg, angVel)
         out['fuse top'] = fuselage_panels(self.fus['fuselageTop'], vel, rho, self.cg, angVel)
         out['fuse side'] = fuselage_panels(self.fus['fuselageSide'], vel, rho, self.cg, angVel)
         for w in self.wings:
-            out[w['name']] = wing(w, vel, rho, self.cg, coll, angVel)
+            out[w['name']] = wing(w, vel, rho, self.cg, coll, angVel, wakeOf)
         F, M = [0.0, 0.0, 0.0], [0.0, 0.0, 0.0]
         for f, m in out.values():
             F, M = _add(F, f), _add(M, m)

@@ -1,5 +1,5 @@
 """The blade element rotor, outside Arma - a 1:1 port of Core's functions/rotor: fn_rotorControl, fn_rotorConeDynamics,
-fn_rotorFlapDynamics, fn_rotorMomentumSolver, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorBlade and fn_rotor, and of fn_airfoilCoefs.
+fn_rotorFlapDynamics, fn_rotorMomentumSolver, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorWakeSolver, fn_rotorBlade and fn_rotor, and of fn_airfoilCoefs.
 
 Every tool flies it when BMKHS_ROTOR_MODEL is 1, as Core's Rotor Model setting does; airframe.py and engine.py call it.
 
@@ -109,6 +109,7 @@ class Rotor:
         n = self.numBlades
         self.cone, self.coneRate, self.flap = -math.radians(self.droop), 0.0, [0.0] * 4
         self.vi, self.moments, self.psis, self.azimuth = [5.0] * n, [0.0] * n, [0.0] * n, 0.0
+        self.thrust = 0.0  # N, last worked out: what a wake needs
         self.thrustPerDeg, self.wantSlope = 0.0, False  # N a degree of collective, worked out when wanted
         self.driven = False  # its torque last frame was the engines' to supply
 
@@ -119,6 +120,15 @@ class Rotor:
             return 1.0
         near = (self.R / (4.0 * max(hubHeight, GND_EFF_HEIGHT_MIN * self.R))) ** 2
         return max(1.0 - self.groundEffect * near / (1.0 + (vFwd / max(vi, 1.0)) ** 2), GND_EFF_FLOW_MIN)
+
+    # fn_rotorWakeSolver
+    def wake(self, vel):
+        """(the induced flow of the rotor as a whole, m/s; the wake's skew and the disc's tilt aft, deg) as the rotor last was. No thrust, no wake."""
+        if self.thrust <= 0.0:
+            return 0.0, 0.0, 0.0
+        v, vi = self._local(vel), sum(self.vi) / self.numBlades
+        tilt = -math.degrees(self.flap[0])
+        return vi, math.degrees(math.atan2(v[1], abs(v[2] + vi))) + tilt, tilt
 
     def _torque_scale(self, vFwd):
         return self._row(self.torqueCorrection, vFwd) if self.torqueCorrection and self.driven else 1.0
@@ -287,7 +297,7 @@ class Rotor:
                 t, q, self.vi[i], self.moments[i] = self._blade(psi, self.vi[i], 1, cone, coneRate, flap, pull, theta0, pitchF, rollF, v, w, hub,
                                                                 vFwd, rho, omega, coll, F, M, ground, scale, momentum)
                 thrust, torque = thrust + t, torque + q
-        self.driven = torque > 0.0
+        self.driven, self.thrust = torque > 0.0, thrust
         F[0] += self._side_force(vFwd, torque)
         return self._model(F), self._model(M), thrust, torque
 
@@ -340,6 +350,7 @@ class Rotor:
                 break
         k = self.numBlades / AZIMUTHS
         self.thrustPerDeg *= k
+        self.thrust = thrust * k
         self.cone, self.coneRate, self.flap = cone, 0.0, [a, b, 0.0, 0.0]
         for i in range(self.numBlades):
             at = ((self.azimuth + 2.0 * math.pi * i / self.numBlades) % (2.0 * math.pi)) / (2.0 * math.pi) * AZIMUTHS

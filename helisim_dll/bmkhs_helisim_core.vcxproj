@@ -311,6 +311,7 @@
     <ClCompile Include="functions\rotor\rotorControl.cpp" />
     <ClCompile Include="functions\rotor\rotorFlapDynamics.cpp" />
     <ClCompile Include="functions\rotor\rotorGroundEffectSolver.cpp" />
+    <ClCompile Include="functions\rotor\rotorWakeSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorInducedFlowSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorDamageSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorMomentumSolver.cpp" />

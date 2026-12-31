@@ -3,7 +3,7 @@ Function: wing
 
 Description:
     One lifting surface's forces: its elements' lift and drag from the
-    surface's airfoil, with the rotor's downwash where it declares one.
+    surface's airfoil, with the rotor's wake where it declares its tables.
 
     A surface named "stabilator" is the scheduled one: its incidence follows
     heliSimStabTable by collective and airspeed, travelling to it over time,
@@ -81,13 +81,10 @@ void wing(Heli& heli, int wingIndex, const Wing& wing) {
         elements     = &stabElements;
     }
 
-    //Rotor downwash at the surface, by airspeed - straight down. None where the surface declares no table
-    Vec3 downwash{0.0, 0.0, 0.0};
-    if (!wing.downwashTable.empty()) {
-        downwash = Vec3{0.0, 0.0, -(mathLinearInterp(wing.downwashTable, heli.state.vel2D)[1])};
-    }
+    //The main rotor's wake at the surface. None where it declares no tables
+    const Vec3 wake = rotorWakeSolver(heli, wing.rotorWakeDown, wing.rotorWakeAft);
 
-    aeroSurfaceAddForce(heli, "wing " + std::to_string(wingIndex), *elements, wing.airfoilTable, downwash, wing.dynPressureRatio);
+    aeroSurfaceAddForce(heli, "wing " + std::to_string(wingIndex), *elements, wing.airfoilTable, wake, wing.dynPressureRatio);
 }
 
 }

@@ -303,13 +303,13 @@ def wing_class(i, s, facing, quads):
             '            facing         = "%s";' % facing,
             '            numElements    = %d;' % NUM_ELEMENTS,
             '            airfoil        = "%s";' % (STAB_AIRFOIL if s in ('stabilator', 'horizontalStabilizer') else WING_AIRFOIL),
-            '            chordLinePos   = %.2f;' % CHORD_LINE_POS,
+            '            chordLinePos   = %.2f;' % CHORD_LINE_POS] + (stab_table() if s == 'stabilator' else []) + [
             H.paste('panels', quad_rows(quads), QUAD_FMT),
             '        };']
 
 
 def stab_table():
-    return [H.paste('heliSimStabTable', STAB_TABLE, ('%.2f',), indent='    '), '']
+    return [H.paste('heliSimStabTable', STAB_TABLE, ('%.2f',))]
 
 
 def fuselage_hpp(built, values, placement):
@@ -343,13 +343,11 @@ def wings_hpp(built, placement):
         '//  airfoil          - section name.',
         '//  chordLinePos     - chord fraction from the leading edge the force acts at.',
         '//  panels[]         - quads, corners {right, forward, up} m.',
-        '//  heliSimStabTable - stabilator incidence deg; rows collective 0..1, columns airspeed kt.'])
+        '//  heliSimStabTable - the stabilator\'s, its incidence deg; rows collective 0..1, columns airspeed kt.'])
     out += ['    class Wings {']
     for i, s in enumerate(wing_names(built), 1):
         out += wing_class(i, s, *built[s])
     out += ['    };', '']
-    if 'stabilator' in built:
-        out += stab_table()
     return '\n'.join(out)
 
 
@@ -408,7 +406,9 @@ def updated_fuselage(text, built, values, placement):
 def updated_wings(text, built, placement):
     text = updated(text, built, wing_names(built), 'Wings', wing_class, placement)
     if 'stabilator' in built and not re.search(r'^[ \t]*heliSimStabTable\[\]', text, re.M):
-        text = text.rstrip('\n') + '\n\n' + '\n'.join(stab_table())
+        start, end = H.class_span(text, 'name', 'stabilator')
+        at   = start + re.search(r'^[ \t]*panels\[\]', text[start:end], re.M).start()
+        text = text[:at] + '\n'.join(stab_table()) + '\n' + text[at:]
     return text
 
 

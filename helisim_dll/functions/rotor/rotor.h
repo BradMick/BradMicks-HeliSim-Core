@@ -156,6 +156,7 @@ double rotorMomentumSolver(const Heli& heli, const Rotor& rotor, double omega, d
     const RotorFlapping& flap, const Vec3& rVec, const Vec3& fVec);
 InducedFlow rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
     double bladeVel, double v_75, double k, const Airfoil& airfoil, double mach, double ground);
+Vec3 rotorWakeSolver(const Heli& heli, const InterpGrid& down, const InterpGrid& aft);
 
 }
 
