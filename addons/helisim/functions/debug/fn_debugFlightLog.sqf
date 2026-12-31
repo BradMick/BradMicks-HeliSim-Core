@@ -56,7 +56,7 @@ private _sysVars = [];
 
 private _cols = [
     "t", "id", "type",
-    "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "pressHpa", "rho", "dewC", "gustKts", "rainMmH", "rainC",
+    "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "pressHpa", "rho", "dewC", "windKts", "windFrom", "gustKts", "rainMmH", "rainC",
     "vsFpm", "pitch", "bank", "hdg", "betaG", "betaDeg",
     "pRateDps", "rRateDps", "yRateDps", "angAcc", "loadFactorG",
     "tq1", "tq2", "np1", "np2", "nr",
@@ -189,9 +189,10 @@ private _row = [
     ((_heli getVariable "bmkhs_radAlt") * METERS_TO_FEET) toFixed 1,
     //Pressure altitude and FAT as the environment solves them - already ft and deg C
     (_heli getVariable "bmkhs_barAlt") toFixed 1, (_heli getVariable "bmkhs_fat") toFixed 1,
-    //The air there: pressure hPa, density kg/m3, dew point deg C, and the gust on the wind, kt east|north|up
+    //The air there: pressure hPa, density kg/m3, dew point deg C, the steady wind, kt and the deg it blows from, and the gust on it, kt east|north|up
     (_heli getVariable "bmkhs_pressure") toFixed 1, (_heli getVariable "bmkhs_rho") toFixed 4,
     (_heli getVariable "bmkhs_dewPoint") toFixed 1,
+    ((_heli getVariable "bmkhs_windSpeed") * MPS_TO_KNOTS) toFixed 1, (_heli getVariable "bmkhs_windDirFrom") toFixed 0,
     ((_heli getVariable "bmkhs_velGustWorldSpace") apply {(_x * MPS_TO_KNOTS) toFixed 1}) joinString "|",
     //The rain: its rate, mm/h, and what it has taken off the FAT here, deg C
     bmkhs_envRainRate toFixed 1, (_heli getVariable "bmkhs_rainCooling") toFixed 1,

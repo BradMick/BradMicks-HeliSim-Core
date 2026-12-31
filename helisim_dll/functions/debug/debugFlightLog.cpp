@@ -137,7 +137,7 @@ void debugFlightLog(Heli& heli) {
     //builds them - none until those groups are ported
     const std::vector<std::string> cols = {
         "t", "id", "type",
-        "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "pressHpa", "rho", "dewC", "gustKts", "rainMmH", "rainC",
+        "kts", "gsKts", "altFt", "radAltFt", "baroAltFt", "fatC", "pressHpa", "rho", "dewC", "windKts", "windFrom", "gustKts", "rainMmH", "rainC",
         "vsFpm", "pitch", "bank", "hdg", "betaG", "betaDeg",
         "pRateDps", "rRateDps", "yRateDps", "angAcc", "loadFactorG",
         "tq1", "tq2", "np1", "np2", "nr",
@@ -191,8 +191,9 @@ void debugFlightLog(Heli& heli) {
         fixed(state.radAlt * METERS_TO_FEET, 1),
         //Pressure altitude and FAT as the environment solves them - already ft and deg C
         fixed(environment.barAlt, 1), fixed(environment.fat, 1),
-        //The air there: pressure hPa, density kg/m3, dew point deg C, and the gust on the wind, kt east|north|up
+        //The air there: pressure hPa, density kg/m3, dew point deg C, the steady wind, kt and the deg it blows from, and the gust on it, kt east|north|up
         fixed(environment.pressure, 1), fixed(environment.rho, 4), fixed(environment.dewPoint, 1),
+        fixed(environment.windSpeed * MPS_TO_KNOTS, 1), fixed(environment.windDirFrom, 0),
         vectorFixed(environment.velGustWorldSpace, MPS_TO_KNOTS, 1),
         //The rain: its rate, mm/h, and what it has taken off the FAT here, deg C
         fixed(weather.envRainRate, 1), fixed(environment.rainCooling, 1),
