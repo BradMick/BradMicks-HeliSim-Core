@@ -38,7 +38,7 @@ Needs Visual Studio with the v143 C++ toolset. Produces
 | `python/dev/` | the rig: the flight model outside the game, and the tools that fit an aircraft's tables to its real numbers. Each file opens with how to run it; the guide's "Refitting an aircraft, start to finish" gives the order, "The blade element rotor" its own |
 | `python/dev/fits/` | per aircraft: the fit record, and the targets file the whole-aircraft fit is solved against |
 | `docs/DLL_PORT_PLAN.md` | the C++ port: what is decided, its design, the order of work, and what is open |
-| `helisim_dll/check/` | the DLL's side of `python/dev/dllcheck.py`, which flies the DLL's rotor and the rig's together |
+| `helisim_dll/check/` | the DLL's side of `python/dev/dllcheck.py`, which flies the DLL's rotor and the rig's together, and of `dlltrim.py`, which trims the aircraft on the DLL's own code |
 | `TODO.md` | what is known and not built |
 
 Start with the guide. The two `.hpp` files are the authority on what each field

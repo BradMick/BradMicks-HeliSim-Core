@@ -1079,7 +1079,8 @@ python python/dev/torquefit.py %A% --log <log>
 
 The side force moves the trim and so the torque: run the last two again until nothing moves past the third decimal. Do the airframe first, the
 tail rotor's rigging, the fuselage and the fin, so the corrections are not fitted round a fault in it. Run them again after anything that moves the trim.
-`torquefit.py --check` reads the pack as it is. `ratefit.py`, `rotortables.py`, `tailfit.py` and `windtunnel.py` are the simple rotor's: they work on tables this rotor has not got.
+`torquefit.py --check` reads the pack as it is. `dlltrim.py --targets <file> --config <the pack's file with class BMKHS_HeliSim>` gives the nose, stick and
+torque in level flight and with the collective down from the DLL's own code, with none of the rig's flight model. `ratefit.py`, `rotortables.py`, `tailfit.py` and `windtunnel.py` are the simple rotor's: they work on tables this rotor has not got.
 
 **Drawing the blades.** `[_heli, _rotorIndex, _psi] call bmkhs_fnc_rotorBladeAngles` gives one blade's flap angle and pitch, deg, at its azimuth from the
 tail along the rotation. Arma's `animate` and `animateSource` go to every machine, so a pack that moves blades with it every frame does so in single player only.
