@@ -63,8 +63,8 @@ if (!_isPlaying) then {
     _cyclicFwdAft      = 0.0;
     _cyclicLeftRight   = 0.0;
 };
-//Freelook has the mouse
-if (freeLook) then {
+//The mouse is on the camera, not the controls
+if (call bmkhs_fnc_inputMouseOnCamera) then {
     if (bmkhs_pitchScheme == "mouse") then { _cyclicFwdAft    = 0.0 };
     if (bmkhs_rollScheme  == "mouse") then { _cyclicLeftRight = 0.0 };
     if (bmkhs_pedalScheme == "mouse") then { _pedalLeftRight  = 0.0 };

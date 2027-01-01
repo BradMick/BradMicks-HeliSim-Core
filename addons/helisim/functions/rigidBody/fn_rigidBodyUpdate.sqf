@@ -28,6 +28,9 @@ Description:
     _ROLL / _YAW, the speed inside RIGID_BODY_SPEED_MAX, and a frame whose
     result is not a number is thrown away and the aircraft handed to Arma.
 
+    Moved or turned by Zeus, it goes on from where it was put
+    (bmkhs_fnc_rigidBodyMoved).
+
     Called once a frame, after every force of the frame.
 
 Parameters:
@@ -42,6 +45,9 @@ Author:
 #include "\bmkhs_helisim\functions\core\core.hpp"
 
 params ["_heli"];
+
+//The wheels have read it
+_heli setVariable ["bmkhs_rigidBodyMoved", false];
 
 //Arma's while held on its wheels, on the ground without wheels, and for RIGID_BODY_CONTACT_TIME after a contact
 //(bmkhs_fnc_rigidBodyContact)

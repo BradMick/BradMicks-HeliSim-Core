@@ -68,14 +68,17 @@ _heli setVariable ["bmkhs_kbHeliCollectiveLowerOut", 0.0];
 //Proportional collective
 _heli setVariable ["bmkhs_propCollState",     "off"];   //off | standby | ground | climb | descend | level | hold | cruise | lowering | direct
 _heli setVariable ["bmkhs_propCollLever",     0.0];     //where it has the lever
+_heli setVariable ["bmkhs_propCollLagged",    0.0];     //the lever as the torque has it, PROPCOLL_TQ_LAG behind
 _heli setVariable ["bmkhs_propCollCmd",       0.0];     //climb asked for, m/s
 _heli setVariable ["bmkhs_propCollClimbPrev", 0.0];     //climb last frame, m/s
 _heli setVariable ["bmkhs_propCollPress",     0.0];     //the lever when the key went down
 _heli setVariable ["bmkhs_propCollLevelTime", 0.0];     //s leveling off
 _heli setVariable ["bmkhs_propCollSlow",      true];    //slow enough to hold a height
 _heli setVariable ["bmkhs_propCollHeight",    0.0];     //the height held, m AGL
+_heli setVariable ["bmkhs_propCollRising",    false];   //off the ground or climbing on the key, and not yet leveled
 _heli setVariable ["bmkhs_propCollBank",      0.0];     //lever added for the bank
-_heli setVariable ["bmkhs_propCollRoom",      1.0];     //room to the nearest continuous limit, in bands of it
+_heli setVariable ["bmkhs_propCollRoom",      1.0];     //room to the limit that stops the lever, in bands of it
+_heli setVariable ["bmkhs_propCollWindows",   createHashMap];   //the time used over each limit: [s, run out] by tier
 
 //Rate command resting: the FMC has the axis
 _heli setVariable ["bmkhs_rateCommandPitchRest", false];

@@ -359,6 +359,7 @@
 #define RIGID_BODY_RATE_MAX_PITCH     240.0   //deg/s
 #define RIGID_BODY_RATE_MAX_ROLL      240.0   //deg/s
 #define RIGID_BODY_RATE_MAX_YAW       240.0    //deg/s
+#define RIGID_BODY_MOVED_SPEED        10.0    //m/s - moved by Zeus while slower than this it is stopped where it was put
 #define RIGID_BODY_SPEED_MAX          128.6   //m/s, 250 kt - the rotor and drag tables stop at 180 kt
 //RATE COMMAND, keyboard and mouse cyclic, and the pedal under auto pedal. The control commands a rate and
 //releasing it holds the attitude. It is driven from the error between the commanded rate and the measured body rate.
@@ -384,8 +385,8 @@
 #define AUTOTAXI_BLEND_FT             50.0    //ft AGL - by here a rolling takeoff's forward key, and a pedal held through lift-off, is all the air's rate
 
 //PROPORTIONAL COLLECTIVE, the keyboard's: a key is a climb rate, held inside the engines' continuous limits.
-#define PROPCOLL_CLIMB                2.54    //m/s - 500 fpm, up or down
-#define PROPCOLL_CLIMB_ACC            2.54    //m/s2 - the climb asked for is reached, and left, in 1 s
+#define PROPCOLL_CLIMB                5.08    //m/s - 1000 fpm, up or down
+#define PROPCOLL_CLIMB_ACC            2.54    //m/s2 - the climb asked for is reached, and left, in 2 s
 #define PROPCOLL_KP                   2.0     //m/s2 of lift per m/s off the climb asked for
 #define PROPCOLL_KI                   1.0     //and per m/s off it, each second
 #define PROPCOLL_ACC_MIN              5.0     //m/s2 per unit of lever - the least the rotor is taken to give
@@ -397,11 +398,17 @@
 #define PROPCOLL_HOLD_OUT_KTS         40.0    //kt ground speed - the height held is let go
 #define PROPCOLL_HOLD_IN_KTS          35.0    //and under this held again
 #define PROPCOLL_HOLD_GAIN            0.5     //m/s of climb per m off the height
+#define PROPCOLL_RISING_ACC           1.27    //m/s2 - slow, how fast a climb is taken off as the key is let go
 #define PROPCOLL_TURN_RATE            3.0     //deg/s - standard rate, past its bank no more lift is added
+#define PROPCOLL_TQ_LAG               0.5     //s the torque trails the lever by (UH-60, 2026-12-27 23:02 log)
 #define PROPCOLL_TQ_BAND              0.10    //share of a limit inside which the lever rises slower
 #define PROPCOLL_TGT_BAND             0.05
 #define PROPCOLL_NG_BAND              0.02
 #define PROPCOLL_LIMIT_RATE           0.1     //lever/s a band from the limit, up under it and down over it
+#define PROPCOLL_WINDOW_MIN           150.0   //s - time allowed over a limit is used from this long up; a shorter transient is not
+#define PROPCOLL_WINDOW_LEAD          20.0    //s before a window runs out that the lever starts down
+#define PROPCOLL_WINDOW_EASE          0.01    //lever/s, down out of a window that has run out
+#define PROPCOLL_WINDOW_UNDER         0.01    //share of a limit it stays under it by, its window run out or nothing allowed over it
 #define PROPCOLL_DROP_MAX             1.0     //lever/s, no engine driving the rotor
 #define PROPCOLL_DROP_PER             4.0     //lever/s per unit of lever still to go
 #define PROPCOLL_DROP_MIN             0.2

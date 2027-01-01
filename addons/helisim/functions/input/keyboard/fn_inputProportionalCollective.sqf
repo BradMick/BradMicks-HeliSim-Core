@@ -4,8 +4,16 @@ Function: bmkhs_fnc_inputProportionalCollective
 Description:
     The keyboard's proportional collective: a held key asks for a climb or a
     descent of PROPCOLL_CLIMB and the lever is moved to give it, inside the
-    engines' continuous limits. Released, the aircraft levels off - slow, it
-    holds its height; fast, the lever stays where it is.
+    engines' limits. Released, the aircraft levels off - slow, it holds its
+    height; fast, the lever stays where it is.
+
+    A limit that may be exceeded for PROPCOLL_WINDOW_MIN or more does not stop
+    the lever until that time is used; the first that allows less does. Its time
+    used, the lever comes back under it, and the time returns second for second.
+
+    The torque trails the lever, so its limit is met on the torque the lever is
+    heading for: the reading, by what the main rotors' drag tables give for the
+    lever over what they gave for it PROPCOLL_TQ_LAG ago.
 
     bmkhs_propCollState:
         off       not in use
@@ -49,6 +57,7 @@ private _climbPrev = _heli getVariable "bmkhs_propCollClimbPrev";
 if (_was in ["off", "standby"]) then {
     _lever     = _heli getVariable "bmkhs_collectiveOutput";
     _climbPrev = _climb;
+    _heli setVariable ["bmkhs_propCollLagged", _lever];
 };
 
 //Under this speed the height is held
@@ -89,6 +98,25 @@ if (_state != _was) then {
     if (_state == "level") then { _heli setVariable ["bmkhs_propCollLevelTime", 0.0] };
 };
 
+//Slow, off the ground or let go of the up key, until it has leveled: the height goes up with the aircraft until the climb stops, so what is held
+//is where it leveled, and it is never pulled down. Coming down ends it, so a landing is left alone
+private _rising = _heli getVariable "bmkhs_propCollRising";
+if (_state in ["ground", "climb"]) then { _rising = true };
+if (_state in ["descend", "standby"] || {!_slow}) then { _rising = false };
+if (_rising && {_state == "level"}) then {
+    _state = "hold";
+    //From the climb there is, not the one the key was still asking for
+    _cmd = _cmd min (_climb max 0.0);
+    _heli setVariable ["bmkhs_propCollHeight", _heightAgl];
+};
+private _leveling = _rising && {_state == "hold"};
+if (_leveling) then {
+    private _height = (_heli getVariable "bmkhs_propCollHeight") max _heightAgl;
+    _heli setVariable ["bmkhs_propCollHeight", _height];
+    if (_cmd == 0.0 && {abs _climb < PROPCOLL_LEVEL_CLIMB} && {(_height - _heightAgl) < PROPCOLL_LEVEL_CLIMB}) then { _rising = false; _leveling = false };
+};
+_heli setVariable ["bmkhs_propCollRising", _rising];
+
 //Level: slow, the height is captured where the climb stops; fast, the lever stays there
 if (_state == "level") then {
     private _levelTime = (_heli getVariable "bmkhs_propCollLevelTime") + _deltaTime;
@@ -113,6 +141,12 @@ private _coll  = ((_heli getVariable "bmkhs_fltCtrlCollOut") max 0.0) min 1.0;
 private _low   = (_coll - PROPCOLL_SLOPE_STEP) max 0.0;
 private _high  = (_coll + PROPCOLL_SLOPE_STEP) min 1.0;
 private _lift  = 0.0;
+//The rotors' drag at the lever and at the one the torque has yet to leave
+private _lagged = _heli getVariable "bmkhs_propCollLagged";
+_lagged = _lagged + (_lever - _lagged) * (1.0 - exp (0.0 - _deltaTime / PROPCOLL_TQ_LAG));
+_heli setVariable ["bmkhs_propCollLagged", _lagged];
+private _dragLever  = 0.0;
+private _dragLagged = 0.0;
 {
     if ((_x get "type") == MAIN) then {
         private _map      = _x get "controlMap";
@@ -121,19 +155,29 @@ private _lift  = 0.0;
             private _tableKey = if (_map isEqualTo []) then { _this } else { ([_map, _this] call bmkhs_fnc_mathLinearInterp) select 1 };
             [_table, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D
         };
+        private _dragTable = _x get "dragCoefTable";
+        private _dragCoef  = {
+            private _tableKey = if (_map isEqualTo []) then { _this } else { ([_map, _this] call bmkhs_fnc_mathLinearInterp) select 1 };
+            [_dragTable, _tableKey, _velXY] call bmkhs_fnc_mathLinearInterp2D
+        };
+        _dragLever  = _dragLever  + (_lever  call _dragCoef);
+        _dragLagged = _dragLagged + (_lagged call _dragCoef);
         private _bladeVel = (2.0 * pi) * (((_heli getVariable "bmkhs_xmsnOutputRpm") / (_x get "gearRatio")) / 60.0) * (_x get "bladeRadius") * 0.75;
         private _bladeDyn = 0.5 * (_heli getVariable "bmkhs_rho") * (_x get "bladeRadius") * (_x get "bladeChord") * (_bladeVel * _bladeVel);
         _lift = _lift + ((_x get "numBlades") * _bladeDyn * (((_high call _liftCoef) - (_low call _liftCoef)) / (_high - _low)));
     };
 } forEach (_heli getVariable "bmkhs_simpleRotors");
+private _ahead       = if (_dragLagged > 0.0) then { _dragLever / _dragLagged } else { 1.0 };
 private _accPerLever = (_lift / ((_heli getVariable "bmkhs_gwt") max 1.0)) max PROPCOLL_ACC_MIN;
 
 /////////////////////////////////////////////////////////////////////////////////////////////
-// Continuous limits    /////////////////////////////////////////////////////////////////////
+// Limits               /////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
-//The least room to a first book limit on any engine driving the rotor, in bands of it: 1 and over is clear of it, 0 is on it
-private _single = _heli getVariable "bmkhs_isSingleEng";
-private _room   = 1.0;
+//The least room to the limit that stops the lever, on any engine driving the rotor, in bands of it: 1 and over is clear of it, 0 is on it
+private _single  = _heli getVariable "bmkhs_isSingleEng";
+private _windows = _heli getVariable "bmkhs_propCollWindows";
+private _room    = 1.0;
+private _easing  = false;
 {
     private _index  = _x;
     private _engine = _engines select _index;
@@ -141,8 +185,38 @@ private _room   = 1.0;
         _x params ["_limitKey", "_reading", "_band"];
         private _tiers = _engine get _limitKey;
         if (_tiers isNotEqualTo []) then {
-            private _limit = (_tiers select 0) select 0;
-            _room = _room min ((1.0 - (((_heli getVariable _reading) select _index) / _limit)) / _band);
+            private _value = (_heli getVariable _reading) select _index;
+            private _last  = (count _tiers) - 1;
+            private _clock = _windows getOrDefault [format ["%1%2", _reading, _index], [], true];
+            while { count _clock <= _last } do { _clock pushBack [0.0, false] };
+
+            //The time used in each tier, and the first tier that stops the lever
+            private _stop = -1;
+            {
+                _x params ["_limit", "_seconds"];
+                (_clock select _forEachIndex) params ["_used", "_spent"];
+                private _ceiling = if (_forEachIndex == _last) then { 1e10 } else { (_tiers select (_forEachIndex + 1)) select 0 };
+                if (_value > _limit) then {
+                    if (_value <= _ceiling) then { _used = (_used + _deltaTime) min _seconds };
+                    _spent = _spent || {_used >= (_seconds - PROPCOLL_WINDOW_LEAD)};
+                } else {
+                    _used  = (_used - _deltaTime) max 0.0;
+                    _spent = _spent && {_used > 0.0};
+                };
+                _clock set [_forEachIndex, [_used, _spent]];
+                if (_stop < 0 && {_spent || {_seconds < PROPCOLL_WINDOW_MIN}}) then { _stop = _forEachIndex };
+            } forEach _tiers;
+            if (_stop < 0) then { _stop = _last };
+
+            (_tiers select _stop) params ["_line", "_allowed"];
+            private _runOut = _allowed >= PROPCOLL_WINDOW_MIN && {(_clock select _stop) select 1};
+            if (_runOut || {_stop > 0 && {_allowed <= 0}}) then { _line = _line * (1.0 - PROPCOLL_WINDOW_UNDER) };
+            if (_reading == "bmkhs_engPctTq") then { _value = _value * _ahead };
+            private _left = (1.0 - (_value / _line)) / _band;
+            if (_left < _room) then {
+                _room   = _left;
+                _easing = _runOut;
+            };
         };
     } forEach [
          [["tqLimits",  "tqLimitsSe"]  select _single, "bmkhs_engPctTq", PROPCOLL_TQ_BAND]
@@ -166,7 +240,7 @@ if (_state in ["climb", "descend", "level", "hold"]) then {
         default         { 0.0 };
     };
     private _cmdPrev = _cmd;
-    private _cmdStep = PROPCOLL_CLIMB_ACC * _deltaTime;
+    private _cmdStep = ([PROPCOLL_CLIMB_ACC, PROPCOLL_RISING_ACC] select _leveling) * _deltaTime;
     _cmd  = _cmd + (((_want - _cmd) max (0.0 - _cmdStep)) min _cmdStep);
     _step = ((PROPCOLL_KI * (_cmd - _climb) * _deltaTime) + (PROPCOLL_KP * ((_cmd - _cmdPrev) - (_climb - _climbPrev)))) / _accPerLever;
 
@@ -191,9 +265,9 @@ if (_state == "cruise") then {
     _step = ((_bankLift - _bank) max (0.0 - _stepMax)) min _stepMax;
 };
 
-//Inside a band of a limit the lever rises slower, not at all on it, and comes down over it
+//Inside a band of a limit the lever rises slower, not at all on it, and comes down over it - slowly out of a window that has run out
 if (_driving isNotEqualTo [] && {_state != "standby"} && {_room < 1.0}) then {
-    _step = _step min (((_room * PROPCOLL_LIMIT_RATE) max (0.0 - PROPCOLL_KEY_RATE)) * _deltaTime);
+    _step = _step min (((_room * PROPCOLL_LIMIT_RATE) max (0.0 - ([PROPCOLL_KEY_RATE, PROPCOLL_WINDOW_EASE] select _easing))) * _deltaTime);
 };
 
 //No engine: down fast, easing onto the bottom
