@@ -20,6 +20,7 @@
 #define SYS_TGB_DMG_THRESH   0.85
 #define SYS_FCR_DMG_THRESH   0.85
 #define SYS_STAB_DMG_THRESH  0.85
+#define SYS_RTR_LOCK_TOL        0.005   //the main rotor's hitpoint this far off the lock's 0.9 was changed by something else
 #define SYS_HYD_DMG_THRESH   0.85
 #define SYS_ASE_DMG_THRESH   0.85
 #define SYS_SIGHT_DMG_THRESH 0.85

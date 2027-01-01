@@ -36,6 +36,13 @@ private _useSystems  = _heli getVariable ["bmkhs_useSystems", false];
 
 
 if (local _heli) then {
+    //The lock off the main rotor's hitpoint, and the damage it had back on it
+    private _unlockRotor = {
+        if (_heli getVariable "bmkhs_shiftLocked") then {
+            _heli setVariable ["bmkhs_shiftLocked", false];
+            [_heli, "mainRotor", _heli getVariable "bmkhs_rtrLockDmg"] call bmkhs_fnc_damageSet;
+        };
+    };
 
     /*
     if (([_heli, "mainRotor"] call bmkhs_fnc_damageGet) < 1.0) then {
@@ -115,15 +122,28 @@ if (local _heli) then {
         };
         if (_allOff && _rtrRPM < 0.1) then { //prevents player holding shift causing Rotor spinning
             _heli engineOn false;
-            [_heli, "mainRotor", 0.9] call bmkhs_fnc_damageSet;
-            if (!_shiftLocked) then {
-                _heli setVariable ["bmkhs_shiftLocked", true];
+            private _rtrDmg = [_heli, "mainRotor"] call bmkhs_fnc_damageGet;
+            if (_rtrDmg >= 1.0) then {
+                //Destroyed: it cannot turn, and stays so until it is repaired
+                _heli setVariable ["bmkhs_shiftLocked", false];
+            } else {
+                //Its own damage is kept while the lock has the hitpoint. Off 0.9 with the lock on, it has been hit or repaired
+                private _off = _rtrDmg - 0.9;
+                if (!_shiftLocked || {_off < -SYS_RTR_LOCK_TOL}) then {
+                    _heli setVariable ["bmkhs_rtrLockDmg", _rtrDmg];
+                } else {
+                    if (_off > SYS_RTR_LOCK_TOL) then { _heli setVariable ["bmkhs_rtrLockDmg", ((_heli getVariable "bmkhs_rtrLockDmg") + _off) min 1.0] };
+                };
+                if ((_heli getVariable "bmkhs_rtrLockDmg") >= 1.0) then {
+                    _heli setVariable ["bmkhs_shiftLocked", false];
+                    [_heli, "mainRotor", 1.0] call bmkhs_fnc_damageSet;
+                } else {
+                    _heli setVariable ["bmkhs_shiftLocked", true];
+                    [_heli, "mainRotor", 0.9] call bmkhs_fnc_damageSet;
+                };
             };
         } else {
-            if (_shiftLocked) then {
-                _heli setVariable ["bmkhs_shiftLocked", false];
-                [_heli, "mainRotor", 0] call bmkhs_fnc_damageSet;
-            };
+            call _unlockRotor;
         };
     } else {
         //No start procedure to wait for, so Arma's own start is the signal - the player
@@ -200,10 +220,7 @@ if (local _heli) then {
                 };
             } forEach _engState;
         };
-        if (_shiftLocked) then {
-            _heli setVariable ["bmkhs_shiftLocked", false];
-            [_heli, "mainRotor", 0] call bmkhs_fnc_damageSet;
-        };
+        call _unlockRotor;
     };
 };
 

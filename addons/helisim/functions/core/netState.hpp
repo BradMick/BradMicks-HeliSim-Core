@@ -60,6 +60,7 @@
     "bmkhs_engSlipWait", \
     "bmkhs_engSlipDepth", \
     "bmkhs_shiftLocked", \
+    "bmkhs_rtrLockDmg", \
     "bmkhs_xmsnOutputRpm", \
     "bmkhs_xmsnDeltaRpm", \
     "bmkhs_reqEngTorque", \

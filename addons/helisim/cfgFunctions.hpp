@@ -186,6 +186,7 @@ class CfgFunctions
             class inputCenterTrimMode {R;};
             class inputControlHandle {R;};
             class inputWrite {R;};
+            class inputMouseOnCamera {R;};
             class inputRead {R;};
             class inputUpdate {R;};
             class inputGetInterp {R;};
@@ -280,6 +281,7 @@ class CfgFunctions
         class rigidBody {
             file = "\bmkhs_helisim\functions\rigidBody";
             class rigidBodyContact {R;};
+            class rigidBodyMoved {R;};
             class rigidBodyUpdate {R;};
             class rigidBodyVariables {R;};
         };

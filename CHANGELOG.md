@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.6.1.2
+
+- **A shutdown no longer repairs the main rotor.** The lock that keeps a stopped rotor from being spun up holds its hitpoint at 0.9, and set it to 0 as it let go,
+  so a destroyed rotor came back whole. Its own damage is kept through the lock and put back, and a destroyed one is never locked. With systems on (`engineUpdate`).
+  A destroyed rotor through a shutdown flown on 1.6.2's DLL with the UH-60, 2026-12-28; on 1.6.1.2 NOT FLOWN.
+- **An aircraft can be moved by Zeus.** Core wrote its own position back every frame, so a drag snapped back to where it started. Arma's `CuratorObjectEdited` event now tells
+  Core when Zeus moves or turns one, and it goes on from where it was put, parked or flying. It works with Zeus on another machine. The RPT says `[BMKHS] MOVED`. A mission
+  script that moves an aircraft calls `bmkhs_fnc_rigidBodyMoved`. NOT FLOWN.
+- **The proportional collective uses the time a limit allows.** It stopped at the first line of every limit. A limit that may be exceeded for 2.5 minutes or more no longer
+  stops it; the first that allows less does, torque, TGT or Ng. 20 s before the time runs out the lever eases back under the line, and the time returns as long as the aircraft
+  stays under it. Every aircraft's own tables. The flight director still stops at the first torque line (`inputProportionalCollective`). Flown on 1.6.2 with the UH-60,
+  2026-12-27; on 1.6.1.2 NOT FLOWN.
+- **The proportional collective climbs and descends at 1000 fpm,** in place of 500, and no longer runs past the torque limit. The torque trails the lever by about half a
+  second, so the limit is met on the torque the lever is heading for, from the rotor's drag table. Flown on 1.6.2 with the UH-60, 2026-12-28: 111% at the most; the stop
+  at 120% itself was not reached. On 1.6.1.2 flown on the H-60, 2027-01-01: 938 fpm, 112% at the most.
+- **The proportional collective holds the height it levels at,** off the ground or let go of the up key, under 35 kt. It took the height as the skids left the ground, or
+  late, already sinking (`inputProportionalCollective`). Flown on the H-60, 2027-01-01.
+- **The mouse no longer flies the aircraft from the pilot's fullscreen camera.** It aims the camera, and the cyclic and pedals are at rest on any axis the mouse has, as in freelook (`inputMouseOnCamera`, new, for `inputRead` and `inputAnalogHandler`).
+  The keys and a HOTAS still fly. Flown on the H-60, 2027-01-01.
+- No pack needs a change.
+
 ## 1.6.1.1
 
 ### Low frame rates

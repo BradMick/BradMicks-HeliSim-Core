@@ -5,7 +5,7 @@ Description:
     Runs the wheels each frame. Forces only; the pose is held only while the
     aircraft is not free to move - loading in, under time acceleration, idle with
     nobody aboard, or asleep on all wheels with the brake on and the collective
-    down. Never reads and writes angular velocity while it is free: that throws
+    down - until Zeus moves it. Never reads and writes angular velocity while it is free: that throws
     away the moments from every addForce. While Core's rigid body has the
     aircraft, the wheels work from its velocity and rates.
 
@@ -79,7 +79,8 @@ if (_steady >= 0.0) then {
     _heli setVariable ["bmkhs_suspLoadSteady", _steady];
 };
 
-if (_isHeld && {_timeAccel || _idle || _steady >= 0.0 || {_brake && _collDown && !_moved}}) exitWith {
+//Moved by Zeus: let go, to settle where it is
+if (_isHeld && {!(_heli getVariable "bmkhs_rigidBodyMoved")} && {_timeAccel || _idle || _steady >= 0.0 || {_brake && _collDown && !_moved}}) exitWith {
     //The velocities PhysX gave it since the last hold - what is pushing on a held aircraft
     if (bmkhs_flightLog && {time - (_heli getVariable "bmkhs_suspHeldLogged") >= 1.0}) then {
         _heli setVariable ["bmkhs_suspHeldLogged", time];
