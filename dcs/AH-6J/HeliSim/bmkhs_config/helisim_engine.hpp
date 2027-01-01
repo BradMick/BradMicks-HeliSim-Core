@@ -157,7 +157,7 @@
             //Compressor turbine - stations 4 -> 4.5. Drives the compressor, steps Ng; TGT is read here.
             class CompressorTurbine {
                 turbineEfficiency = 0.88;
-                spoolInertia      = 5.0; //how fast Ng answers a torque change
+                spoolInertia      = 3.5; //how fast Ng answers a torque change
             };
 
             //The free turbine - stations 4.5 -> 5. Np is state with its own torque balance.
@@ -172,18 +172,18 @@
             class Governor {
                 //Minimum fuel the power lever schedules.
                 fuelIdle = 0.464;        //settles Ng at 0.64 - compressor_map.py (Ng 0.6405, 443 C)
-                fuelFly  = 3.136;        //WIDE OPEN - the governor cuts back from here
+                fuelFly  = 3.6;          //WIDE OPEN - the governor cuts back from here
 
                 //Fuel metered at light-off as a fraction of idle fuel. Sets the start PEAK.
                 startFuelBase = 0.06;     //keeps the start peak under 749 C in every Core environment, lever to IDLE at once (rig worst 717 C, Central Asia Summer; 634 C standard day) - not fitted to OH-6A start data
 
-                ffwdGain = 1.00;         //collective anticipation - the load demand spindle
+                ffwdGain = 4.00;         //collective anticipation - the load demand spindle
 
                 leverTravelTime = 15.0;   //seconds, idle to fly - the fuel ramp, Np and the lever animation
                 loadShareGain   = 8.0;   //how hard an engine below its matched partners trims up to them
 
                 //Np governor, {kp, ki, kd, ki_clamp}.
-                pid[] = {80.0000, 40.0000, 0.0000, 0.0750};
+                pid[] = {80.0000, 40.0000, 0.0000, 3.0000};
 
                 gate[] = {};             //nothing gates it - no systems modelled here
             };

@@ -1,54 +1,106 @@
 /////////////////////////////////////////////////////////////////////////////////////////////
 // Rotors - Blade Element Theory ////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
-//Per-rotor arrays, index 0 = main, 1 = tail. Core reads numRotors and loops.
-//Model shaping - inflow, flap dynamics, damping - stays in Core.
-//TODO(AH6J): the OH-6A pack's, which are the Bo 105's blade element rotors (the EC665 Tiger's) as a placeholder.
+//Core reads numRotors and loops. What each row is: AIRCRAFT_GUIDE, "The blade element rotor".
 
-    numRotors            = 2;
-    rotorType[]          = {0,      1};          //0 = main, 1 = tail
-    rotorDirection[]     = {0,      0};          //0 = ccw, 1 = cw
-    rotorNumBlades[]     = {4,      4};
-    rotorNumElements[]   = {4.0,    4.0};
-    rotorMastLength[]    = {0.70,   -0.87};   //m
-    rotorGearRatio[]     = {12.612, 2.112};   //6016 rpm engine / 477 main, 2848 tail
+    //rotor speed, of 100%: normal low, normal high, high rotor, maximum
+    nrLimits[] = {0.95, 1.00, 1.05, 1.065};
 
-    //Hub position and disc orientation in model space. Where the mast sits and which way
-    //the disc faces is pure airframe geometry.
-    rotorPivot[]         = {
-                            { 0.00,  2.06,  0.000}    //main hub, m
-                          , { 0.00, -6.98, -0.075}    //tail hub, m
-                          };
-    rotorRotation[]      = {
-                            {0.0,  0.0, 0.0}          //main disc, deg
-                          , {0.0, 90.0, 0.0}          //tail disc, deg
-                          };
+    numRotors = 2;
+    class Rotors {
+        class Rotor01 {
+            type             = "main";
+            direction        = "ccw";
+            damageRole       = "mainRotor";
+            animSource       = "rotorH";
+            numBlades        = 5;
+            pivot[]          = {0.000, -0.019, 0.601}; //m
+            rotation[]       = {-3.0, 0.0, 0.0};       //deg
+            mastLength       = 0.358;     //m
+            gearRatio        = 12.612;
 
-    //Flap response time constants, {longitudinal, lateral} per rotor. These follow from
-    //blade inertia and hinge offset, so they belong to the airframe.
-    rotorFlapTimeConst[] = {
-                            {2.0, 3.0}                //main
-                          , {0.5, 0.5}                //tail
-                          };
-    rotorAirfoil[]       = {"NACA 4418", "NACA 0012"};   //section name, see helisim_airfoils.hpp
-    rotorBladeCutout[]   = {1.15,   0.15};    //m, root cutout
-    rotorBladeLength[]   = {7.315,  1.402};  //m
-    rotorBladeChord[]    = {0.533,  0.253};  //m
-    rotorBladeTwist[]    = {-9,     -8};        //deg
-    rotorBladeMass[]     = {72.108, 5.131}; //kg
-    rotorDelta3[]        = {0.5,    0.5};      //pitch-flap coupling
+            airfoil          = "AH-6J Main Rotor Table";
+            bladeRadius      = 4.168;     //m
+            bladeChord       = 0.1715;    //m
+            bladeMass        = 12.610;    //kg
+            bladeRootAngle   = 6.75;      //deg
+            bladeTwist       = -9;        //deg
+            hingeOffsetRatio = 0.032;     //of bladeRadius
+            droopAngle       = 3.0;       //deg
+            delta3           = 0.0;       //deg per deg
 
-    //Blade pitch ranges - min / mid / max, deg
-    rotorPitchMin[]      = {-10,    0};
-    rotorPitchMid[]      = {0,      0};
-    rotorPitchMax[]      = {20,     0};
-    rotorRollMin[]       = {-10.5,  0};
-    rotorRollMid[]       = {0,      0};
-    rotorRollMax[]       = {7,      0};
-    rotorCollMin[]       = {1,      -15};
-    rotorCollMid[]       = {0,      0};
-    rotorCollMax[]       = {19,     27};
+            pitchMin         =  -7.0;     //deg
+            pitchMax         =  17.0;
+            rollMin          =  -8.5;
+            rollMax          =   5.5;
+            collMin          =   0.0;
+            collMax          =  14.3;
 
-    //Model bindings - the aircraft must provide these selections
-    rotorAnimSource[]    = {"rotorH",       "rotorV"};
-    rotorHitPoint[]      = {"hithrotor",    "hitvrotor"};
+            pitchRate        = 90;        //deg/s
+            rollRate         = 105;
+
+            groundEffect     = 2.6367;
+
+            //kt, factor
+            torqueCorrection[] =
+            {
+             {  0, 1.0017}
+            ,{ 10, 0.9718}
+            ,{ 20, 0.9214}
+            ,{ 30, 0.8549}
+            ,{ 40, 0.7491}
+            ,{ 50, 0.7247}
+            ,{ 60, 0.6952}
+            ,{ 70, 0.6376}
+            ,{ 80, 0.6499}
+            ,{ 90, 0.6589}
+            ,{100, 0.7320}
+            ,{110, 0.7172}
+            ,{120, 0.7913}
+            ,{130, 0.8562}
+            };
+            sideForceHeight  = 0.000;    //m
+            //kt, share
+            sideForceCorrection[] =
+            {
+             {  0, 0.23830}
+            ,{ 40, 0.83434}
+            ,{ 70, 0.70473}
+            ,{ 90, 0.68169}
+            ,{100, 0.70958}
+            ,{120, 0.75645}
+            ,{130, 0.79936}
+            };
+        };
+
+        class Rotor02 {
+            type             = "tail";
+            direction        = "ccw";
+            damageRole       = "tailRotor";
+            animSource       = "rotorV";
+            numBlades        = 2;
+            pivot[]          = {0.000, -4.900, 0.059}; //m
+            rotation[]       = {0.0, 90.0, 0.0};         //deg
+            mastLength       = -0.260;    //m
+            gearRatio        = 2.112;
+
+            airfoil          = "NACA 0012 Mach Table";
+            bladeRadius      = 0.724;     //m
+            bladeChord       = 0.1346;    //m
+            bladeMass        = 0.500;     //kg
+            bladeRootAngle   = 0.0;       //deg
+            bladeTwist       = -8.6;      //deg
+            hingeOffsetRatio = 0.0;       //of bladeRadius
+            droopAngle       = 0.0;       //deg
+            delta3           = 0.5;       //deg per deg
+
+            pitchMin         =   0.0;     //deg
+            pitchMax         =   0.0;
+            rollMin          =   0.0;
+            rollMax          =   0.0;
+            collMin          = -13.0;
+            collMax          =  27.0;
+
+            yawRate          = 60;        //deg/s
+        };
+    };

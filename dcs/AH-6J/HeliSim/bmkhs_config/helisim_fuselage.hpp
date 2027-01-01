@@ -20,20 +20,17 @@
     fmPlacement[]   = {0, 0.000, 0.000, 0.000, -0.708, -1.326, 0.000};
     numElements     = 1;
     chordLinePos    = 0.50;
-    //Front drag 0.775 at 0 ft, calculated 2026-12-28: puts the nose at the mast's tilt, 3.0 deg down, at max range speed, 94 kt (trim6.py). Flown in Arma 2026-12-28.
-    //The rows above 0 ft are stand-ins: that value raised as the AH-64D's fitted
-    //rows rise over its own 0 ft row (+20.9, +28.3, +38.7, +54.9 %).
     class FuselagePanels {
         class FuselagePanel01 {
             name   = "fuselageFront";
             facing = "forward";
             dragCoefTable[] =
             {
-             {   0, 0.775}
-            ,{2000, 0.937}
-            ,{4000, 0.994}
-            ,{6000, 1.075}
-            ,{8000, 1.200}
+             {   0, 0.742}
+            ,{2000, 0.897}
+            ,{4000, 0.952}
+            ,{6000, 1.029}
+            ,{8000, 1.149}
             };
             panels[] =
             {

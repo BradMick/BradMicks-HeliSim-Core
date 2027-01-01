@@ -1,5 +1,5 @@
 # AH-6J - the numbers the pack is fitted to. Pack: D:\bmkhs_ah6j, on RHS's Little Bird.
-# Read by trim6.py, windtunnel.py, ratefit.py, rotortables.py, sidefit.py and tailfit.py (--targets).
+# Read by trim6.py, sidefit.py, torquefit.py, loopbench.py and dlltrim.py (--targets).
 # A "-" is a number the data does not give; nothing is solved against it.
 # Torque: level flight, sea level, 3,000 lb, the user's, 2026-12-17. The figures are for 20 C, not 15: used as they are.
 # Hovers: the user's, OGE, sea level, 15 C. The hover's bank, the nose and the stick are the OH-6A's (oh6a_targets.txt, NASA CR-3144), the
@@ -22,27 +22,33 @@ curve = 0:47 10:44 20:38 30:32 40:27 50:26 60:26 70:26 80:29 90:33 100:41 110:47
 
 # The main rotor's (rotortables.py), OGE weight:torque %, the user's. 3,950 lb is its last and the aircraft's maximum.
 hover    = 3000lb:47 3500lb:58 3950lb:70
+# Collective full down on the ground at 100% rotor speed, torque %: 8 to 12, the user's, 2026-12-31; the middle of it.
+flatPitch = 10
+# The hub over the skids, m, the pack's record.
+hubHeight = 2.68
+# The hover in ground effect, skid height ft : its torque over the hover's out of it. 45% at 6 ft, 3,000 lb, the user's, 2026-12-31: 45 / 47.
+groundEffect = 6:0.9574
 peak     = 0.85             # collective at the peak: the tool's default, no aircraft source
 maxRange = 94               # kt, the user's, 2026-12-17
 
-# THE TURN RATES ARE THE PACK'S, helisim_simpleRotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail. 90 / 100 / 60, the user, 2026-12-28.
+# THE TURN RATES ARE THE PACK'S, helisim_rotor.hpp: pitchRate and rollRate in the main rotor, yawRate in the tail. 90 / 105 / 60, the user.
 
-#   sideslip  0 from 40 kt on, ball centered and wings level, the user, 2026-12-28. The hover hangs at CR-3144's bank.
+#   sideslip  2.5 from 40 kt on, the air from the right, ball centered and wings level: "about 2 to 3 degrees", the user, 2026-12-31. The hover hangs at CR-3144's bank.
 kt    sideslip  bank    pedal    pitch   cycFwd   cycLeft
 0     0         -3.01   -        1.77    -0.126   0.038
 10    -         -       -        -       -        -
 20    -         -       -        -       -        -
 30    -         -       -        -       -        -
-40    0         0       -        -       -        -
+40    2.5       0       -        -       -        -
 50    -         -       -        -       -        -
 60    -         -       -        -       -        -
-70    0         0       -        -       -        -
+70    2.5       0       -        -       -        -
 80    -         -       -        -       -        -
-90    0         0       -        -       -        -
-100   0         0       -        -2.86   0.387    0.168
+90    2.5       0       -        -       -        -
+100   2.5       0       -        -2.86   0.387    0.168
 110   -         -       -        -       -        -
-120   0         0       -        -       -        -
-130   0         0       -        -6.01   0.722    0.344
+120   2.5       0       -        -       -        -
+130   2.5       0       -        -6.01   0.722    0.344
 140   -         -       -        -       -        -
 150   -         -       -        -       -        -
 160   -         -       -        -       -        -

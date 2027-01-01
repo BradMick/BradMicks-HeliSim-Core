@@ -244,8 +244,8 @@ void publishHub() {
     const double phase = -coreGetNumber(CORE_HELI, "bmkhs_rtrAzimuth", 0) / 360.0;
     struct VisualArgument { float f; } visual[MH6Hub::BASE + MH6Hub::ARG_COUNT] = {};
     const bool valid = MH6Hub::animate(visual, MH6Hub::BASE + MH6Hub::ARG_COUNT,
-        coreGetNumber(CORE_HELI, "bmkhs_fltCtrlCollOut", 0), -coreGetNumber(CORE_HELI, "bmkhs_fltCtrlPitchOut", 0),
-        -coreGetNumber(CORE_HELI, "bmkhs_fltCtrlRollOut", 0), phase, coreGetNumber(CORE_HELI, "bmkhs_fltCtrlYawOut", 0),
+        coreGetNumber(CORE_HELI, "bmkhs_fltCtrlCollOut", 0), -coreGetNumber(CORE_HELI, "bmkhs_cyclicShown", 0),
+        -coreGetNumber(CORE_HELI, "bmkhs_cyclicShown", 1), phase, coreGetNumber(CORE_HELI, "bmkhs_fltCtrlYawOut", 0),
         rpm);
     set(frameHandle, ++frame);
     for (int i = 0; i < MH6Hub::ARG_COUNT; ++i) set(argHandles[i], visual[MH6Hub::BASE + i].f);
