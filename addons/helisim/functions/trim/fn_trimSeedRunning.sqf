@@ -124,5 +124,11 @@ _heli setVariable ["bmkhs_mixRollOut",  _mixRollOut];
 _heli setVariable ["bmkhs_mixYawOut",   _mixYawOut];
 _heli setVariable ["bmkhs_mixCollOut",  _mixCollOut];
 [_heli, false] call bmkhs_fnc_inputToRotors;
+//Mechanical controls start settled there
+if (_heli getVariable ["bmkhs_mechanicalControls", false]) then {
+    { _heli setVariable ["bmkhs_prevLag" + _x, _trimPitch] } forEach ["InputPitch", "OutputPitch"];
+    { _heli setVariable ["bmkhs_prevLag" + _x, _trimRoll] }  forEach ["InputRoll",  "OutputRoll"];
+    { _heli setVariable ["bmkhs_prevLag" + _x, _heli getVariable "bmkhs_fltCtrlYawOut"] } forEach ["InputYaw", "OutputYaw"];
+};
 
 [_torque, _rotorTq]

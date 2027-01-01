@@ -272,24 +272,26 @@ CTRL(5132) ctrlCommit 0;
 
 // ── Cyclic indicators ────────────────────────────────────────────────────────
 private _szFTW = _szFT * _circleWAdj;
-private _ftX = _cxCtr - _ftRoll  * _cxHW;
-private _ftY = _cyCtr - _ftPitch * _cyHH;
+//The cyclic is shown from where it is rigged neutral
+(_heli getVariable ["bmkhs_cyclicNeutral", [0.0, 0.0]]) params ["_levelPitch", "_levelRoll"];
+private _ftX = _cxCtr - ([_ftRoll,  _levelRoll]  call bmkhs_fnc_inputFromNeutral) * _cxHW;
+private _ftY = _cyCtr - ([_ftPitch, _levelPitch] call bmkhs_fnc_inputFromNeutral) * _cyHH;
 CTRL(5134) ctrlSetPosition [_ftX - _szFTW * 0.5, _ftY - _szFT * 0.5, _szFTW, _szFT];
 CTRL(5134) ctrlSetTextColor _colFT;
 CTRL(5134) ctrlCommit 0;
 
 // Actual physical stick (green ring) – top layer; transparency baked in ring_act_ca.paa
-private _effPitch = [[_cycFwdAft,    _ftPitch] call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
-private _effRoll  = [[_cycLeftRight, _ftRoll]  call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
+private _effPitch = [_cycFwdAft,    _ftPitch] call bmkhs_fnc_inputCyclic;
+private _effRoll  = [_cycLeftRight, _ftRoll]  call bmkhs_fnc_inputCyclic;
 private _szActW = _szAct * _circleWAdj;
-private _actX = _cxCtr - _effRoll  * _cxHW;
-private _actY = _cyCtr - _effPitch * _cyHH;
+private _actX = _cxCtr - ([_effRoll,  _levelRoll]  call bmkhs_fnc_inputFromNeutral) * _cxHW;
+private _actY = _cyCtr - ([_effPitch, _levelPitch] call bmkhs_fnc_inputFromNeutral) * _cyHH;
 CTRL(5135) ctrlSetPosition [_actX - _szActW * 0.5, _actY - _szAct * 0.5, _szActW, _szAct];
 CTRL(5135) ctrlSetTextColor _colAct;
 CTRL(5135) ctrlCommit 0;
 
-private _sasX = _cxCtr - ([_sasTotalRoll  + _ftRoll,  -1.0, 1.0] call BIS_fnc_clamp) * _cxHW;
-private _sasY = _cyCtr - ([_sasTotalPitch + _ftPitch, -1.0, 1.0] call BIS_fnc_clamp) * _cyHH;
+private _sasX = _cxCtr - ([_sasTotalRoll  + _ftRoll,  _levelRoll]  call bmkhs_fnc_inputFromNeutral) * _cxHW;
+private _sasY = _cyCtr - ([_sasTotalPitch + _ftPitch, _levelPitch] call bmkhs_fnc_inputFromNeutral) * _cyHH;
 CTRL(5133) ctrlSetPosition      [_sasX - _szSAS * 0.5, _sasY - _thSAS * 0.5, _szSAS, _thSAS]; // H bar
 CTRL(5133) ctrlSetBackgroundColor _colSAS;
 CTRL(5133) ctrlCommit 0;

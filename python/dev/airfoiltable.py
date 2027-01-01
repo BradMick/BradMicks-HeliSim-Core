@@ -1,15 +1,15 @@
 """A rotor's airfoil table by angle of attack and Mach: the two blade tables made, a table's drag set, or one made from a low speed section.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
-         python python/dev/airfoiltable.py --blade modern
-         python python/dev/airfoiltable.py --edit "Modern Blade Table" --rows -5 0.5 --cd-times 0.64 --draw drag.html
-         python python/dev/airfoiltable.py --edit "Modern Blade Table" --rows 7 --cd 0.036 0.039 0.042 0.062 0.205
+         python python/dev/airfoiltable.py --blade 23012
+         python python/dev/airfoiltable.py --edit "NACA 23012 Mach Table" --name "AH-64D Main Rotor Table" --rows -5 0.5 --cd-times 0.64 --draw drag.html
+         python python/dev/airfoiltable.py --edit "AH-64D Main Rotor Table" --rows 7 --cd 0.036 0.039 0.042 0.062 0.205
          python python/dev/airfoiltable.py --section "NACA 4418"
 
 Without --log it prints the table and writes nothing. With it, the section is written into the pack and logged. --draw makes a page of the
 lift and drag by angle of attack, a line a Mach: what the pack has beside what was made.
 
-THE BLADE TABLES, --blade early or modern: "Early Blade Table", a symmetric blade, from the pack's own NACA 0012, and "Modern Blade Table", a
+THE BLADE TABLES, --blade 0012 or 23012: "NACA 0012 Mach Table", a symmetric blade, from the pack's own NACA 0012, and "NACA 23012 Mach Table", a
 cambered one, from the NACA 23012 (NACA Report 530, table VIII, through this file's NACA_23012). A smooth curve through the low speed points,
 and at each Mach, by formula alone:
 
@@ -21,7 +21,8 @@ Read at 13 angles between the six fixed ones, placed where the curves turn. Writ
 
 --edit SECTION changes the drag of a section by Mach already in the pack, at the angles --rows names: --cd gives a row its value at each Mach,
 --cd-times multiplies what is there. The lift and every other row stay. The drag about no lift sets the torque at flat pitch; past about 5 deg it
-sets how the torque goes with the g. Fit the corrections again after it (torquefit.py).
+sets how the torque goes with the g. Fit the corrections again after it (torquefit.py). The two blade tables are the base every pack keeps as made:
+--edit will not write one. --name puts the edited copy in the pack under the aircraft's own name, and its rotor's airfoil row names that.
 
 FROM A LOW SPEED SECTION, --section. The baseline is a section in the pack's helisim_airfoils.hpp, its table[] {AoA, CL, CD} rows. The result is a section of its own, the
 baseline left as it is for the wings and surfaces that use it:
@@ -134,9 +135,9 @@ NACA_23012 = [[-10, -0.88, 0.0125], [-5, -0.38, 0.0100], [-3.2, -0.2, 0.0090], [
               [7.9, 0.9, 0.0114], [8.9, 1.0, 0.0116], [9.8, 1.1, 0.0121], [10.8, 1.2, 0.0125], [11.8, 1.3, 0.0139], [13.0, 1.4, 0.0169],
               [13.9, 1.46, 0.0251], [15.4, 1.2, 0.1168], [17.1, 1.1, 0.162], [18.8, 1.0, 0.194]]
 #Its name in the pack, whether it is the same both ways up, the lift it is made for, its rows between the fixed ones
-BLADES = {'early': ('Early Blade Table', True, 0.0, [-18, -15.5, -12.5, -10, -7, -4.5, 0, 4.5, 7, 10, 12.5, 15.5, 18]),
-          'modern': ('Modern Blade Table', False, 0.3, [-15.5, -12, -9.5, -7.5, -5, 0.5, 5.5, 7, 9, 10.5, 12, 14, 15.5])}
-SYMMETRIC = 'NACA 0012'  # the pack's section: the early blade, and what the 23012 has no point for
+BLADES = {'0012': ('NACA 0012 Mach Table', True, 0.0, [-18, -15.5, -12.5, -10, -7, -4.5, 0, 4.5, 7, 10, 12.5, 15.5, 18]),
+          '23012': ('NACA 23012 Mach Table', False, 0.3, [-15.5, -12, -9.5, -7.5, -5, 0.5, 5.5, 7, 9, 10.5, 12, 14, 15.5])}
+SYMMETRIC = 'NACA 0012'  # the pack's section: the symmetric blade, and what the 23012 has no point for
 THICKNESS, KORN, LOCK = 0.12, 0.87, 20.0  # of the chord; drag divergence Mach = KORN - thickness - lift / 10; the rise past the critical Mach
 CRITICAL_BELOW = (0.1 / 80.0) ** (1.0 / 3.0)  # the critical Mach is this much under the drag divergence Mach
 PLATE = (32, 40, 50)  # deg, a flat plate's lift and drag from here
@@ -352,7 +353,7 @@ if __name__ == '__main__':
     ap.add_argument('--rows', type=float, nargs='+', help='with --edit: the angles, deg')
     ap.add_argument('--cd', type=float, nargs='+', help='with --edit: the drag at those angles, a value for each Mach')
     ap.add_argument('--cd-times', type=float, help='with --edit: what the drag there is multiplied by')
-    ap.add_argument('--name', help='with --section: the new section\'s name, the baseline\'s with Mach after it')
+    ap.add_argument('--name', help='the new section\'s name: with --section the baseline\'s with Mach after it, with --edit the section itself')
     ap.add_argument('--mach', type=float, nargs='+', default=MACH, help='the columns, going up')
     ap.add_argument('--lift', type=float, default=1.0, help='with --section: the lift\'s rise with Mach')
     ap.add_argument('--stall', type=float, default=1.0, help='with --section: the maximum lift lost with Mach')
@@ -379,7 +380,9 @@ if __name__ == '__main__':
     if a.edit:
         if 'mach' not in base:
             raise SystemExit('"%s" is a low speed section: wings and surfaces use it' % a.edit)
-        name, machs = a.edit, base['mach']
+        name, machs = a.name or a.edit, base['mach']
+        if name in [b[0] for b in BLADES.values()]:
+            raise SystemExit('"%s" is a base table and stays as made: give the edited one a --name, such as "AH-6J Main Rotor Table"' % name)
         if a.cd and len(a.cd) != len(machs):
             raise SystemExit('--cd takes %d, one for Mach %s' % (len(machs), ' '.join('%g' % m for m in machs)))
         table = edited(base['table'], machs, a.rows, a.cd, a.cd_times)
@@ -393,6 +396,8 @@ if __name__ == '__main__':
         if 'mach' in base:
             raise SystemExit('"%s" is by Mach already: give the low speed section it came from' % a.section)
         name = a.name or a.section + ' Mach'
+        if name in [b[0] for b in BLADES.values()]:
+            raise SystemExit('"%s" is a base table: --blade makes it' % name)
         section = Section(base['table'], a.lift, a.stall, a.drag)
         table, how = section.table(machs), 'from %s, lift %g, stall %g, drag %g' % (a.section, a.lift, a.stall, a.drag)
         print('%s %s: %d rows, %d columns. No lift at %.1f deg, the most %.2f\n' % (name, how, len(table), len(table[0]), section.zero, section.most))
@@ -401,7 +406,8 @@ if __name__ == '__main__':
         (cl, clAoa, clMach), (cd, cdAoa, cdMach) = misses(section, machs, table)
         print('\nBetween its columns, off by at the most: CL %+.3f at %g deg, Mach %.2f; CD %+.4f at %g deg, Mach %.2f' % (
             cl, clAoa, clMach, cd, cdAoa, cdMach))
-    was = sections[name]['table'] if sections.get(name, {}).get('mach') == machs else None
+    was = sections.get(name, base if a.edit else {})
+    was = was['table'] if was.get('mach') == machs else None
     if was:
         n, old = len(machs), {r[0]: r for r in was}
         off = [(r[0], 'CL' if i <= n else 'CD', machs[(i - 1) % n]) for r in table for i in range(1, len(r)) if r[0] in old and abs(old[r[0]][i] - r[i]) > (6e-5 if i <= n else 6e-6)]

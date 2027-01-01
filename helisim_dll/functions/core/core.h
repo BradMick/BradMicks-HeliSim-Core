@@ -209,6 +209,7 @@ struct Heli {
     double xmsnDeltaRpm = 0.0;                  //what the last frame added to it, rpm
 
     std::vector<double> nrLimits;               //Nr - {normal low, normal high, high rotor, maximum}
+    std::array<double, 2> cyclicNeutral{};      //where the cyclic leaves the blades level, {pitch + forward, roll + left}: the trim rests there on the ground
     std::vector<double> cyclicFade;             //{scale at the floor, collective at the floor, collective at full}, or empty
     double drivetrainDrag = 0.0;                //constant torque, as a fraction of each engine's 100% torque
 

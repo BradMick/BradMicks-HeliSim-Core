@@ -20,6 +20,10 @@ struct Actuator {
     ConfigArray hydBoostGate;
     bool hydBoostOn = true;             //the boost switch
 
+    bool mechanicalControls = false;    //MechanicalControls declared
+    double mechanicalLagCyclic = 0.0;   //the stick's lag, s
+    double mechanicalLagPedals = 0.0;   //the pedals', s
+
     ActuatorLag lagPitch;
     ActuatorLag lagRoll;
     ActuatorLag lagYaw;

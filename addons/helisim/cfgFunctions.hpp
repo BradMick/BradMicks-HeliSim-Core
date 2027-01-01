@@ -214,6 +214,8 @@ class CfgFunctions
             class inputScheme {R;};
             class inputUpdate {R;};
             class inputFromTrim {R;};
+            class inputFromNeutral {R;};
+            class inputCyclic {R;};
             class inputVariables {R;};
             class inputNonAnalogHandler {R;};
             class stickyInterrupt {R;};

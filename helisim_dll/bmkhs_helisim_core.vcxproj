@@ -273,6 +273,8 @@
     <ClCompile Include="functions\input\inputCenterTrimMode.cpp" />
     <ClCompile Include="functions\input\inputControlHandle.cpp" />
     <ClCompile Include="functions\input\inputFromTrim.cpp" />
+    <ClCompile Include="functions\input\inputFromNeutral.cpp" />
+    <ClCompile Include="functions\input\inputCyclic.cpp" />
     <ClCompile Include="functions\input\inputGiven.cpp" />
     <ClCompile Include="functions\input\inputNonAnalogHandler.cpp" />
     <ClCompile Include="functions\input\inputRead.cpp" />

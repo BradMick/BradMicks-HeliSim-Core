@@ -24,8 +24,8 @@ _heli setVariable ["bmkhs_angVelModelSpace", [0.0, 0.0, rad _rate]];
 _heli setVariable ["bmkhs_fmcSasYawOut",     0.0];
 
 private _coll  = _heli getVariable "bmkhs_collectiveOutput";
-private _pitch = [_heli getVariable "bmkhs_cyclicFwdAft",    _heli getVariable "bmkhs_forceTrimPosPitch"] call bmkhs_fnc_inputFromTrim;
-private _roll  = [_heli getVariable "bmkhs_cyclicLeftRight", _heli getVariable "bmkhs_forceTrimPosRoll"]  call bmkhs_fnc_inputFromTrim;
+private _pitch = [_heli getVariable "bmkhs_cyclicFwdAft",    _heli getVariable "bmkhs_forceTrimPosPitch"] call bmkhs_fnc_inputCyclic;
+private _roll  = [_heli getVariable "bmkhs_cyclicLeftRight", _heli getVariable "bmkhs_forceTrimPosRoll"]  call bmkhs_fnc_inputCyclic;
 //The yaw moment with the pedal at _this
 private _moment = { (([_heli, [_coll, _pitch, _roll, _this]] call bmkhs_fnc_trimForces) select 1) select 2 };
 

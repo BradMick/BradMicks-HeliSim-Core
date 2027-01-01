@@ -24,9 +24,9 @@ void inputToRotors(Heli& heli, bool tailFrozen) {
     Input& input = heli.input;
     const Fmc& fmc = heli.fmc;
 
-    const double pitch = inputFromTrim(input.cyclicFwdAft, fmc.forceTrimPosPitch)
+    const double pitch = inputCyclic(input.cyclicFwdAft, fmc.forceTrimPosPitch)
         + fmc.fmcSasPitchOut + fmc.fmcAttHoldCycPitchOut + fmc.mixPitchOut;
-    const double roll  = inputFromTrim(input.cyclicLeftRight, fmc.forceTrimPosRoll)
+    const double roll  = inputCyclic(input.cyclicLeftRight, fmc.forceTrimPosRoll)
         + fmc.fmcSasRollOut + fmc.fmcAttHoldCycRollOut + fmc.mixRollOut;
     const double yaw   = inputFromTrim(input.pedalLeftRight, fmc.forceTrimPosYaw)
         + fmc.fmcSasYawOut + fmc.fmcHdgHoldPedalYawOut + fmc.mixYawOut;

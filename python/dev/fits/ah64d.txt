@@ -11,7 +11,7 @@ AS IT STANDS, flown 2026-12-31, the 16:56 log: "flies just fine". 18,000 lb, sea
                           kt    0       40      70      90      100     120     130
   torque, %                    94.0    62.0    48.0    52.0    56.0    72.0    85.0      the chart: 94 62 48 52 56 72 85
   nose, deg                    -0.3    -1.7    -3.1    -4.1    -4.4    -5.2    -5.9      real: -5 at 90, -8 at 120. -5 is level on the reports' line
-  stick, + forward             -0.02   0.06    0.17    0.27    0.34    0.48    0.55      real: -0.07 0.02 0.15 0.26 0.33 0.50 0.59
+  stick, + forward             -0.35   -0.26   -0.11   0.03    0.11    0.31    0.40      a straight push rod since 2026-12-31 21:18, NOT FLOWN; it was -0.02 to 0.55. TM 108863's figure 3(c) is 0.25 to 0.33 aft of the -0.07 0.02 0.15 0.26 0.33 0.50 0.59 on file
   pedal, + right               -0.56   -0.40   -0.07   -0.00   0.03    0.06    0.06      the author's: -0.60 in the hover, 90:0 140:-0.25
   sideslip, deg                0       15.5    3.0     3.0     3.0     3.0     3.0       the author's
 On the DLL  dlltrim.py: 90 kt nose -4.5, torque 53.2; 120 kt 75.5% for 72, 130 kt 89.3 for 85, the rig on the curve. The gap is not traced. The 16:56 log, steady at 135.6 kt: 95.9%, nose -6.3, sideslip 3.1, ball centered
@@ -25,12 +25,12 @@ Rates     yaw, full pedal in the hover, one second, the SAS off: 42 deg/s agains
 ==============================================================================
 WHAT IT STANDS ON
 
-Rotor     Core's BET rotor. Blades from helisim_rotor.hpp: cyclic rigging -10 / 20 and -10.5 left / 7 right, the author's. Main blades 2.6 deg at the root. delta3 is 0: the 0.5 it had had no
+Rotor     Core's BET rotor. Blades from helisim_rotor.hpp: cyclic rigging -10 / 20 and -10.5 left / 7 right, the author's, straight from stop to stop; USAAEFA 84-10, table 2 (PDF p. 78), measured 11.6 aft, 19.6 forward, 11.0 left, 7.9 right. Main blades 2.6 deg at the root. delta3 is 0: the 0.5 it had had no
             source. Droop stop 3 deg, an estimate
-Section   Modern Blade Table, airfoiltable.py --blade modern: the NACA 23012, the author's choice, on 13 rows of the author's. Low speed from NACA Report 530. Below about -3 deg nothing is measured: its own lift
+Section   AH-64D Main Rotor Table, tuned from the NACA 23012 Mach Table: the NACA 23012, the author's choice, on 13 rows of the author's. Low speed from NACA Report 530. Below about -3 deg nothing is measured: its own lift
             slope to -10, the NACA 0012 past it. Mach is by formula, not data
 Blade drag  from 5.5 deg up the author drew it: a gentle climb, a knee at each Mach's stall, then steep. Tuned, not the 23012's: at 7 deg and low Mach about three times it. It stands in for what one point a blade
-            does not see. The -5 and 0.5 deg rows are the 23012's times 0.64, for 18% at flat pitch, approved by the author on the curves. --blade modern writes over all of it: put it back with --edit
+            does not see. The -5 and 0.5 deg rows are the 23012's times 0.64, for 18% at flat pitch, approved by the author on the curves. The base table it came from is in the pack beside it
             The author's flown curve of 2026-12-30 17:43, by hand after that. At Mach 0.5: 0.0068 at 0.5 deg, 0.0315 at 5.5, 0.039 at 7, 0.061 at 9
 Drivetrain  drivetrainDrag 0.08, the author's: the CAMRAD II paper's 8% power losses. The simple rotor reads it too and is not refitted for it
 Corrections torque, a row for every speed of the curve: 1.000 / 0.854 / 0.743 / 0.761 / 0.838 / 0.886 at 0 / 40 / 70 / 90 / 120 / 130 kt. The author wants none in the end. Side force -0.01 in the hover, 0.35 to 0.42 from
@@ -38,7 +38,7 @@ Corrections torque, a row for every speed of the curve: 1.000 / 0.854 / 0.743 / 
 Engine    fuelFly 3.6, ffwdGain 4, spoolInertia 3.5, flown 2026-12-30: "the torque stayed steady" in the hover pickup. The blades were flat after the lever stopped; the engine sat on its fuel ceiling for 1.2 s, and now
             0.35. Same maximum power. A replay of a pickup needs the flight's own air temperature
 Keys      the cyclic keys' kp and kd halved and ki a fifth for this rotor, flown 2026-12-30
-Tail      rigged -15 to 27 deg at the root with -8 of twist, the author's: 6 at the center, which is no pitch at 75% radius. The NACA 0012, low speed
+Tail      rigged -15 to 27 deg at the root with -8 of twist, the author's, 14.5 and 27.9 in USAAEFA 84-10: 6 at the center, which is no pitch at 75% radius. The NACA 0012, low speed
 Inertias  the author's: main rotor 3,800 slug ft2, tail rotor 10. The pack's come to the same
 Fuselage  front 1.000 at 0 ft, 1.197 / 1.266 / 1.380 / 1.562 at 2,000 to 8,000, set by hand, drag_trim.py not run. The sides' coefTable[] is 3 ft2/deg through 20 deg, and the pitching and yawing moments, CM, are 17 and -20 ft3/deg:
             CAMRAD II paper, Table 3, p. 4, read as the targets file says: it prints no angle unit. Padfield's Table 4B.4 past it

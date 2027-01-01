@@ -1,9 +1,7 @@
 """The blade element rotor, outside Arma - a 1:1 port of Core's functions/rotor: fn_rotorControl, fn_rotorConeDynamics,
 fn_rotorFlapDynamics, fn_rotorMomentumSolver, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorWakeSolver, fn_rotorBlade and fn_rotor, and of fn_airfoilCoefs.
 
-Every tool flies it when BMKHS_ROTOR_MODEL is 1, as Core's Rotor Model setting does; airframe.py and engine.py call it.
-
-    set BMKHS_ROTOR_MODEL=1
+Every tool flies it: airframe.py and engine.py call it.
 
 A frame is step(): what Core does in one, the blades where the rotor's turning has them. A trim wants the rotor settled:
 settled() finds the cone, the disc's tilt and each azimuth's induced velocity that no longer change, and gives the forces
@@ -29,10 +27,9 @@ def _cross(a, b):
     return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
 
 
-def _from_center(x, lo, mid, hi):
-    """fn_mathLinearInterpFromCenter over -1 to 1, held to its ends."""
-    x = max(-1.0, min(1.0, x))
-    return mid + (mid - lo) * x if x < 0.0 else mid + (hi - mid) * x
+def rodded(x, lo, hi):
+    """A push rod's blade angle: a straight line over -1 to 1, held to its ends."""
+    return lo + (hi - lo) * 0.5 * (max(-1.0, min(1.0, x)) + 1.0)
 
 
 def _between(table, key, columns):
@@ -86,7 +83,7 @@ class Rotor:
         self.rootAngle, self.twist, self.mass = num('bladeRootAngle'), num('bladeTwist'), num('bladeMass')
         self.hinge, self.droop = num('hingeOffsetRatio') * self.R, num('droopAngle')
         for axis in ('pitch', 'roll', 'coll'):
-            setattr(self, axis, [num(axis + end) for end in ('Min', 'Mid', 'Max')])
+            setattr(self, axis, [num(axis + end) for end in ('Min', 'Max')])
         #The hub's axes in model space: right, forward, up
         import forces as FO
         turned = lambda v: FO.math_vector_rotate(v, *r['rotation'])
@@ -97,6 +94,8 @@ class Rotor:
         self.torqueCorrection = [[kt * KNOTS_TO_MPS, f] for kt, f in r.get('torqueCorrection', [])] if main else []
         #Its side force, a share of its torque over its radius by airspeed, m/s - kt in the pack
         self.sideForceCorrection = [[kt * KNOTS_TO_MPS, sf] for kt, sf in r.get('sideForceCorrection', [])] if main else []
+        #Where that force acts, m up in model space. Without it the force does not roll the aircraft
+        self.sideForceHeight = num('sideForceHeight') if main and 'sideForceHeight' in r else None
         self.groundEffect = num('groundEffect') if main else 0.0
         length = self.R - self.hinge
         self.massMoment, self.inertia = self.mass * length / 2.0, self.mass * length ** 2 / 3.0
@@ -133,11 +132,16 @@ class Rotor:
     def _torque_scale(self, vFwd):
         return self._row(self.torqueCorrection, vFwd) if self.torqueCorrection and self.driven else 1.0
 
-    def _side_force(self, vFwd, torque):
-        """To the retreating side, N, in the hub's axes - a force only, no moment."""
+    def _side_force(self, vFwd, torque, com, F, M):
+        """To the retreating side, in the hub's axes, added to F and M, N and Nm. It acts at sideForceHeight."""
         if not self.sideForceCorrection:
-            return 0.0
-        return self._row(self.sideForceCorrection, vFwd) * torque / self.R * (1.0 if self.dir == CW else -1.0)
+            return
+        force = [self._row(self.sideForceCorrection, vFwd) * torque / self.R * (1.0 if self.dir == CW else -1.0), 0.0, 0.0]
+        up = 0.0 if self.sideForceHeight is None else self.sideForceHeight - com[2]
+        moment = _cross(self._local([0.0, 0.0, up]), force)
+        for i in range(3):
+            F[i] += force[i]
+            M[i] += moment[i]
 
     @staticmethod
     def _row(rows, vFwd):
@@ -151,9 +155,9 @@ class Rotor:
     # fn_rotorControl
     def feather(self, pitch, roll, yaw, coll):
         if self.type == TAIL:
-            return 0.0, 0.0, _from_center(-yaw, *self.coll)
+            return 0.0, 0.0, rodded(-yaw, *self.coll)
         c = max(0.0, min(1.0, coll))
-        return _from_center(pitch, *self.pitch), -_from_center(-roll, *self.roll), self.coll[0] + (self.coll[2] - self.coll[0]) * c
+        return rodded(pitch, *self.pitch), -rodded(-roll, *self.roll), self.coll[0] + (self.coll[1] - self.coll[0]) * c
 
     def _local(self, v):
         return [_dot(v, a) for a in self.axes]
@@ -298,7 +302,7 @@ class Rotor:
                                                                 vFwd, rho, omega, coll, F, M, ground, scale, momentum)
                 thrust, torque = thrust + t, torque + q
         self.driven, self.thrust = torque > 0.0, thrust
-        F[0] += self._side_force(vFwd, torque)
+        self._side_force(vFwd, torque, com, F, M)
         return self._model(F), self._model(M), thrust, torque
 
     def settled(self, controls, vel, angVel, rho, xmsnRpm, com, coll, hubHeight=None):
@@ -358,5 +362,5 @@ class Rotor:
             self.psis[i] = self.azimuth + 2.0 * math.pi * i / self.numBlades
             self.vi[i] = vis[j] + (vis[(j + 1) % AZIMUTHS] - vis[j]) * part
             self.moments[i] = moments[j] + (moments[(j + 1) % AZIMUTHS] - moments[j]) * part
-        F[0] += self._side_force(vFwd, torque)
+        self._side_force(vFwd, torque, com, F, M)
         return self._model([f * k for f in F]), self._model([m * k for m in M]), thrust * k, torque * k

@@ -19,6 +19,16 @@ Author:
 params ["_heli", "_inputAxis", "_input", "_lagVal"];
 #include "\bmkhs_helisim\functions\systems\systems.hpp"
 
+//The pack's own lag, s. It is the stick's place that lags, trim and all, so a new trim never jumps it. The pedals' is put on in
+//fn_inputWrite, on where they end up. The collective has none: a key moves it from where it already is, and a lag would eat the key
+if (_heli getVariable ["bmkhs_mechanicalControls", false]) exitWith {
+    private _lag = _heli getVariable "bmkhs_mechanicalLagCyclic";
+    if (_lag <= 0.0 || {!(_inputAxis in ["pitch", "roll"])}) then { _input } else {
+        private _trim = _heli getVariable (["bmkhs_forceTrimPosPitch", "bmkhs_forceTrimPosRoll"] select (_inputAxis == "roll"));
+        ([_heli, _inputAxis, _trim + _input, 1.0 / _lag] call bmkhs_fnc_actuatorLag) - _trim
+    }
+};
+
 //SAS SERVO = a FAST ELECTRICAL path. When SCAS is available (the aircraft's declared SAS with
 //its gate[] holding, AND that axis's FMC channel on), the pilot command reaches the swashplate
 //through this electrical servo essentially INSTANTLY ("speed of light" - the real aircraft's lag

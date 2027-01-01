@@ -195,6 +195,8 @@ bool inputGiven(Heli& heli);
 void inputWrite(Heli& heli, bool piloted);
 void inputToRotors(Heli& heli, bool tailFrozen);
 double inputFromTrim(double input, double trim);
+double inputFromNeutral(double control, double neutral);
+double inputCyclic(double input, double trim);
 void inputCenterTrimMode(Heli& heli);
 void inputControlHandle(Heli& heli, std::string_view name, bool state);
 void stickyInterrupt(Heli& heli, bool state);

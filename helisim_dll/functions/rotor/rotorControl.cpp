@@ -24,11 +24,8 @@ RotorFeather rotorControl(const Heli& heli, const Rotor& rotor) {
     const double yawInput   = heli.input.fltCtrlYawOut;
     const double collInput  = heli.input.fltCtrlCollOut;
 
-    //The cyclic: the trim is the input's zero, so the same input is the same travel from any trim, a full one a full 1. What the SAS,
-    //the holds and the mixing add stays as it is.
-    const auto fromTrim = [](double input, double trim, double control) {
-        return trim + std::clamp(input, -1.0, 1.0) + (control - inputFromTrim(input, trim));
-    };
+    //A push rod is a straight line from one stop to the other
+    const auto rodded = [](double control, double min, double max) { return mathLinearInterp(InterpPair{{{-1.0, min}, {1.0, max}}}, control)[1]; };
 
     RotorFeather feather;
     switch (rotor.type) {
@@ -38,16 +35,18 @@ RotorFeather rotorControl(const Heli& heli, const Rotor& rotor) {
             const std::vector<double>& fade = heli.cyclicFade;
             const double scale = (fade.empty() || !stateOnGround(heli)) ? 1.0
                 : mathLinearInterp(InterpPair{{{fade[1], fade[0]}, {fade[2], 1.0}}}, heli.input.collectiveOutput)[1];
-            const double pitchInput = scale * fromTrim(heli.input.cyclicFwdAft, heli.fmc.forceTrimPosPitch, heli.input.fltCtrlPitchOut);
-            const double rollInput  = scale * fromTrim(heli.input.cyclicLeftRight, heli.fmc.forceTrimPosRoll, heli.input.fltCtrlRollOut);
-            feather.pitch = mathLinearInterpFromCenter(-1, 1, pitchInput, rotor.pitchMin, rotor.pitchMid, rotor.pitchMax);
+            //It fades about where the blades are level
+            const auto faded = [scale](double level, double input) { return level + scale * (input - level); };
+            const double pitchInput = faded(heli.cyclicNeutral[0], heli.input.fltCtrlPitchOut);
+            const double rollInput  = faded(heli.cyclicNeutral[1], heli.input.fltCtrlRollOut);
+            feather.pitch = rodded(pitchInput, rotor.pitchMin, rotor.pitchMax);
             //The range is as the aircraft is rigged, left - and right +. The stick and the blades' roll are + left
-            feather.roll  = -mathLinearInterpFromCenter(-1, 1, -rollInput, rotor.rollMin, rotor.rollMid, rotor.rollMax);
+            feather.roll  = -rodded(-rollInput, rotor.rollMin, rotor.rollMax);
             feather.coll  = mathLinearInterp(InterpPair{{{0.0, rotor.collMin}, {1.0, rotor.collMax}}}, collInput)[1];
             break;
         }
         case TAIL: {
-            feather.coll  = mathLinearInterpFromCenter(-1, 1, -yawInput, rotor.collMin, rotor.collMid, rotor.collMax);
+            feather.coll  = rodded(-yawInput, rotor.collMin, rotor.collMax);
             break;
         }
         default: break;

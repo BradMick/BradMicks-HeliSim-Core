@@ -2,7 +2,7 @@
 Function: actuatorVariables
 
 Description:
-    Loads the aircraft's hydraulic boost and seeds each control's mechanical lag.
+    Loads the aircraft's hydraulic boost or mechanical controls and seeds each control's mechanical lag.
 
 Parameters:
     heli   - The helicopter [Heli]
@@ -25,6 +25,11 @@ void actuatorVariables(Heli& heli, const Config& config) {
     actuator.hydBoost     = isClass(config, "HydraulicBoost");
     actuator.hydBoostGate = getArray(configPath(config, "HydraulicBoost"), "gate");
     actuator.hydBoostOn   = true;
+
+    //Rods, cables and bellcranks from the stick to the swashplate, no hydraulics: the stick lags by lagCyclic and the pedals by lagPedals, s, and nothing freezes them
+    actuator.mechanicalControls = isClass(config, "MechanicalControls");
+    actuator.mechanicalLagCyclic = getNumber(configPath(config, "MechanicalControls"), "lagCyclic");
+    actuator.mechanicalLagPedals = getNumber(configPath(config, "MechanicalControls"), "lagPedals");
 
     actuator.lagPitch = ActuatorLag{};
     actuator.lagYaw   = ActuatorLag{};

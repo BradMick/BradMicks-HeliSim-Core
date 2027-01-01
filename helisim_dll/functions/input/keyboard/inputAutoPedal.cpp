@@ -214,6 +214,9 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         }
     }
 
+    //A turn let go with the ball steering: the loop starts from the pedal held before it
+    const bool letGo = wasEngaged && !engaged && regime == AutoPedalRegime::aero;
+
     //The setpoint tracks the aircraft while the pilot is on the pedals, on skids, and at any speed above the
     //hover gate - there the slip channels own the axis. Otherwise the heading holds.
     if (engaged || onSkids || velFwd > AUTOPEDAL_NTT_SPD) {
@@ -223,8 +226,9 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         input.autoPedalEaseTime = 0.0;
         input.autoPedalTapDeg   = 0.0;
         //The pedal that holds the heading: off the pedals the foot's; on the wheels the foot's as a press starts; on
-        //skids the collective's. In the air a press leaves it - the settled foot sets it below
-        if (onSkids || (!sprung && (!onPedals || (!wasEngaged && onGround)))) {
+        //skids the collective's. In the air a press leaves it - the settled foot sets it below, and with the ball
+        //steering that alone does: a second press starts from the same pedal as the first
+        if (onSkids || (!sprung && regime != AutoPedalRegime::aero && (!onPedals || (!wasEngaged && onGround)))) {
             trim = onSkids ? feed : pos;
             input.autoPedalTrim = trim;
         }
@@ -297,10 +301,11 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     hdgError = hdgError * footGain;
     nttError = nttError * footGain;
 
-    //Hand-off: a loop fresh from reset starts from the pedal the foot holds - nothing moves at the switch
-    const auto takeOver = [pos](Pid& pid, double err) {
+    //Hand-off: a loop fresh from reset starts from the pedal the foot holds - nothing moves at the switch.
+    //A turn let go starts it from the trim, and the error moves the foot
+    const auto takeOver = [pos, trim, letGo](Pid& pid, double err) {
         if (!pid.prevError) {
-            const double i = (pid.ki == 0) ? 0.0 : (pos - pid.kp * err) / pid.ki;
+            const double i = (pid.ki == 0) ? 0.0 : (letGo ? trim : pos - pid.kp * err) / pid.ki;
             pid.integral  = std::clamp(i, -pid.ki_clamp, pid.ki_clamp);
             pid.prevError = err;
         }

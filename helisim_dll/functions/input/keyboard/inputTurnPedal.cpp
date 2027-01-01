@@ -28,8 +28,8 @@ double inputTurnPedal(const Heli& heli, double rate) {
     turning.fmc.fmcSasYawOut       = 0.0;
 
     const double coll  = heli.input.collectiveOutput;
-    const double pitch = inputFromTrim(heli.input.cyclicFwdAft, heli.fmc.forceTrimPosPitch);
-    const double roll  = inputFromTrim(heli.input.cyclicLeftRight, heli.fmc.forceTrimPosRoll);
+    const double pitch = inputCyclic(heli.input.cyclicFwdAft, heli.fmc.forceTrimPosPitch);
+    const double roll  = inputCyclic(heli.input.cyclicLeftRight, heli.fmc.forceTrimPosRoll);
     //The yaw moment with the pedal there
     const auto moment = [&](double pedal) { return trimForces(turning, {coll, pitch, roll, pedal}).moment.z; };
 

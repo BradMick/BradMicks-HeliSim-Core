@@ -11,7 +11,6 @@ What the main rotor asks of the engines comes in four parts, each % per engine a
 The pack's torque correction is on all four, as Core has it.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
-         set BMKHS_ROTOR_MODEL=1
          python python/dev/torquetest.py --targets python/dev/fits/<pack>_targets.txt --flight python/dev/fits/ah64a_doublet72.txt
          python python/dev/torquetest.py --targets <file> --demo
          python python/dev/torquetest.py --targets <file> --turns 90 1 1.2 1.4 1.6 1.8
@@ -101,12 +100,12 @@ def at(points, t):
 
 
 def to_degrees(stick, ends):
-    return R._from_center(stick, *ends)
+    return R.rodded(stick, *ends)
 
 
 def to_stick(deg, ends):
-    lo, mid, hi = ends
-    return (deg - mid) / (mid - lo) if deg < mid else (deg - mid) / (hi - mid)
+    lo, hi = ends
+    return (2.0 * deg - lo - hi) / (hi - lo)
 
 
 def steady(af, controls, vel, angVel, rho):
@@ -436,8 +435,6 @@ if __name__ == '__main__':
         flight = T.load_targets(a.flight)['cond']
         a.gwt, a.pa, a.fat = (flight[n] if getattr(a, n) is None else getattr(a, n) for n in ('gwt', 'pa', 'fat'))
     af, targets, gwt, pa, rho = T.setup(a)
-    if af.bet is None:
-        raise SystemExit('torquetest is the BET rotor\'s: set BMKHS_ROTOR_MODEL=1')
     for r in af.bet:
         r.__class__ = Split
     if a.tried:

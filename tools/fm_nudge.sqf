@@ -5,7 +5,7 @@ bmkhs_nudgeSteps   = [0.05, 0.5, 0.05];
 bmkhs_nudgeAeroOff = [0, 0, 0];
 bmkhs_nudgeAeroRot = [0, 0, 0];
 bmkhs_nudgeStart   = [
-    ((vehicle player) getVariable ["bmkhs_simpleRotors", []]) apply { [+(_x get "pivot"), +(_x get "rotation"), _x get "mastLength"] },
+    ((vehicle player) getVariable ["bmkhs_rotors", []]) apply { [+(_x get "pivot"), +(_x get "rotation"), _x get "mastLength"] },
     +((vehicle player) getVariable ["bmkhs_comCorrection", [0, 0, 0]])
 ];
 
@@ -49,7 +49,7 @@ bmkhs_nudgeFmt = { format ["{%1, %2, %3}", (_this select 0) call bmkhs_nudgeNum,
 bmkhs_nudgeTargets = {
     params ["_heli"];
     private _targets = [["aero"]];
-    { _targets pushBack ["rotor", _forEachIndex] } forEach (_heli getVariable ["bmkhs_simpleRotors", []]);
+    { _targets pushBack ["rotor", _forEachIndex] } forEach (_heli getVariable ["bmkhs_rotors", []]);
     _targets pushBack ["cg"];
     _targets
 };
@@ -77,13 +77,13 @@ bmkhs_nudgeLines = {
         };
         case "rotor": {
             private _i     = _target select 1;
-            private _rotor = (_heli getVariable "bmkhs_simpleRotors") select _i;
+            private _rotor = (_heli getVariable "bmkhs_rotors") select _i;
             private _start = (bmkhs_nudgeStart select 0) select _i;
-            private _name  = format ["SimpleRotor%1%2", ["0", ""] select (_i >= 9), _i + 1];
+            private _name  = format ["Rotor%1%2", ["0", ""] select (_i >= 9), _i + 1];
             private _items = [
-                ["pivot[] = %1;   //%2 - helisim_simpleRotor.hpp",    _rotor get "pivot",      _start select 0, bmkhs_nudgeFmt],
-                ["rotation[] = %1;   //%2 - helisim_simpleRotor.hpp", _rotor get "rotation",   _start select 1, bmkhs_nudgeFmt],
-                ["mastLength = %1;   //%2 - helisim_simpleRotor.hpp", _rotor get "mastLength", _start select 2, bmkhs_nudgeNum]
+                ["pivot[] = %1;   //%2 - helisim_rotor.hpp",    _rotor get "pivot",      _start select 0, bmkhs_nudgeFmt],
+                ["rotation[] = %1;   //%2 - helisim_rotor.hpp", _rotor get "rotation",   _start select 1, bmkhs_nudgeFmt],
+                ["mastLength = %1;   //%2 - helisim_rotor.hpp", _rotor get "mastLength", _start select 2, bmkhs_nudgeNum]
             ];
             [format ["%1, %2 rotor", _name, ["main", "tail"] select ((_rotor get "type") == 1)], _items apply {
                 _x params ["_line", "_now", "_was", "_fn"];
@@ -155,7 +155,7 @@ bmkhs_nudgeEH = (findDisplay 46) displayAddEventHandler ["KeyDown", {
                 [_heli] call bmkhs_nudgeAeroApply;
             };
             case "rotor": {
-                private _rotor = (_heli getVariable "bmkhs_simpleRotors") select (_target select 1);
+                private _rotor = (_heli getVariable "bmkhs_rotors") select (_target select 1);
                 switch (_mode) do {
                     case 0: { _rotor set ["pivot", (_rotor get "pivot") vectorAdd _d] };
                     case 1: { _rotor set ["rotation", (_rotor get "rotation") vectorAdd _turn] };

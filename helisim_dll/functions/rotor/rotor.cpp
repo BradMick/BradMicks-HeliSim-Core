@@ -138,12 +138,15 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     heli.rotorState.rotorReactionTorque[rotorIndex] = reactionTorque;
 
     //The pack's side force correction - a share, by airspeed, of that torque over the rotor's radius, to the retreating side.
-    //It balances the tail rotor's push, which goes with the torque. A force only: it pushes without rolling the aircraft
+    //It balances the tail rotor's push, which goes with the torque. It acts at the pack's sideForceHeight, so it rolls the aircraft as the
+    //center of mass moves up or down from there
     if (!rotor.sideForceCorrection.empty()) {
         const Vec3 sideForce = (rVec * ((rotor.dir == CW) ? 1.0 : -1.0))
                              * (mathLinearInterp(rotor.sideForceCorrection, V_fwd)[1] * (reactionTorque / rotor.bladeRadius));
-        utilAddForce(heli, sideForce, pos, false);
-        if (coreSettings().keepsForces()) heli.dbgForces.push_back({"main" + std::to_string(rotorIndex) + " side force", sideForce, Vec3{}});
+        const Vec3 com = heli.sim.centerOfMass;
+        const Vec3 at  = {com.x, com.y, rotor.sideForceHeight.value_or(com.z)};
+        utilAddForce(heli, sideForce, at);
+        if (coreSettings().keepsForces()) heli.dbgForces.push_back({"main" + std::to_string(rotorIndex) + " side force", sideForce, vectorCrossProduct(at - com, sideForce)});
     }
 
     //The blades' torque about the mast, referred to the engine shaft through the gear ratio

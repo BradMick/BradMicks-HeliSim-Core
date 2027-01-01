@@ -40,8 +40,8 @@ void trimUpdate(Heli& heli) {
     }
 
     if (!on) {
-        fmc.forceTrimPosPitch = 0.0;
-        fmc.forceTrimPosRoll  = 0.0;
+        fmc.forceTrimPosPitch = coreSettings().springlessCyclic ? 0.0 : heli.cyclicNeutral[0];
+        fmc.forceTrimPosRoll  = coreSettings().springlessCyclic ? 0.0 : heli.cyclicNeutral[1];
         fmc.forceTrimPosYaw   = 0.0;
         return;
     }

@@ -24,10 +24,10 @@ private _noTrimRoll  = bmkhs_rollScheme  in ["kb", "mouse"];
 //Cyclic pitch trim
 private _curCyclicFwdAft  = (_heli getVariable "bmkhs_cyclicFwdAft");
 private _prevCyclicFwdAft = _heli getVariable "bmkhs_forceTrimPosPitch";
-private _pitchTrimVal     = [[_curCyclicFwdAft, _prevCyclicFwdAft] call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
+private _pitchTrimVal     = [_curCyclicFwdAft, _prevCyclicFwdAft] call bmkhs_fnc_inputCyclic;
 if !(_heli getVariable "bmkhs_rateCommandPitchOn") then {
     if (bmkhs_springlessCyclic || _noTrimPitch) then {
-        _heli setVariable ["bmkhs_forceTrimPosPitch", 0.0];
+        _heli setVariable ["bmkhs_forceTrimPosPitch", if (bmkhs_springlessCyclic) then { 0.0 } else { (_heli getVariable "bmkhs_cyclicNeutral") select 0 }];
     } else {
         _heli setVariable ["bmkhs_forceTrimPosPitch", _pitchTrimVal];
     };
@@ -35,10 +35,10 @@ if !(_heli getVariable "bmkhs_rateCommandPitchOn") then {
 //Cyclic roll trim
 private _curCyclicLeftRight  = (_heli getVariable "bmkhs_cyclicLeftRight");
 private _prevCyclicLeftRight = _heli getVariable "bmkhs_forceTrimPosRoll";
-private _rollTrimVal         = [[_curCyclicLeftRight, _prevCyclicLeftRight] call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp;
+private _rollTrimVal         = [_curCyclicLeftRight, _prevCyclicLeftRight] call bmkhs_fnc_inputCyclic;
 if !(_heli getVariable "bmkhs_rateCommandRollOn") then {
     if (bmkhs_springlessCyclic || _noTrimRoll) then {
-        _heli setVariable ["bmkhs_forceTrimPosRoll",  0.0];
+        _heli setVariable ["bmkhs_forceTrimPosRoll",  if (bmkhs_springlessCyclic) then { 0.0 } else { (_heli getVariable "bmkhs_cyclicNeutral") select 1 }];
     } else {
         _heli setVariable ["bmkhs_forceTrimPosRoll", _rollTrimVal];
     };

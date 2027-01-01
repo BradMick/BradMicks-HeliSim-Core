@@ -28,7 +28,7 @@ import airframe as A  # noqa: E402
 import trim6 as T  # noqa: E402
 import hpp as H  # noqa: E402
 
-TQ_TOL = 0.005  # a row's torque off its target when it is solved: rotortables.py's
+TQ_TOL = 0.005  # a row's torque off its target when it is solved
 SECANT_MAX = 20  # the most drag coefficients one row tries
 LEAST_CD = 0.001  # the least a row's drag coefficient may be
 FUSELAGE_FILE = 'helisim_fuselage.hpp'

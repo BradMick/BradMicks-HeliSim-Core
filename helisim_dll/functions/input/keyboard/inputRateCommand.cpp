@@ -83,8 +83,8 @@ double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double k
             command = sense * std::min(std::abs(command), was + (rateHold * deltaTime / RATECMD_EASE_CYCLIC));
         }
     } else {
-        //Hold where the rotation will have stopped - forward and left both lower the attitude
-        if (released) ref = attitude - measured * RATECMD_COAST;
+        //Hold where the rate asked for would have stopped: a tap is let go before the aircraft has turned. Forward and left both lower the attitude
+        if (released) ref = attitude - rateCommand->rate * RATECMD_COAST;
         command = RATECMD_HOLD_GAIN * simplifyAngle180(attitude - ref);
         command = std::clamp(command, -rateHold, rateHold);
     }
@@ -105,11 +105,12 @@ double inputRateCommand(Heli& heli, double deltaTime, ControlAxis axis, double k
     if (fmc.fmcTrimOn) {
         //Neutral on the ground
         if (onGround) {
-            *trim = utilSmooth(*trim, 0.0, deltaTime, RATECMD_TRIM_TIME);
+            const double rest = (axis == ControlAxis::pitch) ? heli.cyclicNeutral[0] : (axis == ControlAxis::roll) ? heli.cyclicNeutral[1] : 0.0;
+            *trim = utilSmooth(*trim, rest, deltaTime, RATECMD_TRIM_TIME);
         }
         //Settled with the control released: the stick's position becomes the trim and the stick centres
         if (settled > RATECMD_TRIM_TIME && std::abs(out) > RATECMD_DEADBAND) {
-            *trim = std::clamp(inputFromTrim(out, *trim), -1.0, 1.0);
+            *trim = (axis == ControlAxis::yaw) ? std::clamp(inputFromTrim(out, *trim), -1.0, 1.0) : inputCyclic(out, *trim);
             pidReset(pid);
             out     = 0.0;
             settled = 0.0;

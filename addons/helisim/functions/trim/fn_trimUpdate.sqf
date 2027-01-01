@@ -41,8 +41,8 @@ if (_on != (_heli getVariable "bmkhs_trimOn")) then {
 };
 
 if (!_on) exitWith {
-    _heli setVariable ["bmkhs_forceTrimPosPitch", 0.0];
-    _heli setVariable ["bmkhs_forceTrimPosRoll",  0.0];
+    _heli setVariable ["bmkhs_forceTrimPosPitch", [(_heli getVariable "bmkhs_cyclicNeutral") select 0, 0.0] select bmkhs_springlessCyclic];
+    _heli setVariable ["bmkhs_forceTrimPosRoll",  [(_heli getVariable "bmkhs_cyclicNeutral") select 1, 0.0] select bmkhs_springlessCyclic];
     _heli setVariable ["bmkhs_forceTrimPosYaw",   0.0];
 };
 

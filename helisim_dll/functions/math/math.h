@@ -150,12 +150,6 @@ auto mathLinearInterp(const Rows& arr, double key, InterpSegment<std::remove_cvr
 inline bool mathIsNan(double val) { return std::isnan(val); }
 inline bool mathIsInf(double val) { return !std::isfinite(val); }
 
-//mathLinearInterpFromCenter: a control either side of its centre, each side to its own end
-inline double mathLinearInterpFromCenter(double inMin, double inMax, double input, double outMin, double outMid, double outMax) {
-    return (input < 0) ? mathLinearInterp(InterpPair{{{inMin, outMin}, {0, outMid}}}, input)[1]
-                       : mathLinearInterp(InterpPair{{{0, outMid}, {inMax, outMax}}}, input)[1];
-}
-
 //mathVectorRotate: a vector turned by pitch, roll and yaw, deg
 inline Vec3 mathVectorRotate(const Vec3& inVec, double p, double r, double y) {
     const double sinP = sinDeg(p);

@@ -226,6 +226,9 @@ if (_engaged && {_keyTime <= AUTOPEDAL_TAP_TIME} && {bmkhs_pedalScheme == "kbGam
     };
 };
 
+//A turn let go with the ball steering: the loop starts from the pedal held before it
+private _letGo = _wasEngaged && !_engaged && {_regime == "aero"};
+
 //The setpoint tracks the aircraft while the pilot is on the pedals, on skids, and at any speed above the
 //hover gate - there the slip channels own the axis. Otherwise the heading holds.
 if (_engaged || {_onSkids} || {_velFwd > AUTOPEDAL_NTT_SPD}) then {
@@ -235,8 +238,9 @@ if (_engaged || {_onSkids} || {_velFwd > AUTOPEDAL_NTT_SPD}) then {
     _heli setVariable ["bmkhs_autoPedalEaseTime", 0.0];
     _heli setVariable ["bmkhs_autoPedalTapDeg", 0.0];
     //The pedal that holds the heading: off the pedals the foot's; on the wheels the foot's as a press starts; on
-    //skids the collective's. In the air a press leaves it - the settled foot sets it below
-    if (_onSkids || {!_sprung && {!_onPedals || {!_wasEngaged && _onGround}}}) then {
+    //skids the collective's. In the air a press leaves it - the settled foot sets it below, and with the ball
+    //steering that alone does: a second press starts from the same pedal as the first
+    if (_onSkids || {!_sprung && {_regime != "aero"} && {!_onPedals || {!_wasEngaged && _onGround}}}) then {
         _trim = [_pos, _feed] select _onSkids;
         _heli setVariable ["bmkhs_autoPedalTrim", _trim];
     };
@@ -313,12 +317,13 @@ if (abs _nttError <= AUTOPEDAL_NTT_DEADBAND_DEG) then {
 _hdgError = _hdgError * _footGain;
 _nttError = _nttError * _footGain;
 
-//Hand-off: a loop fresh from reset starts from the pedal the foot holds - nothing moves at the switch
+//Hand-off: a loop fresh from reset starts from the pedal the foot holds - nothing moves at the switch.
+//A turn let go starts it from the trim, and the error moves the foot
 private _takeOver = {
     params ["_pid", "_err"];
     if !("prevError" in _pid) then {
         private _ki = _pid get "ki";
-        private _i  = if (_ki == 0) then { 0.0 } else { (_pos - (_pid get "kp") * _err) / _ki };
+        private _i  = if (_ki == 0) then { 0.0 } else { ([_pos - (_pid get "kp") * _err, _trim] select _letGo) / _ki };
         _pid set ["integral", [_i, -(_pid get "ki_clamp"), _pid get "ki_clamp"] call BIS_fnc_clamp];
         _pid set ["prevError", _err];
     };

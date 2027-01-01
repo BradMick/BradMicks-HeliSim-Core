@@ -20,12 +20,12 @@ params ["_heli", "_piloted"];
 /////////////////////////////////////////////////////////////////////////////////////////////
 // Hydraulics           /////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
-//Hydraulic boost is mechanical control, it never freezes. Unsupplied, everything else does.
-private _boost      = _heli getVariable "bmkhs_hydBoost";
-private _frozen     = !_boost && {!(_heli getVariable ["bmkhs_fltCtrlsSupplied", true])};
+//Mechanical controls, boosted or not, never freeze. Unsupplied, everything else does.
+private _mechanical = (_heli getVariable "bmkhs_hydBoost") || {_heli getVariable ["bmkhs_mechanicalControls", false]};
+private _frozen     = !_mechanical && {!(_heli getVariable ["bmkhs_fltCtrlsSupplied", true])};
 //The tail rotor, lost by having no hydraulic authority to move it or no drive turning it
 private _tailFrozen = _frozen
-    || {!_boost && {!(_heli getVariable ["bmkhs_tailRtrSupplied", true])}}
+    || {!_mechanical && {!(_heli getVariable ["bmkhs_tailRtrSupplied", true])}}
     || {!(_heli getVariable ["bmkhs_tailRtrDriven", true])};
 
 //The rate command, per axis: the mouse's, and the keyboard's unless sticky has it
@@ -82,7 +82,7 @@ if (_piloted) then {
         _heli setVariable ["bmkhs_rateCommandPitchOn",   false];
         _heli setVariable ["bmkhs_rateCommandPitchHeld", 0.0];
         if (_onGround && {_heli getVariable "bmkhs_fmcTrimOn"}) then {
-            _heli setVariable ["bmkhs_forceTrimPosPitch", [_heli getVariable "bmkhs_forceTrimPosPitch", 0.0, _deltaTime, RATECMD_TRIM_TIME] call bmkhs_fnc_utilSmooth];
+            _heli setVariable ["bmkhs_forceTrimPosPitch", [_heli getVariable "bmkhs_forceTrimPosPitch", (_heli getVariable "bmkhs_cyclicNeutral") select 0, _deltaTime, RATECMD_TRIM_TIME] call bmkhs_fnc_utilSmooth];
         };
     } else {
         //Lifting off from the forward key's takeoff hold, the rate command takes its loop as it stands - the cyclic carries on
@@ -243,3 +243,8 @@ if (!_piloted || !_autoPedal) then {
     _heli setVariable ["bmkhs_autoPedalFeed",    nil];
 };
 [_heli, _tailFrozen] call bmkhs_fnc_inputToRotors;
+//The pedals' mechanical lag, on where they end up
+private _mechanicalLag = _heli getVariable ["bmkhs_mechanicalLagPedals", 0.0];
+if (_piloted && {!_tailFrozen} && {_mechanicalLag > 0.0}) then {
+    _heli setVariable ["bmkhs_fltCtrlYawOut", [_heli, "yaw", _heli getVariable "bmkhs_fltCtrlYawOut", 1.0 / _mechanicalLag] call bmkhs_fnc_actuatorLag];
+};

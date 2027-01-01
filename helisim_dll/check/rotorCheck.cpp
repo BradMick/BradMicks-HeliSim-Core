@@ -48,8 +48,8 @@ int main(int argc, char** argv) {
         heli.fmc.forceTrimPosRoll    = 0.15;
         heli.input.cyclicFwdAft      = 0.6 * std::sin(1.3 * t);
         heli.input.cyclicLeftRight   = 0.5 * std::cos(0.9 * t);
-        heli.input.fltCtrlPitchOut   = inputFromTrim(heli.input.cyclicFwdAft, 0.5) + 0.05;
-        heli.input.fltCtrlRollOut    = inputFromTrim(heli.input.cyclicLeftRight, 0.15) - 0.03;
+        heli.input.fltCtrlPitchOut   = 0.5 + heli.input.cyclicFwdAft + 0.05;
+        heli.input.fltCtrlRollOut    = 0.15 + heli.input.cyclicLeftRight - 0.03;
         heli.input.fltCtrlYawOut     = 0.7 * std::sin(0.7 * t);
 
         heli.sim.posASL.z    = 100.0;

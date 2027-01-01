@@ -192,14 +192,17 @@ private _reactionTorque = (_heli getVariable "bmkhs_rotorReactionTorque") select
 private _totalPower     = _reactionTorque * _omega;
 
 //The pack's side force correction - a share, by airspeed, of that torque over the rotor's radius, to the retreating side.
-//It balances the tail rotor's push, which goes with the torque. A force only: it pushes without rolling the aircraft
+//It balances the tail rotor's push, which goes with the torque. It acts at the pack's sideForceHeight, so it rolls the aircraft as the
+//center of mass moves up or down from there
 if (_sideForceCorr isNotEqualTo []) then {
     private _sideForce = (_rVec vectorMultiply ([-1.0, 1.0] select (_dir == CW)))
                          vectorMultiply ((([_sideForceCorr, _V_fwd] call bmkhs_fnc_mathLinearInterp) select 1) * (_reactionTorque / _bladeRadius) * _deltaTime);
-    [_heli, _sideForce, _pos, false] call bmkhs_fnc_utilAddForce;
+    private _com         = getCenterOfMass _heli;
+    private _sideForceAt = [_com select 0, _com select 1, _rotor getOrDefault ["sideForceHeight", _com select 2]];
+    [_heli, _sideForce, _sideForceAt] call bmkhs_fnc_utilAddForce;
     if (BMKHS_FORCES_DEBUG) then {
         private _acc = _heli getVariable "bmkhs_dbgForces";
-        _acc pushBack [format ["main%1 side force", _rotorIndex], _sideForce, [0, 0, 0]];
+        _acc pushBack [format ["main%1 side force", _rotorIndex], _sideForce, (_sideForceAt vectorDiff _com) vectorCrossProduct _sideForce];
         _heli setVariable ["bmkhs_dbgForces", _acc];
     };
 };

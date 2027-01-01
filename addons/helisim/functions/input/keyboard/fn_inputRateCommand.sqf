@@ -66,8 +66,8 @@ if (_key != 0) then {
         _command = _sense * ((abs _command) min (_was + (_rateHold * _deltaTime / RATECMD_EASE_CYCLIC)));
     };
 } else {
-    //Hold where the rotation will have stopped - forward and left both lower the attitude
-    if (_released) then { _ref = _attitude - _measured * RATECMD_COAST };
+    //Hold where the rate asked for would have stopped: a tap is let go before the aircraft has turned. Forward and left both lower the attitude
+    if (_released) then { _ref = _attitude - (_heli getVariable ("bmkhs_rateCommand" + _axis + "Rate")) * RATECMD_COAST };
     _command = RATECMD_HOLD_GAIN * ([_attitude - _ref] call CBA_fnc_simplifyAngle180);
     _command = [_command, -_rateHold, _rateHold] call BIS_fnc_clamp;
 };
@@ -88,11 +88,16 @@ _settled = [0.0, _settled + _deltaTime] select (_key == 0 && {!_onGround} && {ab
 if (_heli getVariable "bmkhs_fmcTrimOn") then {
     //Neutral on the ground
     if (_onGround) then {
-        _heli setVariable [_trimVar, [_heli getVariable _trimVar, 0.0, _deltaTime, RATECMD_TRIM_TIME] call bmkhs_fnc_utilSmooth];
+        private _rest = switch (_axis) do {
+            case "Pitch": { (_heli getVariable "bmkhs_cyclicNeutral") select 0 };
+            case "Roll":  { (_heli getVariable "bmkhs_cyclicNeutral") select 1 };
+            default       { 0.0 };
+        };
+        _heli setVariable [_trimVar, [_heli getVariable _trimVar, _rest, _deltaTime, RATECMD_TRIM_TIME] call bmkhs_fnc_utilSmooth];
     };
     //Settled with the control released: the stick's position becomes the trim and the stick centres
     if (_settled > RATECMD_TRIM_TIME && {abs _out > RATECMD_DEADBAND}) then {
-        _heli setVariable [_trimVar, [[_out, _heli getVariable _trimVar] call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp];
+        _heli setVariable [_trimVar, if (_axis == "Yaw") then { [[_out, _heli getVariable _trimVar] call bmkhs_fnc_inputFromTrim, -1.0, 1.0] call BIS_fnc_clamp } else { [_out, _heli getVariable _trimVar] call bmkhs_fnc_inputCyclic }];
         [_pid] call bmkhs_fnc_pidReset;
         _out     = 0.0;
         _settled = 0.0;

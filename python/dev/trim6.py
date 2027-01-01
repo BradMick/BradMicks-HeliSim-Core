@@ -38,6 +38,7 @@ import sys
 sys.path.insert(0, os.path.dirname(__file__))
 import engine as E  # noqa: E402 - reads BMKHS_CONFIG at import
 import airframe as A  # noqa: E402
+import rotor as R  # noqa: E402
 
 NAMES = ['pitch', 'bank', 'beta', 'coll', 'cyc', 'cycLR', 'pedal']
 #finite-difference steps and the largest change one Newton step may make, per unknown
@@ -87,7 +88,7 @@ def load_targets(path):
                 rows[row['kt']] = row
     moved = [k for k in GONE + tuple(k for k, _ in RATES) if k in cond]
     if moved:
-        raise SystemExit('%s: %s - the rates are the pack\'s now: pitchRate and rollRate in the main rotor, yawRate in the tail, helisim_simpleRotor.hpp' % (path, ', '.join(moved)))
+        raise SystemExit('%s: %s - the rates are the pack\'s now: pitchRate and rollRate in the main rotor, yawRate in the tail, helisim_rotor.hpp' % (path, ', '.join(moved)))
     if cols and 'torque' in cols:
         raise SystemExit('%s: torque is given by curve = kt:torque%% ..., not a column' % path)
     curve = cond.get('curve')
@@ -246,12 +247,12 @@ def at(af, kt, gwt, rho, pa, hold, wingsLevelFrom=40.0):
 @contextlib.contextmanager
 def tail_off(af):
     """The tail rotor out of the airframe while inside: no thrust and no power, a tail rotor drive failure."""
-    keep = af.rotors
-    af.rotors = [r for r in keep if r['type'].lower() != 'tail']
+    keep = af.bet
+    af.bet = [r for r in keep if r.type != R.TAIL]
     try:
         yield af
     finally:
-        af.rotors = keep
+        af.bet = keep
 
 
 def no_tail(af, kts, gwt, rho, pa, wingsLevelFrom=40.0):
@@ -300,8 +301,7 @@ def args(ap):
 
 def torque_side(af):
     """The pedal held against the main rotor's torque: -1 left (counter-clockwise rotor), +1 right (clockwise)."""
-    main = [r for r in af.rotors if r['type'].lower() == 'main'][0]
-    return 1.0 if main['direction'].lower() == 'cw' else -1.0
+    return 1.0 if [r for r in af.bet if r.type == R.MAIN][0].dir == R.CW else -1.0
 
 
 def hover_pedal(af, margin):
@@ -317,7 +317,7 @@ def setup(a):
     af = A.Airframe(bc, cg)
     if targets:
         for k, kind in RATES:
-            of = [r for r in af.rotors if r['type'].lower() == kind and k in r]
+            of = [r for r in E.CFG['Rotors'].values() if isinstance(r, dict) and r['type'].lower() == kind and k in r]
             if of:
                 targets['cond'][k] = float(of[0][k])
     if targets and 'pedalMargin' in targets['cond']:

@@ -1022,14 +1022,17 @@ The blade's mass and length also set how much of a quick stick reaches the torqu
 The pack declares its simple rotors too, one for each. The drivetrain takes the gear ratios from them, and the auto pedal, the held keys' turn rates, the
 proportional collective, the G-stress, the rotor effects and the flight log read them whichever rotor flies.
 
-**The controls**, blade pitch in deg, as the aircraft is rigged. Each has a `Min`, a `Mid` and a `Max`.
+**The controls**, blade pitch in deg, as the aircraft is rigged: the angle at each stop. A push rod is a straight line between them, so the middle is not declared. The stick that leaves the
+blades level is worked out from them (`bmkhs_cyclicNeutral`): the trim rests there on the ground and when it is reset. On an aircraft rigged 10 aft and 20
+forward it is a third of the way back from center. Anything that shows the cyclic - the control indicator, a cockpit stick, a rotor head - shows it from there, by
+`[control, neutral] call bmkhs_fnc_inputFromNeutral`: 0 at neutral, -1 and 1 at the stops.
 
 | Rows | Min | Max |
 |---|---|---|
-| `pitchMin`, `Mid`, `Max` | Full aft, - | Full forward, + |
-| `rollMin`, `Mid`, `Max` | Full left, - | Full right, + |
-| `collMin`, `Mid`, `Max`, a main rotor | Collective down | Collective up. `Mid` is not read |
-| `collMin`, `Mid`, `Max`, a tail rotor | Full right pedal | Full left pedal. `Mid` is centered pedals: halfway between them where the rigging is a straight line |
+| `pitchMin`, `pitchMax` | Full aft, - | Full forward, + |
+| `rollMin`, `rollMax` | Full left, - | Full right, + |
+| `collMin`, `collMax`, a main rotor | Collective down | Collective up |
+| `collMin`, `collMax`, a tail rotor | Full right pedal | Full left pedal |
 
 **The corrections**, the main rotor's, each optional. The tools solve them and write them: do not type them, and do not carry them over from
 another aircraft.
@@ -1039,15 +1042,24 @@ another aircraft.
 | `torqueCorrection[]`, {kt, factor} | Multiplies the rotor's torque, to put it on the power curve. Nothing where the air drives the rotor. Lift does not change | `torquefit.py`, to `curve` |
 | `groundEffect` | How strong the ground is. The ground takes away part of the induced flow, on Cheeseman and Bennett's shape by hub height and airspeed (`rotorGroundEffectSolver`) | `torquefit.py`, to `groundEffect` |
 | `sideForceCorrection[]`, {kt, share} | A side force to the retreating side, a share of the rotor's torque over its radius. It balances the tail rotor's push, so the ball stays centered as the power changes | `sidefit.py`, to each row's sideslip and bank |
+| `sideForceHeight`, m, model space | Where that side force acts: the center of mass's height the aircraft is fitted at. Fuel and stores that move the center of mass up or down from there then roll the aircraft as they should. Without it the force does not roll it | Set by hand |
 
-**The blade tables.** Every pack's `helisim_airfoils.hpp` has two sections by Mach for main rotor blades, beside the low speed ones:
+**The base tables.** Every pack's `helisim_airfoils.hpp` has two sections by Mach for rotor blades, main and tail, beside the low speed ones:
 
 | Section | For | Low speed from |
 |---|---|---|
-| `Early Blade Table` | Symmetric blades | The NACA 0012 |
-| `Modern Blade Table` | Cambered blades | The NACA 23012 (NACA Report 530) |
+| `NACA 0012 Mach Table` | Symmetric blades | The NACA 0012 |
+| `NACA 23012 Mach Table` | Cambered blades | The NACA 23012 (NACA Report 530) |
 
-Their Mach is by formula. Each has 13 rows to edit between the six fixed ones, placed on the stall. Wings and surfaces take the low speed
+`airfoiltable.py --blade 0012` and `--blade 23012` make them, their Mach by formula. They are never edited. A rotor tuned away from one flies its own
+copy, named for the aircraft and the rotor, such as `AH-6J Main Rotor Table`:
+
+```
+python python/dev/airfoiltable.py --edit "NACA 0012 Mach Table" --name "AH-6J Main Rotor Table" --rows -7 7 --cd 0.029 0.033 0.039 0.058 0.122 --log <log>
+python python/dev/airfoiltable.py --edit "AH-6J Main Rotor Table" --rows -10 10 --cd-times 1.1 --log <log>
+```
+
+Each has 13 rows to edit between the six fixed ones, placed on the stall. Wings and surfaces take the low speed
 sections: there is no Mach correction up to 0.3, and they fly under it.
 
 **A main rotor's airfoil by Mach.** `airfoiltable.py` makes one from a low speed section, on three corrections: the lift's rise with Mach
@@ -1063,7 +1075,8 @@ The baseline stays for the wings and surfaces that use it. The last line it prin
 moves them. Name it in `airfoil`: each blade reads it at its own Mach, from its speed at 75% radius and the air's temperature
 (`airfoilCoefs`). A rotor's alone, not a wing's.
 
-In the targets file, `groundEffect = 5:0.80` is the hover with the wheels at 5 ft taking 0.80 of the torque it takes out of ground effect.
+In the targets file, `groundEffect = 5:0.80` is the hover with the wheels or skids at 5 ft taking 0.80 of the torque it takes out of ground effect. A
+pack on skids gives `hubHeight`, the main hub over the skids, m.
 
 **The tools.** Set `BMKHS_ROTOR_MODEL` to 1 and every tool flies the BET rotor (`rotor.py`). Left out, it is the simple rotor.
 
@@ -2963,6 +2976,7 @@ Fuselage and airfoil folders publish no designer-facing values.
 | `bmkhs_altHoldDesiredAlt` | Number, m (AGL in `rad`, ASL in `bar`) | net | Altitude hold reference, rounded to the metre on engage. It is 0 when the hold is off. Engage chooses AGL or ASL once. The sub-mode can switch later without the reference being re-captured. (set in `fmc/fn_fmcAltitudeHoldEnable.sqf`, `fmc/fn_fmcHoldModesDisable.sqf`) |
 | `bmkhs_altHoldCollRef` | Number 0..1 (collective) | net | Collective position captured when altitude hold engaged. Used for the `collBand` disengage band. (set in `fmc/fn_fmcAltitudeHoldEnable.sqf`) |
 | `bmkhs_hydBoost`, `bmkhs_hydBoostGate` | Bool, array | local | `class HydraulicBoost` declared in the flight controls config, and its `gate[]`. For aircraft without an FMC: while boost is on (`bmkhs_hydBoostOn`) and the gate holds, every axis skips the `inputLagValue` lag, as SAS does. (set in `actuator/fn_actuatorVariables.sqf`, read in `actuator/fn_actuator.sqf`) |
+| `bmkhs_mechanicalControls`, `bmkhs_mechanicalLagCyclic`, `bmkhs_mechanicalLagPedals` | Bool, number, number, s | local | `class MechanicalControls` declared in the flight controls config, and its `lagCyclic` and `lagPedals`: rods, cables and bellcranks with no hydraulics. The stick and the pedals lag by them, trim and all, the collective does not, and lost hydraulics never freeze them. It takes the place of `inputLagValue` and `class HydraulicBoost`. (set in `actuator/fn_actuatorVariables.sqf`, read in `actuator/fn_actuator.sqf` and `input/fn_inputWrite.sqf`) |
 | `bmkhs_hydBoostOn` | Bool, default true | net | The hydraulic boost switch. Off, a boosted aircraft's controls take the `inputLagValue` lag. |
 | `bmkhs_hdgHoldActive` | Bool | net | Heading hold engaged. There is no button for it. It is true whenever the aircraft is off the ground, force trim is not held, and pedal input is inside the breakout (`class FMC >> HeadingHold >> breakout[]`, by the attitude hold sub-mode, `pos` / `vel` / `att`). The heading is re-captured each time it re-engages. (set in `fmc/fn_fmcHeadingHold.sqf`) |
 | `bmkhs_hdgHoldSubMode` | String `"hdg"` / `"trn"` / `"yaw"` / `"aut"` | net | Heading hold law, only updated while engaged. `hdg` = hold heading, below `hdgBelowKts` GS. `trn` = turn coordination: attitude hold on and bank over 7° (drops at under 3°). `yaw` = ball-centring yaw damping. `aut` = the auto-pedal assist owns the yaw axis. (set in `fmc/fn_fmcHeadingHold.sqf`) |
@@ -3186,7 +3200,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_autoPedalKeyTime`, `bmkhs_autoPedalTapDeg`: seconds the pedal has been held, 0 released; degrees tapped in the hover and not yet in the heading held, + right. A key down no longer than `AUTOPEDAL_TAP_TIME` in the hover moves the heading by `AUTOPEDAL_TAP_DEG` and leaves the foot to the hold. The mouse has no tap.
 - `bmkhs_rateCommandPitchRate`, `bmkhs_rateCommandRollRate`: the rate being asked for, deg/s in the cyclic's sense (+ nose down, + roll left). A held key asks the tap rate for the first `RATECMD_TAP_TIME` seconds and the held rate after; the mouse has no tap and asks its travel times the held rate; travel under `RATECMD_DEADBAND` is released. Released, it is `RATECMD_HOLD_GAIN` times the error from the held attitude. The cyclic is driven from the difference between this and the measured body rate.
 - `bmkhs_rateCommandYawRate`, `bmkhs_rateCommandYawOn`, `bmkhs_rateCommandYawHeld`: the pedal's rate command, inside auto pedal. A held pedal asks a rate of yaw, deg/s + right - the tap rate then the held one on a key, travel times the held rate on the mouse. The rate command takes a share and a rest: the key asks that share of its own rate and the rest of the rate the caller gives. On the wheels the pedal's share is 0 and its rest the key or travel times `bmkhs_autoPedalTaxiRate`, so a tap counts for nothing; in `bmkhs_autoPedalClimb` the share is the rolling takeoff's, as the forward key's - and the foot strokes to the pedal that gives it, from the difference between it and the measured yaw rate. On while a pedal is held. In the hover it only names the rate the turn's pedal is for (`bmkhs_fnc_inputTurnPedal`). On the wheels its loop runs, as the wheels turn the aircraft, without its integral (`bmkhs_fnc_pidRun`'s `_integrate` false): nothing damps the yaw there, so what it gathered getting up to the rate would carry the turn past it, and the turn settles a little under the rate asked; the cyclic's, and the yaw's on skids, are held reset on the ground. `bmkhs_rateCommandYawSettled`: seconds settled with the pedal released, toward the yaw trim capture.
-- `bmkhs_rateCommandPitchRef`, `bmkhs_rateCommandRollRef`: the pitch and bank held, deg - set on release to the attitude plus `RATECMD_COAST` seconds of the rate at that moment.
+- `bmkhs_rateCommandPitchRef`, `bmkhs_rateCommandRollRef`: the pitch and bank held, deg - set on release to the attitude plus `RATECMD_COAST` seconds of the rate asked for at that moment, so a tap stays where it moved the aircraft.
 - `bmkhs_rateCommandPitchSettled`, `bmkhs_rateCommandRollSettled`: seconds settled with the control released, toward the trim capture.
 - `bmkhs_rateCommandPitchHeld`, `bmkhs_rateCommandRollHeld`: seconds the key has been down. `bmkhs_rateCommandPitchOn`, `bmkhs_rateCommandRollOn`: the rate command has the axis - the mouse has it, or the keyboard has it with its sticky setting off. On the wheels pitch is not the rate command's but auto taxi's, keyboard or mouse. It takes pitch afresh at lift-off - from the forward key's `takeoff` hold, with that hold's loop as it stands, so the cyclic carries on.
 - `bmkhs_rateCommandPitchRest`, `bmkhs_rateCommandRollRest`: the rate command is resting on that axis - the FMC has it. The FMC has a cyclic axis while the attitude hold is active (an always-on one off the ground) or a flight director mode flies it - IAS or HVR in pitch; HDG, NAV or HVR in roll - with force trim on. A cyclic key or the mouse in use is the pilot holding force trim (`bmkhs_fnc_trimForceHold`): the holds and the director stand aside and the rate command flies both axes. Released, and settled on both for `RATECMD_TRIM_TIME`, the rate command lets go of it (`bmkhs_fnc_trimForceRelease`), so the holds take what was left as their references and the director goes back to its targets; resting, the pilot's cyclic sits on its trim and `bmkhs_rateCommand<Axis>Ref` follows the aircraft.
@@ -3200,7 +3214,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_autoPedalHdg`: auto-pedal heading setpoint (networked).
 - `bmkhs_autoPedalRegime`: auto-pedal regime, taxi / hdg / ntt / aero. `taxi` is in and out on the squat switch (`bmkhs_fnc_stateOnGround`, aircraft with wheels only) and runs the air's loops: under `AUTOPEDAL_NTT_SPD` forward the feet hold the heading as `hdg` does, on `bmkhs_pid_autoPedalHdg` - released, the foot eases to the pedal that stops the yaw and the heading is captured where the turn stops: the foot on that pedal and the yaw under `AUTOPEDAL_HDG_SETTLE_DPS`, or `AUTOPEDAL_TAXI_STOP_TIME` after the release if it has not stopped (the hover takes either of the first two) - with no deadband, against the torque as the collective comes up; above it, on a takeoff or landing roll, the nose is held on the direction of travel on `bmkhs_pid_autoPedalNtt`. The heading is held at every speed on the wheels, stopped included. A held pedal asks one steady rate of yaw, `bmkhs_autoPedalTaxiRate`, with no tap, whatever the collective. Held through lift-off it is a rolling takeoff, as the forward key's in `bmkhs_autoTaxiRegime`: the same share, (height / `AUTOTAXI_BLEND_FT`) squared, of the air's rate, and the rest the taxi rate. At touchdown a held pedal is the taxi rate at the squat switch, the foot's pace smoothing it as the hand does the pitch. By the squat strut's compression, from the value at static load to the air's as the wheel lifts, the foot - the loops' error, the release's ease and its pace - works `AUTOPEDAL_TAXI_FOOT_GAIN` times harder. A castoring tail wheel gives no yaw damping, so the foot supplies what the airframe does in the air.
 - `bmkhs_autoPedalPos`: the auto-pedal foot, where it has the pedal; it goes out as the primary pedal, over the yaw trim. Auto pedal is ignored while the pedal scheme is `"hotas"` (`bmkhs_pedalScheme`) - input, pedal trim, the FMC's heading hold and the log's `apOn` all read it as off - and while it is not flying, the foot follows the pedal, so it takes over from where the pedal is. The foot moves at a pilot's pace - `AUTOPEDAL_FOOT_RATE_PER` times the pedal still to go, between `AUTOPEDAL_FOOT_RATE_MIN` and `AUTOPEDAL_FOOT_RATE_MAX` per second, times `AUTOPEDAL_TAXI_FOOT_GAIN` on the wheels - toward the pedal the yaw rate command asks for while a pedal is held and the loop's pedal once released. The foot is the pedal.
-- `bmkhs_autoPedalTrim`, `bmkhs_autoPedalHdgSet`, `bmkhs_autoPedalEaseTime`: the pedal that holds the heading; heading captured; seconds since the pedal was released, until it is. The trim is the foot's: in the air settled with the pedal released, as the yaw force trim; off the pedals above the hover gate; on the wheels as a press starts. On skids it is the collective's pedal, in the air it moves with that pedal, and while the feet are not flying it follows the pedal, with no heading captured. A press in the air leaves it. Turns are made from it, the release eases toward it, and in the hover the heading hold starts on it - its integral on the trim, its derivative on the yaw rate at the capture.
+- `bmkhs_autoPedalTrim`, `bmkhs_autoPedalHdgSet`, `bmkhs_autoPedalEaseTime`: the pedal that holds the heading; heading captured; seconds since the pedal was released, until it is. The trim is the foot's: in the air settled with the pedal released, as the yaw force trim; off the pedals above the hover gate, but not with the ball steering, where settled alone sets it and a second press starts from the same pedal; on the wheels as a press starts. On skids it is the collective's pedal, in the air it moves with that pedal, and while the feet are not flying it follows the pedal, with no heading captured. A press in the air leaves it. Turns are made from it, the release eases toward it, and in the hover the heading hold starts on it - its integral on the trim, its derivative on the yaw rate at the capture.
 - `bmkhs_autoPedalRawPrev`, `bmkhs_autoPedalSprung`: pilot's raw pedal last frame; analog spring-back seen as a release.
 - `bmkhs_autoPedalTurn`, `bmkhs_autoPedalOver`, `bmkhs_autoPedalPace`: the turn a held pedal makes in the hover: which way, its pedal over the trim, and the foot's pace in and out. `bmkhs_autoPedalYawPrev`, `bmkhs_autoPedalSlowing`: how fast a coast is slowing.
 - `bmkhs_rigidBodyMoved`, `bmkhs_rigidBodyMovedLogged`: Zeus moved or turned the aircraft since the last frame, and when that was last logged. `bmkhs_fnc_rigidBodyMoved` sets them, on the owner's machine, from the `CuratorObjectEdited` handler `fn_eventPreInit` puts on every Zeus module. Core goes on from where the aircraft was put, and says `[BMKHS] MOVED` in the RPT, once a second at most. Core writes the position every frame, so a mission script that moves an aircraft calls the function too. Zeus can only select what is on its module's editable list: an aircraft placed in the editor is on it only if the mission adds it (`addCuratorEditableObjects`, or the Add Editable Objects module). The call: `[_heli, getPosWorld, vectorDir, vectorUp]`, each where it is to go.

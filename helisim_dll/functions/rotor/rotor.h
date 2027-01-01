@@ -6,6 +6,7 @@
 #include "functions/math/math.h"
 
 #include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -36,15 +37,16 @@ struct Rotor {
     double pitchRate = 0.0;
     double rollRate = 0.0;
     double yawRate = 0.0;
-    //Blade pitch ranges, deg - min, mid, max
-    double pitchMin = 0.0, pitchMid = 0.0, pitchMax = 0.0;
-    double rollMin = 0.0, rollMid = 0.0, rollMax = 0.0;     //left -, right +
-    double collMin = 0.0, collMid = 0.0, collMax = 0.0;
+    //Blade pitch ranges, deg - a push rod, straight from min to max
+    double pitchMin = 0.0, pitchMax = 0.0;
+    double rollMin = 0.0, rollMax = 0.0;     //left -, right +
+    double collMin = 0.0, collMax = 0.0;
     std::string damageRole;
     //A main rotor's alone, all optional
     double groundEffect = 0.0;          //how strong the ground is under it; 0 for none
     std::vector<std::array<double, 2>> torqueCorrection;    //{airspeed m/s, times its torque}; kt in the pack
     std::vector<std::array<double, 2>> sideForceCorrection; //{airspeed m/s, share of its torque over its radius}; kt in the pack
+    std::optional<double> sideForceHeight;                  //where that force acts, m up in model space; without it, it does not roll the aircraft
 };
 
 //One main rotor blade's damage

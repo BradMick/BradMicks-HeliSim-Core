@@ -14,13 +14,13 @@ Fewer rows leave a miss between them and past the last. They keep the correction
 groundEffect is how strong the ground is on Cheeseman and Bennett's shape. It is solved so the hover at the targets'
 groundEffect height takes that share of the hover's torque out of ground effect:
 
-    groundEffect = 5:0.80     wheel height ft : share of the OGE torque
+    groundEffect = 5:0.80     wheel or skid height ft : share of the OGE torque
+    hubHeight    = 2.68       the hub over the skids, m: a pack with no helisim_wheels.hpp needs it
 
 flatPitch in the targets file is the torque with the collective down, on the wheels, the ground under it. It is read, not solved: the blades'
 drag about no lift sets it (airfoiltable.py --edit), and the correction and the pack's drivetrainDrag move it too.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
-         set BMKHS_ROTOR_MODEL=1
          python python/dev/torquefit.py --targets python/dev/fits/<pack>_targets.txt --wings-level-from 40 --log <file>
 
 Run it again after anything that changes the trim: the fuselage, the fin, the tail rotor. --check reads the pack as it is and writes
@@ -41,9 +41,13 @@ SETTLED = 5e-5  # the factors, from one round to the next
 SWEEPS_MAX = 12
 
 
-def hub_over_wheels(af):
-    """The main hub's height over the bottom of the main wheels, m. The pack gives the wheels from the model's own origin, and Core
-    takes the bounding center off them (fn_suspensionVariables); the hub is already Core's."""
+def hub_over_ground(af, targets):
+    """The main hub's height over the bottom of the main wheels, m, or the targets' hubHeight on skids. The pack gives the wheels from the
+    model's own origin, and Core takes the bounding center off them (fn_suspensionVariables); the hub is already Core's."""
+    if 'hubHeight' in targets['cond']:
+        return targets['cond']['hubHeight']
+    if not os.path.isfile(os.path.join(E.AH64_CONFIG, 'helisim_wheels.hpp')):
+        raise SystemExit('No helisim_wheels.hpp: on skids the targets file needs hubHeight, the hub over the skids, m')
     wheels = [w for w in A._load('helisim_wheels.hpp')['Wheels'].values() if isinstance(w, dict) and 'position' in w]
     return af.bet[0].pos[2] - min(w['position'][2] - af.bc[2] - w['radius'] for w in wheels if not w.get('castors'))
 
@@ -87,9 +91,10 @@ def fit_torque(af, targets, gwt, rho, pa, wingsLevelFrom):
     return [(kt, main._row(main.torqueCorrection, kt * A.KNOTS_TO_MPS), trims[kt], tq) for kt, tq in curve]
 
 
-def flat_pitch(af, rho):
-    """The torque with the collective down and the controls centered, on the wheels, %."""
-    still, up = [0.0, 0.0, 0.0], hub_over_wheels(af)
+def flat_pitch(af, targets, rho):
+    """The torque with the collective down and the controls centered, on the ground, %."""
+    still = [0.0, 0.0, 0.0]
+    up = hub_over_ground(af, targets)
     tq = sum(r.settled((0.0, 0.0, 0.0, 0.0), still, still, rho, af.rpm, af.cg, 0.0, up)[3] / r.gearRatio for r in af.bet)
     return 100.0 * (tq / (af.numEngines * af.refTq) + float(E.CFG.get('drivetrainDrag', 0.0)))
 
@@ -105,7 +110,7 @@ def fit_ground(af, targets, gwt, rho, pa, x):
     """(strength, the hover in ground effect, the hover out of it, hub height m)"""
     main = af.bet[0]
     feet, share = targets['cond']['groundEffect']
-    height = feet * A.FT + hub_over_wheels(af)
+    height = feet * A.FT + hub_over_ground(af, targets)
     out = hover(af, gwt, rho, pa, x)
     lo, hi = 0.0, 8.0
     for _ in range(24):
@@ -126,8 +131,6 @@ if __name__ == '__main__':
     if not a.targets or not (a.log or a.check):
         raise SystemExit('torquefit needs --targets, and --log or --check')
     af, targets, gwt, pa, rho = T.setup(a)
-    if af.bet is None:
-        raise SystemExit('torquefit is the BET rotor\'s: set BMKHS_ROTOR_MODEL=1')
     main = af.bet[0]
     was, wasGround = [list(r) for r in main.torqueCorrection], main.groundEffect
     before = lambda kt: E.math_linear_interp(was, kt * A.KNOTS_TO_MPS)[1] if was else 1.0
@@ -152,22 +155,22 @@ if __name__ == '__main__':
     if 'groundEffect' in targets['cond']:
         feet, share = targets['cond']['groundEffect']
         if a.check:
-            height, out = feet * A.FT + hub_over_wheels(af), hover(af, gwt, rho, pa, x)
+            height, out = feet * A.FT + hub_over_ground(af, targets), hover(af, gwt, rho, pa, x)
             ground, t = main.groundEffect, hover(af, gwt, rho, pa, x, height)
         else:
             ground, t, out, height = fit_ground(af, targets, gwt, rho, pa, x)
         got = t['tq'] / out['tq']
-        print('Ground effect: strength %.4f (pack was %.4f). Wheels at %.0f ft, the hub at %.2f m: %.1f%% for %.1f%% out of it, %.3f (%.2f)' % (
+        print('Ground effect: strength %.4f (pack was %.4f). Wheels or skids at %.0f ft, the hub at %.2f m: %.1f%% for %.1f%% out of it, %.3f (%.2f)' % (
             ground, wasGround, feet, height, t['tq'] * 100.0, out['tq'] * 100.0, got, share))
         for ft in (0.0, 10.0, 20.0, 50.0):
-            print('   wheels at %2.0f ft: %.3f of it' % (ft, hover(af, gwt, rho, pa, t['x'], ft * A.FT + hub_over_wheels(af))['tq'] / out['tq']))
+            print('   at %2.0f ft: %.3f of it' % (ft, hover(af, gwt, rho, pa, t['x'], ft * A.FT + hub_over_ground(af, targets))['tq'] / out['tq']))
         #Left as solved, so what follows is the pack as it will be
         main.groundEffect = ground
         if abs(got - share) > 0.005:
             bad.append('ground effect: %.3f for %.2f' % (got, share))
     if 'flatPitch' in targets['cond']:
-        flat, wantFlat = flat_pitch(af, rho), targets['cond']['flatPitch']
-        print('Flat pitch, on its wheels: %.1f%% (%.1f)' % (flat, wantFlat))
+        flat, wantFlat = flat_pitch(af, targets, rho), targets['cond']['flatPitch']
+        print('Flat pitch, on the ground: %.1f%% (%.1f)' % (flat, wantFlat))
         if abs(flat - wantFlat) > 0.5:
             bad.append('flat pitch: %.1f%% for %.1f' % (flat, wantFlat))
     if not a.check:

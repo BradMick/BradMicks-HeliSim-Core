@@ -26,16 +26,18 @@ void coreCtrlVis(int heli, CoreCtrlVis* values) {
     const Input& input = helicopter.input;
     const Fmc& fmc = helicopter.fmc;
 
-    values->pitch      = std::clamp(inputFromTrim(input.cyclicFwdAft, fmc.forceTrimPosPitch), -1.0, 1.0);
-    values->roll       = std::clamp(inputFromTrim(input.cyclicLeftRight, fmc.forceTrimPosRoll), -1.0, 1.0);
+    //The cyclic is shown from where it is rigged neutral
+    const auto& level  = helicopter.cyclicNeutral;
+    values->pitch      = inputFromNeutral(inputCyclic(input.cyclicFwdAft, fmc.forceTrimPosPitch), level[0]);
+    values->roll       = inputFromNeutral(inputCyclic(input.cyclicLeftRight, fmc.forceTrimPosRoll), level[1]);
     values->pedal      = std::clamp(inputFromTrim(input.pedalLeftRight, fmc.forceTrimPosYaw), -1.0, 1.0);
     values->collective = std::clamp(input.collectiveOutput, 0.0, 1.0);
 
-    values->trimPitch = fmc.forceTrimPosPitch;
-    values->trimRoll  = fmc.forceTrimPosRoll;
+    values->trimPitch = inputFromNeutral(fmc.forceTrimPosPitch, level[0]);
+    values->trimRoll  = inputFromNeutral(fmc.forceTrimPosRoll, level[1]);
     values->trimPedal = std::clamp(fmc.forceTrimPosYaw, -1.0, 1.0);
 
-    values->sasPitch = std::clamp(fmc.fmcSasPitchOut + fmc.fmcAttHoldCycPitchOut + fmc.forceTrimPosPitch, -1.0, 1.0);
-    values->sasRoll  = std::clamp(fmc.fmcSasRollOut + fmc.fmcAttHoldCycRollOut + fmc.forceTrimPosRoll, -1.0, 1.0);
+    values->sasPitch = inputFromNeutral(fmc.fmcSasPitchOut + fmc.fmcAttHoldCycPitchOut + fmc.forceTrimPosPitch, level[0]);
+    values->sasRoll  = inputFromNeutral(fmc.fmcSasRollOut + fmc.fmcAttHoldCycRollOut + fmc.forceTrimPosRoll, level[1]);
     values->sasPedal = std::clamp(fmc.fmcHdgHoldPedalYawOut + fmc.forceTrimPosYaw, -1.0, 1.0);
 }

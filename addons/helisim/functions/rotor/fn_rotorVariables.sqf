@@ -38,13 +38,10 @@ private _numFields  = [
    , "droopAngle"
    , "delta3"
    , "pitchMin"
-   , "pitchMid"
    , "pitchMax"
    , "rollMin"
-   , "rollMid"
    , "rollMax"
    , "collMin"
-   , "collMid"
    , "collMax"
    , "groundEffect"
    , "pitchRate"
@@ -71,6 +68,8 @@ for "_i" from 1 to _numRotors do {
     { _rotor set [_x, getArray  (_r >> _x)]; } forEach _arrFields;
     { _rotor set [_x, getText   (_r >> _x)]; } forEach _textFields;
     { _rotor set [_x, (getArray (_r >> _x)) apply { [(_x select 0) * KNOTS_TO_MPS, _x select 1] }]; } forEach _ktFields;
+    //Where the side force acts, m up in model space - optional. Without it the force does not roll the aircraft
+    if (isNumber (_r >> "sideForceHeight")) then { _rotor set ["sideForceHeight", getNumber (_r >> "sideForceHeight")] };
     //Never-exceed speed, kt - optional, 180 when not declared; held in m/s
     _rotor set ["vne", ([180, getNumber (_r >> "vne")] select (isNumber (_r >> "vne"))) * KNOTS_TO_MPS];
     _missing append ((_required select { !isNumber (_r >> _x) }) apply { format ["rotor %1 %2", _i, _x] });
@@ -79,6 +78,29 @@ for "_i" from 1 to _numRotors do {
 };
 _heli setVariable ["bmkhs_numRotors", _numRotors];
 _heli setVariable ["bmkhs_rotors",    _rotors];
+
+//Where the cyclic leaves the blades level, {pitch, roll}: on a straight push rod that is not the middle of its travel. The trim
+//rests there on the ground and when it is reset
+private _neutral = [0.0, 0.0];
+private _mains   = _rotors select { (_x get "type") == MAIN };
+if (_mains isNotEqualTo []) then {
+    private _level = {
+        params ["_min", "_max"];
+        if (_max <= _min) then { 0.0 } else { ((-(_min + _max) / (_max - _min)) max -1.0) min 1.0 }
+    };
+    private _main = _mains select 0;
+    _neutral = [
+        ["pitchMin", "pitchMax"] apply { _main get _x } call _level,
+        //The range is right +, the stick left +
+        -(["rollMin", "rollMax"] apply { _main get _x } call _level)
+    ];
+};
+_heli setVariable ["bmkhs_cyclicNeutral", _neutral];
+//A new aircraft's trim; one handed over has its own. A stick with no spring stays where the hand leaves it: no trim
+if (!bmkhs_springlessCyclic && {(_heli getVariable ["bmkhs_forceTrimPosPitch", 0.0]) == 0.0} && {(_heli getVariable ["bmkhs_forceTrimPosRoll", 0.0]) == 0.0}) then {
+    _heli setVariable ["bmkhs_forceTrimPosPitch", _neutral select 0];
+    _heli setVariable ["bmkhs_forceTrimPosRoll",  _neutral select 1];
+};
 
 //The turn rates, deg/s: what a held key or full mouse travel asks
 {

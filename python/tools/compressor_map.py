@@ -3,7 +3,7 @@
 Run it:  python python/tools/compressor_map.py <bmkhs_config folder> <ratings file> [--smooth]
 
 The config folder is the aircraft's bmkhs_config/ - its helisim_engine.hpp gives the engine's
-spec (pressureRatio, massFlow, maxNg, powerKw, efficiencies) and helisim_simpleRotor.hpp the
+spec (pressureRatio, massFlow, maxNg, powerKw, efficiencies) and helisim_rotor.hpp the
 rotor the check flies. The ratings file is one rating per line, from the engine's limitations
 table, all at sea level:
 

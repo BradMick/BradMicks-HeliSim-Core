@@ -382,7 +382,7 @@
 #define RATECMD_EASE_CYCLIC           1.0     //s - a cyclic key's rate builds from nothing to the full one over this
 #define RATECMD_DEADBAND              0.02    //control travel below this is released
 #define RATECMD_HOLD_GAIN             2.0     //deg/s commanded per deg off the held attitude
-#define RATECMD_COAST                 0.2     //s of the rate at release added to the held attitude
+#define RATECMD_COAST                 0.2     //s of the rate asked for at release added to the held attitude
 #define RATECMD_TRIM_RATE             1.0     //deg/s - below this, commanded and measured, the aircraft is settled
 #define RATECMD_TRIM_TIME             0.5     //s settled before the stick's position becomes the trim
 

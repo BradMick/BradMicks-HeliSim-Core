@@ -31,6 +31,11 @@ static double rateOf(const std::vector<Rotor>& rotors, int kind, double Rotor::*
     return 0.0;
 }
 
+//The control that gives no blade angle on a straight range from min to max
+static double levelAt(double min, double max) {
+    return (max <= min) ? 0.0 : std::clamp(-(min + max) / (max - min), -1.0, 1.0);
+}
+
 void rotorVariables(Heli& heli, const Config& config) {
     const int numRotors = static_cast<int>(std::max(getNumber(config, "numRotors"), 0.0));
 
@@ -71,14 +76,15 @@ void rotorVariables(Heli& heli, const Config& config) {
         rotor.rollRate         = getNumber(r, "rollRate");
         rotor.yawRate          = getNumber(r, "yawRate");
         rotor.damageRole       = getText(r, "damageRole");
-        rotor.pitchMin = getNumber(r, "pitchMin");  rotor.pitchMid = getNumber(r, "pitchMid");  rotor.pitchMax = getNumber(r, "pitchMax");
-        rotor.rollMin  = getNumber(r, "rollMin");   rotor.rollMid  = getNumber(r, "rollMid");   rotor.rollMax  = getNumber(r, "rollMax");
-        rotor.collMin  = getNumber(r, "collMin");   rotor.collMid  = getNumber(r, "collMid");   rotor.collMax  = getNumber(r, "collMax");
+        rotor.pitchMin = getNumber(r, "pitchMin");  rotor.pitchMax = getNumber(r, "pitchMax");
+        rotor.rollMin  = getNumber(r, "rollMin");   rotor.rollMax  = getNumber(r, "rollMax");
+        rotor.collMin  = getNumber(r, "collMin");   rotor.collMax  = getNumber(r, "collMax");
         if (rotor.type == MAIN) {
             rotor.groundEffect = getNumber(r, "groundEffect");
             //{airspeed kt, value} rows - optional, held in m/s
             rotor.torqueCorrection    = configRows<2>(getArray(r, "torqueCorrection"));
             rotor.sideForceCorrection = configRows<2>(getArray(r, "sideForceCorrection"));
+            if (isNumber(r, "sideForceHeight")) rotor.sideForceHeight = getNumber(r, "sideForceHeight");
             for (std::array<double, 2>& row : rotor.torqueCorrection)    row[0] = row[0] * KNOTS_TO_MPS;
             for (std::array<double, 2>& row : rotor.sideForceCorrection) row[0] = row[0] * KNOTS_TO_MPS;
         }
@@ -86,6 +92,21 @@ void rotorVariables(Heli& heli, const Config& config) {
             if (!isNumber(r, name)) lacks("rotor " + std::to_string(i) + " " + name);
         }
         heli.rotors.push_back(std::move(rotor));
+    }
+
+    //Where the cyclic leaves the blades level: on a straight push rod that is not the middle of its travel. The trim rests there on the
+    //ground and when it is reset
+    heli.cyclicNeutral = {};
+    for (const Rotor& rotor : heli.rotors) {
+        if (rotor.type != MAIN) continue;
+        //The roll range is right +, the stick left +
+        heli.cyclicNeutral = {levelAt(rotor.pitchMin, rotor.pitchMax), -levelAt(rotor.rollMin, rotor.rollMax)};
+        break;
+    }
+    //A new aircraft's trim; one handed over has its own. A stick with no spring stays where the hand leaves it: no trim
+    if (!coreSettings().springlessCyclic && heli.fmc.forceTrimPosPitch == 0.0 && heli.fmc.forceTrimPosRoll == 0.0) {
+        heli.fmc.forceTrimPosPitch = heli.cyclicNeutral[0];
+        heli.fmc.forceTrimPosRoll  = heli.cyclicNeutral[1];
     }
 
     //The turn rates, deg/s: what a held key or full mouse travel asks

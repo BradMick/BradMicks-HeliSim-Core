@@ -1,18 +1,14 @@
-"""The HeliSim engine, drivetrain and rotors - simple and blade element - outside Arma. A 1:1
-port of Core.
+"""The HeliSim engine, drivetrain and rotors, outside Arma. A 1:1 port of Core.
 
-Run it:  python python/dev/engine.py          simple rotors
-         python python/dev/engine.py bet      blade element rotors
+Run it:  python python/dev/engine.py
 
 Every function below is named after the SQF function it ports and carries its inputs, outputs
 and expressions line for line. The frame runs in fn_coreUpdate's order: environment ->
-engineUpdate -> transmissionUpdate -> coreUpdateFlightModel, which runs the rotor model that
-bmkhs_rotorModel selects, as Core's setting does. Values are read from the AH-64D's own config
+engineUpdate -> transmissionUpdate -> coreUpdateFlightModel. Values are read from the pack's own config
 files, so there is no third copy of any number.
 
 Not ported, because nothing on the engine's path reads it: systems circuits (gates are
-scenario inputs), damage, torque jitter and the simple rotor's lift/force path. The blade element
-rotor is rotor.py.
+scenario inputs), damage and torque jitter. The rotors are rotor.py.
 
 If this file and the SQF ever disagree, the SQF is right and this file is the bug.
 """
@@ -91,17 +87,7 @@ GT_TGT_RAM_AIR = 0.00065
 GT_PT_STALL_TQ = 2.5
 GT_SPOOL_UNIT_LOAD = 2.91244
 #rotor.hpp
-MAIN, TAIL, PROPELLER, PROPROTOR = 0, 1, 2, 3
-#The CBA setting bmkhs_rotorModel (fn_eventPreInit): 0 Simple, 1 BET. fn_coreUpdateFlightModel reads it.
-bmkhs_rotorModel = int(os.environ.get('BMKHS_ROTOR_MODEL', '0'))
-
-
-def rotor_type(name):
-    """fn_simpleRotorVariables - the type by name, main when not one of them."""
-    names = ['main', 'tail', 'propeller', 'proprotor']
-    return names.index(name.lower()) if name.lower() in names else MAIN
-
-
+MAIN, TAIL = 0, 1
 CCW, CW = 0, 1
 
 
@@ -126,26 +112,11 @@ def aircraft_wide():
 
 def load_config():
     cfg = {}
-    for f in ('helisim_engine.hpp', 'helisim_simpleRotor.hpp', 'helisim_rotor.hpp', 'helisim_airfoils.hpp'):
+    for f in ('helisim_engine.hpp', 'helisim_rotor.hpp', 'helisim_airfoils.hpp'):
         cfg.update(parse_hpp(AH64_CONFIG + '\\' + f))
     cfg.update(aircraft_wide())
-    simple_rotor_units(cfg)
     return cfg
 
-
-def simple_rotor_units(cfg):
-    """fn_simpleRotorVariables' conversions: the pack's kt and fpm, held in m/s."""
-    for r in cfg.get('SimpleRotors', {}).values():
-        if not isinstance(r, dict):
-            continue
-        for k in ('liftCoefTable', 'dragCoefTable'):
-            if r.get(k):
-                r[k][0] = [c * KNOTS_TO_MPS if isinstance(c, (int, float)) else c for c in r[k][0]]
-        for k in ('sideForceCorrection',):
-            if r.get(k):
-                r[k] = [[row[0] * KNOTS_TO_MPS] + list(row[1:]) for row in r[k]]
-        if 'autoTorque' in r:
-            r['autoTorque'] = r['autoTorque'] * MPS_TO_FPM
 
 
 # ---------------------------------------------------------------------------------------------
@@ -263,15 +234,8 @@ def math_get_area(A, B, C, D):
     return 0.5 * vector_magnitude(vector_cross_product(vector_diff(C, A), vector_diff(D, B)))
 
 
-def math_linear_interp_from_center(inMin, inMax, x, outMin, outMid, outMax):
-    """fn_mathLinearInterpFromCenter."""
-    if x < 0:
-        return math_linear_interp([[inMin, outMin], [0, outMid]], x)[1]
-    return math_linear_interp([[0, outMid], [inMax, outMax]], x)[1]
-
-
 # ---------------------------------------------------------------------------------------------
-# Init - fn_environmentVariables, fn_engineVariables, fn_simpleRotorVariables
+# Init - fn_environmentVariables, fn_engineVariables, fn_rotorVariables
 # ---------------------------------------------------------------------------------------------
 
 NUM_FIELDS = ['designRpm', 'npFly', 'maxFuelFlow', 'powerKw', 'maxNg']
@@ -284,8 +248,6 @@ SECTION_FIELDS = [
     ('PowerTurbine', ['ptEfficiency', 'ptInertia', 'ptDrag', 'ptDragFloor']),
     ('Governor', ['fuelIdle', 'fuelFly', 'startFuelBase', 'ffwdGain', 'leverTravelTime', 'loadShareGain']),
 ]
-ROTOR_NUM_FIELDS = ['numBlades', 'mastLength', 'gearRatio', 'torqueTau', 'bladeRadius',
-                    'bladeChord', 'bladeMass', 'reacTqScalar', 'autoTorque']
 
 
 #fn_engineVariables' compressor map, the T700-701C - the default for any engine that declares no
@@ -385,22 +347,13 @@ def engine_variables(H, cfg, overrides=None):
     H['bmkhs_engPrevLever'] = ['OFF'] * n
 
 
-def simple_rotor_variables(H, cfg):
-    rotors = []
-    for i in range(1, int(cfg['numSimpleRotors']) + 1):
-        r = cfg['SimpleRotors']['SimpleRotor%02d' % i]
-        rot = {k: r[k] for k in ROTOR_NUM_FIELDS}
-        rot['type'] = rotor_type(r['type'])
-        rot['dir'] = CW if r['direction'].lower() == 'cw' else CCW
-        rot['dragCoefTable'] = math_build_interp_grid(r['dragCoefTable'])
-        rot['liftCoefTable'] = math_build_interp_grid(r['liftCoefTable'])
-        rot['controlMap'] = r.get('controlMap', [])
-        rotors.append(rot)
-    H['bmkhs_simpleRotors'] = rotors
+def drivetrain_variables(H, cfg):
+    """What the drivetrain reads of the rotors, seeded before they have flown - fn_rotorVariables, fn_transmissionVariables."""
+    n = int(cfg['numRotors'])
     H['bmkhs_drivetrainDrag'] = float(CFG.get('drivetrainDrag', 0.0))
-    H['bmkhs_reqEngTorque'] = [0.0] * len(rotors)
-    H['bmkhs_rtrThrust'] = [0.0] * len(rotors)
-    H['bmkhs_rtrMoi'] = [0.0] * len(rotors)
+    H['bmkhs_reqEngTorque'] = [0.0] * n
+    H['bmkhs_rtrThrust'] = [0.0] * n
+    H['bmkhs_rtrMoi'] = [0.0] * n
 
 
 def airfoil_variables(H, cfg):
@@ -733,13 +686,8 @@ def environment(H):
     H['bmkhs_windSpeed'] = windSpeed
     H['bmkhs_windDirFrom'] = (sqf_round((math.degrees(math.atan2(windFelt[0], windFelt[1])) + 540.0) % 360.0) % 360
                               if windSpeed > 0.0 else 0)
-    velWindWorldSpace = [0.0, 0.0, 0.0]
-    velGustWorldSpace = [0.0, 0.0, 0.0]
-    if bmkhs_rotorModel == 0:
-        velWindWorldSpace = windFelt
-        velGustWorldSpace = environment_gusts(H, windFelt, agl, deltaTime)
-    H['bmkhs_velWindWorldSpace'] = velWindWorldSpace
-    H['bmkhs_velGustWorldSpace'] = velGustWorldSpace
+    H['bmkhs_velWindWorldSpace'] = windFelt
+    H['bmkhs_velGustWorldSpace'] = environment_gusts(H, windFelt, agl, deltaTime)
 
 
 #fn_environmentGusts' table - MIL-F-8785C figure 7, gust strength above 2,000 ft:
@@ -1093,10 +1041,10 @@ def engine_controller(H, cfg):
 # ---------------------------------------------------------------------------------------------
 
 def transmission_update(H):
-    rotors = H['bmkhs_simpleRotors']
+    rotors = H['rotors']
     jEng = 0.0
     for k, moi in enumerate(H['bmkhs_rtrMoi']):
-        gr = rotors[k]['gearRatio']
+        gr = rotors[k].gearRatio
         if gr > 0.0:
             jEng += moi / (gr * gr)
     outputRpm = H['bmkhs_xmsnOutputRpm']
@@ -1116,79 +1064,7 @@ def transmission_update(H):
 
 
 # ---------------------------------------------------------------------------------------------
-# fn_simpleRotor (torque path), fn_simpleRotorTorque, fn_simpleRotorUpdate
-# ---------------------------------------------------------------------------------------------
-
-def simple_rotor(H, idx, rotor):
-    dt = H['bmkhs_deltaTime']
-    rho = H['bmkhs_rho']
-    if rotor['type'] == MAIN:
-        collOutput = clamp(H['bmkhs_collectiveOutput'], 0.0, 1.0)
-    else:
-        #fn_simpleRotorControl: the pedal as fn_inputWrite limits it - the stops
-        collOutput = H['pedal']
-    velXY = min(H['hubVelXY'], VEL_VNE)
-    velZ = H['hubVelZ']
-
-    rpm = H['bmkhs_xmsnOutputRpm'] / rotor['gearRatio']
-    omega = 0.0 if rpm == 0.0 else (2.0 * math.pi) * (rpm / 60.0)
-    bladeArea = rotor['bladeRadius'] * rotor['bladeChord']
-    bladeRad75 = rotor['bladeRadius'] * 0.75
-    bladeVel75 = omega * bladeRad75
-
-    rotorTorque = 0.0
-    bladeScalar = rotor['numBlades'] / 4
-    dragCoef = math_linear_interp_2d(rotor['dragCoefTable'], simple_rotor_table_key(rotor, collOutput), velXY)
-    for _ in range(4):
-        bladeDrag = dragCoef * 0.5 * rho * bladeArea * (bladeVel75 * bladeVel75) * bladeScalar
-        rotorTorque += bladeDrag * bladeRad75
-        if rotor['type'] == MAIN:
-            upflow = max(-velZ, 0.0)
-            rotorTorque -= rotor['autoTorque'] * upflow * (1.0 - collOutput) * bladeScalar
-
-    simple_rotor_torque(H, idx, rotorTorque, rotor['gearRatio'], rotor['numBlades'],
-                        rotor['bladeMass'] if 'bladeMass' in rotor else 0.0,
-                        rotor['bladeRadius'], rotor['torqueTau'], dt)
-
-
-def simple_rotor_torque(H, idx, rotorTorque, gearRatio, numBlades, bladeMass, bladeRadius, torqueTau, dt):
-    H['bmkhs_rtrMoi'][idx] = numBlades * ((1.0 / 3.0) * bladeMass * (bladeRadius * bladeRadius))
-    req = rotorTorque / gearRatio if gearRatio > 0.0 else 0.0
-    smoothed = H['bmkhs_reqEngTorque'][idx]
-    alpha = 1.0 - math.exp(-dt / torqueTau)
-    H['bmkhs_reqEngTorque'][idx] = smoothed + (req - smoothed) * alpha
-
-
-def simple_rotor_thrust(H, rotor):
-    """fn_simpleRotor's blade lift summed over the four positions - level flight out of ground
-    effect (viScalar and gndEffScalar 1.0), no cyclic delta."""
-    rho = H['bmkhs_rho']
-    collOutput = clamp(H['bmkhs_collectiveOutput'], 0.0, 1.0)
-    velXY = min(H['hubVelXY'], VEL_VNE)
-    rpm = H['bmkhs_xmsnOutputRpm'] / rotor['gearRatio']
-    omega = 0.0 if rpm == 0.0 else (2.0 * math.pi) * (rpm / 60.0)
-    bladeVel75 = omega * rotor['bladeRadius'] * 0.75
-    liftCoef = math_linear_interp_2d(rotor['liftCoefTable'], simple_rotor_table_key(rotor, collOutput), velXY)
-    axialVel = H['hubVelZ'] * (-1.0 if liftCoef < 0 else 1.0)
-    viScalarDenom = math_linear_interp([[-19.30, VEL_VRS * 0.1], [-7.62, VEL_VRS]], axialVel)[1]
-    viScalar = 0.0 if (axialVel < -VEL_VRS and velXY < VEL_ETL) else 1 - (axialVel / viScalarDenom)
-    bladeLift = liftCoef * 0.5 * rho * (rotor['bladeRadius'] * rotor['bladeChord']) * (bladeVel75 * bladeVel75)
-    return 4 * bladeLift * (rotor['numBlades'] / 4) * viScalar
-
-
-def simple_rotor_table_key(rotor, control):
-    """fn_simpleRotor's _tableKey - the control through the rotor's optional controlMap."""
-    m = rotor.get('controlMap') or []
-    return control if not m else math_linear_interp(m, control)[1]
-
-
-def simple_rotor_update(H):
-    for idx, rotor in enumerate(H['bmkhs_simpleRotors']):
-        simple_rotor(H, idx, rotor)
-
-
-# ---------------------------------------------------------------------------------------------
-# rotor/ - the blade element rotor is rotor.py
+# rotor/ - the rotors are rotor.py
 # ---------------------------------------------------------------------------------------------
 
 def rotor_update(H):
@@ -1208,10 +1084,7 @@ def rotor_update(H):
 # ---------------------------------------------------------------------------------------------
 
 def core_update_flight_model(H):
-    if bmkhs_rotorModel == 1:
-        rotor_update(H)
-    else:
-        simple_rotor_update(H)
+    rotor_update(H)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -1232,7 +1105,7 @@ class Heli:
         environment(H)
         engine_variables(H, CFG, dict(OVERRIDES, **(overrides or {})))
         airfoil_variables(H, CFG)
-        simple_rotor_variables(H, CFG)
+        drivetrain_variables(H, CFG)
         rotor_variables(H, CFG)
         H['bmkhs_xmsnOutputRpm'] = 0.0
         H['bmkhs_xmsnDeltaRpm'] = 0.0
@@ -1241,7 +1114,7 @@ class Heli:
         H['bmkhs_angVelModelSpace'] = [0.0, 0.0, 0.0]
         H['hubVelXY'] = H['hubVelZ'] = 0.0
         H['pedal'] = 0.0
-        #fn_inputWrite's sums, which the blade element rotor's control reads. The rig flies no cyclic.
+        #fn_inputWrite's sums, which the rotors' control reads. The rig flies no cyclic.
         H['bmkhs_fltCtrlPitchOut'] = H['bmkhs_fltCtrlRollOut'] = 0.0
         H['bmkhs_fltCtrlYawOut'] = H['bmkhs_fltCtrlCollOut'] = 0.0
         n = len(H['bmkhs_engines'])
@@ -1607,8 +1480,8 @@ def collective_for(tqPerEngine):
         a.H['bmkhs_xmsnOutputRpm'] = e['designRpm'] * e['npFly']
         a.H['bmkhs_collectiveOutput'] = a.H['bmkhs_fltCtrlCollOut'] = mid
         a.H['bmkhs_deltaTime'] = DT
-        #The blade element rotor's inflow and coning take longer to settle than the torque filter
-        for _ in range(300 if bmkhs_rotorModel == 0 else 900):
+        #The rotors' inflow and coning take longer to settle than the torque filter
+        for _ in range(900):
             core_update_flight_model(a.H)
         if a.demand() < tqPerEngine:
             lo = mid
@@ -1804,11 +1677,8 @@ def level_flight(v):
     return v * math.cos(pitch), -v * math.sin(pitch), pitch
 
 
-def main_rotor_thrust(H, main):
-    """Main rotor thrust from the rotor model selected. The simple rotor's is its blade lift summed;
-    the blade element rotor's is bmkhs_rtrThrust once its inflow and coning have settled."""
-    if bmkhs_rotorModel == 0:
-        return simple_rotor_thrust(H, main)
+def main_rotor_thrust(H):
+    """Main rotor thrust, bmkhs_rtrThrust once its inflow and coning have settled."""
     H['bmkhs_velModelSpace'] = [0.0, H['hubVelXY'], H['hubVelZ']]
     H['bmkhs_deltaTime'] = DT
     for _ in range(900):
@@ -1823,12 +1693,11 @@ def trim_collective(velXY, velZ=0.0, pitch=0.0, weightLb=GROSS_WEIGHT_LB):
     a.H['bmkhs_xmsnOutputRpm'] = e['designRpm'] * e['npFly']
     a.H['hubVelXY'] = velXY
     a.H['hubVelZ'] = velZ
-    main = a.H['bmkhs_simpleRotors'][0]
     need = weightLb * LB_TO_N / math.cos(pitch)
     lo, hi = 0.0, 1.0
-    for _ in range(40 if bmkhs_rotorModel == 0 else 14):
+    for _ in range(14):
         a.H['bmkhs_collectiveOutput'] = a.H['bmkhs_fltCtrlCollOut'] = (lo + hi) / 2.0
-        if main_rotor_thrust(a.H, main) < need:
+        if main_rotor_thrust(a.H) < need:
             lo = a.H['bmkhs_collectiveOutput']
         else:
             hi = a.H['bmkhs_collectiveOutput']
@@ -2115,10 +1984,6 @@ def environment_report():
 
 if __name__ == '__main__':
     import sys
-    if 'bet' in sys.argv:
-        #python engine.py bet [...] - the blade element rotors in place of the simple ones
-        bmkhs_rotorModel = 1
-        print('ROTOR MODEL: BET (bmkhs_rotorModel = 1)')
     if 'env' in sys.argv:
         #python engine.py env
         environment_report()

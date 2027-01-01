@@ -19,8 +19,8 @@ namespace bmkhs {
 
 void trimForceReset(Heli& heli) {
     //Force-trim reference positions
-    heli.fmc.forceTrimPosPitch = 0.0;
-    heli.fmc.forceTrimPosRoll  = 0.0;
+    heli.fmc.forceTrimPosPitch = coreSettings().springlessCyclic ? 0.0 : heli.cyclicNeutral[0];
+    heli.fmc.forceTrimPosRoll  = coreSettings().springlessCyclic ? 0.0 : heli.cyclicNeutral[1];
     heli.fmc.forceTrimPosYaw   = 0.0;
     //Keyboard sticky input accumulated values
     Input& input = heli.input;

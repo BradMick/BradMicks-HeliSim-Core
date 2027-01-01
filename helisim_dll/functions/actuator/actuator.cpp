@@ -23,6 +23,15 @@ Returns:
 namespace bmkhs {
 
 double actuator(Heli& heli, ControlAxis inputAxis, double input, double lagVal) {
+    //The pack's own lag, s. It is the stick's place that lags, trim and all, so a new trim never jumps it. The pedals' is put on in
+    //inputWrite, on where they end up. The collective has none: a key moves it from where it already is, and a lag would eat the key
+    if (heli.actuator.mechanicalControls) {
+        const double lag = heli.actuator.mechanicalLagCyclic;
+        if (lag <= 0.0 || (inputAxis != ControlAxis::pitch && inputAxis != ControlAxis::roll)) return input;
+        const double trim = (inputAxis == ControlAxis::pitch) ? heli.fmc.forceTrimPosPitch : heli.fmc.forceTrimPosRoll;
+        return actuatorLag(heli, inputAxis, trim + input, 1.0 / lag) - trim;
+    }
+
     //SAS SERVO = a FAST ELECTRICAL path. When SCAS is available (the aircraft's declared SAS with
     //its gate[] holding, AND that axis's FMC channel on), the pilot command reaches the swashplate
     //through this electrical servo essentially INSTANTLY ("speed of light" - the real aircraft's lag

@@ -33,14 +33,14 @@ void trimForceSet(Heli& heli) {
 
     //A trim stays within the stops
     //Cyclic pitch trim
-    const double pitchTrimVal = std::clamp(inputFromTrim(input.cyclicFwdAft, fmc.forceTrimPosPitch), -1.0, 1.0);
+    const double pitchTrimVal = inputCyclic(input.cyclicFwdAft, fmc.forceTrimPosPitch);
     if (!input.rateCommandPitch.on) {
-        fmc.forceTrimPosPitch = (settings.springlessCyclic || noTrimPitch) ? 0.0 : pitchTrimVal;
+        fmc.forceTrimPosPitch = settings.springlessCyclic ? 0.0 : noTrimPitch ? heli.cyclicNeutral[0] : pitchTrimVal;
     }
     //Cyclic roll trim
-    const double rollTrimVal = std::clamp(inputFromTrim(input.cyclicLeftRight, fmc.forceTrimPosRoll), -1.0, 1.0);
+    const double rollTrimVal = inputCyclic(input.cyclicLeftRight, fmc.forceTrimPosRoll);
     if (!input.rateCommandRoll.on) {
-        fmc.forceTrimPosRoll = (settings.springlessCyclic || noTrimRoll) ? 0.0 : rollTrimVal;
+        fmc.forceTrimPosRoll = settings.springlessCyclic ? 0.0 : noTrimRoll ? heli.cyclicNeutral[1] : rollTrimVal;
     }
     //Pedal trim - the feet keep their own (auto pedal, unless HOTAS pedals are in use)
     if (!(settings.autoPedal && input.pedalScheme != PedalScheme::hotas)) {

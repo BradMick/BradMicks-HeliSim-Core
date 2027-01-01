@@ -32,11 +32,11 @@ void inputWrite(Heli& heli, bool piloted) {
     /////////////////////////////////////////////////////////////////////////////////////////////
     // Hydraulics           /////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////////////////////////////////////////////////////////
-    //Hydraulic boost is mechanical control, it never freezes. Unsupplied, everything else does.
-    const bool boost      = heli.actuator.hydBoost;
-    const bool frozen     = !boost && !heli.fltCtrlsSupplied;
+    //Mechanical controls, boosted or not, never freeze. Unsupplied, everything else does.
+    const bool mechanical = heli.actuator.hydBoost || heli.actuator.mechanicalControls;
+    const bool frozen     = !mechanical && !heli.fltCtrlsSupplied;
     //The tail rotor, lost by having no hydraulic authority to move it or no drive turning it
-    const bool tailFrozen = frozen || (!boost && !heli.tailRtrSupplied) || !heli.tailRtrDriven;
+    const bool tailFrozen = frozen || (!mechanical && !heli.tailRtrSupplied) || !heli.tailRtrDriven;
 
     //The rate command, per axis: the mouse's, and the keyboard's unless sticky has it
     bool ratePitch = piloted && !frozen
@@ -94,7 +94,7 @@ void inputWrite(Heli& heli, bool piloted) {
             ratePitch = false;
             input.rateCommandPitch.on   = false;
             input.rateCommandPitch.held = 0.0;
-            if (onGround && fmc.fmcTrimOn) fmc.forceTrimPosPitch = utilSmooth(fmc.forceTrimPosPitch, 0.0, deltaTime, RATECMD_TRIM_TIME);
+            if (onGround && fmc.fmcTrimOn) fmc.forceTrimPosPitch = utilSmooth(fmc.forceTrimPosPitch, heli.cyclicNeutral[0], deltaTime, RATECMD_TRIM_TIME);
         } else {
             //Lifting off from the forward key's takeoff hold, the rate command takes its loop as it stands - the cyclic carries on
             if (climb && regime == AutoTaxiRegime::takeoff) input.rateCommandPitch.on = true;
@@ -249,6 +249,10 @@ void inputWrite(Heli& heli, bool piloted) {
     }
     //Pilot and trim, SAS, the holds and mixing
     inputToRotors(heli, tailFrozen);
+    //The pedals' mechanical lag, on where they end up
+    if (piloted && !tailFrozen && heli.actuator.mechanicalControls && heli.actuator.mechanicalLagPedals > 0.0) {
+        input.fltCtrlYawOut = actuatorLag(heli, ControlAxis::yaw, input.fltCtrlYawOut, 1.0 / heli.actuator.mechanicalLagPedals);
+    }
 }
 
 }

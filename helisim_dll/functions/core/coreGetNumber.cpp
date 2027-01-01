@@ -59,6 +59,12 @@ const Published PUBLISHED[] = {
     //What the rotors get: pitch + forward, roll + left, yaw + right pedal, each -1..1; collective 0..1
     {"bmkhs_fltCtrlPitchOut", [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlPitchOut, v); }},
     {"bmkhs_fltCtrlRollOut",  [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlRollOut, v); }},
+    //The cyclic going to the rotor, {pitch, roll}, from where it is rigged neutral: a rotor head's
+    {"bmkhs_cyclicShown", [](const Heli& h, int i, double& v) {
+        if (i < 0 || i > 1) return false;
+        v = inputFromNeutral((i == 0) ? h.input.fltCtrlPitchOut : h.input.fltCtrlRollOut, h.cyclicNeutral[i]);
+        return true;
+    }},
     {"bmkhs_fltCtrlYawOut",   [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlYawOut, v); }},
     {"bmkhs_fltCtrlCollOut",  [](const Heli& h, int i, double& v) { return single(i, h.input.fltCtrlCollOut, v); }},
     //Each engine's Ng and Np, 1.0 = 100%; torque, 1.0 = 100% (refTq); TGT, deg C

@@ -122,7 +122,14 @@ TrimLoad trimSeedRunning(Heli& heli) {
     fmc.mixPitchOut = mix[0];
     fmc.mixRollOut  = mix[1];
     fmc.mixYawOut   = mix[2];
-    fmc.mixCollOut  = mix[3];    inputToRotors(heli, false);
+    fmc.mixCollOut  = mix[3];
+    inputToRotors(heli, false);
+    //Mechanical controls start settled there
+    if (heli.actuator.mechanicalControls) {
+        heli.actuator.lagPitch = {trim[1], trim[1]};
+        heli.actuator.lagRoll  = {trim[2], trim[2]};
+        heli.actuator.lagYaw   = {input.fltCtrlYawOut, input.fltCtrlYawOut};
+    }
 
     return {solution.torque, solution.rotorTq};
 }

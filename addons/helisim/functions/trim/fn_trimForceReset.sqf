@@ -14,8 +14,8 @@ Returns:
 params ["_heli"];
 
 //Force-trim reference positions - local, the packed state carries them (core/netState.hpp)
-_heli setVariable ["bmkhs_forceTrimPosPitch", 0.0];
-_heli setVariable ["bmkhs_forceTrimPosRoll",  0.0];
+_heli setVariable ["bmkhs_forceTrimPosPitch", [(_heli getVariable "bmkhs_cyclicNeutral") select 0, 0.0] select bmkhs_springlessCyclic];
+_heli setVariable ["bmkhs_forceTrimPosRoll",  [(_heli getVariable "bmkhs_cyclicNeutral") select 1, 0.0] select bmkhs_springlessCyclic];
 _heli setVariable ["bmkhs_forceTrimPosYaw",   0.0];
 //Keyboard sticky input accumulated values
 _heli setVariable ["bmkhs_cyclicPitchValue",     0.0];
