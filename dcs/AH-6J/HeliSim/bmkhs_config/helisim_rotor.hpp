@@ -98,7 +98,7 @@
             pitchMax         =   0.0;
             rollMin          =   0.0;
             rollMax          =   0.0;
-            collMin          = -13.0;
+            collMin          =   0.0;
             collMax          =  27.0;
 
             yawRate          = 60;        //deg/s
