@@ -277,6 +277,7 @@
     <ClCompile Include="functions\input\inputCyclic.cpp" />
     <ClCompile Include="functions\input\inputGiven.cpp" />
     <ClCompile Include="functions\input\inputNonAnalogHandler.cpp" />
+    <ClCompile Include="functions\input\inputPowerRoom.cpp" />
     <ClCompile Include="functions\input\inputRead.cpp" />
     <ClCompile Include="functions\input\inputScheme.cpp" />
     <ClCompile Include="functions\input\inputToRotors.cpp" />

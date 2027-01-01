@@ -23,12 +23,11 @@ Description:
     pedal: a held pedal asks for a rate of yaw (bmkhs_fnc_inputRateCommand) and the foot
     strokes toward the pedal that gives it.
 
-    In the hover the foot does what a pilot's does. A held pedal puts it on one pedal, in
-    AUTOPEDAL_PUSH_TIME, and it stays there: the pedal whose yaw moment is zero at the tail rotor's
-    yawRate (bmkhs_fnc_inputTurnPedal), and with it what the SAS is taking out. The nose builds to that
-    rate by itself. Let go, the foot goes over in AUTOPEDAL_RELEASE_TIME to the same pedal the other way,
-    times the share of yawRate the nose still has, so it eases back to the trim as the turn stops. The
-    heading is held there: under AUTOPEDAL_HDG_SETTLE_DPS, or slow and no longer slowing.
+    In the hover it turns as the proportional collective climbs. A held pedal asks for a rate of yaw that
+    eases in at AUTOPEDAL_TURN_ACC, and the foot goes to the pedal that balances it
+    (bmkhs_fnc_inputTurnPedal), with what the SAS is taking out. Let go, the rate eases out and the
+    heading is held where the turn stops: under AUTOPEDAL_HDG_SETTLE_DPS, or slow and no longer slowing.
+    Against the torque it asks for no more than the engines have room for (bmkhs_fnc_inputPowerRoom).
 
     On the wheels a released foot goes to the pedal that stops the yaw, and the heading is held with
     the foot on it and the yaw stopped, or AUTOPEDAL_TAXI_STOP_TIME after the release. An
@@ -144,11 +143,11 @@ private _onSkids = _onGround && {!_wheels} && {_regime == "hdg"};
 //The collective's pedal, + right: from flat pitch's, against the main rotor's torque, fading out with forward speed
 (_heli getVariable "bmkhs_autoPedalCollective") params ["_feedGain", "_feedSpd", "_feedFlat"];
 private _feed = 0.0;
-private _feedSide = -1.0;    //the way the pedal goes against the torque
+//The way the pedal goes against the torque
+private _rotors   = _heli getVariable "bmkhs_rotors";
+private _main     = _rotors findIf {(_x get "type") != TAIL};
+private _feedSide = [-1.0, 1.0] select (_main > -1 && {((_rotors select _main) get "dir") == CW});
 if (_feedGain != 0.0 && {_feedSpd > 0.0}) then {
-    private _rotors = _heli getVariable "bmkhs_rotors";
-    private _main   = _rotors findIf {(_x get "type") != TAIL};
-    _feedSide = [-1.0, 1.0] select (_main > -1 && {((_rotors select _main) get "dir") == CW});
     _feed = (_feedFlat + _feedSide * _feedGain * (_heli getVariable "bmkhs_collectiveOutput")) * (([[[0.0, 1.0], [_feedSpd, 0.0]], _velFwd] call bmkhs_fnc_mathLinearInterp) select 1);
     _feed = [_feed, -1.0, 1.0] call BIS_fnc_clamp;
 };
@@ -175,11 +174,12 @@ _heli setVariable ["bmkhs_autoPedalTrim", _trim];
     };
 } forEach [_pidAutoPedalHdg, _pidAutoPedalNtt, _pidAutoPedalAero];
 
-//The pedal that catches a turn let go in the hover: the turn's own, the other way, by the share of its rate still there
-private _catch = {
+//The pedal a turn in the hover takes: the one that balances the rate asked for, and AUTOPEDAL_TURN_GAIN times that for what the nose is off it
+private _turning = {
     private _yawRateHold = _heli getVariable "bmkhs_rateCommandYawRateHold";
     if (_yawRateHold <= 0.0) exitWith { _trim };
-    [_trim - (abs (_heli getVariable "bmkhs_autoPedalOver")) * (_yawRate / _yawRateHold), -1.0, 1.0] call BIS_fnc_clamp
+    private _ask = _heli getVariable "bmkhs_autoPedalAsk";
+    [_trim + (abs (_heli getVariable "bmkhs_autoPedalOver")) * ((_ask + AUTOPEDAL_TURN_GAIN * (_ask - _yawRate)) / _yawRateHold), -1.0, 1.0] call BIS_fnc_clamp
 };
 
 //The foot's gain, by weight on wheels: the squat strut's compression as a fraction of its sag,
@@ -227,6 +227,33 @@ if (_engaged && {_keyTime <= AUTOPEDAL_TAP_TIME} && {bmkhs_pedalScheme == "kbGam
     };
 };
 
+//In the hover a held pedal asks for a rate of yaw, a mouse's travel its share of it, eased in and, let go, eased out. Against the
+//torque it eases in by the room the engines have, and back out of it short of their limit, so the height is not paid for the turn
+private _turn = 0.0;
+if (_engaged && {_pedalLeftRight != 0.0} && {_regime == "hdg"} && {!_onGround} && {!_climb}) then { _turn = [-1.0, 1.0] select (_pedalLeftRight > 0.0) };
+private _ask = 0.0;
+if (_regime == "hdg" && {!_onGround}) then {
+    _ask = _heli getVariable "bmkhs_autoPedalAsk";
+    private _yawRateHold = _heli getVariable "bmkhs_rateCommandYawRateHold";
+    if (_turn != 0.0 && {_turn != (_heli getVariable "bmkhs_autoPedalTurn")}) then {
+        private _over = 0.0;
+        if (_yawRateHold > 0.0) then { _over = ([_heli, _turn * _yawRateHold] call bmkhs_fnc_inputTurnPedal) - _trim };
+        _heli setVariable ["bmkhs_autoPedalOver", _over];
+    };
+    private _want  = if (_turn != 0.0) then { ((_pedalLeftRight max -1.0) min 1.0) * _yawRateHold } else { 0.0 };
+    private _ease  = AUTOPEDAL_TURN_ACC * _deltaTime;
+    private _step  = ((_want - _ask) max (0.0 - _ease)) min _ease;
+    private _spare = ((_heli getVariable "bmkhs_propCollRoom") - AUTOPEDAL_TURN_ROOM) / (1.0 - AUTOPEDAL_TURN_ROOM);
+    //Stopping a turn the other way takes the same pedal: slower near the limit, but it always stops
+    if (_step * _feedSide > 0.0) then {
+        _step = _step * (if (_ask * _feedSide < 0.0) then { (((_heli getVariable "bmkhs_propCollRoom") / AUTOPEDAL_STOP_ROOM) max AUTOPEDAL_TURN_STOP) min 1.0 } else { (_spare max 0.0) min 1.0 });
+    };
+    if (_spare < 0.0 && {_ask * _feedSide > 0.0}) then { _step = (0.0 - _feedSide) * ((_ease * ((0.0 - _spare) min 1.0)) min (abs _ask)) };
+    _ask = _ask + _step;
+};
+_heli setVariable ["bmkhs_autoPedalAsk",  _ask];
+_heli setVariable ["bmkhs_autoPedalTurn", _turn];
+
 //A turn let go with the ball steering: the loop starts from the pedal held before it
 private _letGo = _wasEngaged && !_engaged && {_regime == "aero"};
 
@@ -249,8 +276,8 @@ if (_engaged || {_onSkids} || {_velFwd > AUTOPEDAL_NTT_SPD}) then {
 } else {
     if !(_heli getVariable "bmkhs_autoPedalHdgSet") then {
         //Released: on the wheels the foot is easing the turn to a stop, in the hover it is catching the nose
-        private _feel    = if (_onWheels) then { [_trim - AUTOPEDAL_FEEL * _footGain * _yawRate, -1.0, 1.0] call BIS_fnc_clamp } else { call _catch };
-        private _slow    = abs _yawRate < AUTOPEDAL_HDG_SETTLE_DPS;
+        private _feel    = if (_onWheels) then { [_trim - AUTOPEDAL_FEEL * _footGain * _yawRate, -1.0, 1.0] call BIS_fnc_clamp } else { call _turning };
+        private _slow    = abs _yawRate < AUTOPEDAL_HDG_SETTLE_DPS && {_ask == 0.0};
         private _arrived = abs (_pos - _feel) < AUTOPEDAL_FOOT_ARRIVED;
         private _easing  = (_heli getVariable "bmkhs_autoPedalEaseTime") + _deltaTime;
         _heli setVariable ["bmkhs_autoPedalEaseTime", _easing];
@@ -259,7 +286,7 @@ if (_engaged || {_onSkids} || {_velFwd > AUTOPEDAL_NTT_SPD}) then {
         private _stopped = if (_onWheels) then {
             (_slow && _arrived) || _easing > AUTOPEDAL_TAXI_STOP_TIME
         } else {
-            _slow || {_arrived && {abs _yawRate < AUTOPEDAL_COAST_DPS} && {_slowing < AUTOPEDAL_COAST_DPS2}}
+            _slow || {_arrived && {_ask == 0.0} && {abs _yawRate < AUTOPEDAL_COAST_DPS} && {_slowing < AUTOPEDAL_COAST_DPS2}}
         };
         if (_stopped) then {
             _desiredHdg = getDir _heli;
@@ -339,7 +366,7 @@ switch (_regime) do {
             _hdgOut = [_pidAutoPedalHdg, _deltaTime, 0.0, _hdgError] call bmkhs_fnc_pidRun;
             _hdgOut = [_hdgOut, -1.0, 1.0] call BIS_fnc_clamp;
         } else {
-            _hdgOut = call _catch;
+            _hdgOut = call _turning;
         };
     };
     case "ntt": {
@@ -406,27 +433,12 @@ private _yawOutput = _hdgOut + _nttOut + _aeroOut + _taxiOut;
 private _target = [_yawOutput, _pedalLeftRight] select _engaged;
 //A held pedal asks for a rate of yaw
 private _asksRate = _engaged && {_pedalLeftRight != 0.0};
-//In the hover it is one pedal, found as the foot goes in: the one that holds the tail rotor's yawRate, a mouse's travel its share of it
-private _turnPrev = _heli getVariable "bmkhs_autoPedalTurn";
-private _turn     = 0.0;
-if (_asksRate && {_regime == "hdg"} && {!_onGround} && {!_climb}) then { _turn = [-1.0, 1.0] select (_pedalLeftRight > 0.0) };
 if (_turn != 0.0) then {
-    private _yawRateHold = _heli getVariable "bmkhs_rateCommandYawRateHold";
-    private _travel      = (abs _pedalLeftRight) min 1.0;
-    if (_turn != _turnPrev) then {
-        private _over = 0.0;
-        if (_yawRateHold > 0.0) then { _over = ([_heli, _turn * _yawRateHold] call bmkhs_fnc_inputTurnPedal) - _trim };
-        _heli setVariable ["bmkhs_autoPedalOver", _over];
-        _heli setVariable ["bmkhs_autoPedalPace", (abs (_trim + _over * _travel - _pos)) / AUTOPEDAL_PUSH_TIME];
-    };
     //What the SAS takes out, put back
-    _target = [_trim + (_heli getVariable "bmkhs_autoPedalOver") * _travel - (_heli getVariable "bmkhs_fmcSasYawOut"), -1.0, 1.0] call BIS_fnc_clamp;
-    _heli setVariable ["bmkhs_rateCommandYawRate", _pedalLeftRight * _yawRateHold];
+    _target = [(call _turning) - (_heli getVariable "bmkhs_fmcSasYawOut"), -1.0, 1.0] call BIS_fnc_clamp;
+    _heli setVariable ["bmkhs_rateCommandYawRate", _ask];
     _heli setVariable ["bmkhs_rateCommandYawOn",   true];
-} else {
-    if (_turnPrev != 0.0) then { _heli setVariable ["bmkhs_autoPedalPace", (abs ((call _catch) - _pos)) / AUTOPEDAL_RELEASE_TIME] };
 };
-_heli setVariable ["bmkhs_autoPedalTurn", _turn];
 if (_asksRate && {_turn == 0.0}) then {
     //The rate command releases under its deadband; the foot is on the pedal
     private _key   = ((abs _pedalLeftRight) max RATECMD_DEADBAND) * ([1, -1] select (_pedalLeftRight < 0.0));
@@ -450,9 +462,9 @@ if (_engaged) then {
 };
 private _toGo = _target - _pos;
 private _rate = _footGain * ([AUTOPEDAL_FOOT_RATE_PER * abs _toGo, AUTOPEDAL_FOOT_RATE_MIN, AUTOPEDAL_FOOT_RATE_MAX] call BIS_fnc_clamp);
-//Into a turn in the hover and out of it, at its own pace
-if (_turn != 0.0 || {!_engaged && {_regime == "hdg"} && {!_onGround} && {!(_heli getVariable "bmkhs_autoPedalHdgSet")}}) then {
-    _rate = (_heli getVariable "bmkhs_autoPedalPace") max AUTOPEDAL_FOOT_RATE_MIN;
+//Turning against the torque, a held pedal goes in no faster than the engines have room for
+if (_asksRate && {!_onGround} && {_toGo * _feedSide > 0.0} && {_pedalLeftRight * _feedSide > 0.0}) then {
+    _rate = _rate * (((_heli getVariable "bmkhs_propCollRoom") max 0.0) min 1.0);
 };
 _pos = _pos + (((_rate * _deltaTime) min abs _toGo) * ([1, -1] select (_toGo < 0.0)));
 _heli setVariable ["bmkhs_autoPedalPos", _pos];

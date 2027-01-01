@@ -53,19 +53,11 @@ private _heightAgl = (ASLToAGL getPosASL _heli) select 2;
 private _was       = _heli getVariable "bmkhs_propCollState";
 private _lever     = _heli getVariable "bmkhs_propCollLever";
 private _climbPrev = _heli getVariable "bmkhs_propCollClimbPrev";
-//Torque the rotors and the drivetrain's own drag ask of the engines, Nm at their shaft
-private _tqDemand = {
-    private _tq = 0.0;
-    { _tq = _tq + _x } forEach (_heli getVariable "bmkhs_reqEngTorque");
-    { _tq = _tq + ((_x get "refTq") * (_heli getVariable "bmkhs_drivetrainDrag")) } forEach (_heli getVariable "bmkhs_engines");
-    _tq
-};
 
 //Taking the lever, it starts from where it is. Its own, not collectiveOutput, which the mechanical lag trails.
 if (_was in ["off", "standby"]) then {
     _lever     = _heli getVariable "bmkhs_collectiveOutput";
     _climbPrev = _climb;
-    _heli setVariable ["bmkhs_propCollTqLagged", call _tqDemand];
 };
 
 //Under this speed the height is held
@@ -151,74 +143,16 @@ private _lift  = 0.0;
         _lift = _lift + (((_heli getVariable "bmkhs_rotorThrustPerDeg") select _forEachIndex) * ((_x get "collMax") - (_x get "collMin")));
     };
 } forEach (_heli getVariable "bmkhs_rotors");
-//What the rotors and the drivetrain ask now over what they asked PROPCOLL_TQ_LAG ago: where the gauge is going
-private _demand = call _tqDemand;
-private _lagged = _heli getVariable "bmkhs_propCollTqLagged";
-_lagged = _lagged + (_demand - _lagged) * (1.0 - exp (0.0 - _deltaTime / PROPCOLL_TQ_LAG));
-_heli setVariable ["bmkhs_propCollTqLagged", _lagged];
-private _ahead       = if (_lagged > 0.0) then { _demand / _lagged } else { 1.0 };
 private _accPerLever = (_lift / ((_heli getVariable "bmkhs_gwt") max 1.0)) max PROPCOLL_ACC_MIN;
-
-/////////////////////////////////////////////////////////////////////////////////////////////
-// Limits               /////////////////////////////////////////////////////////////////////
-/////////////////////////////////////////////////////////////////////////////////////////////
-//The least room to the limit that stops the lever, on any engine driving the rotor, in bands of it: 1 and over is clear of it, 0 is on it
-private _single  = _heli getVariable "bmkhs_isSingleEng";
-private _windows = _heli getVariable "bmkhs_propCollWindows";
-private _room    = 1.0;
-private _easing  = false;
-{
-    private _index  = _x;
-    private _engine = _engines select _index;
-    {
-        _x params ["_limitKey", "_reading", "_band"];
-        private _tiers = _engine get _limitKey;
-        if (_tiers isNotEqualTo []) then {
-            private _value = (_heli getVariable _reading) select _index;
-            private _last  = (count _tiers) - 1;
-            private _clock = _windows getOrDefault [format ["%1%2", _reading, _index], [], true];
-            while { count _clock <= _last } do { _clock pushBack [0.0, false] };
-
-            //The time used in each tier, and the first tier that stops the lever
-            private _stop = -1;
-            {
-                _x params ["_limit", "_seconds"];
-                (_clock select _forEachIndex) params ["_used", "_spent"];
-                private _ceiling = if (_forEachIndex == _last) then { 1e10 } else { (_tiers select (_forEachIndex + 1)) select 0 };
-                if (_value > _limit) then {
-                    if (_value <= _ceiling) then { _used = (_used + _deltaTime) min _seconds };
-                    _spent = _spent || {_used >= (_seconds - PROPCOLL_WINDOW_LEAD)};
-                } else {
-                    _used  = (_used - _deltaTime) max 0.0;
-                    _spent = _spent && {_used > 0.0};
-                };
-                _clock set [_forEachIndex, [_used, _spent]];
-                if (_stop < 0 && {_spent || {_seconds < PROPCOLL_WINDOW_MIN}}) then { _stop = _forEachIndex };
-            } forEach _tiers;
-            if (_stop < 0) then { _stop = _last };
-
-            (_tiers select _stop) params ["_line", "_allowed"];
-            private _runOut = _allowed >= PROPCOLL_WINDOW_MIN && {(_clock select _stop) select 1};
-            if (_runOut || {_stop > 0 && {_allowed <= 0}}) then { _line = _line * (1.0 - PROPCOLL_WINDOW_UNDER) };
-            if (_reading == "bmkhs_engPctTq") then { _value = _value * _ahead };
-            private _left = (1.0 - (_value / _line)) / _band;
-            if (_left < _room) then {
-                _room   = _left;
-                _easing = _runOut;
-            };
-        };
-    } forEach [
-         [["tqLimits",  "tqLimitsSe"]  select _single, "bmkhs_engPctTq", PROPCOLL_TQ_BAND]
-        ,[["tgtLimits", "tgtLimitsSe"] select _single, "bmkhs_engTgt",   PROPCOLL_TGT_BAND]
-        ,["ngLimits",                                  "bmkhs_engPctNg", PROPCOLL_NG_BAND]
-    ];
-} forEach _driving;
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 // The lever            /////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
-private _step = 0.0;
-private _bank = _heli getVariable "bmkhs_propCollBank";
+//Room to the engines' limits - bmkhs_fnc_inputPowerRoom
+private _room   = _heli getVariable "bmkhs_propCollRoom";
+private _easing = _heli getVariable "bmkhs_propCollEasing";
+private _step   = 0.0;
+private _bank   = _heli getVariable "bmkhs_propCollBank";
 
 //The climb asked for, eased onto, and the lever that gives it
 if (_state in ["climb", "descend", "level", "hold"]) then {
@@ -273,6 +207,5 @@ _heli setVariable ["bmkhs_propCollLever",     _leverNew];
 _heli setVariable ["bmkhs_propCollCmd",       _cmd];
 _heli setVariable ["bmkhs_propCollClimbPrev", _climb];
 _heli setVariable ["bmkhs_propCollBank",      _bank];
-_heli setVariable ["bmkhs_propCollRoom",      _room];
 
 _leverNew

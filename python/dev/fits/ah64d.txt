@@ -74,6 +74,9 @@ TRIED AND PUT BACK
   A hover loss, the wake on the fuselage, and turning the whole flight model 5 deg, which changes the reading and not the balance
 - On the rig only: a lag on the stick halves the hover's spikes and does little at speed; a softer governor, 2 points less and the pickup climbs; more drivetrain inertia, nothing; one inflow for the whole disc, worse
 
+2027-01-01 12:03, Arma on the DLL, 9,039 kg. The pedal keys ask for a turn that eases in and out, inside the collective's torque limits. At 83 ft: left 3.3 s, 39 deg/s, 0.972 torque; right 1.4 s, 39 deg/s;
+0.986 the most in any turn, the height kept to 0.5 ft. Past 1.00 only on the climb key at 97 to 121 kt, 1.029 the most. Placed cold, it stayed cold. Accepted.
+
 ==============================================================================
 OPEN
 

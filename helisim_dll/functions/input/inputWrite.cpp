@@ -58,6 +58,7 @@ void inputWrite(Heli& heli, bool piloted) {
 
     if (piloted) {
         const double deltaTime        = heli.state.deltaTime;
+        inputPowerRoom(heli, deltaTime);
         const double inputLagValue    = input.inputLagValue;
         const bool fltControlLockout  = input.flightControlLockOut;
 
@@ -244,6 +245,7 @@ void inputWrite(Heli& heli, bool piloted) {
         input.autoPedalHdgSet  = false;
         input.autoPedalKeyTime = 0.0;
         input.autoPedalTurn    = 0.0;
+        input.autoPedalAsk     = 0.0;
         input.autoPedalPath.reset();
         input.autoPedalFeed.reset();
     }

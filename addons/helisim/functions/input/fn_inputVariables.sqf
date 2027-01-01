@@ -84,7 +84,8 @@ _heli setVariable ["bmkhs_propCollSlow",      true];    //slow enough to hold a 
 _heli setVariable ["bmkhs_propCollHeight",    0.0];     //the height held, m AGL
 _heli setVariable ["bmkhs_propCollRising",    false];   //off the ground or climbing on the key, and not yet leveled
 _heli setVariable ["bmkhs_propCollBank",      0.0];     //lever added for the bank
-_heli setVariable ["bmkhs_propCollRoom",      1.0];     //room to the limit that stops the lever, in bands of it
+_heli setVariable ["bmkhs_propCollRoom",      1.0];     //room to the limit that stops the lever and the pedal, in bands of it
+_heli setVariable ["bmkhs_propCollEasing",    false];   //that limit's time has run out: back under it slowly
 _heli setVariable ["bmkhs_propCollWindows",   createHashMap];   //the time used over each limit: [s, run out] by tier
 
 //Rate command resting: the FMC has the axis
@@ -157,7 +158,7 @@ _heli setVariable ["bmkhs_autoPedalFeed",      nil];     //that pedal last frame
 _heli setVariable ["bmkhs_autoPedalPath",      nil];     //the slip in trim, deg, kept through a pull or a push; none outside aero
 _heli setVariable ["bmkhs_autoPedalTurn",      0.0];     //the way the foot is turning it in the hover: -1 left, 1 right, 0 not
 _heli setVariable ["bmkhs_autoPedalOver",      0.0];     //that turn's pedal, from the trim
-_heli setVariable ["bmkhs_autoPedalPace",      0.0];     //the foot's pace into it and out of it, pedal/s
+_heli setVariable ["bmkhs_autoPedalAsk",       0.0];     //the yaw rate it asks for, eased in and out, deg/s, + right
 _heli setVariable ["bmkhs_autoPedalYawPrev",   0.0];     //deg/s last frame
 _heli setVariable ["bmkhs_autoPedalSlowing",   0.0];     //how fast the yaw is slowing, smoothed, deg/s2
 //The rate a held pedal asks for on the wheels. Wheels declared without it is a config error.

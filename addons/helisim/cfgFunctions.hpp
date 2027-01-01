@@ -213,6 +213,7 @@ class CfgFunctions
             class inputRead {R;};
             class inputScheme {R;};
             class inputUpdate {R;};
+            class inputPowerRoom {R;};
             class inputFromTrim {R;};
             class inputFromNeutral {R;};
             class inputCyclic {R;};

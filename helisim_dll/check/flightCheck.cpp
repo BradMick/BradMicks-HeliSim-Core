@@ -144,6 +144,12 @@ int main(int argc, char** argv) {
 
     const double dt = 1.0 / number("fps", 40.0), secs = number("secs", 30.0), hold = number("hold", 0.5);
     const std::vector<double> drift = row("drift", {0.0, 0.0});
+    //turn: the pedal key, -1 left, 1 right, and how long it is held, s; the keyboard flies the attitude
+    const std::vector<double> turn = row("turn", {0.0, 0.0});
+    if (turn[0] != 0.0) {
+        sim.pitchScheme = 0;
+        sim.rollScheme  = 0;
+    }
     bool engaged = false;
     Vec3 spot;
     double next = 0.0;
@@ -151,6 +157,8 @@ int main(int argc, char** argv) {
         coreMission().missionTime += dt;
         //Core leaves the lever of an air start where it is until the pilot moves it
         sim.inputCollectiveMoved = engaged;
+        sim.inputPedal     = (engaged && t < hold + turn[1]) ? turn[0] : 0.0;
+        sim.inputPedalBind = sim.inputPedal;
         sim.inputCollectiveKey   = (engaged && t < hold + pickup) ? 1 : 0;
         if (!engaged && t >= hold) {
             //As the pilot engages it: the speed he is still carrying, kt forward and right
@@ -162,7 +170,7 @@ int main(int argc, char** argv) {
             //The trim he has it at, off the hover's
             heli.fmc.forceTrimPosPitch += row("trimoff", {0.0, 0.0})[0];
             heli.fmc.forceTrimPosRoll  += row("trimoff", {0.0, 0.0})[1];
-            if (pickup < 0.0) fmcAttitudeHoldEnable(heli, true);
+            if (pickup < 0.0 && turn[0] == 0.0) fmcAttitudeHoldEnable(heli, true);
             spot = sim.pos;
         }
         coreUpdate(heli, dt);
@@ -173,10 +181,11 @@ int main(int argc, char** argv) {
 
         const Fmc& fmc     = heli.fmc;
         const double knots = std::hypot(sim.velocity.x, sim.velocity.y) * MPS_TO_KNOTS;
-        std::printf("%.2f %d %d %d %.3f %.3f %.3f %.2f %.3f %.3f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.1f %.4f\n", t - hold, static_cast<int>(fmc.attHoldSubMode),
+        std::printf("%.2f %d %d %d %.3f %.3f %.3f %.2f %.3f %.3f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.4f %.1f %.4f %.4f %.3f %.3f\n", t - hold, static_cast<int>(fmc.attHoldSubMode),
             fmc.attHoldActive ? 1 : 0, fmc.fmcAttHoldAvail ? 1 : 0, knots, sim.pitch, sim.bank, sim.direction, sim.pos.x - spot.x, sim.pos.y - spot.y,
             fmc.fmcAttHoldCycPitchOut, fmc.fmcAttHoldCycRollOut, fmc.fmcSasPitchOut, fmc.fmcSasRollOut, heli.input.fltCtrlPitchOut, heli.input.fltCtrlRollOut,
-            heli.input.fltCtrlYawOut, heli.input.collectiveOutput, sim.pos.z * METERS_TO_FEET, heli.state.rtrRpm);
+            heli.input.fltCtrlYawOut, heli.input.collectiveOutput, sim.pos.z * METERS_TO_FEET, heli.state.rtrRpm,
+            heli.engineRuntime[0].engPctTq, deg(heli.state.angVelModelSpace.z), heli.input.propCollRoom);
     }
     if (given.count("show")) {
         std::stringstream in(given["show"]);

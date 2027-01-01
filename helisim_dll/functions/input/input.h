@@ -159,7 +159,8 @@ struct Input {
     double propCollHeight = 0.0;        //the height held, m AGL
     bool propCollRising = false;        //off the ground or climbing on the key, and not yet leveled
     double propCollBank = 0.0;          //lever added for the bank
-    double propCollRoom = 1.0;          //room to the limit that stops the lever, in bands of it
+    double propCollRoom = 1.0;          //room to the limit that stops the lever and the pedal, in bands of it
+    bool propCollEasing = false;        //that limit's time has run out: back under it slowly
     std::vector<std::array<std::vector<PropCollWindow>, 3>> propCollWindows;    //the time used over each limit, by engine: torque, TGT, Ng, each by tier
 
     //Auto pedal
@@ -181,7 +182,7 @@ struct Input {
     std::optional<double> autoPedalPath;    //the slip in trim, deg, kept through a pull or a push; none outside aero
     double autoPedalTurn = 0.0;         //the way the foot is turning it in the hover: -1 left, 1 right, 0 not
     double autoPedalOver = 0.0;         //that turn's pedal, from the trim
-    double autoPedalPace = 0.0;         //the foot's pace into it and out of it, pedal/s
+    double autoPedalAsk = 0.0;          //the yaw rate it asks for, eased in and out, deg/s, + right
     double autoPedalYawPrev = 0.0;      //deg/s last frame
     double autoPedalSlowing = 0.0;      //how fast the yaw is slowing, smoothed, deg/s2
     double autoPedalTaxiRate = 0.0;     //deg/s a held pedal asks on the wheels
@@ -208,6 +209,7 @@ double inputAutoTaxi(Heli& heli, double deltaTime, double key);
 double inputWeightOnWheels(const Heli& heli);
 double inputTurnPedal(const Heli& heli, double rate);
 double inputProportionalCollective(Heli& heli, double deltaTime);
+void inputPowerRoom(Heli& heli, double deltaTime);
 double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, double climbShare);
 
 }

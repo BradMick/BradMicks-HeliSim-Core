@@ -429,6 +429,9 @@
     <ClCompile Include="functions\input\inputFromNeutral.cpp">
       <Filter>functions\input</Filter>
     </ClCompile>
+    <ClCompile Include="functions\input\inputPowerRoom.cpp">
+      <Filter>functions\input</Filter>
+    </ClCompile>
     <ClCompile Include="functions\input\inputCyclic.cpp">
       <Filter>functions\input</Filter>
     </ClCompile>

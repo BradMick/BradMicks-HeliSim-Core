@@ -54,6 +54,9 @@ Inertia   1575.2 / 1154.1 / 1592.7, product 216.4, at 1,361 kg: the author's wor
 Main blade  bladeMass 12.61 stands for the flapping inertia, 68.42 kg m2: CR-3144's 63.49 for the OH-6A (PDF p. 34) by radius squared. The author's archive has real blades at about 6.4 kg, provisional, which does not reach it. The 7.5 kg before gave 41, and pitch and roll damping about half the OH-6A's
 Blade chord, the tail's mass and the droop stop are the OH-6A's or borrowed: none found for the AH-6J
 
+2027-01-01 12:18, DCS, 1,627 kg. The pedal keys ask for a turn that eases in and out, inside the collective's torque limits. Left, held 2.5 s: 56 deg/s, 0.559 torque, 11.4 to 11.5 ft,
+stopped 1.6 s after. Right, 1.9 s: 56 deg/s, 0.574, 11.0 to 11.5 ft, 1.7 s. Most torque in the flight 0.585 of 0.59. In Arma the same day, 1,612 kg, 0.577. Accepted in both.
+
 ==============================================================================
 OPEN
 

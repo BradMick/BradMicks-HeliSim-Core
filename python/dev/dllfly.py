@@ -32,7 +32,7 @@ import trim6 as T
 
 SOURCE = os.path.join(C.DLL, 'check', 'flightCheck.cpp')
 MODES = ('pos', 'vel', 'att', 'spd')
-KEYS = ('t', 'mode', 'on', 'avail', 'kt', 'pitch', 'bank', 'hdg', 'east', 'north', 'holdP', 'holdR', 'sasP', 'sasR', 'stickP', 'stickR', 'pedal', 'coll', 'ft', 'nr')
+KEYS = ('t', 'mode', 'on', 'avail', 'kt', 'pitch', 'bank', 'hdg', 'east', 'north', 'holdP', 'holdR', 'sasP', 'sasR', 'stickP', 'stickR', 'pedal', 'coll', 'ft', 'nr', 'tq', 'yaw', 'room')
 
 
 def program():
@@ -114,6 +114,7 @@ if __name__ == '__main__':
     ap.add_argument('--gwt', type=float, help='kg, in place of the targets file\'s')
     ap.add_argument('--cg', type=float, nargs=3, help='the center of mass, with --gwt')
     ap.add_argument('--pickup', type=float, nargs='*', default=[], help='the collective\'s up key held this long, s, from 1 ft off the ground at --ft, then let go: proportional collective')
+    ap.add_argument('--turn', nargs='*', default=[], help='the pedal key in the hover, L:S or R:S, held that long, s, and let go')
     ap.add_argument('--step', type=float, default=1e9, help='seconds between printed lines: none without it')
     a = ap.parse_args()
     targets = T.load_targets(a.targets)
@@ -137,7 +138,26 @@ if __name__ == '__main__':
         for o in rows:
             if abs(o['t'] / a.step - round(o['t'] / a.step)) < 1e-6 and a.step < a.secs:
                 print('  %5.1f %5.1f ft off | lever %.3f pedal %+.2f | pitch %+5.1f bank %+5.1f hdg %5.1f Nr %.3f' % (o['t'], o['ft'] - ground, o['coll'], o['pedal'], o['pitch'], o['bank'], o['hdg'], o['nr']))
-    for s in [] if a.pickup else a.hold:
+    for key in a.turn:
+        side, held = -1.0 if key[0] == 'L' else 1.0, float(key[2:])
+        rows, said = fly(exe, a.config, dict(kg=gwt, rho=rho, bc=bc, com=cg, ft=a.ft, pose=a.pose, secs=a.secs, fps=a.fps, hitpoints=hitpoints(), turn=(side, held)))
+        for line in said:
+            print('  ' + line)
+        gone, was = [0.0], rows[0]['hdg']
+        for o in rows[1:]:
+            gone.append(gone[-1] + (o['hdg'] - was + 180.0) % 360.0 - 180.0)
+            was = o['hdg']
+        after = [i for i, o in enumerate(rows) if o['t'] >= held]
+        still = next((rows[i]['t'] - held for i in after if all(abs(rows[k]['yaw']) < 1.0 for k in after if k >= i)), None)
+        print('%-6s most %5.1f deg/s | let go at %6.1f deg, still %s later at %6.1f, went to %6.1f | torque %3.0f to %3.0f%% | height %+5.1f to %+5.1f ft | foot %+.2f to %+.2f' % (
+            key, max(side * o['yaw'] for o in rows), gone[after[0]], 'never' if still is None else '%4.1f s' % still, gone[-1], max(gone, key=lambda g: side * g),
+            100.0 * min(o['tq'] for o in rows), 100.0 * max(o['tq'] for o in rows), min(o['ft'] for o in rows) - rows[0]['ft'], max(o['ft'] for o in rows) - rows[0]['ft'],
+            min(o['pedal'] for o in rows), max(o['pedal'] for o in rows)))
+        for o, g in zip(rows, gone):
+            if abs(o['t'] / a.step - round(o['t'] / a.step)) < 1e-6 and a.step < a.secs:
+                print('  %5.1f yaw %+6.1f at %+7.1f | foot %+.2f lever %.3f torque %5.1f%% room %+.2f | %+5.1f ft' % (
+                    o['t'], o['yaw'], g, o['pedal'], o['coll'], 100.0 * o['tq'], o['room'], o['ft'] - rows[0]['ft']))
+    for s in [] if a.pickup or a.turn else a.hold:
         given = dict(kg=gwt, rho=rho, bc=bc, com=cg, kt=a.kt, ft=a.ft, pose=a.pose, drift=a.drift, trimoff=a.trim_off, secs=a.secs, fps=a.fps, hitpoints=hitpoints())
         for names, text in ((('posPitch', 'posRoll'), s), (('attPitch', 'attRoll'), a.att)):
             for k, v in zip(names, (text.split('/') + ['pack'])[:2]):

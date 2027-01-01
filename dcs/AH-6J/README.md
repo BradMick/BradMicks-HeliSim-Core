@@ -99,7 +99,7 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
 - **Proportional collective.** On the same page, the "Proportional Collective (keyboard)" check box, on by default. A held collective key climbs
   or descends at 1000 fpm; released, the aircraft levels off: under 40 kt it holds its height, faster the collective stays where it is. It stays
   inside the engine's continuous limits, 59 psi of torque, so a heavy AH-6J may not lift off: clear the box for 59 to 80 psi. A lever is not
-  changed. A change is taken the next time you get in. Not flown yet.
+  changed. A change is taken the next time you get in. Let go of the up key under 35 kt, it holds the height it levels at. Flown 2027-01-01.
 - **The flight log.** "Flight Log", under "HeliSim Debug" in DCS's controls, is unbound: bind a key.
   Each press switches it on or off, and it is off at each start. While on, Core writes the flight
   to `HeliSim\bmkhs_core.log` 10 times a second - Arma's flight log columns, blank where Core does
@@ -113,12 +113,10 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
   that control; pressing a key gives it back to the keys. Force Trim, Force Trim Reset, Engines Start,
   Engines Stop and Flight Log can each go on a button. Force Trim: held, the trim is interrupted;
   released, it is set where the stick and the pedals are.
-- **The flight model** is the Arma AH-6J pack's whole, 0.1.0. Only the positions are moved, onto the DCS
-  model. Full stick turns it at 75 deg/s in pitch and roll at every airspeed; full left pedal turns
-  the hover at 105 deg/s against the torque, at 3,000 lb out of ground effect. A held key asks 45, 48 and 45.
-  The trim is the stick's and the pedals' zero, with a full 1 either way from it. These rows are flown in
-  Arma 2026-12-27; in DCS, earlier tails of 2026-12-26.
-- **Auto pedal.** In the hover a tap of a pedal key moves the heading 1 degree; held, it is a turn. On
+- **The flight model** is the Arma AH-6J pack's whole, on Core's blade element rotor. Only the positions are
+  moved, onto the DCS model. A held key asks 90 deg/s in pitch, 105 in roll and 60 on the pedals. The tail rotor
+  goes from 0 to 27 deg, and the stick and pedals have no lag. Flown in Arma and DCS 2027-01-01.
+- **Auto pedal.** In the hover a tap of a pedal key moves the heading 1 degree; held, it is a turn that builds and, let go, eases off, inside the engine's torque limit. On
   the skids the pedal rests at neutral and feeds in as the aircraft gets light.
 - **The rotor** turns, and its swashplate, blades and links move with the controls, as V1.4's did:
   the EFM gives V1.4's hub its pose from Core's rotor and controls.

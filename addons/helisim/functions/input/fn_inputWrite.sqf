@@ -46,6 +46,7 @@ private _autoPedal = bmkhs_autoPedal && {bmkhs_pedalScheme != "hotas"};
 
 if (_piloted) then {
     private _deltaTime         = _heli getVariable "bmkhs_deltaTime";
+    [_heli, _deltaTime] call bmkhs_fnc_inputPowerRoom;
     private _inputLagValue     = getNumber (configOf _heli >> "BMKHS_HeliSim" >> "inputLagValue");
     private _fltControlLockout = _heli getVariable "bmkhs_flightControlLockOut";
 
@@ -239,6 +240,7 @@ if (!_piloted || !_autoPedal) then {
     _heli setVariable ["bmkhs_autoPedalHdgSet",  false];
     _heli setVariable ["bmkhs_autoPedalKeyTime", 0.0];
     _heli setVariable ["bmkhs_autoPedalTurn",    0.0];
+    _heli setVariable ["bmkhs_autoPedalAsk",     0.0];
     _heli setVariable ["bmkhs_autoPedalPath",    nil];
     _heli setVariable ["bmkhs_autoPedalFeed",    nil];
 };

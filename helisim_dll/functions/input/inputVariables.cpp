@@ -78,6 +78,7 @@ void inputVariables(Heli& heli, const Config& config) {
     input.propCollRising    = false;
     input.propCollBank      = 0.0;
     input.propCollRoom      = 1.0;
+    input.propCollEasing    = false;
     input.propCollWindows.clear();
 
     //Keyboard rate command: the attitude held, how long the key has been down, the rate asked for, the gains.
@@ -151,7 +152,7 @@ void inputVariables(Heli& heli, const Config& config) {
     input.autoPedalPath.reset();
     input.autoPedalTurn    = 0.0;
     input.autoPedalOver    = 0.0;
-    input.autoPedalPace    = 0.0;
+    input.autoPedalAsk     = 0.0;
     input.autoPedalYawPrev = 0.0;
     input.autoPedalSlowing = 0.0;
     //The rate a held pedal asks for on the wheels. Wheels declared without it is a config error.

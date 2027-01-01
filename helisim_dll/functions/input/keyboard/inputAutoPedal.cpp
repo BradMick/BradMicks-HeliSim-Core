@@ -23,12 +23,11 @@ Description:
     pedal: a held pedal asks for a rate of yaw (inputRateCommand) and the foot
     strokes toward the pedal that gives it.
 
-    In the hover the foot does what a pilot's does. A held pedal puts it on one pedal, in
-    AUTOPEDAL_PUSH_TIME, and it stays there: the pedal whose yaw moment is zero at the tail rotor's
-    yawRate (inputTurnPedal), and with it what the SAS is taking out. The nose builds to that
-    rate by itself. Let go, the foot goes over in AUTOPEDAL_RELEASE_TIME to the same pedal the other way,
-    times the share of yawRate the nose still has, so it eases back to the trim as the turn stops. The
-    heading is held there: under AUTOPEDAL_HDG_SETTLE_DPS, or slow and no longer slowing.
+    In the hover it turns as the proportional collective climbs. A held pedal asks for a rate of yaw that
+    eases in at AUTOPEDAL_TURN_ACC, and the foot goes to the pedal that balances it
+    (bmkhs_fnc_inputTurnPedal), with what the SAS is taking out. Let go, the rate eases out and the
+    heading is held where the turn stops: under AUTOPEDAL_HDG_SETTLE_DPS, or slow and no longer slowing.
+    Against the torque it asks for no more than the engines have room for (bmkhs_fnc_inputPowerRoom).
 
     On the wheels a released foot goes to the pedal that stops the yaw, and the heading is held with
     the foot on it and the yaw stopped, or AUTOPEDAL_TAXI_STOP_TIME after the release. An
@@ -151,10 +150,10 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
 
     //The collective's pedal, + right: from flat pitch's, against the main rotor's torque, fading out with forward speed
     double feed = 0.0;
-    double feedSide = -1.0;     //the way the pedal goes against the torque
+    //The way the pedal goes against the torque
+    const auto main       = std::find_if(heli.rotors.begin(), heli.rotors.end(), [](const Rotor& r) { return r.type != TAIL; });
+    const double feedSide = (main != heli.rotors.end() && main->dir == CW) ? 1.0 : -1.0;
     if (input.autoPedalFeedGain != 0.0 && input.autoPedalFeedSpd > 0.0) {
-        const auto main   = std::find_if(heli.rotors.begin(), heli.rotors.end(), [](const Rotor& r) { return r.type != TAIL; });
-        feedSide = (main != heli.rotors.end() && main->dir == CW) ? 1.0 : -1.0;
         feed = (input.autoPedalFeedFlat + (feedSide * input.autoPedalFeedGain * input.collectiveOutput)) * mathLinearInterp(InterpPair{{{0.0, 1.0}, {input.autoPedalFeedSpd, 0.0}}}, velFwd)[1];
         feed = std::clamp(feed, -1.0, 1.0);
     }
@@ -178,11 +177,11 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         }
     }
 
-    //The pedal that catches a turn let go in the hover: the turn's own, the other way, by the share of its rate still there
-    const auto caught = [&]() -> double {
+    //The pedal a turn in the hover takes: the one that balances the rate asked for, and AUTOPEDAL_TURN_GAIN times that for what the nose is off it
+    const auto turning = [&]() -> double {
         const double yawRateHold = input.rateCommandYaw.rateHold;
         if (yawRateHold <= 0.0) return trim;
-        return std::clamp(trim - std::abs(input.autoPedalOver) * (yawRate / yawRateHold), -1.0, 1.0);
+        return std::clamp(trim + std::abs(input.autoPedalOver) * ((input.autoPedalAsk + (AUTOPEDAL_TURN_GAIN * (input.autoPedalAsk - yawRate))) / yawRateHold), -1.0, 1.0);
     };
 
     //The foot's gain, by weight on wheels, so the gain is continuous through the switch: 1 as the wheel lifts and in the air
@@ -215,6 +214,25 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         }
     }
 
+    //In the hover a held pedal asks for a rate of yaw, a mouse's travel its share of it, eased in and, let go, eased out. Against the
+    //torque it eases in by the room the engines have, and back out of it short of their limit, so the height is not paid for the turn
+    const double turn = (engaged && pedalLeftRight != 0.0 && regime == AutoPedalRegime::hdg && !onGround && !climb) ? ((pedalLeftRight > 0.0) ? 1.0 : -1.0) : 0.0;
+    if (regime != AutoPedalRegime::hdg || onGround) {
+        input.autoPedalAsk = 0.0;
+    } else {
+        const double yawRateHold = input.rateCommandYaw.rateHold;
+        if (turn != 0.0 && turn != input.autoPedalTurn) input.autoPedalOver = (yawRateHold > 0.0) ? inputTurnPedal(heli, turn * yawRateHold) - trim : 0.0;
+        const double want  = (turn != 0.0) ? std::clamp(pedalLeftRight, -1.0, 1.0) * yawRateHold : 0.0;
+        const double ease  = AUTOPEDAL_TURN_ACC * deltaTime;
+        double step        = std::clamp(want - input.autoPedalAsk, -ease, ease);
+        const double spare = (input.propCollRoom - AUTOPEDAL_TURN_ROOM) / (1.0 - AUTOPEDAL_TURN_ROOM);
+        //Stopping a turn the other way takes the same pedal: slower near the limit, but it always stops
+        if (step * feedSide > 0.0) step *= (input.autoPedalAsk * feedSide < 0.0) ? std::clamp(input.propCollRoom / AUTOPEDAL_STOP_ROOM, AUTOPEDAL_TURN_STOP, 1.0) : std::clamp(spare, 0.0, 1.0);
+        if (spare < 0.0 && input.autoPedalAsk * feedSide > 0.0) step = -feedSide * std::min(ease * std::min(-spare, 1.0), std::abs(input.autoPedalAsk));
+        input.autoPedalAsk += step;
+    }
+    input.autoPedalTurn = turn;
+
     //A turn let go with the ball steering: the loop starts from the pedal held before it
     const bool letGo = wasEngaged && !engaged && regime == AutoPedalRegime::aero;
 
@@ -237,15 +255,15 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     } else {
         if (!input.autoPedalHdgSet) {
             //Released: on the wheels the foot is easing the turn to a stop, in the hover it is catching the nose
-            const double feel   = onWheels ? std::clamp(trim - AUTOPEDAL_FEEL * footGain * yawRate, -1.0, 1.0) : caught();
-            const bool slow     = std::abs(yawRate) < AUTOPEDAL_HDG_SETTLE_DPS;
+            const double feel   = onWheels ? std::clamp(trim - AUTOPEDAL_FEEL * footGain * yawRate, -1.0, 1.0) : turning();
+            const bool slow     = std::abs(yawRate) < AUTOPEDAL_HDG_SETTLE_DPS && input.autoPedalAsk == 0.0;
             const bool arrived  = std::abs(pos - feel) < AUTOPEDAL_FOOT_ARRIVED;
             const double easing = input.autoPedalEaseTime + deltaTime;
             input.autoPedalEaseTime = easing;
             //Hold where the turn stopped. In the hover: the yaw stopped, or slow and no longer slowing on a trim that is a little off.
             //On the wheels both - or a turn that pedal has not stopped by AUTOPEDAL_TAXI_STOP_TIME is held where it is.
             const bool stopped = onWheels ? ((slow && arrived) || easing > AUTOPEDAL_TAXI_STOP_TIME)
-                : (slow || (arrived && std::abs(yawRate) < AUTOPEDAL_COAST_DPS && input.autoPedalSlowing < AUTOPEDAL_COAST_DPS2));
+                : (slow || (arrived && input.autoPedalAsk == 0.0 && std::abs(yawRate) < AUTOPEDAL_COAST_DPS && input.autoPedalSlowing < AUTOPEDAL_COAST_DPS2));
             if (stopped) {
                 desiredHdg = heli.sim.direction;
                 input.autoPedalHdg    = desiredHdg;
@@ -322,7 +340,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
                 hdgOut = pidRun(pidAutoPedalHdg, deltaTime, 0.0, hdgError);
                 hdgOut = std::clamp(hdgOut, -1.0, 1.0);
             } else {
-                hdgOut = caught();
+                hdgOut = turning();
             }
             break;
         case AutoPedalRegime::ntt:
@@ -391,24 +409,12 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     double target = engaged ? pedalLeftRight : yawOutput;
     //A held pedal asks for a rate of yaw
     const bool asksRate = engaged && pedalLeftRight != 0.0;
-    //In the hover it is one pedal, found as the foot goes in: the one that holds the tail rotor's yawRate, a mouse's travel its share of it
-    double turn = 0.0;
-    if (asksRate && regime == AutoPedalRegime::hdg && !onGround && !climb) turn = (pedalLeftRight > 0.0) ? 1.0 : -1.0;
     if (turn != 0.0) {
-        const double yawRateHold = input.rateCommandYaw.rateHold;
-        const double travel      = std::min(std::abs(pedalLeftRight), 1.0);
-        if (turn != input.autoPedalTurn) {
-            input.autoPedalOver = (yawRateHold > 0.0) ? inputTurnPedal(heli, turn * yawRateHold) - trim : 0.0;
-            input.autoPedalPace = std::abs(trim + input.autoPedalOver * travel - pos) / AUTOPEDAL_PUSH_TIME;
-        }
         //What the SAS takes out, put back
-        target = std::clamp(trim + input.autoPedalOver * travel - fmc.fmcSasYawOut, -1.0, 1.0);
-        input.rateCommandYaw.rate = pedalLeftRight * yawRateHold;
+        target = std::clamp(turning() - fmc.fmcSasYawOut, -1.0, 1.0);
+        input.rateCommandYaw.rate = input.autoPedalAsk;
         input.rateCommandYaw.on   = true;
-    } else if (input.autoPedalTurn != 0.0) {
-        input.autoPedalPace = std::abs(caught() - pos) / AUTOPEDAL_RELEASE_TIME;
     }
-    input.autoPedalTurn = turn;
     if (asksRate && turn == 0.0) {
         //The rate command releases under its deadband; the foot is on the pedal
         const double key   = std::max(std::abs(pedalLeftRight), RATECMD_DEADBAND) * ((pedalLeftRight < 0.0) ? -1.0 : 1.0);
@@ -433,10 +439,8 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     }
     const double toGo = target - pos;
     double rate       = footGain * std::clamp(AUTOPEDAL_FOOT_RATE_PER * std::abs(toGo), AUTOPEDAL_FOOT_RATE_MIN, AUTOPEDAL_FOOT_RATE_MAX);
-    //Into a turn in the hover and out of it, at its own pace
-    if (turn != 0.0 || (!engaged && regime == AutoPedalRegime::hdg && !onGround && !input.autoPedalHdgSet)) {
-        rate = std::max(input.autoPedalPace, AUTOPEDAL_FOOT_RATE_MIN);
-    }
+    //Turning against the torque, a held pedal goes in no faster than the engines have room for
+    if (asksRate && !onGround && toGo * feedSide > 0.0 && pedalLeftRight * feedSide > 0.0) rate *= std::clamp(input.propCollRoom, 0.0, 1.0);
     pos = pos + (std::min(rate * deltaTime, std::abs(toGo)) * ((toGo < 0.0) ? -1.0 : 1.0));
     input.autoPedalPos = pos;
 

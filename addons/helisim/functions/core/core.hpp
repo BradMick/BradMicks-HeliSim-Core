@@ -336,8 +336,11 @@
 #define AUTOPEDAL_FOOT_RATE_PER       8.0     //pedal/s per unit of pedal still to go
 #define AUTOPEDAL_FOOT_RATE_MAX       1.0     //pedal/s - a full stroke
 #define AUTOPEDAL_FEEL               0.01    //pedal per deg/s of yaw left - foot settles where the yaw stops
-#define AUTOPEDAL_PUSH_TIME           0.2     //s the foot takes to a turn's pedal in the hover
-#define AUTOPEDAL_RELEASE_TIME        0.25    //s it takes back to the trim, let go
+#define AUTOPEDAL_TURN_ACC            40.0    //deg/s2 - in the hover the turn a held pedal asks for eases in and out at this
+#define AUTOPEDAL_TURN_GAIN           3.0     //the turn's own pedal, times this, for what the nose is off the rate asked for
+#define AUTOPEDAL_TURN_ROOM           0.1     //bands of room to a limit the engines are left in a turn against the torque
+#define AUTOPEDAL_TURN_STOP           0.4     //share of AUTOPEDAL_TURN_ACC a turn with the torque is always stopped at, on the limit
+#define AUTOPEDAL_STOP_ROOM           0.3     //bands of room to a limit under which that stop is slowed
 #define AUTOPEDAL_COAST_DPS           10.0    //deg/s - let go, a turn slower than this that has stopped slowing is over
 #define AUTOPEDAL_COAST_DPS2          3.0     //deg/s2 - slowing by less than this it has stopped slowing
 #define AUTOPEDAL_FOOT_ARRIVED        0.01    //foot this close to the pedal it eases to is on it
