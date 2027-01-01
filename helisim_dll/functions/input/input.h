@@ -157,6 +157,7 @@ struct Input {
     double propCollLevelTime = 0.0;     //s leveling off
     bool propCollSlow = true;           //slow enough to hold a height
     double propCollHeight = 0.0;        //the height held, m AGL
+    bool propCollRising = false;        //off the ground or climbing on the key, and not yet leveled
     double propCollBank = 0.0;          //lever added for the bank
     double propCollRoom = 1.0;          //room to the limit that stops the lever, in bands of it
     std::vector<std::array<std::vector<PropCollWindow>, 3>> propCollWindows;    //the time used over each limit, by engine: torque, TGT, Ng, each by tier

@@ -106,6 +106,25 @@ if (_state != _was) then {
     if (_state == "level") then { _heli setVariable ["bmkhs_propCollLevelTime", 0.0] };
 };
 
+//Slow, off the ground or let go of the up key, until it has leveled: the height goes up with the aircraft until the climb stops, so what is held
+//is where it leveled, and it is never pulled down. Coming down ends it, so a landing is left alone
+private _rising = _heli getVariable "bmkhs_propCollRising";
+if (_state in ["ground", "climb"]) then { _rising = true };
+if (_state in ["descend", "standby"] || {!_slow}) then { _rising = false };
+if (_rising && {_state == "level"}) then {
+    _state = "hold";
+    //From the climb there is, not the one the key was still asking for
+    _cmd = _cmd min (_climb max 0.0);
+    _heli setVariable ["bmkhs_propCollHeight", _heightAgl];
+};
+private _leveling = _rising && {_state == "hold"};
+if (_leveling) then {
+    private _height = (_heli getVariable "bmkhs_propCollHeight") max _heightAgl;
+    _heli setVariable ["bmkhs_propCollHeight", _height];
+    if (_cmd == 0.0 && {abs _climb < PROPCOLL_LEVEL_CLIMB} && {(_height - _heightAgl) < PROPCOLL_LEVEL_CLIMB}) then { _rising = false; _leveling = false };
+};
+_heli setVariable ["bmkhs_propCollRising", _rising];
+
 //Level: slow, the height is captured where the climb stops; fast, the lever stays there
 if (_state == "level") then {
     private _levelTime = (_heli getVariable "bmkhs_propCollLevelTime") + _deltaTime;
@@ -210,7 +229,7 @@ if (_state in ["climb", "descend", "level", "hold"]) then {
         default         { 0.0 };
     };
     private _cmdPrev = _cmd;
-    private _cmdStep = PROPCOLL_CLIMB_ACC * _deltaTime;
+    private _cmdStep = ([PROPCOLL_CLIMB_ACC, PROPCOLL_RISING_ACC] select _leveling) * _deltaTime;
     _cmd  = _cmd + (((_want - _cmd) max (0.0 - _cmdStep)) min _cmdStep);
     _step = ((PROPCOLL_KI * (_cmd - _climb) * _deltaTime) + (PROPCOLL_KP * ((_cmd - _cmdPrev) - (_climb - _climbPrev)))) / _accPerLever;
 

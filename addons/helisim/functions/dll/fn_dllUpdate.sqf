@@ -32,7 +32,16 @@ _marks pushBack diag_tickTime;
 //Arma's engine, as fn_engineUpdate has it: placed running, the editor's Hot Start, and, without systems, running on when
 //someone gets out
 private _placed = false;
-if (_heli getVariable "bmkhs_engFirstFrame") then { _placed = isEngineOn _heli };
+private _kept   = false;
+if (_heli getVariable "bmkhs_engFirstFrame") then {
+    _placed = isEngineOn _heli;
+    //On the ground only Hot Start starts it running, whatever Arma has its engine at
+    if (_placed && {isTouchingGround _heli || {((getPos _heli) select 2) < 0.15}}) then {
+        _heli engineOn false;
+        _placed = false;
+        _kept   = true;
+    };
+};
 private _allOff = ((_heli getVariable "bmkhs_engState") findIf {_x != "OFF"}) < 0;
 private _ticked = _heli getVariable ["bmkhs_hotStart", false];
 if (_ticked) then {
@@ -43,7 +52,7 @@ if (_ticked) then {
     };
 };
 if (_placed) then { [_heli, _ticked] call bmkhs_fnc_engineSayRunning };
-private _awake = _placed || {isEngineOn _heli};
+private _awake = _placed || {!_kept && {isEngineOn _heli}};
 if (!_useSystems) then {
     if (isNil {_heli getVariable "bmkhs_getOutEH"}) then {
         _heli setVariable ["bmkhs_getOutEH", _heli addEventHandler ["GetOut", {

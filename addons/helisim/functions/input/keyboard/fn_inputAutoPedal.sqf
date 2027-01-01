@@ -144,11 +144,12 @@ private _onSkids = _onGround && {!_wheels} && {_regime == "hdg"};
 //The collective's pedal, + right: from flat pitch's, against the main rotor's torque, fading out with forward speed
 (_heli getVariable "bmkhs_autoPedalCollective") params ["_feedGain", "_feedSpd", "_feedFlat"];
 private _feed = 0.0;
+private _feedSide = -1.0;    //the way the pedal goes against the torque
 if (_feedGain != 0.0 && {_feedSpd > 0.0}) then {
     private _rotors = _heli getVariable "bmkhs_rotors";
     private _main   = _rotors findIf {(_x get "type") != TAIL};
-    private _side   = [-1.0, 1.0] select (_main > -1 && {((_rotors select _main) get "dir") == CW});
-    _feed = (_feedFlat + _side * _feedGain * (_heli getVariable "bmkhs_collectiveOutput")) * (([[[0.0, 1.0], [_feedSpd, 0.0]], _velFwd] call bmkhs_fnc_mathLinearInterp) select 1);
+    _feedSide = [-1.0, 1.0] select (_main > -1 && {((_rotors select _main) get "dir") == CW});
+    _feed = (_feedFlat + _feedSide * _feedGain * (_heli getVariable "bmkhs_collectiveOutput")) * (([[[0.0, 1.0], [_feedSpd, 0.0]], _velFwd] call bmkhs_fnc_mathLinearInterp) select 1);
     _feed = [_feed, -1.0, 1.0] call BIS_fnc_clamp;
 };
 //What it has moved since the last frame: nothing when the feet have just taken the pedals
@@ -241,7 +242,8 @@ if (_engaged || {_onSkids} || {_velFwd > AUTOPEDAL_NTT_SPD}) then {
     //skids the collective's. In the air a press leaves it - the settled foot sets it below, and with the ball
     //steering that alone does: a second press starts from the same pedal as the first
     if (_onSkids || {!_sprung && {_regime != "aero"} && {!_onPedals || {!_wasEngaged && _onGround}}}) then {
-        _trim = [_pos, _feed] select _onSkids;
+        //On the skids the collective's pedal is only what holds the torque: centered until the lever asks for that
+        _trim = if (!_onSkids) then { _pos } else { if (_feedSide < 0.0) then { _feed min 0.0 } else { _feed max 0.0 } };
         _heli setVariable ["bmkhs_autoPedalTrim", _trim];
     };
 } else {

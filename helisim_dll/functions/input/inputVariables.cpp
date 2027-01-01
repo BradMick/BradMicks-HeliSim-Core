@@ -75,6 +75,7 @@ void inputVariables(Heli& heli, const Config& config) {
     input.propCollLevelTime = 0.0;
     input.propCollSlow      = true;
     input.propCollHeight    = 0.0;
+    input.propCollRising    = false;
     input.propCollBank      = 0.0;
     input.propCollRoom      = 1.0;
     input.propCollWindows.clear();

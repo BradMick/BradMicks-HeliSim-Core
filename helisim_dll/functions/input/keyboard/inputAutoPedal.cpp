@@ -151,10 +151,11 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
 
     //The collective's pedal, + right: from flat pitch's, against the main rotor's torque, fading out with forward speed
     double feed = 0.0;
+    double feedSide = -1.0;     //the way the pedal goes against the torque
     if (input.autoPedalFeedGain != 0.0 && input.autoPedalFeedSpd > 0.0) {
         const auto main   = std::find_if(heli.rotors.begin(), heli.rotors.end(), [](const Rotor& r) { return r.type != TAIL; });
-        const double side = (main != heli.rotors.end() && main->dir == CW) ? 1.0 : -1.0;
-        feed = (input.autoPedalFeedFlat + (side * input.autoPedalFeedGain * input.collectiveOutput)) * mathLinearInterp(InterpPair{{{0.0, 1.0}, {input.autoPedalFeedSpd, 0.0}}}, velFwd)[1];
+        feedSide = (main != heli.rotors.end() && main->dir == CW) ? 1.0 : -1.0;
+        feed = (input.autoPedalFeedFlat + (feedSide * input.autoPedalFeedGain * input.collectiveOutput)) * mathLinearInterp(InterpPair{{{0.0, 1.0}, {input.autoPedalFeedSpd, 0.0}}}, velFwd)[1];
         feed = std::clamp(feed, -1.0, 1.0);
     }
     //What it has moved since the last frame: nothing when the feet have just taken the pedals
@@ -229,7 +230,8 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
         //skids the collective's. In the air a press leaves it - the settled foot sets it below, and with the ball
         //steering that alone does: a second press starts from the same pedal as the first
         if (onSkids || (!sprung && regime != AutoPedalRegime::aero && (!onPedals || (!wasEngaged && onGround)))) {
-            trim = onSkids ? feed : pos;
+            //On the skids the collective's pedal is only what holds the torque: centered until the lever asks for that
+            trim = !onSkids ? pos : (feedSide < 0.0) ? std::min(feed, 0.0) : std::max(feed, 0.0);
             input.autoPedalTrim = trim;
         }
     } else {

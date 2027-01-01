@@ -97,6 +97,21 @@ double inputProportionalCollective(Heli& heli, double deltaTime) {
         if (state == PropCollState::level) input.propCollLevelTime = 0.0;
     }
 
+    //Slow, off the ground or let go of the up key, until it has leveled: the height goes up with the aircraft until the climb stops, so what is held
+    //is where it leveled, and it is never pulled down. Coming down ends it, so a landing is left alone
+    if (state == PropCollState::ground || state == PropCollState::climb) input.propCollRising = true;
+    if (state == PropCollState::descend || state == PropCollState::standby || !slow) input.propCollRising = false;
+    if (input.propCollRising && state == PropCollState::level) {
+        state = PropCollState::hold;
+        //From the climb there is, not the one the key was still asking for
+        cmd = std::min(cmd, std::max(climb, 0.0));
+        input.propCollHeight = heightAgl;
+    }
+    if (input.propCollRising && state == PropCollState::hold) {
+        input.propCollHeight = std::max(input.propCollHeight, heightAgl);
+        if (cmd == 0.0 && std::abs(climb) < PROPCOLL_LEVEL_CLIMB && input.propCollHeight - heightAgl < PROPCOLL_LEVEL_CLIMB) input.propCollRising = false;
+    }
+
     //Level: slow, the height is captured where the climb stops; fast, the lever stays there
     if (state == PropCollState::level) {
         input.propCollLevelTime += deltaTime;
@@ -190,7 +205,7 @@ double inputProportionalCollective(Heli& heli, double deltaTime) {
         if (state == PropCollState::descend) want = -PROPCOLL_CLIMB;
         if (state == PropCollState::hold)    want = std::clamp((input.propCollHeight - heightAgl) * PROPCOLL_HOLD_GAIN, -PROPCOLL_CLIMB, PROPCOLL_CLIMB);
         const double cmdPrev = cmd;
-        const double cmdStep = PROPCOLL_CLIMB_ACC * deltaTime;
+        const double cmdStep = ((state == PropCollState::hold && input.propCollRising) ? PROPCOLL_RISING_ACC : PROPCOLL_CLIMB_ACC) * deltaTime;
         cmd += std::clamp(want - cmd, -cmdStep, cmdStep);
         step = ((PROPCOLL_KI * (cmd - climb) * deltaTime) + (PROPCOLL_KP * ((cmd - cmdPrev) - (climb - climbPrev)))) / accPerLever;
 

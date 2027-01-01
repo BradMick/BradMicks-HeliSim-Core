@@ -426,6 +426,7 @@
 #define PROPCOLL_HOLD_OUT_KTS         40.0    //kt ground speed - the height held is let go
 #define PROPCOLL_HOLD_IN_KTS          35.0    //and under this held again
 #define PROPCOLL_HOLD_GAIN            0.5     //m/s of climb per m off the height
+#define PROPCOLL_RISING_ACC           1.27    //m/s2 - slow, how fast a climb is taken off as the key is let go
 #define PROPCOLL_TURN_RATE            3.0     //deg/s - standard rate, past its bank no more lift is added
 #define PROPCOLL_TQ_LAG               0.5     //s the torque trails the lever by (UH-60, 2026-12-27 23:02 log)
 #define PROPCOLL_TQ_BAND              0.10    //share of a limit inside which the lever rises slower

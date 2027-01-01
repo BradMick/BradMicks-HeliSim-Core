@@ -72,6 +72,11 @@ if (local _heli) then {
     if (_heli getVariable "bmkhs_engFirstFrame") then {
         [_heli, "bmkhs_engFirstFrame", false] call bmkhs_fnc_utilUpdateNetworkGlobal;
         _placedRunning = isEngineOn _heli;
+        //On the ground only Hot Start starts it running, whatever Arma has its engine at
+        if (_placedRunning && {isTouchingGround _heli || {((getPos _heli) select 2) < 0.15}}) then {
+            _heli engineOn false;
+            _placedRunning = false;
+        };
     };
     //Hot Start, ticked in the editor: with a player aboard (bmkhs_fnc_coreUpdate), it starts as one placed running. Used once.
     private _ticked = _heli getVariable ["bmkhs_hotStart", false];

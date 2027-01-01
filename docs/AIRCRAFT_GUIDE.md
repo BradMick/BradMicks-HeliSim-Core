@@ -1888,7 +1888,7 @@ python python/dev/loopbench.py <rpt> --t0 97.2 --secs 3 --step 0.2 --stick
 
 | Event | What the foot does |
 |---|---|
-| On skids | The collective's pedal, the pack's `autoPedalCollective[]`: at flat pitch its third value, neutral without one, coming in with the lever. No heading is held |
+| On skids | The collective's pedal, the pack's `autoPedalCollective[]`: centered at flat pitch, and coming in with the lever once the torque needs it. No heading is held |
 | Lift-off | That pedal is the trim, and the heading is held from it |
 | The collective moves in the hover | The foot moves with it, at once. The heading hold does the rest |
 | Accelerating | The collective's pedal fades out, to nothing at the row's speed |
@@ -1900,7 +1900,7 @@ python python/dev/loopbench.py <rpt> --t0 97.2 --secs 3 --step 0.2 --stick
 | A tap while a turn is still stopping | Kept, and added to that heading |
 | Yaw under 1 deg/s for 0.5 s, no key down | The foot is the new trim |
 | The HOTAS has the pedals | The foot and the trim follow the pedal and no heading is held |
-| Touchdown on skids | On the collective's pedal again, and to flat pitch's as the lever goes down |
+| Touchdown on skids | On the collective's pedal again, and to center as the lever goes down |
 
 No row sets the held key in the hover. `pidRateCommandYaw[]` works the keys past the hover and on the wheels.
 

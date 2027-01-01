@@ -82,6 +82,7 @@ _heli setVariable ["bmkhs_propCollPress",     0.0];     //the lever when the key
 _heli setVariable ["bmkhs_propCollLevelTime", 0.0];     //s leveling off
 _heli setVariable ["bmkhs_propCollSlow",      true];    //slow enough to hold a height
 _heli setVariable ["bmkhs_propCollHeight",    0.0];     //the height held, m AGL
+_heli setVariable ["bmkhs_propCollRising",    false];   //off the ground or climbing on the key, and not yet leveled
 _heli setVariable ["bmkhs_propCollBank",      0.0];     //lever added for the bank
 _heli setVariable ["bmkhs_propCollRoom",      1.0];     //room to the limit that stops the lever, in bands of it
 _heli setVariable ["bmkhs_propCollWindows",   createHashMap];   //the time used over each limit: [s, run out] by tier
