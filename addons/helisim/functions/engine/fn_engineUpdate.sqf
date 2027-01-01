@@ -69,6 +69,7 @@ if (local _heli) then {
     //The aircraft's first frame. An engine already on was placed running - a mission's flying start,
     //a sim's hot start - and starts running, not from rest.
     private _placedRunning = false;
+    private _kept = false;
     if (_heli getVariable "bmkhs_engFirstFrame") then {
         [_heli, "bmkhs_engFirstFrame", false] call bmkhs_fnc_utilUpdateNetworkGlobal;
         _placedRunning = isEngineOn _heli;
@@ -76,6 +77,7 @@ if (local _heli) then {
         if (_placedRunning && {isTouchingGround _heli || {((getPos _heli) select 2) < 0.15}}) then {
             _heli engineOn false;
             _placedRunning = false;
+            _kept = true;
         };
     };
     //Hot Start, ticked in the editor: with a player aboard (bmkhs_fnc_coreUpdate), it starts as one placed running. Used once.
@@ -192,7 +194,7 @@ if (local _heli) then {
                 (_this select 0) setVariable ["bmkhs_getOutFrame", diag_frameNo];
             }]];
         };
-        private _awake   = _placedRunning || {isEngineOn _heli};
+        private _awake   = _placedRunning || {!_kept && {isEngineOn _heli}};
         private _justOut = (diag_frameNo - (_heli getVariable ["bmkhs_getOutFrame", -10])) <= 1;
         //An empty aircraft runs on too. Engine off from anyone aboard is respected.
         if (!_awake && {_justOut || {((crew _heli) findIf {alive _x}) < 0}} && {(_engState findIf {_x != "OFF"}) >= 0}) then {
