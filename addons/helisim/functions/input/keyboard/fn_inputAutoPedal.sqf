@@ -46,7 +46,7 @@ Description:
     accelerates, to nothing at the row's speed, and washes back in as it slows to the hover, the lever
     moving or not. The loops carry the rest of the pedal.
 
-    On skids nothing holds a heading: the foot is on the collective's pedal, neutral at flat pitch.
+    On skids nothing holds a heading: the foot is on the collective's pedal.
 
     On the wheels a held pedal asks one steady rate, the pack's autoPedalTaxiRate, with no tap - a
     pilot taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
@@ -141,14 +141,14 @@ if (_regime != "aero") then { _heli setVariable ["bmkhs_autoPedalPath", nil] };
 //On skids nothing holds a heading
 private _onSkids = _onGround && {!_wheels} && {_regime == "hdg"};
 
-//The collective's pedal, + right: against the main rotor's torque, fading out with forward speed
-(_heli getVariable "bmkhs_autoPedalCollective") params ["_feedGain", "_feedSpd"];
+//The collective's pedal, + right: from flat pitch's, against the main rotor's torque, fading out with forward speed
+(_heli getVariable "bmkhs_autoPedalCollective") params ["_feedGain", "_feedSpd", "_feedFlat"];
 private _feed = 0.0;
 if (_feedGain != 0.0 && {_feedSpd > 0.0}) then {
     private _rotors = _heli getVariable "bmkhs_rotors";
     private _main   = _rotors findIf {(_x get "type") != TAIL};
     private _side   = [-1.0, 1.0] select (_main > -1 && {((_rotors select _main) get "dir") == CW});
-    _feed = _side * _feedGain * (_heli getVariable "bmkhs_collectiveOutput") * (([[[0.0, 1.0], [_feedSpd, 0.0]], _velFwd] call bmkhs_fnc_mathLinearInterp) select 1);
+    _feed = (_feedFlat + _side * _feedGain * (_heli getVariable "bmkhs_collectiveOutput")) * (([[[0.0, 1.0], [_feedSpd, 0.0]], _velFwd] call bmkhs_fnc_mathLinearInterp) select 1);
     _feed = [_feed, -1.0, 1.0] call BIS_fnc_clamp;
 };
 //What it has moved since the last frame: nothing when the feet have just taken the pedals

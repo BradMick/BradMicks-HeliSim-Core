@@ -295,10 +295,10 @@ class Feet:
     def _feed(self, fwd, coll):
         """The collective's pedal, fading out with forward speed: what it moved since the last frame moves the pedal the
         running loop carries, and the one that holds the heading."""
-        gain, kt = self.feedRow
+        gain, kt, flat = (list(self.feedRow) + [0.0])[:3]
         if not gain or kt <= 0.0:
             return
-        feed = _clamp(self.side * gain * coll * _clamp(1.0 - fwd / (kt * A.KNOTS_TO_MPS), 0.0, 1.0), -1.0, 1.0)
+        feed = _clamp((flat + self.side * gain * coll) * _clamp(1.0 - fwd / (kt * A.KNOTS_TO_MPS), 0.0, 1.0), -1.0, 1.0)
         d = feed - self.feed if self.feed is not None else 0.0
         self.feed = feed
         self.trim = _clamp(self.trim + d, -1.0, 1.0)

@@ -1330,7 +1330,7 @@ This is the procedure, for every aircraft. The author gives the rates, the tools
 | Beside `nrLimits[]` | `fitGrossMass` | The weight the tables are fitted at |
 | `gndEffValue` | new = 1 + (old - 1) / (1 - hub height on its gear / rotor diameter) | Ground effect is by the rotor hub's height, the center of the disc |
 | `helisim_flightControls.hpp` | `rateCommandPitch[]`, `Roll[]`, `Yaw[]` out; with wheels, `autoPedalTaxiRate` | A held key and full mouse travel ask the rotors' `pitchRate`, `rollRate` and `yawRate`, a tap a quarter of it. `autoPedalTaxiRate` is what a held pedal asks on the wheels |
-| `helisim_flightControls.hpp`, required on skids | `autoPedalCollective[]`, {pedal per unit of collective in the hover, kt it has faded out by} | Auto pedal's foot moves with the collective ("Tuning auto pedal from a flight") |
+| `helisim_flightControls.hpp`, required on skids | `autoPedalCollective[]`, {pedal per unit of collective in the hover, kt it has faded out by, and the pedal at flat pitch, + right, where that is not 0} | Auto pedal's foot moves with the collective ("Tuning auto pedal from a flight") |
 | `helisim_flightControls.hpp` | `pidRateCommandPitch[]`, `Roll[]`, `Yaw[]`; `pidAutoPedalAero[]`'s third value resized | Keyboard and mouse fly from them. On the rigid body the third value is pedal per deg/s of yaw rate |
 | Wings | One surface each side of the aircraft, not one across both | A surface acts at one point, so one across both sides does not resist roll |
 | `heliSimStabTable[]`, in the `stabilator`'s own class | A first row of speeds, `{"A/S", 30, 40, ...}` in kt, one for each value in the rows under it | Without the row the stabilator sits at 0 deg, and Core logs it |
@@ -1888,7 +1888,7 @@ python python/dev/loopbench.py <rpt> --t0 97.2 --secs 3 --step 0.2 --stick
 
 | Event | What the foot does |
 |---|---|
-| On skids | The collective's pedal, the pack's `autoPedalCollective[]`: neutral at flat pitch, coming in with the lever. No heading is held |
+| On skids | The collective's pedal, the pack's `autoPedalCollective[]`: at flat pitch its third value, neutral without one, coming in with the lever. No heading is held |
 | Lift-off | That pedal is the trim, and the heading is held from it |
 | The collective moves in the hover | The foot moves with it, at once. The heading hold does the rest |
 | Accelerating | The collective's pedal fades out, to nothing at the row's speed |
@@ -1900,7 +1900,7 @@ python python/dev/loopbench.py <rpt> --t0 97.2 --secs 3 --step 0.2 --stick
 | A tap while a turn is still stopping | Kept, and added to that heading |
 | Yaw under 1 deg/s for 0.5 s, no key down | The foot is the new trim |
 | The HOTAS has the pedals | The foot and the trim follow the pedal and no heading is held |
-| Touchdown on skids | On the collective's pedal again, and to neutral as the lever goes down |
+| Touchdown on skids | On the collective's pedal again, and to flat pitch's as the lever goes down |
 
 No row sets the held key in the hover. `pidRateCommandYaw[]` works the keys past the hover and on the wheels.
 
@@ -1917,7 +1917,7 @@ python python/dev/loopbench.py --trim 0 --secs 6 --step 0.1 --keys 0:1 R:0.12 0:
 
 If it swings after a turn, take the row down. Size it on letting go of a turn, not on the taps.
 
-**The collective's pedal, `autoPedalCollective[]`,** {pedal per unit of collective, kt it has faded out by}:
+**The collective's pedal, `autoPedalCollective[]`,** {pedal per unit of collective, kt it has faded out by, pedal at flat pitch, + right: 0 left out}:
 
 1. Pedal per collective: `trim6.py --kt 0` at `fitGrossMass`, the pedal over the collective.
 2. The speed: fly a logged approach on the bench with the fade ending at several speeds, and compare yaw swing and sideslip. The author picks.

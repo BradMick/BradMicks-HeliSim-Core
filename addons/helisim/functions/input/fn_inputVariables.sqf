@@ -143,15 +143,15 @@ _heli setVariable ["bmkhs_autoPedalSprung",    false];   //analog pedal springin
 _heli setVariable ["bmkhs_autoPedalClimb",     false];   //a pedal held through lift-off, until AUTOTAXI_BLEND_FT
 _heli setVariable ["bmkhs_autoPedalKeyTime",   0.0];     //s the pedal has been held
 _heli setVariable ["bmkhs_autoPedalTapDeg",    0.0];     //deg tapped, not yet in the heading held, + right
-//The collective's pedal: {pedal per unit of collective in the hover, kt it has faded out by}. Skids without it is a config error.
+//The collective's pedal: {pedal per unit of collective in the hover, kt it has faded out by, the pedal at flat pitch, + right: 0 left out}. Skids without it is a config error.
 private _feedRow = getArray (_config >> "autoPedalCollective");
-if (count _feedRow != 2) then {
+if !(count _feedRow in [2, 3]) then {
     if (!isClass (_config >> "Wheels")) then {
         "[BMKHS] INPUT CONFIG ERROR: autoPedalCollective[] {pedal per collective, kt} is missing. Auto pedal does not move with the collective, and stays at neutral until the skids are off the ground." call bmkhs_fnc_utilConfigError;
     };
     _feedRow = [0, 0];
 };
-_heli setVariable ["bmkhs_autoPedalCollective", [_feedRow select 0, (_feedRow select 1) * KNOTS_TO_MPS]];
+_heli setVariable ["bmkhs_autoPedalCollective", [_feedRow select 0, (_feedRow select 1) * KNOTS_TO_MPS, _feedRow param [2, 0.0]]];
 _heli setVariable ["bmkhs_autoPedalFeed",      nil];     //that pedal last frame, + right; none until the feet have the pedals
 _heli setVariable ["bmkhs_autoPedalPath",      nil];     //the slip in trim, deg, kept through a pull or a push; none outside aero
 _heli setVariable ["bmkhs_autoPedalTurn",      0.0];     //the way the foot is turning it in the hover: -1 left, 1 right, 0 not

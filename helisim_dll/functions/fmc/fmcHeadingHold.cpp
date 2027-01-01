@@ -46,9 +46,9 @@ double fmcHeadingHold(Heli& heli, bool on) {
     const double angVelZ   = heli.state.angVelModelSpace.z;
     const double curBank   = heli.sim.bank;
     const double hdgError  = simplifyAngle180(heli.sim.direction - fmc.hdgHoldDesiredHdg);
-    //The ball, g: zero is aerodynamic trim. On Core's rigid body the nose is free: right pedal moves the ball
+    //The ball, g: zero is aerodynamic trim. On Core's rigid body, and in DCS, the nose is free: right pedal moves the ball
     //positive, and the error is turned about.
-    const double sideslipError = (heli.state.aero_beta_g - fmc.hdgHoldDesiredSideslip) * (heli.useCoreRigidBody ? -1.0 : 1.0);
+    const double sideslipError = (heli.state.aero_beta_g - fmc.hdgHoldDesiredSideslip) * (heli.noseFree() ? -1.0 : 1.0);
     HdgSubMode subMode = fmc.hdgHoldSubMode;
     double hdgOutput   = 0.0;
     double trnOutput   = 0.0;

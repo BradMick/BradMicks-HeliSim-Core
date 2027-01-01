@@ -175,6 +175,7 @@ struct Input {
     double autoPedalTapDeg = 0.0;       //deg tapped, not yet in the heading held, + right
     double autoPedalFeedGain = 0.0;     //the collective's pedal: per unit of collective in the hover
     double autoPedalFeedSpd = 0.0;      //m/s forward it has faded out by
+    double autoPedalFeedFlat = 0.0;     //that pedal at flat pitch, + right
     std::optional<double> autoPedalFeed;    //that pedal last frame, + right; none until the feet have the pedals
     std::optional<double> autoPedalPath;    //the slip in trim, deg, kept through a pull or a push; none outside aero
     double autoPedalTurn = 0.0;         //the way the foot is turning it in the hover: -1 left, 1 right, 0 not

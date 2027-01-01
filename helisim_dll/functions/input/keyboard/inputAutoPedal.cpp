@@ -46,7 +46,7 @@ Description:
     accelerates, to nothing at the row's speed, and washes back in as it slows to the hover, the lever
     moving or not. The loops carry the rest of the pedal.
 
-    On skids nothing holds a heading: the foot is on the collective's pedal, neutral at flat pitch.
+    On skids nothing holds a heading: the foot is on the collective's pedal.
 
     On the wheels a held pedal asks one steady rate, the pack's autoPedalTaxiRate, with no tap - a
     pilot taxis on one smooth rate of turn. Held through lift-off it is a rolling takeoff, as the forward
@@ -149,12 +149,12 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
     //On skids nothing holds a heading
     const bool onSkids = onGround && !wheels && regime == AutoPedalRegime::hdg;
 
-    //The collective's pedal, + right: against the main rotor's torque, fading out with forward speed
+    //The collective's pedal, + right: from flat pitch's, against the main rotor's torque, fading out with forward speed
     double feed = 0.0;
     if (input.autoPedalFeedGain != 0.0 && input.autoPedalFeedSpd > 0.0) {
         const auto main   = std::find_if(heli.rotors.begin(), heli.rotors.end(), [](const Rotor& r) { return r.type != TAIL; });
         const double side = (main != heli.rotors.end() && main->dir == CW) ? 1.0 : -1.0;
-        feed = side * input.autoPedalFeedGain * input.collectiveOutput * mathLinearInterp(InterpPair{{{0.0, 1.0}, {input.autoPedalFeedSpd, 0.0}}}, velFwd)[1];
+        feed = (input.autoPedalFeedFlat + (side * input.autoPedalFeedGain * input.collectiveOutput)) * mathLinearInterp(InterpPair{{{0.0, 1.0}, {input.autoPedalFeedSpd, 0.0}}}, velFwd)[1];
         feed = std::clamp(feed, -1.0, 1.0);
     }
     //What it has moved since the last frame: nothing when the feet have just taken the pedals
@@ -280,8 +280,9 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
 
     double hdgError  = simplifyAngle180(curHdg - desiredHdg);
     double nttError  = 0.0 - trackDeg;
-    //On Core's rigid body the nose is free and the ball follows the sideslip: right pedal moves it positive
-    double aeroError = (0.0 - betaG) * (heli.useCoreRigidBody ? -1.0 : 1.0);
+    //On Core's rigid body, and in DCS, the nose is free and the ball follows the sideslip: right pedal moves it positive
+    const bool noseFree = heli.noseFree();
+    double aeroError = (0.0 - betaG) * (noseFree ? -1.0 : 1.0);
 
     //PILOT DEADBAND. Subtracting the band rather than zeroing inside it keeps the response
     //continuous - the correction just starts from zero once the error is worth correcting.
@@ -333,7 +334,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
             const double slip = heli.state.aero_beta_deg;
             double ball     = 1.0;
             double turnRate = 0.0;     //deg/s, + nose right: the yaw rate of a level turn at this bank and speed
-            if (heli.useCoreRigidBody) {
+            if (noseFree) {
                 const Vec3& dir      = heli.sim.vectorDir;
                 const Vec3& up       = heli.sim.vectorUp;
                 const double cosBank = up.z / std::max(std::sqrt(std::max(1.0 - dir.z * dir.z, 0.0)), 0.05);
@@ -351,7 +352,7 @@ double inputAutoPedal(Heli& heli, double deltaTime, double pedalLeftRight, doubl
             //On Core's rigid body the row's kd damps the yaw, as the heading rows' does: off the ball's rate, onto
             //the yaw rate. There the ball answers the pedal late and the wrong way first; the yaw rate at once. A turn's own yaw
             //is not damped: the pedal stored against it would stay in through the roll out.
-            if (heli.useCoreRigidBody) {
+            if (noseFree) {
                 aeroOut = aeroOut - pidAutoPedalAero.kd * (pidAutoPedalAero.derivFilt.value_or(0.0) + yawRate - turnRate);
             }
             aeroOut = std::clamp(aeroOut, -1.0, 1.0);

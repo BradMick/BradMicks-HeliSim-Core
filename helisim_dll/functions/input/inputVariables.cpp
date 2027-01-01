@@ -134,9 +134,9 @@ void inputVariables(Heli& heli, const Config& config) {
     input.autoPedalClimb    = false;
     input.autoPedalKeyTime  = 0.0;
     input.autoPedalTapDeg   = 0.0;
-    //The collective's pedal: {pedal per unit of collective in the hover, kt it has faded out by}. Skids without it is a config error.
+    //The collective's pedal: {pedal per unit of collective in the hover, kt it has faded out by, the pedal at flat pitch, + right: 0 left out}. Skids without it is a config error.
     std::vector<double> feedRow = configNumbers(getArray(config, "autoPedalCollective"));
-    if (feedRow.size() != 2) {
+    if (feedRow.size() != 2 && feedRow.size() != 3) {
         if (!isClass(config, "Wheels")) {
             utilConfigError(heli, "[BMKHS] INPUT CONFIG ERROR: autoPedalCollective[] {pedal per collective, kt} is missing."
                 " Auto pedal does not move with the collective, and stays at neutral until the skids are off the ground.");
@@ -145,6 +145,7 @@ void inputVariables(Heli& heli, const Config& config) {
     }
     input.autoPedalFeedGain = feedRow[0];
     input.autoPedalFeedSpd  = feedRow[1] * KNOTS_TO_MPS;
+    input.autoPedalFeedFlat = (feedRow.size() > 2) ? feedRow[2] : 0.0;
     input.autoPedalFeed.reset();
     input.autoPedalPath.reset();
     input.autoPedalTurn    = 0.0;

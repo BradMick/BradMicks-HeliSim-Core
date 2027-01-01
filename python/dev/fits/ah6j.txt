@@ -47,7 +47,7 @@ Engine    spoolInertia, fuelFly and ffwdGain as flown on the AH-64D
 Keys      pidRateCommandPitch {0.025, 0.015, 0.0001}, Roll {0.025, 0.01, 0.0001}, pidAutoPedalNtt's kd 0.006: on loopbench.py at 0, 40, 70 and 94 kt, 2027-01-01, logs 49 to 59. The pitch and roll rows flown in DCS 2027-01-01 00:38: "improved", but jerky: on a release the stick goes up to 16 of its half travels a second, the author's own hand 2. The nose-to-tail row NOT FLOWN, and no logged flight behind it
 Tail      0 to 27 deg, from -13 to 27: an unboosted control system gives under load, and CR-3144 Figure II-2 (PDF p. 36) has 67% of the pedal's angle reach the OH-6A's blades. All of it off the right, so full left keeps its push: the MD 530F manual's Figure 5-5 (PDF p. 141) has 3% of pedal left at 3,572 lb, 8,000 ft, 12 C and 17 kt from the right rear. On the rig full pedal in the 3,000 lb hover is 6,830 Nm right and 6,413 left, 14,530 and 6,413 before; the hover takes 0.15 left, 80 kt 0.20 right. Flown in DCS 2027-01-01: "huge improvement"
 Governor  pid[]'s limit 3.0, the AH-64D's, with ffwdGain 4. At 0.075 Nr rode up with the collective, to 101.9%. Flown in DCS 2027-01-01 01:04: 100.01% on average, 99.4 to 100.4
-Auto pedal  autoPedalCollective 0.845, 0.425 over 0.503. pidAutoPedalAero[]'s limit 0.65: level flight takes 0.49 at 130 kt and 1,628 kg. Not checked in a climb
+Auto pedal  sized for the tail at 0 to 27 and no lag, 2027-01-01, logs 67 to 69: autoPedalCollective {1.53, 20, 0.62}, a line through the hovers at 1361, 1628 and 1792 kg: with the lever down it is 0.62 right, where about 0.34 balances. Hdg {0.0216, 0.0054, 0.0216}, Ntt {0.0231, 0.00616, 0.0089}, Aero {0.18, 0.03, 0.018, 0.65}, the pedal key {0.0154, 0.0193, 0.000154}. Flown in DCS 10:07, "feels better", and in Arma 10:37. In DCS it flew Arma's own physics logic over 50 kt until the DLL was fixed that morning: the fix NOT FLOWN in DCS
 Weights   720 kg empty at FS 108.4, CG limits FS 99 to 109.5, 1,792 kg maximum, the author's workbook
 Stations  crew FS 73.5, main tank 182.0 kg at FS 96.7, pylons FS 103.5 and 100.5: the author's. CG at 1,361 kg y 0.787
 Inertia   1575.2 / 1154.1 / 1592.7, product 216.4, at 1,361 kg: the author's workbook figure for the fuselage, with the crew, the Light load and 21 kg of fuel at their arms
@@ -57,7 +57,7 @@ Blade chord, the tail's mass and the droop stop are the OH-6A's or borrowed: non
 ==============================================================================
 OPEN
 
-- Auto pedal and the pedal keys are tuned for the tail's old -13 to 27: autoPedalCollective, pidAutoPedalHdg, Ntt, Aero and pidRateCommandYaw to be sized again for 0 to 27
+- On the keys the nose sags 2 to 3 deg in a turn: the pitch hold does not know the turn's own pitch rate. Next, in Core
 - The pitch and roll keys: the hover more natural, forward flight still "artificial and janky". On a release the stick goes across in 0.2 s. Letting go gradually, as the press eases in, is the idea, in Core
 - Pitch and roll get all of the commanded angle; CR-3144 Figure II-2 (PDF p. 36) has 75% reach the OH-6A's blades, and 88% of the collective
 - Core's tail rotor has no flapping, fin blockage, tip loss or vortex ring, and the pack's tail delta3 does nothing

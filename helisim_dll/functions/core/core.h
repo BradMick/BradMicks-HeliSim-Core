@@ -98,6 +98,7 @@ struct Sim {
     Vec3 airWind;                   //world space, m/s, its gusts already in it
 
     Vec3 centerOfMass;              //getCenterOfMass - in the aircraft's axes, m
+    bool movesAircraft = false;     //the sim moves it by Core's forces alone, as DCS does. Core's rigid body is never on then
     //The pilot's controls, where the sim has read its own binds, as Arma's fn_inputRead does. Core's inputRead is not run then.
     bool inputGiven = false;
     bool piloted = false;           //this machine's player flies it
@@ -168,6 +169,7 @@ struct Heli {
     bool configured  = false;
     bool useSystems  = false;
     bool useCoreRigidBody = false;      //Core turns and moves the aircraft itself in flight; off, the sim's physics does
+    bool noseFree() const { return useCoreRigidBody || sim.movesAircraft; }    //the forces alone turn it. Arma's own physics holds the nose
 
     Sim sim;
     std::vector<std::string> netNames;  //the networked variables, in order - netNamesMake

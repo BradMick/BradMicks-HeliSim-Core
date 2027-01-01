@@ -42,6 +42,7 @@ void dcsSim(Heli& heli) {
     sim.isEngineOn           = dcs.engineOn;
     sim.placedInAir          = dcs.placedInAir;
 
+    sim.movesAircraft  = true;
     sim.airGiven       = dcs.airGiven;
     sim.airTemperature = dcs.airTemperature - DEG_C_TO_KELVIN;
     sim.airPressure    = dcs.airPressure / 100.0;   //Pa to hPa

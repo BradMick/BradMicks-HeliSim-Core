@@ -30,8 +30,9 @@ void coreConfig(Heli& heli, const Config& config) {
 
     //Systems gate - all or nothing
     heli.useSystems = getNumber(config, "useSystems") > 0;
-    //Core turns and moves the aircraft itself in flight - rigidBodyUpdate. Off: the sim's physics does.
-    heli.useCoreRigidBody = getNumber(config, "useCoreRigidBody") > 0;
+    //Core turns and moves the aircraft itself in flight - rigidBodyUpdate. Off: the sim's physics does. The pack's choice in Arma;
+    //a sim that moves it by Core's forces, as DCS, leaves none
+    heli.useCoreRigidBody = !heli.sim.movesAircraft && getNumber(config, "useCoreRigidBody") > 0;
 
     environmentVariables(heli);
     damageVariables(heli, config);
