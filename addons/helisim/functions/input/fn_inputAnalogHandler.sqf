@@ -37,8 +37,8 @@ private _binds = createHashMapFromArray [
 ];
 if (_name in _binds) exitWith {
     (_binds get _name) params ["_scheme", "_axis"];
-    //Freelook has the mouse
-    if (_scheme == "mouse" && {freeLook}) exitWith { _heli setVariable [_name + "Out", 0.0] };
+    //The mouse is on the camera, not the controls
+    if (_scheme == "mouse" && {call bmkhs_fnc_inputMouseOnCamera}) exitWith { _heli setVariable [_name + "Out", 0.0] };
 
     private _devices = [];
     {

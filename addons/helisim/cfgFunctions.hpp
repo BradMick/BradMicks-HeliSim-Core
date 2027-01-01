@@ -210,6 +210,7 @@ class CfgFunctions
             class inputControlHandle {R;};
             class inputWrite {R;};
             class inputToRotors {R;};
+            class inputMouseOnCamera {R;};
             class inputRead {R;};
             class inputScheme {R;};
             class inputUpdate {R;};
