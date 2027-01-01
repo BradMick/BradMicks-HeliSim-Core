@@ -41,7 +41,7 @@ Tail      NACA 0012 Mach Table, -13 to 27 deg, the author's. Center 7, halfway b
 Drivetrain  drivetrainDrag 0.047, for 10% at flat pitch
 Side force  sideForceHeight -0.555 in Arma, 0 in DCS: the center of mass's height it is fitted at
 Rigging   straight from stop to stop: MD 530F flight manual, PDF p. 111, neutral about 35% from full aft; -7 to 17 puts it at 29%
-Controls  MechanicalControls: no hydraulics, MD 530F flight manual, PDF p. 37. the lags are a choice: Padfield, PDF p. 167, has 0.025 to 0.1 for hydraulic actuators and nothing for rods. lagCyclic 0.05, "about right", the author; lagPedals 0.15, a first guess for the push a foot works against. The pedal keys' ki is half for it
+Controls  MechanicalControls: no hydraulics, MD 530F flight manual, PDF p. 37. the lags are 0: no source gives one for rods, and with the tail at 0 to 27 they are not needed. Flown in DCS 2027-01-01 without them, the stick at its full angles: "as smooth as" the simple rotor, and the autorotation "really nice". Until then 0.05 s on the stick and 0.15 on the pedals. The pedal keys' ki is still half for it
 Front     0.742 at 0 ft: the nose at the mast's tilt at max range speed, 94 kt
 Engine    spoolInertia, fuelFly and ffwdGain as flown on the AH-64D
 Keys      pidRateCommandPitch {0.025, 0.015, 0.0001}, Roll {0.025, 0.01, 0.0001}, pidAutoPedalNtt's kd 0.006: on loopbench.py at 0, 40, 70 and 94 kt, 2027-01-01, logs 49 to 59. The pitch and roll rows flown in DCS 2027-01-01 00:38: "improved", but jerky: on a release the stick goes up to 16 of its half travels a second, the author's own hand 2. The nose-to-tail row NOT FLOWN, and no logged flight behind it

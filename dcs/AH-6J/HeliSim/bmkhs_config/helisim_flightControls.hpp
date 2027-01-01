@@ -5,8 +5,8 @@
 // Mechanical controls //////////////////////////////////////////////////////////////////////
 /////////////////////////////////////////////////////////////////////////////////////////////
     class MechanicalControls {
-        lagCyclic = 0.05;    //s
-        lagPedals = 0.15;
+        lagCyclic = 0.0;    //s
+        lagPedals = 0.0;
     };
 
     //A held key and full mouse travel ask the rotors' pitchRate, rollRate and yawRate, a tap a quarter of it: helisim_rotor.hpp
