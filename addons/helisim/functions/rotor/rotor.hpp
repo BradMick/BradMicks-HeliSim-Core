@@ -25,6 +25,11 @@
 #define STALL_DELAY_FADE    40.0
 #define STALL_DELAY_GONE    60.0
 
+//A fin in a tail rotor's air (rotorFinBlockageSolver), for every tail rotor: the push it takes for its area over the disc's, and the airspeed, kt,
+//it is gone by
+#define FIN_BLOCKAGE        0.75
+#define FIN_BLOCKAGE_GONE   30.0
+
 //Yawed flow (rotorYawedFlowSolver), for every rotor: the angle from no lift, deg, simple sweep theory holds to, the most of its own that can
 //be, and the least of the air that counts as across the blade
 #define YAWED_STALL         15.0

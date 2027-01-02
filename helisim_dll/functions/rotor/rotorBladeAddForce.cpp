@@ -6,6 +6,7 @@ Description:
     lift the hub by its arm: the aircraft gets the pull at the hinge, along the
     flapped blade's normal, and the lift's moment goes to the coning and flapping
     (rotorConeDynamics, rotorFlapDynamics). Its torque's drag acts at 75% radius.
+    A fin in a tail rotor's air takes some of its push (rotorFinBlockageSolver).
 
     They are handed to utilAddForce plain, in newtons. The frame time the SQF
     multiplies each by is put on by rigidBodyUpdate and coreForces.
@@ -32,7 +33,7 @@ void rotorBladeAddForce(Heli& heli, int rotorIndex, const Rotor& rotor, const Ro
     const double radius_75  = rotor.bladeRadius * 0.75;
     const Vec3 bladePos     = blade.hingePos + (blade.dir * (radius_75 - blade.hinge));
 
-    const Vec3 thrustVector = blade.up * (load.thrust + blade.hingePull);
+    const Vec3 thrustVector = blade.up * ((load.thrust * blade.finBlockage) + blade.hingePull);
     const Vec3 dragVector   = blade.travelDir * -(load.torque / radius_75);
     utilAddForce(heli, thrustVector, blade.hingePos);
     utilAddForce(heli, dragVector, bladePos);

@@ -29,6 +29,7 @@ Parameters:
     _momentum    - What its own momentum adds to its torque about the mast, Nm
     _liftScale, _linked - What damage leaves of its lift, and whether its pitch link holds (bmkhs_fnc_rotorDamageSolver)
     _flapAngle, _flapAccel - rad, rad/s2, + up
+    _finBlockage - What the fin in its air leaves of its push on the aircraft (bmkhs_fnc_rotorFinBlockageSolver)
 
 Returns:
     Nothing. Adds to the rotor's thrust and torque, sets the blade's flap moment
@@ -38,7 +39,7 @@ Author:
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
-params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_section", "_bladeRadius", "_elements", "_rootAngle", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale", "_momentum", "_liftScale", "_linked", "_flapAngle", "_flapAccel"];
+params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_numBlades", "_hingePos", "_hinge", "_flapRate", "_hingePull", "_uVec", "_bladeDir", "_bladeUp", "_travelDir", "_psi", "_omega", "_section", "_bladeRadius", "_elements", "_rootAngle", "_collFeather", "_pitchFeather", "_rollFeather", "_ground", "_torqueScale", "_momentum", "_liftScale", "_linked", "_flapAngle", "_flapAccel", "_finBlockage"];
 
 //Blade pitch at the mast, each element's twist to come. A blade is highest a quarter turn after its lift, so the cyclic goes in a quarter turn
 //before: forward stick lowers the nose of the disc from the sides, left stick its left from the nose and tail
@@ -107,4 +108,4 @@ if (_wantPerDeg) then {
 };
 [_heli, "bmkhs_rotorFlapMoment", _rotorIndex, _bladeIndex, _flapMoment] call bmkhs_fnc_utilSetMultiArrayVariable;
 
-[_heli, _rotorIndex, _bladeIndex, _deltaTime, _hingePos, _hinge, _hingePull, _bladeDir, _bladeUp, _travelDir, _bladeRadius, _thrust, _torque] call bmkhs_fnc_rotorBladeAddForce;
+[_heli, _rotorIndex, _bladeIndex, _deltaTime, _hingePos, _hinge, _hingePull, _bladeDir, _bladeUp, _travelDir, _bladeRadius, _thrust, _torque, _finBlockage] call bmkhs_fnc_rotorBladeAddForce;

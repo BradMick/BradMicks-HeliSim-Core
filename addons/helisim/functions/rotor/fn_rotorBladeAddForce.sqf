@@ -20,6 +20,7 @@ Parameters:
     _bladeRadius  - m
     _thrust       - N
     _torque       - Nm about the mast
+    _finBlockage  - What the fin in its air leaves of its push (bmkhs_fnc_rotorFinBlockageSolver)
 
 Returns:
     Nothing
@@ -28,12 +29,12 @@ Author:
     BradMick
 ---------------------------------------------------------------------------- */
 #include "\bmkhs_helisim\functions\core\core.hpp"
-params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_hingePos", "_hinge", "_hingePull", "_bladeDir", "_bladeUp", "_travelDir", "_bladeRadius", "_thrust", "_torque"];
+params ["_heli", "_rotorIndex", "_bladeIndex", "_deltaTime", "_hingePos", "_hinge", "_hingePull", "_bladeDir", "_bladeUp", "_travelDir", "_bladeRadius", "_thrust", "_torque", "_finBlockage"];
 
 private _radius_75    = _bladeRadius * 0.75;
 private _bladePos     = _hingePos vectorAdd (_bladeDir vectorMultiply (_radius_75 - _hinge));
 
-private _thrustVector = (_bladeUp vectorMultiply (_thrust + _hingePull)) vectorMultiply _deltaTime;
+private _thrustVector = (_bladeUp vectorMultiply ((_thrust * _finBlockage) + _hingePull)) vectorMultiply _deltaTime;
 private _dragVector   = _travelDir vectorMultiply (-(_torque / _radius_75) * _deltaTime);
 [_heli, _thrustVector, _hingePos] call bmkhs_fnc_utilAddForce;
 [_heli, _dragVector,   _bladePos] call bmkhs_fnc_utilAddForce;

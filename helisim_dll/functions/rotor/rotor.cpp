@@ -85,6 +85,8 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
 
     const double momentum    = rotorMomentumSolver(heli, rotor, omega, hinge, cone, flap, rVec, fVec);
 
+    const double finBlockage = rotorFinBlockageSolver(rotor, vectorMagnitude(velModel));
+
     double rotorThrust    = 0.0;
     double thrustPerDeg   = 0.0;
     double reactionTorque = 0.0;
@@ -106,6 +108,7 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
         blade.torqueScale = torqueScale;
         blade.momentum    = momentum;
         blade.liftScale   = left.liftScale;
+        blade.finBlockage = finBlockage;
         blade.linked      = left.linked;
         //The blade's azimuth from the tail along the rotation, 90 the advancing side
         blade.psi   = (rotor.dir == CW) ? psi - 90.0 : 90.0 - psi;

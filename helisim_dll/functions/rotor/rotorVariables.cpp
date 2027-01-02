@@ -106,6 +106,10 @@ void rotorVariables(Heli& heli, const Config& config) {
         for (const char* name : {"numBlades", "bladeRootAngle", "hingeOffsetRatio", "droopAngle"}) {
             if (!isNumber(r, name)) lacks("rotor " + std::to_string(i) + " " + name);
         }
+        //The vertical fins, as the wings have them
+        for (const Wing& wing : heli.wings) {
+            if (rotor.type == TAIL && configSameName(wing.name.substr(0, 11), "verticalFin") && !wing.elements.empty()) rotor.finArea += wing.elements[0].area;
+        }
         heli.rotors.push_back(std::move(rotor));
     }
 

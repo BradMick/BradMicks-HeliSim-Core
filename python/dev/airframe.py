@@ -267,6 +267,8 @@ class Airframe:
         if not R.declared(E.CFG):
             raise SystemExit('helisim_rotor.hpp does not declare all the rotors need')
         self.bet = [R.Rotor(E.CFG, i, AIRFOILS) for i in range(int(E.CFG['numRotors']))]
+        for r in self.bet:
+            r.finArea = sum(w['elements'][0][1] for w in self.wings if r.type == R.TAIL and w['name'].lower().startswith('verticalfin'))
 
     def control_outputs(self, pitch, roll, yaw, coll, vel, mixPedal=None, mix=True):
         """fn_inputWrite's sums to the rotors (bmkhs_fltCtrl*Out): pitch, roll and yaw - the pilot's over

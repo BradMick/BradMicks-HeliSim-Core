@@ -53,6 +53,7 @@ struct Rotor {
     double rollMin = 0.0, rollMax = 0.0;     //left -, right +
     double collMin = 0.0, collMax = 0.0;
     std::string damageRole;
+    double finArea = 0.0;               //a tail rotor's: the vertical fins' in its air, m2
     //A main rotor's alone, all optional
     double groundEffect = 0.0;          //how strong the ground is under it; 0 for none
     std::vector<std::array<double, 2>> torqueCorrection;    //{airspeed m/s, times its torque}; kt in the pack
@@ -146,6 +147,7 @@ struct RotorBlade {
     double torqueScale = 1.0;           //the pack's torque correction at this airspeed
     double momentum = 0.0;              //what its own momentum adds to its torque about the mast, Nm
     double liftScale = 1.0;             //what damage leaves of its lift
+    double finBlockage = 1.0;           //what the fin in its air leaves of its push on the aircraft
     bool linked = true;                 //its pitch link holds
 };
 
@@ -195,6 +197,7 @@ BladeLoad rotorBladeElement(const Heli& heli, const Rotor& rotor, const Airfoil&
     const BladeElement& element, const BladeAir& air, double omega, double theta, double& inducedFlow);
 void rotorBladeAddForce(Heli& heli, int rotorIndex, const Rotor& rotor, const RotorBlade& blade, const BladeLoad& load);
 double rotorGroundEffectSolver(Heli& heli, int rotorIndex, const Rotor& rotor, const Vec3& pos, double V_fwd);
+double rotorFinBlockageSolver(const Rotor& rotor, double speed);
 double rotorInducedLossSolver(const Heli& heli, int rotorIndex, double ground, double V_fwd);
 double rotorMomentumSolver(const Heli& heli, const Rotor& rotor, double omega, double hinge, const RotorCone& cone,
     const RotorFlapping& flap, const Vec3& rVec, const Vec3& fVec);

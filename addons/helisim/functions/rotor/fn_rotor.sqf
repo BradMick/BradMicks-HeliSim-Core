@@ -118,6 +118,9 @@ private _momentum = [ _heli
                     , _rVec
                     , _fVec ] call bmkhs_fnc_rotorMomentumSolver;
 
+//What the fin in a tail rotor's air leaves of its push
+private _finBlockage  = [_rotor get "finArea", _bladeRadius, vectorMagnitude _velModel] call bmkhs_fnc_rotorFinBlockageSolver;
+
 private _bladeSpacing = 360.0 / _numBlades;
 for "_bladeIndex" from 0 to (_numBlades - 1) do {
 	(_bladeDamage select _bladeIndex) params ["_liftScale", "_linked", "_attached"];
@@ -185,7 +188,8 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 			, _liftScale
 			, _linked
 				, rad _flapAngle
-				, (_omega * ((_sinRate * _cosPsi) - (_cosRate * _sinPsi))) - (_omega^2 * (rad ((_flapSin * _sinPsi) + (_flapCos * _cosPsi)))) ] call bmkhs_fnc_rotorBlade;
+				, (_omega * ((_sinRate * _cosPsi) - (_cosRate * _sinPsi))) - (_omega^2 * (rad ((_flapSin * _sinPsi) + (_flapCos * _cosPsi))))
+				, _finBlockage ] call bmkhs_fnc_rotorBlade;
 	};
 };
 

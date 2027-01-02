@@ -18,7 +18,7 @@
 
     //Auto-pedal
     //The foot moves with the collective: {pedal per unit of collective, against the main rotor's torque, kt it has faded out by, pedal at flat pitch, + right}.
-    autoPedalCollective[] = {1.67, 20, 0.724};
+    autoPedalCollective[] = {2.35, 20, 1.13};
     pidAutoPedalHdg[]   = {0.0216, 0.0054, 0.0216, 1.0000};
     pidAutoPedalNtt[]   = {0.0231, 0.00616, 0.0089, 18.750};
     pidAutoPedalAero[]  = {0.18, 0.03, 0.018, 0.6500};

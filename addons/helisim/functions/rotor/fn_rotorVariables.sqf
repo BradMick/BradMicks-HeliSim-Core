@@ -85,6 +85,12 @@ for "_i" from 1 to _numRotors do {
     _rotor set ["elements", _elements];
     _missing append ((_required select { !isNumber (_r >> _x) }) apply { format ["rotor %1 %2", _i, _x] });
 
+    //A tail rotor's vertical fins, m2, as the wings have them
+    private _finArea = 0.0;
+    if ((_rotor get "type") == TAIL) then {
+        { if (((_x get "name") select [0, 11]) == "verticalFin") then { _finArea = _finArea + (((_x get "elements") select 0) select 1) } } forEach (_heli getVariable "bmkhs_wings");
+    };
+    _rotor set ["finArea", _finArea];
     _rotors pushBack _rotor;
 };
 _heli setVariable ["bmkhs_numRotors", _numRotors];

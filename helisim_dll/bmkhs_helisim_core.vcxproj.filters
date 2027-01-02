@@ -543,6 +543,9 @@
     <ClCompile Include="functions\rotor\rotorYawedFlowSolver.cpp">
       <Filter>functions\rotor</Filter>
     </ClCompile>
+    <ClCompile Include="functions\rotor\rotorFinBlockageSolver.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
     <ClCompile Include="functions\rotor\rotorWakeTables.cpp">
       <Filter>functions\rotor</Filter>
     </ClCompile>

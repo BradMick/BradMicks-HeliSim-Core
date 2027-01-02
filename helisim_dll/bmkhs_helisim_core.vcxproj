@@ -323,6 +323,7 @@
     <ClCompile Include="functions\rotor\rotorDamageSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorInducedLossSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorWakeTables.cpp" />
+    <ClCompile Include="functions\rotor\rotorFinBlockageSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorYawedFlowSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorDynamicStallSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorMomentumSolver.cpp" />

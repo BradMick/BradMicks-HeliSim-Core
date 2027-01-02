@@ -1073,6 +1073,10 @@ the cyclic, the flapping, the forward speed and the aircraft's turning, and from
 reads a smaller angle the more the air is yawed, so it stalls later and lifts more at its most; short of the stall the lift does not change. The method is NASA CR-166309's, pages 5.1-23 to 5.1-28.
 `YAWED_COS_MIN` and `YAWED_EDGE_MAX` in `rotor.hpp` keep it finite where the air is nearly all along the blade: they are Core's own, not the report's.
 
+**Fin blockage** (`rotorFinBlockageSolver`) is on every tail rotor, with nothing to declare. The fin sits in the tail rotor's air and is pushed the other way, so in the hover the aircraft gets less than the
+blades make: 0.75 of the fins' area over the disc's, Padfield's equation 3.221. It fades with the airspeed squared and is gone by 30 kt. The fins are the surfaces named `verticalFin...`, by the area Core
+already has. The torque does not change, so more pedal costs more of it.
+
 **The induced loss** (`rotorInducedLossSolver`) is on every rotor too, with nothing to declare. Four elements pay for uneven induced flow in forward flight, but for little of what the tips and the wake
 cost in the hover. `INDUCED_LOSS` in `rotor.hpp` adds it to the induced flow, whole in the hover and less as the air comes from ahead.
 

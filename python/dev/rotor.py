@@ -1,6 +1,6 @@
 """The blade element rotor, outside Arma - a 1:1 port of Core's functions/rotor: fn_rotorControl, fn_rotorConeDynamics,
 fn_rotorFlapDynamics, fn_rotorMomentumSolver, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorWakeSolver, fn_rotorBlade,
-fn_rotorBladeElementGroup, fn_rotorBladeElement, fn_rotorDynamicStallSolver, fn_rotorYawedFlowSolver, fn_rotorInducedLossSolver, fn_rotorBladeAddForce and fn_rotor, and of fn_airfoilCoefs.
+fn_rotorBladeElementGroup, fn_rotorBladeElement, fn_rotorDynamicStallSolver, fn_rotorYawedFlowSolver, fn_rotorInducedLossSolver, fn_rotorFinBlockageSolver, fn_rotorBladeAddForce and fn_rotor, and of fn_airfoilCoefs.
 
 Every tool flies it: airframe.py and engine.py call it.
 
@@ -21,6 +21,7 @@ GND_EFF_FLOW_MIN = 0.3  # rotor.hpp - the least of the induced flow the ground l
 STALL_DELAY, STALL_DELAY_MACH, STALL_DELAY_FALL, STALL_DELAY_FALLING, STALL_DELAY_FADE, STALL_DELAY_GONE = 1.94, 0.3, 1.94, 0.5, 40.0, 60.0  # rotor.hpp - dynamic stall
 INDUCED_LOSS = 0.21  # rotor.hpp - what the blade elements do not have of the induced loss, in the hover
 YAWED_STALL, YAWED_EDGE_MAX, YAWED_COS_MIN = 15.0, 120.0, 0.4  # rotor.hpp - yawed flow
+FIN_BLOCKAGE, FIN_BLOCKAGE_GONE = 0.75, 30.0  # rotor.hpp - a fin in a tail rotor's air
 AZIMUTHS = 12  # settled(): places round the disc
 SOUND_SPEED = 340.3  # m/s, 15 C. Core takes it from the air's temperature
 
@@ -157,6 +158,7 @@ class Rotor:
         for lo, hi in ((e / n, (e + 1) / n) for e in range(n)):
             at = 0.75 * (hi ** 4 - lo ** 4) / (hi ** 3 - lo ** 3)
             self.elements.append([self.R * at, self.chord, self.twist * at, hi - lo, hi ** 2 - lo ** 2, hi ** 3 - lo ** 3])
+        self.finArea = 0.0  # a tail rotor's vertical fins, m2: airframe.py gives it, where the aircraft has wings
         self.moi = (self.mass * self.R ** 2 / 3.0 + self.mass * self.chord ** 2 / 12.0) * self.numBlades
         self.reset()
 
@@ -166,11 +168,18 @@ class Rotor:
         self.vi, self.moments, self.psis, self.azimuth = [[5.0] * len(self.elements) for _ in range(n)], [0.0] * n, [0.0] * n, 0.0
         self.thrust = 0.0  # N, last worked out: what a wake needs
         self.thrustPerDeg, self.wantSlope = 0.0, False  # N a degree of collective, worked out when wanted
+        self.blockage = 1.0  # what the fin in its air leaves of its push on the aircraft
         self.driven = False  # its torque last frame was the engines' to supply
 
     def _flow(self, vis):
         """The induced flow's mean over the disc, m/s, from each blade's elements'."""
         return sum(f * e[4] for vi in vis for f, e in zip(vi, self.elements)) / len(vis)
+
+    # fn_rotorFinBlockageSolver
+    def fin_blockage(self, vel):
+        """What the fin in its air leaves of its push on the aircraft."""
+        still, blown = 1.0 - FIN_BLOCKAGE * self.finArea / (math.pi * self.R ** 2), min(math.sqrt(_dot(vel, vel)) / (FIN_BLOCKAGE_GONE * KNOTS_TO_MPS), 1.0)
+        return still + (1.0 - still) * blown * blown
 
     # fn_rotorGroundEffectSolver
     def ground(self, hubHeight, vFwd, vi):
@@ -326,7 +335,7 @@ class Rotor:
             self.thrustPerDeg += perDeg
             flows.append(vi)
         torque = (torque + momentum) * scale
-        hingePull = thrust + pull[0] * c + pull[1] * s
+        hingePull = thrust * self.blockage + pull[0] * c + pull[1] * s
         for force, at in (([up[i] * hingePull for i in range(3)], hinge), ([-t[i] * torque / self.r75 for i in range(3)], point)):
             m = _cross([hub[i] + at[i] for i in range(3)], force)
             for i in range(3):
@@ -394,7 +403,7 @@ class Rotor:
         hub = self._local([p - q for p, q in zip(self.pos, com)])
         vFwd = math.hypot(v[0], v[1])
         ground, scale = self.met(hubHeight, vFwd, self._flow(self.vi)), self._torque_scale(vFwd)
-        momentum = self._momentum(w, cone, coneRate, flap, omega)
+        momentum, self.blockage = self._momentum(w, cone, coneRate, flap, omega), self.fin_blockage(vel)
         for i in range(n):
             psi = self.azimuth + 2.0 * math.pi * i / n
             self.psis[i] = psi
@@ -418,7 +427,7 @@ class Rotor:
         pitchF, rollF, collF = self.feather(*controls)
         rollF *= -1.0 if self.dir == CW else 1.0
         damping, turn = self._damping(rho, omega), self._turning(w, omega)
-        big = self.inertia + self.hinge * self.massMoment
+        big, self.blockage = self.inertia + self.hinge * self.massMoment, self.fin_blockage(vel)
         soft, spin = self.hinge * self.massMoment * omega ** 2, damping * omega
         psis = [2.0 * math.pi * i / AZIMUTHS for i in range(AZIMUTHS)]
         vis, cone, a, b = [[8.0] * len(self.elements) for _ in psis], 0.0, 0.0, 0.0

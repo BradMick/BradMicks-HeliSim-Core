@@ -300,6 +300,7 @@ class CfgFunctions
             class rotorDynamicStallSolver {R;};
             class rotorGroundEffectSolver {R;};
             class rotorInducedFlowSolver {R;};
+            class rotorFinBlockageSolver {R;};
             class rotorInducedLossSolver {R;};
             class rotorMomentumSolver {R;};
             class rotorWakeSolver {R;};
