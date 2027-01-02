@@ -15,7 +15,7 @@ DCS entry), 3.16 (this aircraft), 4 (the work, in order) and 5 (what is open).
 | `bin/bmkhs_helisim_core.dll` | HeliSim Core. The flight model |
 | `HeliSim/bmkhs_ah6j_config.hpp` | The AH-6J's declarations, read by Core at each start |
 | `HeliSim/bmkhs_config/*.hpp` | The declarations, one file per domain |
-| `entry.lua` | V1.4's, with the AH-6J pack's moments of inertia: DCS turns the aircraft with them |
+| `entry.lua` | V1.4's, with the empty airframe's moments of inertia from the author's workbook: DCS adds the fuel and stores, and turns the aircraft with them |
 | `Input/keyboard/default.lua` | The AH-6J's keyboard binds: V1.4's, with Core's flight controls and Flight Log added and the old EFM's binds taken out |
 | `Input/joystick/default.lua` | The same for a joystick's buttons and axes: Force Trim, Force Trim Reset, Sticky Control Interrupt, Engines Start and Stop, and Flight Log added |
 | `Cockpit/Scripts/` | V1.4's cockpit Lua that reads Core's values by name: the rotor hub, blade flex and RPM display read Nr as `EFM_NR_RPM`, the N1 display and rotor sound read N1 as `EFM_N1_RPM`, and the trim ball reads `EFM_SLIP`. `EFM_Helper.lua` also gives the EFM the trim mode options. `ControlsIndicator` is Arma's control indicator and `HeliSimDebug` the debug window, both drawn with `HeliSimUI/elements.lua`; `device_init.lua` adds the window and `command_defs.lua` its key |
@@ -102,8 +102,8 @@ DLLs need the Visual C++ x64 runtime, as the old EFM did.
   changed. A change is taken the next time you get in. Let go of the up key under 35 kt, it holds the height it levels at. Flown 2027-01-01.
 - **The flight log.** "Flight Log", under "HeliSim Debug" in DCS's controls, is unbound: bind a key.
   Each press switches it on or off, and it is off at each start. While on, Core writes the flight
-  to `HeliSim\bmkhs_core.log` 10 times a second - Arma's flight log columns, blank where Core does
-  not keep the value yet (plan 3.17). `python/dev/flightlog.py <path to bmkhs_core.log>` reads it.
+  to Core's log, `HeliSim\bmkhs_core_<date>_<time>.log`, 10 times a second - Arma's flight log columns, blank where Core does
+  not keep the value yet (plan 3.17). `python/dev/flightlog.py <path to the log>` reads it.
 - **The debug window.** RCtrl+RShift+Enter shows and hides it, top left ("Debug Window", under "HeliSim Debug"): HeliSim's
   weight, center of gravity (m from FS 100 and the centerline), fuel, engine, flight and controls. `Aircraft, crew, stores` is
   DCS's weight without the fuel. It is off at each start.
@@ -146,7 +146,7 @@ yet (3.16 lists each), so expect, unverified until flown:
 
 ## What to report
 
-- `<AH-6J mod>\HeliSim\bmkhs_core.log`. It is emptied at each start, and holds only Core's errors and,
+- The newest `<AH-6J mod>\HeliSim\bmkhs_core_<date>_<time>.log`. Each start makes its own and the last five are kept. It holds only Core's errors and,
   with the flight log on, the flight, row by row: no folder paths and nothing personal. Empty, with the
   time of your start, is a flight with no errors. No log, or one older than your start, means DCS did
   not load the new EFM.

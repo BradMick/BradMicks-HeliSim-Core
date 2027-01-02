@@ -183,6 +183,7 @@
     <ClCompile Include="functions\dcs\dcsDebugWatch.cpp" />
     <ClCompile Include="functions\dcs\dcsEntry.cpp" />
     <ClCompile Include="functions\dcs\dcsEquipmentUpdate.cpp" />
+    <ClCompile Include="functions\dcs\dcsFrame.cpp" />
     <ClCompile Include="functions\dcs\dcsFuelBurn.cpp" />
     <ClCompile Include="functions\dcs\dcsFuelPlace.cpp" />
     <ClCompile Include="functions\dcs\dcsGetExternalFuel.cpp" />
@@ -310,6 +311,9 @@
     <ClCompile Include="functions\rigidBody\rigidBodyVariables.cpp" />
     <ClCompile Include="functions\rotor\rotor.cpp" />
     <ClCompile Include="functions\rotor\rotorBlade.cpp" />
+    <ClCompile Include="functions\rotor\rotorBladeAddForce.cpp" />
+    <ClCompile Include="functions\rotor\rotorBladeElement.cpp" />
+    <ClCompile Include="functions\rotor\rotorBladeElementGroup.cpp" />
     <ClCompile Include="functions\rotor\rotorConeDynamics.cpp" />
     <ClCompile Include="functions\rotor\rotorControl.cpp" />
     <ClCompile Include="functions\rotor\rotorFlapDynamics.cpp" />
@@ -317,6 +321,10 @@
     <ClCompile Include="functions\rotor\rotorWakeSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorInducedFlowSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorDamageSolver.cpp" />
+    <ClCompile Include="functions\rotor\rotorInducedLossSolver.cpp" />
+    <ClCompile Include="functions\rotor\rotorWakeTables.cpp" />
+    <ClCompile Include="functions\rotor\rotorYawedFlowSolver.cpp" />
+    <ClCompile Include="functions\rotor\rotorDynamicStallSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorMomentumSolver.cpp" />
     <ClCompile Include="functions\rotor\rotorUpdate.cpp" />
     <ClCompile Include="functions\rotor\rotorVariables.cpp" />
@@ -350,6 +358,7 @@
     <ClCompile Include="functions\systems\systemsVariables.cpp" />
     <ClCompile Include="functions\systems\systemTorque.cpp" />
     <ClCompile Include="functions\transmission\transmissionUpdate.cpp" />
+    <ClCompile Include="functions\transmission\transmissionLoss.cpp" />
     <ClCompile Include="functions\transmission\transmissionVariables.cpp" />
     <ClCompile Include="functions\trim\trimBeepKey.cpp" />
     <ClCompile Include="functions\trim\trimForceHold.cpp" />

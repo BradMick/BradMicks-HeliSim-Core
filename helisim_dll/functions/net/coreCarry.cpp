@@ -62,6 +62,7 @@ const Carried CARRIED[] = {
         c.close();
     }},
     {"bmkhs_rotorInducedFlow",  [](Carrier& c, Heli& h) { c.blades(h.rotorState.rotorInducedFlow); }},
+    {"bmkhs_rotorElementFlow",  [](Carrier& c, Heli& h) { c.blades(h.rotorState.rotorElementFlow); }},
     {"bmkhs_rotorFlapMoment",   [](Carrier& c, Heli& h) { c.blades(h.rotorState.rotorFlapMoment); }},
     {"bmkhs_rotorBladeAzimuth", [](Carrier& c, Heli& h) { c.blades(h.rotorState.rotorBladeAzimuth); }},
     //Core's rigid body where it has the aircraft. Arma's own speed has a frame of gravity on it and no lift

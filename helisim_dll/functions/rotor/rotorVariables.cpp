@@ -88,6 +88,21 @@ void rotorVariables(Heli& heli, const Config& config) {
             for (std::array<double, 2>& row : rotor.torqueCorrection)    row[0] = row[0] * KNOTS_TO_MPS;
             for (std::array<double, 2>& row : rotor.sideForceCorrection) row[0] = row[0] * KNOTS_TO_MPS;
         }
+        //Equal strips along the span, at least one. Each acts where its lift does with the air's speed rising from the mast: 75% for a whole blade
+        const int numElements = static_cast<int>(std::max(getNumber(r, "numElements"), 1.0));
+        for (int e = 0; e < numElements; ++e) {
+            const double in  = static_cast<double>(e) / numElements;
+            const double out = static_cast<double>(e + 1) / numElements;
+            BladeElement element;
+            element.span        = out - in;
+            element.spanSquared = (out * out) - (in * in);
+            element.spanCubed   = (out * out * out) - (in * in * in);
+            const double at     = 0.75 * ((out * out * out * out) - (in * in * in * in)) / element.spanCubed;
+            element.radius      = rotor.bladeRadius * at;
+            element.chord       = rotor.bladeChord;
+            element.twist       = rotor.bladeTwist * at;
+            rotor.elements.push_back(element);
+        }
         for (const char* name : {"numBlades", "bladeRootAngle", "hingeOffsetRatio", "droopAngle"}) {
             if (!isNumber(r, name)) lacks("rotor " + std::to_string(i) + " " + name);
         }
@@ -155,6 +170,7 @@ void rotorVariables(Heli& heli, const Config& config) {
         state.rotorFeather.push_back({});
         state.rotorReactionTorque.push_back(0.0);
         state.rotorInducedFlow.emplace_back(count, 5.0);        //a guess to start from
+        state.rotorElementFlow.emplace_back(count * rotor.elements.size(), 5.0);
         state.rotorFlapMoment.emplace_back(count, 0.0);
         state.rotorBladeAzimuth.emplace_back(count, 0.0);
     }

@@ -290,14 +290,21 @@ class CfgFunctions
             file = "\bmkhs_helisim\functions\rotor";
             class rotor {R;};
             class rotorBlade {R;};
+            class rotorBladeAddForce {R;};
             class rotorBladeAngles {R;};
+            class rotorBladeElement {R;};
+            class rotorBladeElementGroup {R;};
             class rotorConeDynamics {R;};
             class rotorControl {R;};
             class rotorDamageSolver {R;};
+            class rotorDynamicStallSolver {R;};
             class rotorGroundEffectSolver {R;};
             class rotorInducedFlowSolver {R;};
+            class rotorInducedLossSolver {R;};
             class rotorMomentumSolver {R;};
             class rotorWakeSolver {R;};
+            class rotorWakeTables {R;};
+            class rotorYawedFlowSolver {R;};
             class rotorFlapDynamics {R;};
             class rotorUpdate {R;};
             class rotorVariables {R;};
@@ -362,6 +369,7 @@ class CfgFunctions
         };
         class transmission {
             file = "\bmkhs_helisim\functions\transmission";
+            class transmissionLoss {R;};
             class transmissionUpdate {R;};
             class transmissionVariables {R;};
         };

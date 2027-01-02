@@ -31,8 +31,7 @@ namespace bmkhs {
 static double tqDemand(const Heli& heli) {
     double tq = 0.0;
     for (const RotorRuntime& rotor : heli.rotorRuntime) tq += rotor.reqEngTorque;
-    for (const Engine& engine : heli.engines) tq += engine.refTq * heli.drivetrainDrag;
-    return tq;
+    return tq + transmissionLoss(heli, tq);
 }
 
 void inputPowerRoom(Heli& heli, double deltaTime) {

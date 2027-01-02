@@ -30,10 +30,8 @@ private _engInputTq  = 0.0;
     if (_clutch select _forEachIndex) then { _engInputTq = _engInputTq + _x };
 } forEach _engOutputTq;
 
-//Drivetrain drag - gearboxes, shafting and accessories. Constant torque at the engine shaft; it
-//only resists, so a stopped drivetrain stays stopped until the drive overcomes it.
-private _dragTq = 0.0;
-{ _dragTq = _dragTq + ((_x get "refTq") * (_heli getVariable ["bmkhs_drivetrainDrag", 0.0])) } forEach (_heli getVariable "bmkhs_engines");
+//Gearboxes, shafting and accessories, torque at the engine shaft; it only resists, so a stopped drivetrain stays stopped until the drive overcomes it.
+private _dragTq = [_heli, _totTq] call bmkhs_fnc_transmissionLoss;
 if (_outputRpm <= 0.0) then { _dragTq = _dragTq min ((_engInputTq - _totTq) max 0.0) };
 _totTq = _totTq + _dragTq;
 

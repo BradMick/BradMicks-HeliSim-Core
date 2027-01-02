@@ -214,6 +214,7 @@ struct Heli {
     std::array<double, 2> cyclicNeutral{};      //where the cyclic leaves the blades level, {pitch + forward, roll + left}: the trim rests there on the ground
     std::vector<double> cyclicFade;             //{scale at the floor, collective at the floor, collective at full}, or empty
     double drivetrainDrag = 0.0;                //constant torque, as a fraction of each engine's 100% torque
+    double drivetrainLoss = 0.0;                //a share of the torque going through
 
     //Rotors - rotorVariables loads and seeds these
     std::vector<Rotor> rotors;

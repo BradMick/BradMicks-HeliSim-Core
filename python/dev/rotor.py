@@ -1,5 +1,6 @@
 """The blade element rotor, outside Arma - a 1:1 port of Core's functions/rotor: fn_rotorControl, fn_rotorConeDynamics,
-fn_rotorFlapDynamics, fn_rotorMomentumSolver, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorWakeSolver, fn_rotorBlade and fn_rotor, and of fn_airfoilCoefs.
+fn_rotorFlapDynamics, fn_rotorMomentumSolver, fn_rotorGroundEffectSolver, fn_rotorInducedFlowSolver, fn_rotorWakeSolver, fn_rotorBlade,
+fn_rotorBladeElementGroup, fn_rotorBladeElement, fn_rotorDynamicStallSolver, fn_rotorYawedFlowSolver, fn_rotorInducedLossSolver, fn_rotorBladeAddForce and fn_rotor, and of fn_airfoilCoefs.
 
 Every tool flies it: airframe.py and engine.py call it.
 
@@ -17,6 +18,9 @@ CCW, CW = 0, 1
 KNOTS_TO_MPS = 0.51444
 GND_EFF_HEIGHT_MIN = 0.6  # rotor.hpp - hub height over the radius the ground effect stops growing at
 GND_EFF_FLOW_MIN = 0.3  # rotor.hpp - the least of the induced flow the ground leaves
+STALL_DELAY, STALL_DELAY_MACH, STALL_DELAY_FALL, STALL_DELAY_FALLING, STALL_DELAY_FADE, STALL_DELAY_GONE = 1.94, 0.3, 1.94, 0.5, 40.0, 60.0  # rotor.hpp - dynamic stall
+INDUCED_LOSS = 0.21  # rotor.hpp - what the blade elements do not have of the induced loss, in the hover
+YAWED_STALL, YAWED_EDGE_MAX, YAWED_COS_MIN = 15.0, 120.0, 0.4  # rotor.hpp - yawed flow
 AZIMUTHS = 12  # settled(): places round the disc
 SOUND_SPEED = 340.3  # m/s, 15 C. Core takes it from the air's temperature
 
@@ -61,6 +65,51 @@ def _coefs(table, machs, aoa, mach):
     return at(values, 0), at(values, 2), at(slopes, 0), at(slopes, 2), rows
 
 
+# fn_rotorDynamicStallSolver
+def dynamic_stall(aoa, rate, chord, v, mach):
+    """How far a section's stall lags its angle, deg: aoa from no lift, deg, changing at rate, rad/s."""
+    size = abs(aoa)
+    if size >= STALL_DELAY_GONE:
+        return 0.0
+    byMach = max(0.0, min(1.0, 1.0 - (mach - STALL_DELAY_MACH) * STALL_DELAY_FALL))
+    fade = min((STALL_DELAY_GONE - size) / (STALL_DELAY_GONE - STALL_DELAY_FADE), 1.0)
+    lag = math.degrees(math.sqrt(abs(rate) * chord / (2.0 * max(v, 1.0)))) * STALL_DELAY * byMach * fade * (1.0 if rate * aoa >= 0.0 else STALL_DELAY_FALLING)
+    return math.copysign(min(lag, size * 0.5), rate)
+
+
+# fn_rotorYawedFlowSolver
+def _yawed_angle(angle, share):
+    """The angle from no lift a section is read at, deg, how fast it goes with its own, and the angles that holds between."""
+    edge = min(YAWED_STALL / share, YAWED_EDGE_MAX)
+    if abs(angle) <= edge:
+        return angle * share, share, -edge, edge
+    slope = (180.0 - edge * share) / (180.0 - edge)
+    read = edge * share + slope * (abs(angle) - edge)
+    return (read, slope, edge, 360.0) if angle > 0.0 else (-read, slope, -360.0, -edge)
+
+
+def yawed_flow(table, machs, zero, aoa, lag, mach, cosYaw):
+    """CL and CD on the air across the blade, their slopes, a deg, the two angles they hold between, and the angle from no lift the lift is
+    read for, deg, with how fast it goes with the blade's own."""
+    squared = cosYaw * cosYaw
+    (la, lp, lf, lt), (da, dp, df, dt) = _yawed_angle(aoa - zero, squared), _yawed_angle(aoa - zero, cosYaw)
+    cl, _, clSlope, _, lr = _coefs(table, machs, la + zero - lag, mach)
+    _, cd, _, cdSlope, dr = _coefs(table, machs, da + zero - lag, mach)
+    own = lambda row, angle, per: aoa + (row + lag - zero - angle) / per
+    low = max(own(lr[0], la, lp), own(dr[0], da, dp), lf + zero, df + zero)
+    high = min(own(lr[1], la, lp), own(dr[1], da, dp), lt + zero, dt + zero)
+    return cl / squared, cd / cosYaw, clSlope * lp / squared, cdSlope * dp / cosYaw, (low, high), la, lp
+
+
+def _zero_lift(table):
+    """fn_airfoilVariables - the angle of no lift, on the line between the last row at or under no angle and the next."""
+    over = next((i for i, r in enumerate(table) if r[0] > 0), 0)
+    if not over or table[over][1] == table[over - 1][1]:
+        return 0.0
+    lo, hi = table[over - 1], table[over]
+    return lo[0] - lo[1] * (hi[0] - lo[0]) / (hi[1] - lo[1])
+
+
 def declared(cfg):
     """Whether the pack declares all the BET rotor needs (fn_rotorVariables)."""
     n = int(cfg.get('numRotors', 0))
@@ -79,6 +128,7 @@ class Rotor:
         self.numBlades, self.gearRatio = int(num('numBlades')), num('gearRatio')
         self.delta3, self.table = num('delta3'), airfoils[r['airfoil']]
         self.machs = next((a['mach'] for a in cfg.get('Airfoils', {}).values() if a['name'] == r['airfoil'] and 'mach' in a), [])
+        self.zeroLift = _zero_lift(self.table)
         self.R, self.chord = num('bladeRadius'), num('bladeChord')
         self.rootAngle, self.twist, self.mass = num('bladeRootAngle'), num('bladeTwist'), num('bladeMass')
         self.hinge, self.droop = num('hingeOffsetRatio') * self.R, num('droopAngle')
@@ -101,16 +151,26 @@ class Rotor:
         self.massMoment, self.inertia = self.mass * length / 2.0, self.mass * length ** 2 / 3.0
         self.r75 = self.R * 0.75
         self.arm = self.r75 - self.hinge
+        #numElements equal strips: [radius m, chord m, twist deg, its part of the blade in the span, that squared and that cubed]
+        n = max(int(num('numElements')), 1)
+        self.elements = []
+        for lo, hi in ((e / n, (e + 1) / n) for e in range(n)):
+            at = 0.75 * (hi ** 4 - lo ** 4) / (hi ** 3 - lo ** 3)
+            self.elements.append([self.R * at, self.chord, self.twist * at, hi - lo, hi ** 2 - lo ** 2, hi ** 3 - lo ** 3])
         self.moi = (self.mass * self.R ** 2 / 3.0 + self.mass * self.chord ** 2 / 12.0) * self.numBlades
         self.reset()
 
     def reset(self):
         n = self.numBlades
         self.cone, self.coneRate, self.flap = -math.radians(self.droop), 0.0, [0.0] * 4
-        self.vi, self.moments, self.psis, self.azimuth = [5.0] * n, [0.0] * n, [0.0] * n, 0.0
+        self.vi, self.moments, self.psis, self.azimuth = [[5.0] * len(self.elements) for _ in range(n)], [0.0] * n, [0.0] * n, 0.0
         self.thrust = 0.0  # N, last worked out: what a wake needs
         self.thrustPerDeg, self.wantSlope = 0.0, False  # N a degree of collective, worked out when wanted
         self.driven = False  # its torque last frame was the engines' to supply
+
+    def _flow(self, vis):
+        """The induced flow's mean over the disc, m/s, from each blade's elements'."""
+        return sum(f * e[4] for vi in vis for f, e in zip(vi, self.elements)) / len(vis)
 
     # fn_rotorGroundEffectSolver
     def ground(self, hubHeight, vFwd, vi):
@@ -120,12 +180,18 @@ class Rotor:
         near = (self.R / (4.0 * max(hubHeight, GND_EFF_HEIGHT_MIN * self.R))) ** 2
         return max(1.0 - self.groundEffect * near / (1.0 + (vFwd / max(vi, 1.0)) ** 2), GND_EFF_FLOW_MIN)
 
+    # fn_rotorInducedLossSolver
+    def met(self, hubHeight, vFwd, vi):
+        """What of the ideal induced flow the blades meet: the ground takes some away, the losses add."""
+        leaves, vi = self.ground(hubHeight, vFwd, vi), max(vi, 0.1)
+        return leaves * (1.0 + INDUCED_LOSS * leaves * vi / math.hypot(vFwd, vi))
+
     # fn_rotorWakeSolver
     def wake(self, vel):
         """(the induced flow of the rotor as a whole, m/s; the wake's skew and the disc's tilt aft, deg) as the rotor last was. No thrust, no wake."""
         if self.thrust <= 0.0:
             return 0.0, 0.0, 0.0
-        v, vi = self._local(vel), sum(self.vi) / self.numBlades
+        v, vi = self._local(vel), self._flow(self.vi)
         tilt = -math.degrees(self.flap[0])
         return vi, math.degrees(math.atan2(v[1], abs(v[2] + vi))) + tilt, tilt
 
@@ -170,13 +236,64 @@ class Rotor:
         tip = omega * self.R
         return 0.5 * rho * (tip * tip / 3.0) * self.R * self.chord * 5.73 / max(tip * 0.75, 1.0) * self.arm ** 2
 
-    # fn_rotorInducedFlowSolver and fn_rotorBlade, in the hub's axes about the hub
-    def _blade(self, psi, vi, newtons, cone, coneRate, flap, pull, theta0, pitchF, rollF, v, w, hub, vFwd, rho, omega, coll, F, M,
+    # fn_rotorInducedFlowSolver and fn_rotorBladeElement
+    def _element(self, element, vi, newtons, pitch, climb, u, bladeVel, vFwd, rho, omega, ground, rates, arm):
+        """One element: its thrust, its torque about the mast, its induced velocity, and what a degree more collective adds where wanted."""
+        radius, chord, _, span, spanSquared, spanCubed = element
+        tip = omega * self.R
+        v = omega * radius + u
+        wrapped = lambda x: x - 360.0 if x > 180.0 else x + 360.0 if x < -180.0 else x
+        liftPerCl = 0.5 * rho * (tip * tip / 3.0 * spanCubed + tip * u * spanSquared + u * u * span) * self.R * chord
+        k = liftPerCl / (2.0 * rho * math.pi * self.R ** 2 / self.numBlades * spanSquared)
+        #With the air from behind, the section's lift is down
+        way, slope, mach = -1.0 if v < 0.0 else 1.0, 5.73 / max(abs(v), 1.0), abs(v) / SOUND_SPEED
+        lag, outward = 0.0, rates[4]
+        if v > 0.0:
+            pitchRate, alongRate, riseRate, perMRate = rates[:4]
+            met = climb + ground * vi + bladeVel
+            rate = pitchRate - ((riseRate + perMRate * arm) * v - met * alongRate) / (v * v + met * met)
+            lag = dynamic_stall(pitch - math.degrees(math.atan2(met, v)) - self.zeroLift, rate, chord, v, mach)
+        #The air across it over all of it in its plane: the rest runs out along the blade
+        cosYaw = max(abs(v) / max(math.hypot(v, outward), 1e-6), YAWED_COS_MIN)
+        #What the lift read lag deg behind is multiplied by: on the line from no lift through it. x is from no lift
+        carried = lambda x: 1.0 if lag == 0.0 or abs(x - lag) < 0.1 else x / (x - lag)
+        for _ in range(newtons):
+            q = climb + ground * vi
+            W = max(math.sqrt(vFwd * vFwd + q * q), 1.0)
+            aoa = wrapped(pitch - math.degrees(math.atan2(q + bladeVel, v)))
+            cl, cd, clSlope, cdSlope, rows, angle, per = yawed_flow(self.table, self.machs, self.zeroLift, aoa, lag, mach, cosYaw)
+            vi -= (vi * W - k * (way * cl * carried(angle) + slope * bladeVel)) / (W + vi * q * ground / W + k * slope * ground)
+        flow = ground * vi
+
+        full = math.atan2(climb + flow + bladeVel, v)
+        aoaNew = wrapped(pitch - math.degrees(full))
+        if newtons and rows[0] <= aoaNew < rows[1]:
+            cl, cd, angle = cl + clSlope * (aoaNew - aoa), cd + cdSlope * (aoaNew - aoa), angle + per * (aoaNew - aoa)
+        else:
+            cl, cd, clSlope, cdSlope, _, angle, _ = yawed_flow(self.table, self.machs, self.zeroLift, aoaNew, lag, mach, cosYaw)
+        cl *= carried(angle)
+        phi = math.atan2(climb + flow, v)
+        lift, drag = liftPerCl * cl, liftPerCl * cd
+        thrust = lift * math.cos(phi) - drag * math.sin(phi)
+        torque = (lift * math.sin(full) + drag * math.cos(full)) * radius
+        perDeg = 0.0
+        if self.wantSlope:
+            #What a degree more collective adds to the thrust, the induced flow it draws settled
+            through = climb + flow
+            wake = max(math.sqrt(vFwd * vFwd + through * through), 1.0)
+            airPer = math.degrees(v / (v * v + (through + bladeVel) ** 2))
+            flowPer = ground * k * way * clSlope / (wake + flow * through / wake + k * way * clSlope * ground * airPer)
+            perDeg = liftPerCl * ((clSlope * math.cos(phi) - cdSlope * math.sin(phi)) * (1.0 - airPer * flowPer)
+                                  - (cl * math.sin(phi) + cd * math.cos(phi)) * flowPer * v / (v * v + through * through))
+        return thrust, torque, vi, perDeg
+
+    # fn_rotorBlade, fn_rotorBladeElementGroup and fn_rotorBladeAddForce, in the hub's axes about the hub
+    def _blade(self, psi, vis, newtons, cone, coneRate, flap, pull, theta0, pitchF, rollF, v, w, hub, vFwd, rho, omega, coll, F, M,
                ground, scale, momentum=0.0):
         """One blade at psi, rad. Adds its force and moment (about the center of mass) to F and M, N and Nm.
-        ground is the share of the induced
+        vis is its elements' induced velocity, ground the share of the induced
         flow the ground leaves, scale the torque correction, momentum what its own adds to its torque. Returns its thrust,
-        torque, induced velocity and moment about its hinge."""
+        torque, induced velocities and moment about its hinge."""
         s, c = math.sin(psi), math.cos(psi)
         side = -1.0 if self.dir == CW else 1.0
         a, b, ar, br = flap
@@ -185,53 +302,37 @@ class Rotor:
         d = (side * s, -c)                                #out along the blade, unflapped
         t = (side * c, s, 0.0)                            #the way it travels
         up = (-d[0] * sb, -d[1] * sb, cb)
+        out = (d[0] * cb, d[1] * cb, sb)                  #out along the blade, flapped
         hinge = (d[0] * self.hinge, d[1] * self.hinge, 0.0)
-        point = (hinge[0] + d[0] * cb * self.arm, hinge[1] + d[1] * cb * self.arm, sb * self.arm)
+        point = [hinge[i] + out[i] * self.arm for i in range(3)]
         flapRate = coneRate + ar * c + br * s + omega * (b * c - a * s)
 
         theta = theta0 - pitchF * s + rollF * c
         climb, u = v[2], v[0] * t[0] + v[1] * t[1]
-        turn = _cross(w, [hub[i] + point[i] for i in range(3)])
-        bladeVel = flapRate * self.arm + (_dot(v, up) - climb) - _dot(turn, up)
-        tip = omega * self.R
-        v75 = max(omega * self.r75 + u, 1.0)
-        liftPerCl = 0.5 * rho * (tip * tip / 3.0 + tip * u + u * u) * self.R * self.chord
-        k = liftPerCl / (2.0 * rho * math.pi * self.R ** 2 / self.numBlades)
-        slope, mach = 5.73 / v75, v75 / SOUND_SPEED
-        for _ in range(newtons):
-            q = climb + ground * vi
-            W = max(math.sqrt(vFwd * vFwd + q * q), 1.0)
-            aoa = theta - math.degrees(math.atan2(q + bladeVel, v75))
-            cl, cd, clSlope, cdSlope, rows = _coefs(self.table, self.machs, aoa, mach)
-            vi -= (vi * W - k * (cl + slope * bladeVel)) / (W + vi * q * ground / W + k * slope * ground)
-        flow = ground * vi
-
-        full = math.atan2(climb + flow + bladeVel, v75)
-        aoaNew = theta - math.degrees(full)
-        if newtons and rows[0] <= aoaNew < rows[1]:
-            cl, cd = cl + clSlope * (aoaNew - aoa), cd + cdSlope * (aoaNew - aoa)
-        else:
-            cl, cd, clSlope, cdSlope, _ = _coefs(self.table, self.machs, aoaNew, mach)
-        phi = math.atan2(climb + flow, v75)
-        lift, drag = liftPerCl * cl, liftPerCl * cd
-        thrust = lift * math.cos(phi) - drag * math.sin(phi)
-        torque = ((lift * math.sin(full) + drag * math.cos(full)) * self.r75 + momentum) * scale
-        if self.wantSlope:
-            #What a degree more collective adds to the thrust, the induced flow it draws settled
-            dcl, dcd = clSlope, cdSlope
-            through = climb + flow
-            wake = max(math.sqrt(vFwd * vFwd + through * through), 1.0)
-            airPer = math.degrees(v75 / (v75 * v75 + (through + bladeVel) ** 2))
-            flowPer = ground * k * dcl / (wake + flow * through / wake + k * dcl * ground * airPer)
-            self.thrustPerDeg += liftPerCl * ((dcl * math.cos(phi) - dcd * math.sin(phi)) * (1.0 - airPer * flowPer)
-                                              - (cl * math.sin(phi) + cd * math.cos(phi)) * flowPer * v75 / (v75 * v75 + through * through))
+        #The blade's own speed along the mast: at its hinge, and what each m out from there adds
+        rise = _dot(v, up) - climb - _dot(_cross(w, [hub[i] + hinge[i] for i in range(3)]), up)
+        perM = flapRate - _dot(_cross(w, out), up)
+        #How fast all of it changes as the blade goes round: its pitch, the air along its travel, its own speed at the hinge and by each m out
+        along = _dot(v, out)
+        accel = omega * (br * c - ar * s) - omega ** 2 * (b * s + a * c)
+        rates = (-omega * math.radians(pitchF * c + rollF * s), -omega * along, -(omega * u * beta + along * flapRate),
+                 accel - omega * _dot(_cross(w, t), up), along)
+        thrust = torque = moment = 0.0
+        flows = []
+        for element, vi in zip(self.elements, vis):
+            arm = element[0] - self.hinge
+            dT, dQ, vi, perDeg = self._element(element, vi, newtons, theta + element[2], climb, u, rise + perM * arm, vFwd, rho, omega, ground, rates, arm)
+            thrust, torque, moment = thrust + dT, torque + dQ, moment + dT * arm
+            self.thrustPerDeg += perDeg
+            flows.append(vi)
+        torque = (torque + momentum) * scale
         hingePull = thrust + pull[0] * c + pull[1] * s
         for force, at in (([up[i] * hingePull for i in range(3)], hinge), ([-t[i] * torque / self.r75 for i in range(3)], point)):
             m = _cross([hub[i] + at[i] for i in range(3)], force)
             for i in range(3):
                 F[i] += force[i]
                 M[i] += m[i]
-        return thrust, torque, vi, thrust * self.arm
+        return thrust, torque, flows, moment
 
     def _turning(self, w, omega):
         """The spinning blades carried round by the aircraft's turning, 1/s2 (the rates are left-handed)."""
@@ -287,12 +388,12 @@ class Rotor:
         cone, coneRate = (0.0, 0.0) if self.type == TAIL else (self.cone, self.coneRate)
         F, M, thrust, torque, self.thrustPerDeg = [0.0] * 3, [0.0] * 3, 0.0, 0.0, 0.0
         pitchF, rollF, collF = self.feather(*controls)
-        theta0 = self.rootAngle + collF - math.degrees(cone) * self.delta3 + self.twist * 0.75
+        theta0 = self.rootAngle + collF - math.degrees(cone) * self.delta3
         rollF *= -1.0 if self.dir == CW else 1.0
         v = self._local(vel)
         hub = self._local([p - q for p, q in zip(self.pos, com)])
         vFwd = math.hypot(v[0], v[1])
-        ground, scale = self.ground(hubHeight, vFwd, sum(self.vi) / n), self._torque_scale(vFwd)
+        ground, scale = self.met(hubHeight, vFwd, self._flow(self.vi)), self._torque_scale(vFwd)
         momentum = self._momentum(w, cone, coneRate, flap, omega)
         for i in range(n):
             psi = self.azimuth + 2.0 * math.pi * i / n
@@ -320,20 +421,20 @@ class Rotor:
         big = self.inertia + self.hinge * self.massMoment
         soft, spin = self.hinge * self.massMoment * omega ** 2, damping * omega
         psis = [2.0 * math.pi * i / AZIMUTHS for i in range(AZIMUTHS)]
-        vis, cone, a, b = [8.0] * AZIMUTHS, 0.0, 0.0, 0.0
+        vis, cone, a, b = [[8.0] * len(self.elements) for _ in psis], 0.0, 0.0, 0.0
         stop = -math.radians(self.droop)
         for n in range(60):
             F, M, thrust, torque, moments, self.thrustPerDeg = [0.0] * 3, [0.0] * 3, 0.0, 0.0, [], 0.0
             flap = [a, b, 0.0, 0.0]
             pull = (0.0, 0.0) if self.type == TAIL or cone <= stop else self._pull(turn, flap, omega)
-            theta0 = self.rootAngle + collF - math.degrees(cone) * self.delta3 + self.twist * 0.75
+            theta0 = self.rootAngle + collF - math.degrees(cone) * self.delta3
             moved = 0.0
-            ground, scale = self.ground(hubHeight, vFwd, sum(vis) / AZIMUTHS), self._torque_scale(vFwd)
+            ground, scale = self.met(hubHeight, vFwd, self._flow(vis)), self._torque_scale(vFwd)
             momentum = self._momentum(w, cone, 0.0, flap, omega)
             for i, psi in enumerate(psis):
                 t, q, vi, m = self._blade(psi, vis[i], 3 if n == 0 else 1, cone, 0.0, flap, pull, theta0, pitchF, rollF, v, w, hub, vFwd, rho,
                                           omega, coll, F, M, ground, scale, momentum)
-                moved = max(moved, abs(vi - vis[i]))
+                moved = max(moved, *(abs(x - y) for x, y in zip(vi, vis[i])))
                 vis[i] = vi
                 moments.append(m)
                 thrust, torque = thrust + t, torque + q
@@ -360,7 +461,7 @@ class Rotor:
             at = ((self.azimuth + 2.0 * math.pi * i / self.numBlades) % (2.0 * math.pi)) / (2.0 * math.pi) * AZIMUTHS
             j, part = int(at) % AZIMUTHS, at - int(at)
             self.psis[i] = self.azimuth + 2.0 * math.pi * i / self.numBlades
-            self.vi[i] = vis[j] + (vis[(j + 1) % AZIMUTHS] - vis[j]) * part
+            self.vi[i] = [x + (y - x) * part for x, y in zip(vis[j], vis[(j + 1) % AZIMUTHS])]
             self.moments[i] = moments[j] + (moments[(j + 1) % AZIMUTHS] - moments[j]) * part
         self._side_force(vFwd, torque, com, F, M)
         return self._model([f * k for f in F]), self._model([m * k for m in M]), thrust * k, torque * k

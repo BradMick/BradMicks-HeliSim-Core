@@ -1,10 +1,12 @@
 #ifndef BMKHS_HELISIM_DLL_DCS_H
 #define BMKHS_HELISIM_DLL_DCS_H
 
+#include "functions/frame/frame.h"
 #include "functions/input/input.h"
 #include "functions/math/math.h"
 
 #include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -44,7 +46,48 @@ enum class DcsCommand : int {
     enginesStart    = 20011,
     enginesStop     = 20012,
     //Core's debug
-    flightLog       = 20013     //Enable Flight Log, on and off
+    flightLog       = 20013,    //Enable Flight Log, on and off
+    //The rest of Core's flight control actions, DCS_ACTIONS
+    holdAltitude    = 20014,
+    holdAttitude    = 20015,
+    holdsOff        = 20016,
+    beepTrimForward = 20017,
+    beepTrimBack    = 20018,
+    beepTrimLeft    = 20019,
+    beepTrimRight   = 20020,
+    altBeepUp       = 20021,
+    altBeepDown     = 20022,
+    parkingBrake    = 20023,
+    tailWheelLock   = 20024,
+    //The flight director: its modes, then each target up, down and synced
+    fdRalt          = 20025,
+    fdAlt           = 20026,
+    fdAltp          = 20027,
+    fdIas           = 20028,
+    fdHdg           = 20029,
+    fdNav           = 20030,
+    fdHvr           = 20031,
+    fdRaltUp        = 20032,
+    fdRaltDown      = 20033,
+    fdRaltSync      = 20034,
+    fdAltUp         = 20035,
+    fdAltDown       = 20036,
+    fdAltSync       = 20037,
+    fdAltpUp        = 20038,
+    fdAltpDown      = 20039,
+    fdAltpSync      = 20040,
+    fdIasUp         = 20041,
+    fdIasDown       = 20042,
+    fdIasSync       = 20043,
+    fdHdgUp         = 20044,
+    fdHdgDown       = 20045,
+    fdHdgSync       = 20046,
+    //Its targets on an axis, -1..1 across their range
+    fdRaltTarget    = 20047,
+    fdAltTarget     = 20048,
+    fdAltpTarget    = 20049,
+    fdIasTarget     = 20050,
+    fdHdgTarget     = 20051
 };
 
 //What ed_fm_get_param asks that the entry answers - ed_fm_param_enum's numbers
@@ -87,6 +130,10 @@ struct DcsEquipment {
 //What the pack declares for DCS alone
 struct DcsPack {
     double originHeight = 0.0;          //the model origin over the ground on its gear, m - the debug window's RALT is less it
+    double pitch = 0.0;                 //deg, the DCS model drawn this much further nose up than the pack's sits - dcsFrame.cpp
+    Vec3 origin;                        //the DCS model's origin in the frame Core flies in, m
+    double gearHeight = 0.0;            //the pack model's origin over the ground on its gear, m: Core's height is the gear's, as Arma's getPosASL
+    std::optional<Vec3> fuelArm;        //where all of the internal fuel is, the frame Core flies in, m; none at the main tank
     std::vector<DcsGun> guns;
     std::vector<DcsEquipment> equipment;    //no more than DCS_EQUIPMENT, in the order declared
 };
@@ -164,6 +211,10 @@ void dcsStart(const char* config, bool engineOn, bool inAir);
 void dcsSim(Heli& heli);
 void dcsVariables(Heli& heli, const Config& config);
 void dcsFuelPlace(Heli& heli);
+Vec3 dcsVectorToCore(const Heli& heli, Quantity quantity, const Vec3& value);
+Vec3 dcsVectorFromCore(const Heli& heli, Quantity quantity, const Vec3& value);
+Vec3 dcsPositionToCore(const Heli& heli, const Vec3& value);
+Vec3 dcsPositionFromCore(const Heli& heli, const Vec3& value);
 void dcsAmmoUpdate(Heli& heli);
 void dcsEquipmentUpdate(Heli& heli);
 void dcsFuelBurn(Heli& heli, double dt);

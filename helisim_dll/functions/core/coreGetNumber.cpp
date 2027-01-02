@@ -75,6 +75,12 @@ const Published PUBLISHED[] = {
     //The trim ball: lateral g, + = acceleration right, so the ball hangs left
     {"bmkhs_aero_beta_g", [](const Heli& h, int i, double& v) { return single(i, h.state.aero_beta_g, v); }},
     //The buses, 1 while on
+    {"bmkhs_flightLog", [](const Heli&, int i, double& v) { return single(i, coreSettings().flightLog ? 1.0 : 0.0, v); }},
+    {"bmkhs_altHoldActive", [](const Heli& h, int i, double& v) { return single(i, h.fmc.altHoldActive ? 1.0 : 0.0, v); }},
+    {"bmkhs_attHoldActive", [](const Heli& h, int i, double& v) { return single(i, h.fmc.attHoldActive ? 1.0 : 0.0, v); }},
+    //As AttSubMode numbers them
+    {"bmkhs_attHoldSubMode", [](const Heli& h, int i, double& v) { return single(i, static_cast<double>(h.fmc.attHoldSubMode), v); }},
+    {"bmkhs_hdgHoldActive", [](const Heli& h, int i, double& v) { return single(i, h.fmc.hdgHoldActive ? 1.0 : 0.0, v); }},
     {"bmkhs_dcBusOn", [](const Heli& h, int i, double& v) { return single(i, h.systems.dcBusOn ? 1.0 : 0.0, v); }},
     {"bmkhs_acBusOn", [](const Heli& h, int i, double& v) { return single(i, h.systems.acBusOn ? 1.0 : 0.0, v); }},
 };

@@ -19,7 +19,8 @@ void fuselageTop(Heli& heli) {
     const FuselagePanelSet* panelSet = fuselagePanelSet(heli, "fuselageTop");
     if (!panelSet) return;
 
-    aeroSurfaceAddForce(heli, "fuse top", panelSet->elements, panelSet->coefTable);
+    aeroSurfaceAddForce(heli, "fuse top", panelSet->elements, panelSet->coefTable,
+        rotorWakeSolver(heli, panelSet->rotorWakeDown, panelSet->rotorWakeAft));
 }
 
 }

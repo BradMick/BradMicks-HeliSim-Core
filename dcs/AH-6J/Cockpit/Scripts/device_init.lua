@@ -21,6 +21,7 @@ creators[devices.HUB_ANIMATION] = {"avLuaDevice", LockOn_Options.script_path.."S
 indicators = {}
 indicators[#indicators + 1] = {"ccControlsIndicatorBase", LockOn_Options.script_path.."ControlsIndicator/ControlsIndicator.lua", nil}
 indicators[#indicators + 1] = {"ccControlsIndicatorBase", LockOn_Options.script_path.."HeliSimDebug/HeliSimDebug.lua", nil}
+indicators[#indicators + 1] = {"ccControlsIndicatorBase", LockOn_Options.script_path.."HeliSimLog/HeliSimLog.lua", nil}
 
 
 indicators[#indicators+1]={"ccIndicator",LockOn_Options.script_path.."J_Instruments/RALT/init.lua",devices.AVIONICS,{{"J_DISPLAY_RALT",nil,nil},{nil}}}

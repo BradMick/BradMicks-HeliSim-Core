@@ -773,7 +773,7 @@ Both files are included from `class BMKHS_HeliSim` (see the top of this step).
 | ... `airfoil` | `"NACA 4418"`; `"NACA 0012"` for `stabilator` and `horizontalStabilizer`; or a section of your own (below) | Section, by name from `helisim_airfoils.hpp` |
 | ... `chordLinePos` | `0.25` | Where along the chord the force acts, as a fraction back from the leading edge |
 | ... `panels[]` | from the model | Each quad's four corners `{right, forward, up}` in m, leading edge first |
-| ... `rotorWake[]` | optional; a surface behind the main rotor | The rotor's wake at the surface, as a share of its induced flow. First row the disc's tilt aft, `{"Tilt", -6, 0, 6}` in deg; every row after it a wake skew, deg, then the share down at each tilt, then the share aft at each. Not declared: none. See "The rotor's wake on a surface" below |
+| ... `rotorWake[]` | optional; a surface behind the main rotor, or `fuselageTop` | The rotor's wake at the surface, as a share of its induced flow. First row the disc's tilt aft, `{"Tilt", -6, 0, 6}` in deg; every row after it a wake skew, deg, then the share down at each tilt, then the share aft at each. Not declared: none. See "The rotor's wake on a surface" below |
 | ... `dynPressureRatio` | optional; `0.4` on the UH-60's stabilator | The dynamic pressure the surface works in over the free stream's - a tail in the fuselage's wake. Not declared: `1.0` |
 | ... `heliSimStabTable[]` | the `stabilator`'s class only | The stabilator's incidence, deg, by collective (rows) and airspeed (columns). The first row is the speeds, `{"A/S", 30, 40, ...}` in kt, as many as it needs, and every row after it starts with its collective. Core checks it as the aircraft loads. A table it logs as bad, or one with no speeds, leaves the stabilator at 0 deg |
 
@@ -1009,7 +1009,8 @@ class Rotors {
 | `numBlades`, `bladeRadius`, `bladeChord`, `bladeMass` | How many, **required**; mast to tip, m; m; one blade, kg |
 | `airfoil` | A section named in `helisim_airfoils.hpp` |
 | `bladeRootAngle` | **Required.** Blade pitch at the root with the controls at zero, deg. The control ranges are added to it: do not count an angle in both |
-| `bladeTwist` | Root to tip, deg. The blade is worked at 75% radius, so three quarters of it counts there |
+| `numElements` | Equal strips the blade is cut into along its span, as a wing's; 1 when left out. Each meets its own air and reads the airfoil at its own angle and Mach, so a stall starts on part of the blade and spreads. Each acts where its lift does: at 75% radius for one, at 19, 39, 63 and 88% for four. Changing it moves the torque and the trim: refit |
+| `bladeTwist` | Root to tip, deg. Each element has its share by its radius |
 | `hingeOffsetRatio` | **Required.** The flap hinge's distance from the mast over `bladeRadius` |
 | `droopAngle` | **Required.** How far below flat the droop stop holds a stopped blade, deg |
 | `delta3` | Pitch taken off for each degree of coning |
@@ -1062,6 +1063,23 @@ python python/dev/airfoiltable.py --edit "AH-6J Main Rotor Table" --rows -10 10 
 Each has 13 rows to edit between the six fixed ones, placed on the stall. Wings and surfaces take the low speed
 sections: there is no Mach correction up to 0.3, and they fly under it.
 
+**Dynamic stall** (`rotorDynamicStallSolver`) is on every rotor, main and tail, and there is nothing to declare. A blade whose angle rises quickly goes on lifting past the
+angle it stalls at held still, and one whose angle falls is late to recover, so each element reads its airfoil that much behind its angle. How much comes from how fast the angle changes, by
+the cyclic, the flapping, the forward speed and the aircraft's turning, and from the chord, the air's speed and the Mach. The airfoil table stays the steady one. The method is Gormont's
+(NREL/TP-442-4822, equations 3.17 to 3.19); its factor, `STALL_DELAY` in `rotor.hpp`, is his for a 15% thick section. A falling angle has half of it,
+`STALL_DELAY_FALLING`.
+
+**Yawed flow** (`rotorYawedFlowSolver`) is on every rotor too, with nothing to declare. In forward flight some of the air runs out along the blade, and only the air across it makes lift. The section
+reads a smaller angle the more the air is yawed, so it stalls later and lifts more at its most; short of the stall the lift does not change. The method is NASA CR-166309's, pages 5.1-23 to 5.1-28.
+`YAWED_COS_MIN` and `YAWED_EDGE_MAX` in `rotor.hpp` keep it finite where the air is nearly all along the blade: they are Core's own, not the report's.
+
+**The induced loss** (`rotorInducedLossSolver`) is on every rotor too, with nothing to declare. Four elements pay for uneven induced flow in forward flight, but for little of what the tips and the wake
+cost in the hover. `INDUCED_LOSS` in `rotor.hpp` adds it to the induced flow, whole in the hover and less as the air comes from ahead.
+
+**Any airfoil from its shape.** `python python/dev/airfoilmaker.py` opens a page: put in a NACA number or an airfoil's coordinates, and it works out the lift and drag at every angle
+and Mach, draws them beside the wind tunnel's where there is any and the pack's own, and gives the table for `helisim_airfoils.hpp` to copy. It writes to no pack. `--check` prints
+how far off it runs on the sections there is data for.
+
 **A main rotor's airfoil by Mach.** `airfoiltable.py` makes one from a low speed section, on three corrections: the lift's rise with Mach
 (`--lift`), the maximum lift lost (`--stall`) and the drag's rise (`--drag`), each 1 as given and 0 for none.
 
@@ -1072,7 +1090,7 @@ python python/dev/airfoiltable.py --section "NACA 4418" --log <log>     write it
 
 It is a section of its own, `mach[]` and a `table[]` of {AoA, a CL for each Mach, a CD for each Mach} on the baseline's angles, -180 to 180.
 The baseline stays for the wings and surfaces that use it. The last line it prints is how far off the table is between its columns; `--mach`
-moves them. Name it in `airfoil`: each blade reads it at its own Mach, from its speed at 75% radius and the air's temperature
+moves them. Name it in `airfoil`: each blade element reads it at its own Mach, from its speed and the air's temperature
 (`airfoilCoefs`). A rotor's alone, not a wing's.
 
 In the targets file, `groundEffect = 5:0.80` is the hover with the wheels or skids at 5 ft taking 0.80 of the torque it takes out of ground effect. A
@@ -2725,6 +2743,7 @@ machines, and what it means. Inputs are the config field references
 | `bmkhs_simpleRotors` | array of hashmaps, per rotor | local | Each simple rotor's config, keyed by config property name (`type`, `dir`, `gearRatio`, `numBlades`, `bladeRadius`, ...). `gearRatio` converts `bmkhs_xmsnOutputRpm` to rotor rpm (set in `simpleRotor/fn_simpleRotorVariables.sqf`). |
 | `bmkhs_nrLimits` | array of 4 numbers, fraction | local | From config `nrLimits[]`: {normal low, normal high, high rotor, maximum} (e.g. {0.96, 1.05, 1.06, 1.10}). Core only stores it (set in `simpleRotor/fn_simpleRotorVariables.sqf`). |
 | `bmkhs_drivetrainDrag` | number, fraction | local | From config `drivetrainDrag` (aircraft level, under `numEngines`; 0 when not declared): constant drivetrain drag torque - gearboxes, shafting, accessories - as a fraction of each engine's 100% torque. Added to the rotor load in `transmission/fn_transmissionUpdate.sqf`; it only resists, so a stopped drivetrain stays stopped. |
+| `bmkhs_drivetrainLoss` | number, fraction | local | From config `drivetrainLoss` (beside `drivetrainDrag`; 0 when not declared): gear teeth and bearings, a share of the torque the rotors ask. `transmissionLoss` adds the two. |
 | `bmkhs_fitGrossMass` | number, kg | local | From config `fitGrossMass` (aircraft level, beside `nrLimits[]`; 0 when not declared): the gross mass the main rotor tables were fitted at - the mid gross weight of the fit. Core adjusts a lifting rotor's lift for gross weight from it, so torque moves with weight in forward flight: the collective lost to air coming down through the disc is multiplied by the square root of gross mass over this; above it lift falls by `ROTOR_WEIGHT_LIFT_LOSS` for each unit of excess and below it rises by `ROTOR_WEIGHT_LIFT_GAIN` for each unit short, brought in from the hover over `VEL_ETL`. The hover and the fitted weight are untouched. Not declared, lift takes no weight adjustment (set in `simpleRotor/fn_simpleRotorVariables.sqf`, read in `simpleRotor/fn_simpleRotor.sqf`) |
 | `bmkhs_cyclicFade` | array of 3 numbers | local | From config `cyclicFade[]` (aircraft level, beside `nrLimits[]`; empty when not declared): {scale at the floor, collective at the floor, collective at full}. On the ground Core scales each main rotor's cyclic by it from `bmkhs_collectiveOutput`, linear between the two collectives and clamped. In the air it does nothing. Required with `class Wheels` - a config error without it. Not declared, they do not fade (set in `rotor/fn_rotorVariables.sqf`, read in `rotor/fn_rotorControl.sqf`) |
 | `bmkhs_reqEngTorque` | array of numbers, per rotor, Nm at the engine shaft | 10 Hz | Rotor torque demand referred to the engine shaft, filtered. Sum it for total load. Seeded as 2 slots (set in `simpleRotor/fn_simpleRotorTorque.sqf`, or `rotor/fn_rotor.sqf` with the BET model). |
@@ -3033,7 +3052,7 @@ Registered in `event/fn_eventPreInit.sqf`. These are missionNamespace globals, n
 | `bmkhs_rotorModel` | Number, 0 = Simple, 1 = BET | CBA setting | Rotor model. Simple is the default. BET needs its rows in `helisim_rotor.hpp` ("The blade element rotor"). |
 | `bmkhs_vrsWarning` | Bool | CBA setting | VRS warning on. |
 | `bmkhs_sysDebug` / `bmkhs_fmDebug` / `bmkhs_engDisplay` / `bmkhs_forcesDebug` | Bool | CBA setting | Debug displays on. |
-| `bmkhs_flightLog` | Bool | CBA setting | Writes the flight to the RPT at 10 Hz - `BMKHSLOG` lines under a `BMKHSLOG_HDR` header naming the columns (`debug/fn_debugFlightLog.sqf`). `python/dev/flightlog.py` reads them back. `forces` carries every force generator's force and moment that frame - `name:Fx|Fy|Fz|Mx|My|Mz`, model space, N and Nm about the CoM, `;` between generators (rotors by index: `main0`, `tail1`) - and `stabDeg` the stabilator angle; with these the rig is compared against the game force by force. In DCS (Core's DLL) the pack's "Flight Log" bind, under "HeliSim Debug", switches it at each press, off at each start; the rows go to Core's log, the mod's `HeliSim\bmkhs_core.log`, one line each, blank where Core does not keep the value yet (`docs/DLL_PORT_PLAN.md` 3.17). |
+| `bmkhs_flightLog` | Bool | CBA setting | Writes the flight to the RPT at 10 Hz - `BMKHSLOG` lines under a `BMKHSLOG_HDR` header naming the columns (`debug/fn_debugFlightLog.sqf`). `python/dev/flightlog.py` reads them back. `forces` carries every force generator's force and moment that frame - `name:Fx|Fy|Fz|Mx|My|Mz`, model space, N and Nm about the CoM, `;` between generators (rotors by index: `main0`, `tail1`) - and `stabDeg` the stabilator angle; with these the rig is compared against the game force by force. In DCS (Core's DLL) the pack's "Flight Log" bind, under "HeliSim Debug", switches it at each press, off at each start; the rows go to Core's log, the mod's `HeliSim\bmkhs_core_<date>_<time>.log` on the AH-6J, a new one each start and the last five kept, `HeliSim\bmkhs_core.log` on the AH-64D, emptied each start, one line each, blank where Core does not keep the value yet (`docs/DLL_PORT_PLAN.md` 3.17). |
 | `bmkhs_cyclicCenterTrimMode`, `bmkhs_pedalCenterTrimMode`, `bmkhs_springlessCyclic`, `bmkhs_springlessPedals`, `bmkhs_keyboardStickyPitch/Roll/Yaw`, `bmkhs_autoPedal`, `bmkhs_autoTaxi`, `bmkhs_proportionalCollective` | Bool | CBA setting | Input options. |
 | `bmkhs_mouseSense` | Number 0.1..1.0 | CBA setting | Mouse sensitivity. Scales only an axis the Mouse binds have. |
 | `bmkhs_testGwtEnabled` / `bmkhs_testGwtLbs` | Bool / String (lb) | global, `fn_eventPreInit` | Fixed test gross weight. Not in the options: set from the debug console. |
@@ -3116,7 +3135,8 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_numRotors`, `bmkhs_rotors` - the BET rotors: how many, and one hashmap each, keyed by the config's own names. The corrections' airspeeds are in m/s.
 - `bmkhs_rotorFlapMoment` - BET per-blade working accumulator.
 - `bmkhs_rotorBladeAzimuth` - BET per-blade working state.
-- `bmkhs_rotorInducedFlow` - BET induced velocity, m/s, one per blade, carried from frame to frame.
+- `bmkhs_rotorInducedFlow` - BET induced velocity, m/s, one per blade: its elements' mean over its part of the disc.
+- `bmkhs_rotorElementFlow` - the same for each of a blade's `numElements`, one blade after another, carried from frame to frame.
 - `bmkhs_rotorReactionTorque` - BET torque about the mast, one per rotor, Nm.
 - `bmkhs_rotorThrustAccum` - BET thrust accumulator.
 - `bmkhs_rotorCone` (deg, + up), `bmkhs_rotorConeRate` (rad/s) - BET coning, one per rotor.
@@ -3189,7 +3209,7 @@ Working state, solver bookkeeping, filters and debug. These change without notic
 - `bmkhs_magazines` - cached config table.
 - `bmkhs_equipment` - cached config table.
 - `bmkhs_airfoils` - cached airfoil lift/drag tables, by name.
-- `bmkhs_airfoilMachs` - the Mach columns of a section by Mach, by name; `[]` for a low speed one.
+- `bmkhs_airfoilSections` - each section as a rotor reads it, by name: its Mach columns, a table for each in two halves, below and above no angle, and the angle it has no lift at.
 - `bmkhs_wings` - cached wing geometry hashmaps.
 - `bmkhs_numWings` - count of cached wings.
 - `bmkhs_fuselagePanels` - cached fuselage panel geometry.

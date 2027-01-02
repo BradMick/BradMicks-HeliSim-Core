@@ -76,9 +76,9 @@ TrimForces trimForces(const Heli& heli, const TrimControls& controls, RotorState
         rotorTq.push_back(runtime.reqEngTorqueInstant);
         demand += runtime.reqEngTorqueInstant;
     }
+    demand += transmissionLoss(trial, demand);
     double refTq = 0.0;
     for (std::size_t e = 0; e < trial.engines.size(); ++e) {
-        demand += trial.engines[e].refTq * trial.drivetrainDrag;
         if (!trial.engineRuntime[e].engFailed) refTq += trial.engines[e].refTq;
     }
 

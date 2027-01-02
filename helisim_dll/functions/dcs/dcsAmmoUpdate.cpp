@@ -21,7 +21,7 @@ void dcsAmmoUpdate(Heli& heli) {
     for (const DcsGun& gun : heli.dcsPack.guns) {
         DcsLoad& load = dcs.ammo[gun.station];
         load.mass     = dcs.rounds[gun.station] * (gun.roundMass - gun.roundMassDcs);
-        load.position = frameFromCore(Game::dcs, Axes::model, Quantity::vector, gun.arm);
+        load.position = dcsPositionFromCore(heli, gun.arm);
     }
 }
 

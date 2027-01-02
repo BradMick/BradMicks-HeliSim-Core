@@ -105,8 +105,8 @@ def aircraft_wide():
         with open(os.path.join(folder, name), encoding='utf-8') as f:
             text = re.sub(r'//[^\n]*', '', f.read())
         if re.search(r'\bclass\s+BMKHS_HeliSim\b', text):
-            found = re.search(r'\bdrivetrainDrag\s*=\s*([\d.]+)\s*;', text)
-            return {'drivetrainDrag': float(found.group(1))} if found else {}
+            found = {k: re.search(r'\b%s\s*=\s*([\d.]+)\s*;' % k, text) for k in ('drivetrainDrag', 'drivetrainLoss')}
+            return {k: float(m.group(1)) for k, m in found.items() if m}
     return {}
 
 
@@ -351,6 +351,7 @@ def drivetrain_variables(H, cfg):
     """What the drivetrain reads of the rotors, seeded before they have flown - fn_rotorVariables, fn_transmissionVariables."""
     n = int(cfg['numRotors'])
     H['bmkhs_drivetrainDrag'] = float(CFG.get('drivetrainDrag', 0.0))
+    H['bmkhs_drivetrainLoss'] = float(CFG.get('drivetrainLoss', 0.0))
     H['bmkhs_reqEngTorque'] = [0.0] * n
     H['bmkhs_rtrThrust'] = [0.0] * n
     H['bmkhs_rtrMoi'] = [0.0] * n
@@ -1050,7 +1051,7 @@ def transmission_update(H):
     outputRpm = H['bmkhs_xmsnOutputRpm']
     totTq = sum(H['bmkhs_reqEngTorque'])
     engInputTq = sum(tq for k, tq in enumerate(H['bmkhs_engOutputTq']) if H['bmkhs_engClutch'][k])
-    dragTq = sum(e['refTq'] for e in H['bmkhs_engines']) * H.get('bmkhs_drivetrainDrag', 0.0)
+    dragTq = max(totTq, 0.0) * H.get('bmkhs_drivetrainLoss', 0.0) + sum(e['refTq'] for e in H['bmkhs_engines']) * H.get('bmkhs_drivetrainDrag', 0.0)
     if outputRpm <= 0.0:
         dragTq = min(dragTq, max(engInputTq - totTq, 0.0))
     totTq += dragTq

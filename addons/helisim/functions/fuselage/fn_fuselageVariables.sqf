@@ -35,12 +35,17 @@ private _modelOffset = boundingCenter _heli;
     private _facing = toLower getText (_p >> "facing");
     private _panels = (getArray (_p >> "panels")) apply { _x apply { _x vectorDiff _modelOffset } };
 
+    //What of the main rotor's induced flow reaches it - optional, the top set's
+    ([_p] call bmkhs_fnc_rotorWakeTables) params ["_wakeDown", "_wakeAft"];
+
     //Keyed by what the set IS, so nothing downstream assumes set 0 is the top.
     _panelSets set [_name, createHashMapFromArray [
         ["name",          _name],
         ["facing",        _facing],
         ["coefTable",     getArray (_p >> "coefTable")],
         ["dragCoefTable", getArray (_p >> "dragCoefTable")],
+        ["rotorWakeDown", _wakeDown],
+        ["rotorWakeAft",  _wakeAft],
         ["numElements",   _numElements],
         ["chordLinePos",  _chordLinePos],
         ["panels",        _panels],

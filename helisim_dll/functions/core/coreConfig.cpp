@@ -35,6 +35,8 @@ void coreConfig(Heli& heli, const Config& config) {
     heli.useCoreRigidBody = !heli.sim.movesAircraft && getNumber(config, "useCoreRigidBody") > 0;
 
     environmentVariables(heli);
+    //Where a DCS model has the pack's, and its hitpoints
+    dcsVariables(heli, config);
     damageVariables(heli, config);
     airfoilVariables(heli, config);
     stateVariables(heli);
@@ -45,7 +47,6 @@ void coreConfig(Heli& heli, const Config& config) {
     controlsVariables(heli, config);
     systemsComponents(heli, config);
     fuelVariables(heli, config);
-    dcsVariables(heli, config);
     massVariables(heli, config);
     rigidBodyVariables(heli, config);
     fuelSet(heli);

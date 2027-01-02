@@ -9,8 +9,9 @@ AH-6J Little Bird - DCS flight model
       path - not from where Windows searches.
     - The declarations are the mod's HeliSim\bmkhs_ah6j_config.hpp, found from
       this DLL's folder and given at each start.
-    - Core's log (coreLog) goes to HeliSim\bmkhs_core.log, emptied at each start:
-      the flight log and Core's errors, nothing else - no path, nothing personal.
+    - Core's log (coreLog) goes to HeliSim\bmkhs_core_<date>_<time>.log, a new one
+      each start, the last LOGS_KEPT kept: the flight log and Core's errors,
+      nothing else - no path, nothing personal.
     - Each frame the cockpit gets its values, and the model's rotor hub its pose
       (MH6HubAnimation.h, V1.4's), from what Core publishes (coreGetNumber),
       through ED's cockpit parameters.
@@ -40,10 +41,13 @@ AH-6J Little Bird - DCS flight model
 #include <algorithm>
 #include <array>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 #include <string>
+#include <system_error>
+#include <vector>
 
 namespace {
 
@@ -60,6 +64,9 @@ constexpr int PLANK = 0;
 
 //The debug window's lines, its title one of them - HeliSimDebug_page.lua draws as many
 constexpr int DEBUG_LINES = 17;
+
+//Core's logs kept, this start's among them
+constexpr std::size_t LOGS_KEPT = 5;
 
 //This DLL's folder: the mod's bin folder
 std::filesystem::path binFolder() {
@@ -88,15 +95,47 @@ const std::string& declarations() {
     return path;
 }
 
-//Core's log: emptied at each start, each frame's lines added. Only what Core logs goes in.
+//This start's log, the lines written to it, and whether the last went in
+std::filesystem::path logPath;
+int logLines = 0;
+bool logGood = true;
+
+//Room for one more log: the empty ones go, then the oldest. Their names sort by time.
+void logClear() {
+    std::error_code error;
+    std::vector<std::filesystem::path> logs;
+    for (std::filesystem::directory_iterator at(heliSimFolder(), error), end; !error && at != end; at.increment(error)) {
+        const std::wstring name = at->path().filename().wstring();
+        if (name.starts_with(L"bmkhs_core_") && name.ends_with(L".log")) logs.push_back(at->path());
+    }
+    std::erase_if(logs, [](const std::filesystem::path& log) {
+        std::error_code ignored;
+        return std::filesystem::file_size(log, ignored) == 0 && std::filesystem::remove(log, ignored);
+    });
+    std::sort(logs.begin(), logs.end());
+    for (std::size_t i = 0; i + LOGS_KEPT <= logs.size(); ++i) std::filesystem::remove(logs[i], error);
+}
+
+//Core's log: a new one each start, each frame's lines added. Only what Core logs goes in.
 void logStart() {
-    std::ofstream log(heliSimFolder() / L"bmkhs_core.log", std::ios::trunc);
+    logLines = 0;
+    logGood  = true;
+    logClear();
+    SYSTEMTIME now;
+    GetLocalTime(&now);
+    wchar_t name[48];
+    swprintf_s(name, L"bmkhs_core_%04d-%02d-%02d_%02d-%02d-%02d.log", now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond);
+    logPath = heliSimFolder() / name;
+    std::ofstream log(logPath, std::ios::app);
 }
 void logFrame() {
     const char* lines = coreLog(CORE_HELI);
     if (lines && *lines) {
-        std::ofstream log(heliSimFolder() / L"bmkhs_core.log", std::ios::app);
+        std::ofstream log(logPath, std::ios::app);
         log << lines << '\n';
+        log.flush();
+        logGood = log.good();
+        if (logGood) logLines += 1 + static_cast<int>(std::count(lines, lines + std::strlen(lines), '\n'));
     }
 }
 
@@ -253,6 +292,19 @@ void publishHub() {
     set(frameHandle, ++frame);
 }
 
+//The flight log's label: shown while it is on, with the lines that have gone into the file (HeliSimLog_page.lua)
+void publishLog() {
+    static const cockpit_param_api api = ed_get_cockpit_param_api();
+    const auto handle = api.pfn_ed_cockpit_get_parameter_handle;
+    const auto number = api.pfn_ed_cockpit_update_parameter_with_number;
+    const auto text   = api.pfn_ed_cockpit_update_parameter_with_string;
+    if (!handle || !number || !text) return;
+    static void* const shownHandle = handle("SHOW_HELISIM_LOG");
+    static void* const textHandle  = handle("HELISIM_LOG");
+    number(shownHandle, coreGetNumber(CORE_HELI, "bmkhs_flightLog", 0));
+    text(textHandle, logGood ? ("FLIGHT LOG  " + std::to_string(logLines)).c_str() : "FLIGHT LOG  NOT WRITING");
+}
+
 //Core's DLL from this DLL's folder, on its first call
 FARPROC WINAPI loadCore(unsigned notify, PDelayLoadInfo info) {
     if (notify == dliNotePreLoadLibrary && _stricmp(info->szDll, "bmkhs_helisim_core.dll") == 0) {
@@ -366,6 +418,7 @@ void ed_fm_simulate(double dt) {
     publishDebug();
     publishHub();
     logFrame();
+    publishLog();
 }
 
 void ed_fm_add_local_force(double& x, double& y, double& z, double& pos_x, double& pos_y, double& pos_z) {

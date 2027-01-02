@@ -13,8 +13,8 @@ class BMKHS_HeliSim {
     //How many engines. No hitpoints are declared, so this is where the count comes from.
     numEngines = 1;
 
-    //Gearboxes, shafts and accessories, of the engine's 100% torque.
-    drivetrainDrag = 0.047;
+    //Gearboxes and shafts, of the torque going through.
+    drivetrainLoss = 0.03;
 
     #include "bmkhs_config\helisim_airfoils.hpp"
     #include "bmkhs_config\helisim_dcs.hpp"

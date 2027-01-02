@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Airfoil generator</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- The window on airfoilmaker.py, which makes the numbers and opens this: python python/dev/airfoilmaker.py -->
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191919);--ink:light-dark(#191919,#efefef);--soft:light-dark(#666,#9c9c9c);--grid:light-dark(#e7e7e7,#303030);--axis:light-dark(#c2c2c2,#474747);
+--old:light-dark(#ec4647,#eb6263);--c0:light-dark(#257de0,#338ced);--c1:light-dark(#f47230,#e76624);--c2:light-dark(#00b894,#00a888);--c3:light-dark(#f2a600,#d28e05);--c4:light-dark(#ee7fac,#e24d8b);--c5:light-dark(#008a17,#0aac23);--c6:light-dark(#6a4ce2,#9887ef)}
+*{box-sizing:border-box}body{margin:0;padding:14px 18px 40px;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",Arial,sans-serif}
+h1{font-size:22px;margin:0 0 10px}h2{font-size:17px;margin:24px 0 6px}p{max-width:80ch;margin:6px 0}small{color:var(--soft)}
+form{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}label{display:grid;gap:3px;font-size:13px;color:var(--soft)}
+input,textarea,select,button{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--axis);border-radius:8px;padding:0 10px;min-height:40px}
+textarea{width:100%;min-height:130px;padding:8px;font-family:Consolas,monospace;font-size:13px}#name{width:150px;font-size:18px;font-weight:600}
+button{cursor:pointer;padding:0 14px}button[aria-pressed=true],#make{background:var(--ink);color:var(--bg)}:focus-visible{outline:3px solid var(--c0);outline-offset:2px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:14px 0 8px}.bar i{display:inline-block;width:20px;height:4px;vertical-align:middle;margin-right:5px}
+#say{font-weight:600;margin:12px 0 0}#say.bad{color:var(--old)}
+#g{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}#g.big{grid-template-columns:minmax(0,1fr)}@media(max-width:900px){#g{grid-template-columns:minmax(0,1fr)}}
+.p{position:relative}.p svg{display:block;width:100%;aspect-ratio:4/3;max-height:calc(100vh - 110px)}#g.big svg{aspect-ratio:2/1}text{fill:var(--soft);font-size:13px}
+.tip{position:absolute;top:30px;pointer-events:none;background:var(--bg);border:1px solid var(--axis);border-radius:8px;padding:6px 8px;font-size:13px;z-index:2}
+#shape{width:100%;max-width:520px;height:90px}.w{overflow:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{padding:3px 10px;text-align:right;border-bottom:1px solid var(--grid)}
+fieldset{border:1px solid var(--axis);border-radius:10px;padding:10px 14px 14px;margin:16px 0 0}legend{font-size:17px;font-weight:600;padding:0 6px}.r{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:end;margin-top:10px}.r input{width:90px}
+#warn:empty{display:none}#warn{color:var(--old);margin:10px 0 0;padding-left:20px}td[contenteditable]{cursor:text}td.new{font-weight:700;color:var(--old)}circle.on{cursor:ns-resize}button:disabled{opacity:.45;cursor:default}
+</style></head><body>
+<h1>Airfoil generator</h1>
+<form id="f">
+<label>NACA number<input id="name" value="0012" autocomplete="off" spellcheck="false"></label>
+<label>Reynolds number<input id="re" value="2000000" inputmode="numeric" size="9"></label>
+<label>Mach columns<input id="mach" value="0.3 0.5 0.6 0.7 0.8" size="18"></label>
+<label>Rows in the table<input id="rows" type="number" min="15" max="61" step="2" value="33" style="width:90px"></label>
+<button id="make">Generate</button>
+<label id="pick" hidden>Compare with the pack's<select id="sec"><option value="">nothing</option></select></label>
+</form>
+<details style="margin-top:10px"><summary>Or paste an airfoil's coordinates</summary>
+<p><small>One x and y to a line, from the trailing edge over the top to the nose and back along the bottom. A name line first is fine. Leave it empty to use the NACA number.</small></p>
+<textarea id="xy" spellcheck="false" aria-label="Airfoil coordinates"></textarea></details>
+<p id="say" role="status"></p>
+<fieldset><legend>Change it</legend>
+<div class="r"><label>Start from<select id="base"></select></label><label>Change<select id="scope"></select></label><button id="undo" type="button">Undo</button><button id="reset" type="button">Back to the start</button></div>
+<div class="r"><label>Take the<select id="tw"><option value="drag">drag</option><option value="lift">lift</option></select></label><label>from<select id="tf"></select></label><label id="tnl" hidden>NACA number<input id="tn" value="0012"></label><label>up to, deg<input id="tt" value="18" inputmode="decimal"></label><button id="take" type="button">Take it</button></div>
+<div class="r"><label>Multiply the<select id="sw"><option value="drag">drag</option><option value="lift">lift</option></select></label><label>by<input id="sv" value="1.1" inputmode="decimal"></label><label>from, deg<input id="sl" value="0" inputmode="decimal"></label><label>to, deg<input id="sh" value="18" inputmode="decimal"></label><button id="scale" type="button">Multiply</button></div>
+<details style="margin-top:10px"><summary>Or paste a section from a pack</summary><textarea id="px" spellcheck="false" aria-label="A pack's section: mach[] and table[]"></textarea><button id="paste" type="button">Use it</button></details>
+<p><small>Or drag a point on the plots up or down, or type in the table. A symmetric airfoil changes on both sides together.</small></p><ul id="warn" role="status"></ul></fieldset><svg id="shape" aria-label="The airfoil's shape"></svg>
+<div class="bar"><button id="n" type="button">0 to 20 deg, drag close up</button><button id="z" type="button">0 to 45 deg</button><button id="w" type="button">All of it, 180 deg each way</button><button id="b" type="button">Larger</button><span id="key"></span></div>
+<div id="g"></div><p id="fit"></p>
+<h2>Against the wind tunnel</h2><div id="check"></div>
+<h2>The table <button id="copy" type="button">Copy for a pack</button></h2><div class="w"><table id="t"></table></div>
+<h2>How it works</h2>
+<p><b>To the stall.</b> The air round the shape is solved without friction (a vortex sheet on its surface, as XFOIL does), then the thin layer next to the skin is followed from the nose back on both sides: laminar by Thwaites, its turn to turbulent by Michel, turbulent by Head. Where that layer starts to come off is the stall, and how fast the lift goes is set on measured stalls. After it the lift drops: hard on a 12% thick section, gently on a 15% one, as measured. Drag is Squire and Young's, and what the separated air adds.</p>
+<p><b>Past it.</b> From about 30 deg a blade is a board held to the wind and its shape hardly matters. That part is set on the NACA 0012 as Sandia measured it: Sheldahl and Klimas, SAND80-2114.</p>
+<p><b>Mach.</b> The lift's slope rises by Prandtl and Glauert, the most it reaches falls, and the drag rises past the critical Mach by Korn and Lock, as airfoiltable.py has it. airfoilmaker.py does all of it, and has the sources.</p>
+<p><b>Changes.</b> A table that was changed is no longer the airfoil as worked out. The list in red says where its drag falls on the way up, or climbs faster than a board held to the wind ever does.</p>
+<p><b>Trust it least</b> at the stall itself, on sections that stall sharply from the nose, and past 30 deg for high Mach or strong camber, where there is no data in it.</p>
+<script>
+"use strict";{
+const $=i=>document.getElementById(i);let made=null,base=null,gen=null,steps=[],pack=null,view=location.hash==='#all'?'all':'mid',machs=[.3,.5,.6,.7,.8],packAll={},turn=0,grab=null,queue=Promise.resolve();
+const WHAT=['lift','drag'],at=(r,a,c)=>{for(let i=1;i<r.length;i++)if(a<=r[i][0]){const p=r[i-1],q=r[i];return p[c]+(q[c]-p[c])*(a-p[0])/(q[0]-p[0])}return r.at(-1)[c]};
+const post=async(to,body)=>{let r;try{r=await fetch(to,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})}catch{throw Error('The generator is not running: start python python/dev/airfoilmaker.py again')}const got=await r.json();if(got.error)throw Error(got.error);return got};
+const say=(s,bad)=>{$('say').className=bad?'bad':'';$('say').textContent=s},num=i=>{const v=Number($(i).value.trim().replace(',','.'));if($(i).value.trim()===''||!Number.isFinite(v))throw Error('That needs a number: '+$(i).value);return v};
+const scope=()=>$('scope').value===''?null:+$('scope').value;
+const X=()=>({near:[0,20],mid:[0,45],all:[-180,180]})[view],Y=k=>view==='all'?[-1.6,2]:view==='near'&&k?[0,.5]:[0,1.8],draws=[];
+for(const k of[0,1]){const P=document.createElement('div');P.className='p';P.innerHTML='<svg></svg><div class="tip" hidden></div>';$('g').append(P);const s=P.firstChild,t=P.lastChild;let W,H;
+ const x=a=>46+(W-58)*(a-X()[0])/(X()[1]-X()[0]),y=v=>10+(H-50)*(Y(k)[1]-v)/(Y(k)[1]-Y(k)[0]),per=()=>(Y(k)[1]-Y(k)[0])/(H-50);
+ const line=(r,c,e)=>{const[l,h]=X(),p=r.filter(q=>q[0]>l&&q[0]<h).map(q=>[q[0],q[c]]);p.unshift([l,at(r,l,c)]);p.push([h,at(r,h,c)]);return`<path fill="none" stroke-linejoin="round" d="M${p.map(q=>x(q[0]).toFixed(1)+','+y(q[1]).toFixed(1)).join('L')}" ${e}/>`};
+ const lifted=(r,c)=>r[1+k*machs.length+c]+(grab&&grab.k===k&&grab.a===r[0]&&(grab.only===null||grab.only===c)?grab.by:0);
+ const draw=()=>{W=s.clientWidth;H=s.clientHeight;s.setAttribute('viewBox',`0 0 ${W} ${H}`);if(!made||!W)return;const[l,h]=X(),[b,top]=Y(k),n=machs.length,g=top-b<1?.05:.2,wide=view==='all';let o='';
+  for(let i=Math.round(b/g);i<=Math.round(top/g);i++)o+=`<line x1="${x(l)}" x2="${x(h)}" y1="${y(i*g)}" y2="${y(i*g)}" stroke="var(${i?'--grid':'--axis'})"/><text x="39" y="${y(i*g)+4}" text-anchor="end">${(i*g).toFixed(g<.1?2:1)}</text>`;
+  const st=wide?(W>900?15:45):5;for(let a=l;a<=h;a+=st)o+=`<line x1="${x(a)}" x2="${x(a)}" y1="10" y2="${H-40}" stroke="var(--grid)"/><text x="${x(a)}" y="${H-22}" text-anchor="${a==h?'end':'middle'}">${a}</text>`;
+  o+=`<text x="${W/2}" y="${H-5}" text-anchor="middle">Angle to the air, deg</text><text x="56" y="29" style="font-size:17px;font-weight:600;fill:var(--ink)">${k?'Drag':'Lift'}</text>`;
+  o=`<clipPath id="cp${k}"><rect x="46" y="10" width="${W-58}" height="${H-50}"/></clipPath>`+o+`<g clip-path="url(#cp${k})">`;
+  if(pack)pack.mach.forEach((m,c)=>o+=line(pack.table,1+k*pack.mach.length+c,'stroke="var(--old)" stroke-width="1.5" stroke-dasharray="7 6"'));
+  if(steps.length||grab)machs.forEach((m,c)=>o+=line(base.table,1+k*n+c,'stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="3 4"'));
+  const now=made.table.map(r=>{const q=r.slice();machs.forEach((m,c)=>q[1+k*n+c]=lifted(r,c));return q});
+  machs.forEach((m,c)=>o+=line(now,1+k*n+c,`stroke="var(--c${c%7})" stroke-width="2.5" opacity="${scope()===null||scope()===c?1:.35}"`));
+  for(const r of now)if(r[0]>=l&&r[0]<=h)machs.forEach((m,c)=>{const on=scope()===null||scope()===c;o+=`<circle class="${on?'on':''}" cx="${x(r[0])}" cy="${y(r[1+k*n+c])}" r="${on&&view!=='all'?4.5:3.5}" fill="var(--c${c%7})" stroke="var(--bg)" opacity="${on?1:.35}"/>`});
+  if(made.seen)for(const q of made.seen)if(q[0]>=l&&q[0]<=h)o+=`<circle cx="${x(q[0])}" cy="${y(q[1+k])}" r="4.5" fill="none" stroke="var(--ink)" stroke-width="1.5" pointer-events="none"/>`;
+  s.innerHTML=o+`</g><line class="c" y1="10" y2="${H-40}" stroke="var(--soft)" visibility="hidden" pointer-events="none"/>`};draws.push(draw);
+ const place=e=>{const b=s.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]},tip=(html,a)=>{t.hidden=false;t.innerHTML=html;t.style.left=(x(a)>W/2?x(a)-t.offsetWidth-12:x(a)+12)+'px'};
+ //The nearest point in reach is the one a press takes hold of
+ s.onpointerdown=e=>{if(!made||e.button)return;const[px,py]=place(e),n=machs.length;let best=null,d=14;for(const r of made.table)if(r[0]>=X()[0]&&r[0]<=X()[1])machs.forEach((m,c)=>{if(scope()!==null&&scope()!==c)return;const q=Math.hypot(x(r[0])-px,y(r[1+k*n+c])-py);if(q<d){d=q;best={k,a:r[0],c,was:r[1+k*n+c],from:py,only:scope(),by:0}}});
+  if(best){grab=best;s.setPointerCapture(e.pointerId);e.preventDefault()}};
+ s.onpointerup=s.onpointercancel=e=>{if(!grab)return;const g=grab;grab=null;t.hidden=true;if(e.type==='pointerup'&&Math.abs(g.by)>=(k?.00005:.0005))apply({do:'add',what:WHAT[k],low:g.a,high:g.a,mach:g.only,value:+g.by.toFixed(k?5:4)});else redraw()};
+ P.onpointermove=e=>{if(!made)return;if(grab){if(grab.k!==k)return;grab.by=(grab.from-place(e)[1])*per();draw();tip(`<b>${grab.a} deg</b><br>Mach ${machs[grab.c]}: ${(grab.was+grab.by).toFixed(k?4:3)}<br>was ${grab.was.toFixed(k?4:3)}`,grab.a);return}
+  const[l,h]=X(),a=Math.round(2*Math.min(h,Math.max(l,l+(place(e)[0]-46)/(W-58)*(h-l))))/2,c=s.querySelector('.c'),n=machs.length;if(!c)return;c.setAttribute('x1',x(a));c.setAttribute('x2',x(a));c.setAttribute('visibility','visible');
+  const same=pack&&pack.mach.length===n,was=steps.length,f=v=>v.toFixed(k?4:3);tip(`<b>${a} deg</b><table><tr><th>Mach</th><th>now</th>${was?'<th>before</th>':''}${same?'<th>pack</th>':''}</tr>`+machs.map((m,i)=>`<tr><th>${m}</th><td>${f(at(made.table,a,1+k*n+i))}</td>${was?`<td>${f(at(base.table,a,1+k*n+i))}</td>`:''}${same?`<td>${f(at(pack.table,a,1+k*n+i))}</td>`:''}</tr>`).join('')+'</table>',a)};
+ P.onpointerleave=()=>{if(grab)return;t.hidden=true;s.querySelector('.c')?.setAttribute('visibility','hidden')}}
+const redraw=()=>{draws.forEach(f=>f());for(const[i,v]of[['n','near'],['z','mid'],['w','all']])$(i).setAttribute('aria-pressed',view===v);$('b').setAttribute('aria-pressed',$('g').classList.contains('big'));$('undo').disabled=$('reset').disabled=!steps.length;
+ $('key').innerHTML=machs.map((m,c)=>`<i style="background:var(--c${c%7})"></i>Mach ${m} &nbsp; `).join('')+'&#9679; a row'+(made?.seen?' &nbsp; o wind tunnel':'')+(steps.length?' &nbsp; <i style="background:var(--soft)"></i>dotted, before the changes':'')+(pack?' &nbsp; <i style="background:var(--old)"></i>dashed, the pack':'')};
+function rows(){const n=machs.length,a=document.activeElement,held=a?.dataset?.c?[a.dataset.r,a.dataset.c]:null;
+ $('t').innerHTML='<tr><th>deg</th>'+['CL','CD'].map(w=>machs.map(v=>`<th>${w} ${v}</th>`).join('')).join('')+'</tr>'+made.table.map((r,j)=>'<tr>'+r.map((v,i)=>i?`<td contenteditable="true" spellcheck="false" data-r="${j}" data-c="${i}"${v!==base.table[j][i]?' class="new"':''} aria-label="${i>n?'drag':'lift'} at ${r[0]} deg, Mach ${machs[(i-1)%n]}">${v.toFixed(i>n?4:3)}</td>`:`<td>${v}</td>`).join('')+'</tr>').join('');
+ if(held)$('t').querySelector(`[data-r="${held[0]}"][data-c="${held[1]}"]`)?.focus()}
+async function show(next){const mine=turn;try{const got=await post('/change',{mach:machs,table:base.table,steps:next});if(mine!==turn)return;steps=next;made={...base,table:got.table};$('warn').innerHTML=got.warnings.map(w=>`<li>${w}</li>`).join('');
+  say(`${base.name}${base.thick?`, ${(100*base.thick).toFixed(1)}% thick. No lift at ${(base.zero+1e-9).toFixed(1)} deg, most lift ${base.most[0].toFixed(2)} at ${base.most[1]} deg`:''}. ${base.table.length} rows. ${steps.length?steps.length+(steps.length>1?' changes':' change'):'Not changed'}.`)}catch(e){if(mine!==turn)return;say(e.message,true)}
+ rows();redraw()}
+//One change after another, each on the last one's answer
+const apply=s=>queue=queue.then(()=>show([...steps,s])),back=f=>queue=queue.then(()=>show(f(steps)));
+function start(b){turn++;base=b;steps=[];machs=b.mach;$('scope').innerHTML='<option value="">every Mach</option>'+machs.map((m,i)=>`<option value="${i}">Mach ${m}</option>`).join('');
+ $('shape').innerHTML=b.shape?`<path d="M${b.shape.map(p=>p[0]+','+-p[1]).join('L')}Z" fill="none" stroke="var(--ink)" stroke-width="0.004"/>`:'';$('shape').setAttribute('viewBox','-0.02 -0.2 1.04 0.4');
+ $('fit').textContent=b.fit?`With ${b.table.length} rows the table's straight lines are off its own curves by at the most: to 45 deg, lift ${b.fit[0][0].toFixed(3)} and drag ${b.fit[0][1].toFixed(3)}; past it, lift ${b.fit[1][0].toFixed(3)} and drag ${b.fit[1][1].toFixed(3)}.`:'';
+ made=b;check();back(()=>[])}
+function lists(){const names=Object.keys(packAll),opt=(v,s)=>new Option(s,v),keep=i=>$(i).value;const b=keep('base'),f=keep('tf');
+ $('base').replaceChildren(opt('','what was generated'),...names.map(n=>opt('p'+n,n)));$('tf').replaceChildren(...names.map(n=>opt('p'+n,n)),opt('naca','a NACA number'));
+ for(const[i,v]of[['base',b],['tf',f]])if([...$(i).options].some(o=>o.value===v))$(i).value=v;$('tf').onchange()}
+function check(){
+ const c=$('check');if(!made.seen){c.textContent='No wind tunnel data in here for this one. The NACA 0012, 0015 and 23012 have it: generate one of those to see how far off it runs.';return}
+ const r=made.seen.filter(q=>q[0]>=0),top=r.filter(q=>q[0]<25).reduce((a,q)=>q[1]>a[1]?q:a),T=made.curve,n=machs.length;
+ const part=(lo,hi,say)=>{const s=r.filter(q=>q[0]>=lo&&q[0]<=hi);if(!s.length)return'';const w=j=>Math.max(...s.map(q=>Math.abs(at(T,q[0],j?1+n:1)-q[1+j])));return`<tr><td style="text-align:left">${say}, ${lo} to ${hi} deg</td><td>${w(0).toFixed(3)}</td><td>${w(1).toFixed(4)}</td></tr>`};
+ c.innerHTML=`<table><tr><th></th><th>Made</th><th>Measured</th></tr><tr><td style="text-align:left">Most lift</td><td>${made.most[0].toFixed(2)} at ${made.most[1]} deg</td><td>${top[1].toFixed(2)} at ${top[0]} deg</td></tr><tr><td style="text-align:left">Drag at 0 deg</td><td>${at(T,0,1+n).toFixed(4)}</td><td>${at(r,0,2).toFixed(4)}</td></tr></table><p></p><table><tr><th>Furthest off, Mach ${machs[0]}</th><th>Lift</th><th>Drag</th></tr>${part(0,10,'Flying')}${part(10.5,14,'Near the stall')}${part(14.5,29,'Stalled')}${part(30,160,'Like a board')}</table><p><small></small></p>`;c.querySelector('small').textContent=made.from}
+async function go(){
+ const mine=++turn;say('Working it out');$('make').disabled=true;
+ try{const got=await post('/make',{code:$('name').value,text:$('xy').value,re:+$('re').value.replace(/[,\s]/g,''),mach:$('mach').value.trim().split(/[\s,]+/).map(Number),rows:Math.round(+$('rows').value)});if(mine!==turn)return;gen=got;$('base').value='';start(got)}
+ catch(err){if(mine===turn)say(err.message,true)}finally{$('make').disabled=false}}
+const tried=f=>async()=>{try{await f()}catch(e){say(e.message,true)}};
+$('f').onsubmit=e=>{e.preventDefault();go()};for(const[i,v]of[['n','near'],['z','mid'],['w','all']])$(i).onclick=()=>{view=v;redraw()};$('b').onclick=()=>{$('g').classList.toggle('big');redraw()};onresize=redraw;
+$('scope').onchange=redraw;$('undo').onclick=()=>back(s=>s.slice(0,-1));$('reset').onclick=()=>back(()=>[]);
+$('base').onchange=()=>{const v=$('base').value;if(v)start({name:v.slice(1),...packAll[v.slice(1)]});else if(gen)start(gen)};
+$('tf').onchange=()=>{$('tnl').hidden=$('tf').value!=='naca'};
+$('take').onclick=tried(async()=>{const to=num('tt'),v=$('tf').value,mine=turn;let from;if(v==='naca'){say('Working it out');from=await post('/make',{code:$('tn').value,re:+$('re').value.replace(/[,\s]/g,''),mach:machs});if(mine!==turn)return}else from=packAll[v.slice(1)];
+ await apply({do:'take',what:$('tw').value,mach:from.mach,table:from.table,to})});
+$('scale').onclick=tried(async()=>apply({do:'scale',what:$('sw').value,low:num('sl'),high:num('sh'),value:num('sv'),mach:scope()}));
+$('paste').onclick=tried(async()=>{const got=await post('/paste',{text:$('px').value});let n=got.name;if(n in packAll)n+=', pasted';packAll[n]={mach:got.mach,table:got.table};lists();$('tf').value='p'+n;$('tf').onchange();say(n+' is in both lists now')});
+$('t').onkeydown=e=>{if(!e.target.dataset.c)return;if(e.key==='Enter'){e.preventDefault();e.target.blur()}else if(e.key==='Escape'){const r=made.table[e.target.dataset.r],c=+e.target.dataset.c;e.target.textContent=r[c].toFixed(c>machs.length?4:3);e.target.blur()}};
+$('t').addEventListener('focusout',e=>{const d=e.target.dataset;if(!d.c||!e.target.isConnected)return;const c=+d.c,n=machs.length,r=made.table[d.r],was=r[c].toFixed(c>n?4:3),now=e.target.textContent.trim().replace(',','.');if(now===was)return;
+ if(now===''||!Number.isFinite(+now)){say('That needs a number: '+now,true);e.target.textContent=was;return}apply({do:'set',what:WHAT[+(c>n)],low:r[0],high:r[0],mach:(c-1)%n,value:+now})});
+$('copy').onclick=async()=>{if(!made)return;const text=`name = "${made.name}${steps.length?' changed':''}";\nmach[] = {${machs.join(', ')}};\ntable[] =\n{\n`+made.table.map((r,i)=>(i?',':' ')+'{'+r.map((v,j)=>j?v.toFixed(j>machs.length?5:4):String(v)).join(', ')+'}').join('\n')+'\n};\n';try{await navigator.clipboard.writeText(text);$('copy').textContent='Copied'}catch{$('copy').textContent='Could not copy: select the table'}setTimeout(()=>$('copy').textContent='Copy for a pack',2000)};
+//The sections of the pack BMKHS_CONFIG names, where it is set
+lists();fetch('/pack').then(r=>r.json()).then(p=>{packAll={...p,...packAll};for(const n of Object.keys(p))$('sec').append(new Option(n,n));$('pick').hidden=!Object.keys(p).length;lists()}).catch(()=>{});
+//The generator ends when nothing asks for it
+setInterval(()=>fetch('/here').catch(()=>{}),60000);
+$('sec').onchange=()=>{pack=packAll[$('sec').value]||null;redraw()};
+go()}
+</script></body></html>

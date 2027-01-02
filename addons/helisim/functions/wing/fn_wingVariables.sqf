@@ -46,16 +46,10 @@ private _modelOffset = boundingCenter _heli;
     { _wing set [_x, getArray  (_w >> _x)]; } forEach _arrFields;
     { _wing set [_x, getText   (_w >> _x)]; } forEach _textFields;
     _wing set ["facing", toLower (_wing get "facing")];
-    //What of the main rotor's induced flow reaches it, by the wake's skew and the disc's tilt aft, deg - optional
-    //One table: its header the tilts, each row the skew, the share down at each tilt, then the share aft
-    private _wake  = getArray (_w >> "rotorWake");
-    private _tilts = (count (_wake param [0, []])) - 1;
-    {
-        _x params ["_part", "_from"];
-        _wing set [_part, if (_wake isEqualTo []) then { [] } else {
-            [_wake apply { [_x select 0] + (_x select [[_from, 1] select ((_x select 0) isEqualType ""), _tilts]) }, "rotorWake"] call bmkhs_fnc_mathBuildInterpGrid
-        }];
-    } forEach [["rotorWakeDown", 1], ["rotorWakeAft", 1 + _tilts]];
+    //What of the main rotor's induced flow reaches it - optional
+    ([_w] call bmkhs_fnc_rotorWakeTables) params ["_wakeDown", "_wakeAft"];
+    _wing set ["rotorWakeDown", _wakeDown];
+    _wing set ["rotorWakeAft",  _wakeAft];
     //Dynamic pressure ratio - optional, 1.0 when not declared
     _wing set ["dynPressureRatio", [1.0, getNumber (_w >> "dynPressureRatio")] select (isNumber (_w >> "dynPressureRatio"))];
     _wing set ["panels", (_wing get "panels") apply { _x apply { _x vectorDiff _modelOffset } }];

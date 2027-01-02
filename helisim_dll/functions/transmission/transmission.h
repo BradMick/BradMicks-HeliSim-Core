@@ -8,6 +8,7 @@ namespace bmkhs {
 struct Heli;
 
 void transmissionVariables(Heli& heli, const Config& config);
+double transmissionLoss(const Heli& heli, double demand);
 void transmissionUpdate(Heli& heli);
 
 }

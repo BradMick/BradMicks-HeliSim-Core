@@ -39,7 +39,7 @@ private _kept = [
     "bmkhs_rtrMoi", "bmkhs_rotorThrustAccum", "bmkhs_rotorThrustPerDeg"
 ];
 if (!_settle) then {
-    _kept append ["bmkhs_rotorCone", "bmkhs_rotorConeRate", "bmkhs_rotorFlap", "bmkhs_rotorFeather", "bmkhs_rotorInducedFlow",
+    _kept append ["bmkhs_rotorCone", "bmkhs_rotorConeRate", "bmkhs_rotorFlap", "bmkhs_rotorFeather", "bmkhs_rotorInducedFlow", "bmkhs_rotorElementFlow",
         "bmkhs_rotorFlapMoment", "bmkhs_rotorBladeAzimuth", "bmkhs_rotorReactionTorque"];
 };
 _kept = _kept apply {
@@ -78,10 +78,10 @@ _heli setVariable ["bmkhs_trimSolving",     false];
 private _rotorTq = +(_heli getVariable "bmkhs_reqEngTorqueInstant");
 private _demand  = 0.0;
 { _demand = _demand + _x } forEach _rotorTq;
+_demand = _demand + ([_heli, _demand] call bmkhs_fnc_transmissionLoss);
 private _refTq  = 0.0;
 private _failed = _heli getVariable "bmkhs_engFailed";
 {
-    _demand = _demand + ((_x get "refTq") * (_heli getVariable ["bmkhs_drivetrainDrag", 0.0]));
     if !(_failed select _forEachIndex) then { _refTq = _refTq + (_x get "refTq") };
 } forEach (_heli getVariable "bmkhs_engines");
 private _torque = if (_refTq > 0.0) then { _demand / _refTq } else { 0.0 };

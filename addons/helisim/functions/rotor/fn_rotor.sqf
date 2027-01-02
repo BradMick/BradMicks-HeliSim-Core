@@ -2,7 +2,7 @@
 #include "\bmkhs_helisim\functions\rotor\rotor.hpp"
 #include "\bmkhs_helisim\functions\systems\systems.hpp"
 
-params ["_heli", "_rotorIndex", "_rotor", "_airfoilTable", "_airfoilMachs"];
+params ["_heli", "_rotorIndex", "_rotor", "_section"];
 
 if (!local _heli) exitWith {};
 
@@ -55,6 +55,8 @@ if (!_destroyed) then {
 private _velModel    = _heli getVariable "bmkhs_velModelSpace";
 private _V_fwd       = vectorMagnitude (_velModel vectorDiff (_uVec vectorMultiply (_velModel vectorDotProduct _uVec)));
 private _ground      = [_heli, _rotorIndex, _groundEffect, _pos, _bladeRadius, _V_fwd] call bmkhs_fnc_rotorGroundEffectSolver;
+//What of the ideal induced flow the blades meet: the ground takes some away, the losses add
+_ground = _ground * ([_heli, _rotorIndex, _ground, _V_fwd] call bmkhs_fnc_rotorInducedLossSolver);
 //The pack's correction to the torque the engines supply. The air driving the rotor, there is none
 private _torqueScale = 1.0;
 if (_torqueCorrection isNotEqualTo [] && {((_heli getVariable "bmkhs_rotorReactionTorque") select _rotorIndex) > 0.0}) then {
@@ -170,12 +172,10 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 		, _chordDir
 		, _psiBlade
 		, _omega
-		, _airfoilTable
-		, _airfoilMachs
+		, _section
 		, _bladeRadius
-		, _bladeChord
+		, _rotor get "elements"
 		, _bladeRootAngle
-		, _bladeTwist
 		, [_rotor get "collMin", _collFeather - (_beta0 * _delta3)] select _linked
 		, [0.0, _pitchFeather] select _linked
 		, [0.0, _rollFeather * _dirSign] select _linked
@@ -183,7 +183,9 @@ for "_bladeIndex" from 0 to (_numBlades - 1) do {
 			, _torqueScale
 			, _momentum
 			, _liftScale
-			, _linked ] call bmkhs_fnc_rotorBlade;
+			, _linked
+				, rad _flapAngle
+				, (_omega * ((_sinRate * _cosPsi) - (_cosRate * _sinPsi))) - (_omega^2 * (rad ((_flapSin * _sinPsi) + (_flapCos * _cosPsi)))) ] call bmkhs_fnc_rotorBlade;
 	};
 };
 

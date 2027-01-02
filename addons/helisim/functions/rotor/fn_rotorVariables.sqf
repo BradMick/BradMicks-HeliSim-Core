@@ -72,6 +72,17 @@ for "_i" from 1 to _numRotors do {
     if (isNumber (_r >> "sideForceHeight")) then { _rotor set ["sideForceHeight", getNumber (_r >> "sideForceHeight")] };
     //Never-exceed speed, kt - optional, 180 when not declared; held in m/s
     _rotor set ["vne", ([180, getNumber (_r >> "vne")] select (isNumber (_r >> "vne"))) * KNOTS_TO_MPS];
+    //Equal strips along the span, at least one: [radius where its lift acts, m; chord, m; the blade's twist there, deg; its part of the blade
+    //in the span, in that squared and in that cubed]. The lift acts at 75% for a whole blade, the air's speed rising from the mast
+    private _count    = (floor getNumber (_r >> "numElements")) max 1;
+    private _elements = [];
+    for "_e" from 0 to (_count - 1) do {
+        private _in  = _e / _count;
+        private _out = (_e + 1) / _count;
+        private _at  = 0.75 * (_out^4 - _in^4) / (_out^3 - _in^3);
+        _elements pushBack [(_rotor get "bladeRadius") * _at, _rotor get "bladeChord", (_rotor get "bladeTwist") * _at, _out - _in, _out^2 - _in^2, _out^3 - _in^3];
+    };
+    _rotor set ["elements", _elements];
     _missing append ((_required select { !isNumber (_r >> _x) }) apply { format ["rotor %1 %2", _i, _x] });
 
     _rotors pushBack _rotor;
@@ -153,6 +164,12 @@ _heli setVariable ["bmkhs_rotorBladeAzimuth", _rotors apply { private _each = []
 _heli setVariable ["bmkhs_rotorInducedFlow", _rotors apply {
     private _vi = [];
     _vi resize [_x get "numBlades", 5.0];
+    _vi
+}];
+// The same of each blade's elements, one blade after another
+_heli setVariable ["bmkhs_rotorElementFlow", _rotors apply {
+    private _vi = [];
+    _vi resize [(_x get "numBlades") * count (_x get "elements"), 5.0];
     _vi
 }];
 // Accumulated aerodynamic drag torque reaction on fuselage (N·m), one scalar per rotor

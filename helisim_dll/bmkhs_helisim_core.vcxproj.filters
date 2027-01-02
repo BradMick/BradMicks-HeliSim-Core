@@ -507,6 +507,15 @@
     <ClCompile Include="functions\rotor\rotorBlade.cpp">
       <Filter>functions\rotor</Filter>
     </ClCompile>
+    <ClCompile Include="functions\rotor\rotorBladeAddForce.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorBladeElement.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorBladeElementGroup.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
     <ClCompile Include="functions\rotor\rotorConeDynamics.cpp">
       <Filter>functions\rotor</Filter>
     </ClCompile>
@@ -526,6 +535,18 @@
       <Filter>functions\rotor</Filter>
     </ClCompile>
     <ClCompile Include="functions\rotor\rotorDamageSolver.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorInducedLossSolver.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorYawedFlowSolver.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorWakeTables.cpp">
+      <Filter>functions\rotor</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\rotor\rotorDynamicStallSolver.cpp">
       <Filter>functions\rotor</Filter>
     </ClCompile>
     <ClCompile Include="functions\rotor\rotorMomentumSolver.cpp">
@@ -568,6 +589,9 @@
       <Filter>functions\systems</Filter>
     </ClCompile>
     <ClCompile Include="functions\transmission\transmissionUpdate.cpp">
+      <Filter>functions\transmission</Filter>
+    </ClCompile>
+    <ClCompile Include="functions\transmission\transmissionLoss.cpp">
       <Filter>functions\transmission</Filter>
     </ClCompile>
     <ClCompile Include="functions\transmission\transmissionVariables.cpp">

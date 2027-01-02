@@ -14,6 +14,16 @@ namespace bmkhs {
 
 struct Heli;
 
+//A strip of a blade, cut once at start (rotorVariables)
+struct BladeElement {
+    double radius = 0.0;                //where its lift acts, from the mast, m
+    double chord = 0.0;                 //m
+    double twist = 0.0;                 //the blade's twist there, deg
+    //Its part of the blade in the span, in that squared and in that cubed: the air's speed squared summed along it takes all three, its ring of
+    //the disc the second
+    double span = 0.0, spanSquared = 0.0, spanCubed = 0.0;
+};
+
 //One blade element rotor as its pack declares it, a class in helisim_rotor.hpp's Rotors
 struct Rotor {
     Vec3 pivot;                         //m
@@ -21,6 +31,7 @@ struct Rotor {
     int type = 0;                       //MAIN or TAIL
     int dir = 0;                        //CCW or CW, seen from above
     int numBlades = 0;
+    std::vector<BladeElement> elements; //numElements of them, root to tip
     double mastLength = 0.0;            //m
     double gearRatio = 0.0;             //rotor to engine shaft
     double delta3 = 0.0;                //pitch-flap coupling
@@ -75,7 +86,8 @@ struct RotorState {
     std::vector<double> rotorConeRate;                      //rad/s
     std::vector<std::array<double, 4>> rotorFlap;           //{tail up, advancing side up} rad, and their rates, rad/s
     std::vector<std::array<double, 3>> rotorFeather;        //blade pitch at 75% radius, deg: {mean, fore and aft cyclic, lateral cyclic}
-    std::vector<std::vector<double>> rotorInducedFlow;      //m/s, each blade
+    std::vector<std::vector<double>> rotorInducedFlow;      //m/s, each blade, the mean over its part of the disc
+    std::vector<std::vector<double>> rotorElementFlow;      //m/s, each blade's elements, one blade after another
     std::vector<std::vector<double>> rotorFlapMoment;       //each blade's lift about its hinge, Nm
     std::vector<std::vector<double>> rotorBladeAzimuth;     //deg, where each was worked out
     std::vector<double> rotorReactionTorque;                //Nm about the mast, last frame's
@@ -122,8 +134,15 @@ struct RotorBlade {
     Vec3 dir;                           //out along the blade, flapped
     Vec3 up;                            //its normal, flapped
     Vec3 travelDir;                     //the way it travels
+    //The blade's own speed along the mast, m/s, + up: at its hinge, and what each m out from there adds
+    double riseAtHinge = 0.0, risePerM = 0.0;
+    double flapAngle = 0.0;             //rad, + up
+    double flapAccel = 0.0;             //rad/s2
+    //How fast its pitch, rad/s, the air along its travel, m/s2, and its own speed along the mast at the hinge and by each m out change
+    double pitchRate = 0.0, alongRate = 0.0, riseRate = 0.0, risePerMRate = 0.0;
+    double outward = 0.0;               //the air's speed in along it, m/s
     double psi = 0.0;                   //azimuth, deg: 0 tail, 90 the advancing side
-    double ground = 1.0;                //the share of the induced flow the ground leaves
+    double ground = 1.0;                //what of the ideal induced flow it meets: the ground takes some away, the losses add
     double torqueScale = 1.0;           //the pack's torque correction at this airspeed
     double momentum = 0.0;              //what its own momentum adds to its torque about the mast, Nm
     double liftScale = 1.0;             //what damage leaves of its lift
@@ -136,10 +155,27 @@ struct InducedFlow {
     AirfoilCoefs coefs;
 };
 
+//A section's coefficients in yawed flow, and the angle from no lift its lift is read for, deg, and how fast that goes with its own
+struct YawedCoefs {
+    AirfoilCoefs coefs;
+    double liftAngle = 0.0, liftAngleSlope = 1.0;
+};
+
+//What an element makes, what a blade's make together, and what a blade gives the rotor
 struct BladeLoad {
     double thrust = 0.0;                //N
     double torque = 0.0;                //Nm about the mast
     double thrustPerDeg = 0.0;          //what a degree more collective adds to the thrust, N, the induced flow it draws settled
+    double flapMoment = 0.0;            //about its hinge, Nm
+};
+
+//The disc's air, the same for every element of a blade
+struct BladeAir {
+    double climb = 0.0;                 //the disc's speed along the mast, m/s, + up
+    double forward = 0.0;               //its speed in its own plane, m/s
+    double along = 0.0;                 //the blade's share of that, m/s, + advancing
+    double tipSpeed = 0.0;              //m/s
+    double sound = 0.0;                 //m/s
 };
 
 void rotorVariables(Heli& heli, const Config& config);
@@ -153,11 +189,20 @@ RotorFlapping rotorFlapDynamics(Heli& heli, int rotorIndex, const Rotor& rotor, 
     const Vec3& rVec, const Vec3& fVec);
 BladeLoad rotorBlade(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfoil& airfoil, const RotorBlade& blade,
     const Vec3& uVec, double omega, const RotorFeather& feather);
+BladeLoad rotorBladeElementGroup(Heli& heli, int rotorIndex, const Rotor& rotor, const Airfoil& airfoil, const RotorBlade& blade,
+    const BladeAir& air, double omega, double theta);
+BladeLoad rotorBladeElement(const Heli& heli, const Rotor& rotor, const Airfoil& airfoil, const RotorBlade& blade,
+    const BladeElement& element, const BladeAir& air, double omega, double theta, double& inducedFlow);
+void rotorBladeAddForce(Heli& heli, int rotorIndex, const Rotor& rotor, const RotorBlade& blade, const BladeLoad& load);
 double rotorGroundEffectSolver(Heli& heli, int rotorIndex, const Rotor& rotor, const Vec3& pos, double V_fwd);
+double rotorInducedLossSolver(const Heli& heli, int rotorIndex, double ground, double V_fwd);
 double rotorMomentumSolver(const Heli& heli, const Rotor& rotor, double omega, double hinge, const RotorCone& cone,
     const RotorFlapping& flap, const Vec3& rVec, const Vec3& fVec);
-InducedFlow rotorInducedFlowSolver(Heli& heli, int rotorIndex, int bladeIndex, double theta, double V_climb, double V_fwd,
-    double bladeVel, double v_75, double k, const Airfoil& airfoil, double mach, double ground);
+InducedFlow rotorInducedFlowSolver(double& inducedFlow, double theta, double V_climb, double V_fwd, double bladeVel, double v,
+    double k, const Airfoil& airfoil, double mach, double ground, double lag, double cosYaw);
+YawedCoefs rotorYawedFlowSolver(const Airfoil& airfoil, double aoa, double lag, double mach, double cosYaw);
+double rotorDynamicStallSolver(double aoa, double rate, double chord, double v, double mach);
+std::array<InterpGrid, 2> rotorWakeTables(Heli& heli, const Config& surface);
 Vec3 rotorWakeSolver(const Heli& heli, const InterpGrid& down, const InterpGrid& aft);
 
 }

@@ -14,12 +14,16 @@ struct Heli;
 //An airfoil section's table, a row an angle of attack: {AoA, CL, CD, CM}; CM is 0 where a row has three
 using AirfoilTable = std::vector<std::array<double, 4>>;
 
-//One section a pack declares, found by its name. A section by Mach has mach, and a table for each of its columns
+//One section a pack declares, found by its name. table is what wings read. A rotor reads below and above: a table for each Mach
+//column, one for a low speed section, in two halves that share the last row at or under no angle, so a read starts there
 struct Airfoil {
     std::string name;
     AirfoilTable table;
     std::vector<double> mach;
-    std::vector<AirfoilTable> machTables;
+    double split = 0.0;                 //deg, where the halves meet
+    double zeroLift = 0.0;              //deg, the angle it has no lift at
+    std::vector<AirfoilTable> below;
+    std::vector<AirfoilTable> above;
 };
 
 struct AirfoilCoefs {

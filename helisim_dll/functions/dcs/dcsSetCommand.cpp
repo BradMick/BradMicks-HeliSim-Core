@@ -27,10 +27,51 @@ Returns:
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 namespace bmkhs {
 
 namespace {
+
+//Core's flight control actions, by the names its CfgUserActions gives them in Arma: every one there, so an aircraft has the same controls in both
+constexpr std::pair<DcsCommand, const char*> DCS_ACTIONS[] = {
+    {DcsCommand::forceTrim,       "bmkhs_forceTrim"},
+    {DcsCommand::forceTrimPanic,  "bmkhs_forceTrimPanic"},
+    {DcsCommand::stickyInterrupt, "bmkhs_stickyInterrupt"},
+    {DcsCommand::holdAltitude,    "bmkhs_holdModeAltitude"},
+    {DcsCommand::holdAttitude,    "bmkhs_holdModeAttitude"},
+    {DcsCommand::holdsOff,        "bmkhs_holdModesOff"},
+    {DcsCommand::beepTrimForward, "bmkhs_beepTrimForward"},
+    {DcsCommand::beepTrimBack,    "bmkhs_beepTrimBackward"},
+    {DcsCommand::beepTrimLeft,    "bmkhs_beepTrimLeft"},
+    {DcsCommand::beepTrimRight,   "bmkhs_beepTrimRight"},
+    {DcsCommand::altBeepUp,       "bmkhs_altBeepUp"},
+    {DcsCommand::altBeepDown,     "bmkhs_altBeepDn"},
+    {DcsCommand::parkingBrake,    "bmkhs_parkingBrake"},
+    {DcsCommand::tailWheelLock,   "bmkhs_tailWheelLock"},
+    {DcsCommand::fdRalt,          "bmkhs_fdRalt"},
+    {DcsCommand::fdAlt,           "bmkhs_fdAlt"},
+    {DcsCommand::fdAltp,          "bmkhs_fdAltp"},
+    {DcsCommand::fdIas,           "bmkhs_fdIas"},
+    {DcsCommand::fdHdg,           "bmkhs_fdHdg"},
+    {DcsCommand::fdNav,           "bmkhs_fdNav"},
+    {DcsCommand::fdHvr,           "bmkhs_fdHvr"},
+    {DcsCommand::fdRaltUp,        "bmkhs_fdRaltUp"},
+    {DcsCommand::fdRaltDown,      "bmkhs_fdRaltDn"},
+    {DcsCommand::fdRaltSync,      "bmkhs_fdRaltSync"},
+    {DcsCommand::fdAltUp,         "bmkhs_fdAltUp"},
+    {DcsCommand::fdAltDown,       "bmkhs_fdAltDn"},
+    {DcsCommand::fdAltSync,       "bmkhs_fdAltSync"},
+    {DcsCommand::fdAltpUp,        "bmkhs_fdAltpUp"},
+    {DcsCommand::fdAltpDown,      "bmkhs_fdAltpDn"},
+    {DcsCommand::fdAltpSync,      "bmkhs_fdAltpSync"},
+    {DcsCommand::fdIasUp,         "bmkhs_fdIasUp"},
+    {DcsCommand::fdIasDown,       "bmkhs_fdIasDn"},
+    {DcsCommand::fdIasSync,       "bmkhs_fdIasSync"},
+    {DcsCommand::fdHdgUp,         "bmkhs_fdHdgUp"},
+    {DcsCommand::fdHdgDown,       "bmkhs_fdHdgDn"},
+    {DcsCommand::fdHdgSync,       "bmkhs_fdHdgSync"},
+};
 
 //An axis's two ways, each Core's own bind: `plus` takes the axis's + side, `minus` its - side
 void axis(Heli& heli, const char* plus, const char* minus, double value) {
@@ -47,6 +88,12 @@ void control(Heli& heli, DcsCommand command, double value) {
         case DcsCommand::axisRoll:       axis(heli, "bmkhs_hotasGamepadRollRight", "bmkhs_hotasGamepadRollLeft", value); break;
         case DcsCommand::axisRudder:     axis(heli, "bmkhs_hotasPedalRight", "bmkhs_hotasPedalLeft", value); break;
         case DcsCommand::axisCollective: axis(heli, "bmkhs_collectiveDn", "bmkhs_collectiveUp", value); break;
+        //The flight director's targets, 0..1 across their range
+        case DcsCommand::fdRaltTarget:   inputAnalogHandler(heli, "bmkhs_fdRaltTarget", 0.5 * (value + 1.0)); break;
+        case DcsCommand::fdAltTarget:    inputAnalogHandler(heli, "bmkhs_fdAltTarget", 0.5 * (value + 1.0)); break;
+        case DcsCommand::fdAltpTarget:   inputAnalogHandler(heli, "bmkhs_fdAltpTarget", 0.5 * (value + 1.0)); break;
+        case DcsCommand::fdIasTarget:    inputAnalogHandler(heli, "bmkhs_fdIasTarget", 0.5 * (value + 1.0)); break;
+        case DcsCommand::fdHdgTarget:    inputAnalogHandler(heli, "bmkhs_fdHdgTarget", 0.5 * (value + 1.0)); break;
         //Keys
         case DcsCommand::cyclicForward:  inputNonAnalogHandler(heli, "bmkhs_kbPitchForward", pressed); break;
         case DcsCommand::cyclicBackward: inputNonAnalogHandler(heli, "bmkhs_kbPitchBackward", pressed); break;
@@ -68,17 +115,13 @@ void dcsSetCommand(Heli& heli, int command, double value) {
     Dcs& dcs           = dcsEntry();
     const bool pressed = value > 0.5;
 
+    for (const auto& [action, name] : DCS_ACTIONS) {
+        if (static_cast<int>(action) != command) continue;
+        inputControlHandle(heli, name, pressed);
+        return;
+    }
+
     switch (static_cast<DcsCommand>(command)) {
-        //Flight control actions, by Core's action names
-        case DcsCommand::forceTrim:
-            inputControlHandle(heli, "bmkhs_forceTrim", pressed);
-            break;
-        case DcsCommand::forceTrimPanic:
-            inputControlHandle(heli, "bmkhs_forceTrimPanic", pressed);
-            break;
-        case DcsCommand::stickyInterrupt:
-            inputControlHandle(heli, "bmkhs_stickyInterrupt", pressed);
-            break;
         //The engine switch
         case DcsCommand::enginesStart:
             if (pressed) dcs.engineOn = true;

@@ -7,21 +7,31 @@ Run       BMKHS_CONFIG=D:\bmkhs_ah6j\addons\helisim\config\bmkhs_config; every t
 Printouts the pack's logs/bet_2026-12-31, every write in writes.log. The method: the guide, "The blade element rotor"
 
 ==============================================================================
-AS IT STANDS, 1,361 kg, sea level, 15 C, OGE, ball centered from 40 kt, on the rig. Built 2026-12-31 21:38, NOT FLOWN
+AS IT STANDS, 1,361 kg, sea level, 15 C, OGE, ball centered from 40 kt, on the rig. The full tune of 2027-01-02, on Core's yawed flow, the stall delay's falling share back at 0.5, and a blade drag that grows with the angle. Installed in DCS and built for Arma, DLL E0C8D93B4473. Flown in DCS 2027-01-02 00:02 and liked, see the flight. Not flown in Arma. The builds before it, 2027-01-01: the one flown 19:33 and liked, the 0015 with 0.0161 of drag at 4.5 deg fading, drivetrainDrag 0.005, front drag 0.730; the one flown 23:04, DLL 675AE582BA4A, pitch liked, the torque worse. The DCS load and the hover turns below are read with earlier blades
 
                           kt    0       40      80      100     120     130
   torque, %                    47.0    27.0    29.0    41.0    59.0    74.0      the chart: 47 27 29 41 59 74
-  torque correction            1.002   0.749   0.650   0.732   0.791   0.856     the hover is the blades' alone
-  nose, deg                    +2.2    +0.8    -2.5    -4.0    -5.4    -6.0      real: +1.8 in the hover, -2.9 at 100, -6.0 at 130. -3.58 at 94, max range, for the mast's 3.0
-  stick, + forward             -0.47   -0.32   -0.01   +0.24   +0.56   +0.73     a straight push rod, -7 to 17 deg. CR-3144's 0.39 at 100 and 0.72 at 130 take no blade angle as the stick's center, which the report does not say
-  stick, + left                -0.25   -0.19   -0.16   -0.17   -0.20   -0.24     -8.5 to 5.5 deg. The OH-6A's 0.04, 0.17 and 0.34 the same
-  pedal, + right               -0.43   -0.19   -0.19   -0.26   -0.36   -0.44     the author's: 80:0 130:-0.25
+  torque correction            1.000   0.898   0.765   0.844   0.854   0.863   the hover's is the blades' own: torquefit.py writes 0.9999. 0.765 at 80 is the lowest
+  nose, deg                    +2.5    +0.8    -2.4    -4.0    -5.4    -6.0     real: +1.8 in the hover, -2.9 at 100, -6.0 at 130. -3.58 at 94, max range, for the mast's 3.0
+  stick, + forward             -0.46   -0.32   -0.01   +0.25   +0.59   +0.78   a straight push rod, -7 to 17 deg. CR-3144's 0.39 at 100 and 0.72 at 130 take no blade angle as the stick's center, which the report does not say. Collective 0.56 in the hover, 0.96 at 130
+  stick, + left                -0.25   -0.23   -0.21   -0.22   -0.24   -0.26   -8.5 to 5.5 deg. The OH-6A's 0.04, 0.17 and 0.34 the same
+  pedal, + right               -0.22   +0.14   +0.17   +0.06   -0.08   -0.19   the author's: 80:0 130:-0.25
   sideslip, deg                0       2.5     2.5     2.5     2.5     2.5       the author's
-Hovers    3,000 / 3,500 / 3,950 lb: 47.0 / 55.9 / 64.9% for 47 / 58 / 70. 45.0% with the skids at 6 ft. Flat pitch 10.4%, the author's 8 to 12
-On the DLL  94 kt: nose -4.1, 37.1%. 130 kt: nose -6.8, 77.8% for 74, stick 0.78 forward
+Hovers    3,000 / 3,500 / 3,950 lb: 47.0 / 57.2 / 67.2% for 47 / 58 / 70. 45.0% with the skids at 6 ft. Flat pitch 12.1%, 0.1 over the author's 8 to 12, and nothing left to lower it by. In DCS the same, its center of mass at 0 -0.027 0 with --bc 0 0 0. With the blades turning 80 / 100 / 130 kt read 28.1 / 41.5 / 73.2, settled 29 / 41 / 74
+Pulls     the DCS rows flown free on the rig, 1,628 kg, 98 kt, the collective held, scripts of the session's own, not in python/dev. The logged stick of 2027-01-01 18:07, beside the build flown 23:04
+  The author's window, points on the gauge: set 44, 39 to 49 is good, "if it's less than 5% then we're really good". No reference here has a straight pull's figure; hard rolls move 25 points in a real AH-1 (Padfield 2018, pdf p. 599) and AH-64 (ERF 91-72, fig. 9)
+  0.7 of it   1.66 g: 46, 42 to 48. The 23:04 build 42, 26 to 43
+  all of it   1.87 g: 46, 37 to 55. The 23:04 build 42, 23 to 48. The nose to 33 up for 39, the first 1.5 s the same, 25 deg/s for 26
+  0.2 fwd     to 0.5 g: 46 down to 37; the 23:04 build 42 to 38. OPEN: the author's torque goes up with forward stick
+Turns     not run on the 0015. The 0012 with its drag raised, never flown, torquetest.py --turns, the DCS rows, 1,616 kg, 20 C, the collective held, torque at 1.0 / 1.4 / 1.6 / 1.85 g, with the drag before in brackets
+  104 kt  49 / 47 / 39 / does not balance   (48 / 45 / 32 / does not balance)
+   92 kt  39 / 38 / 34 / 2                  (39 / 36 / 30 / does not balance)
+   77 kt  33 / 31 / 28 / 22                 (32 / 29 / 25 / 16)
+  From 1.6 to 1.85 g the stick goes forward at 104 and 92 kt, 0.03 to 0.09 and -0.18 to 0.08, and aft at 77, -0.39 to -0.47
+On the DLL  40 / 80 / 94 / 100 / 130 kt: torque 27.0 / 28.2 / 36.2 / 41.2 / 71.3%, nose +0.8 / -2.4 / -3.5 / -3.9 / -5.8, with trimCheck.cpp's barometric altitude set to 0, in a copy. As it is in python/dev it leaves 800 ft there, the front drag reads 8% high: 27.1 / 29.2 / 37.8 / 43.1 / 75.8%. That is the gap never traced here and on the AH-64D. The tool is not changed yet
 DCS load  1,628 kg, the center of mass 0.48 m lower: 0.16 right at 99 kt. One side fired out, 0.048 m right of center: 0.09 left, the nose 3 deg off at 99 kt and 21 at 40
-Collective down, 94 kt   the DLL: nose -15, stick 0.71 aft, 4,390 ft/min
-Hover turns  a tap 1.0 deg. pidAutoPedalHdg[] is 0.4 of the simple rotor's fit, for the 0.15 s pedal lag: the old row grew a swing at 1.5 times it. Settles now at the row and at 1.5 times it
+Collective down   the DLL, 40 / 80 / 94 kt: nose -1 / -10 / -13, stick 0.56 / 0.73 / 0.70 aft, 2,950 / 3,330 / 3,980 ft/min. At 100 and 130 kt it does not balance, by 0.3 and 0.2% of the weight
+Hover turns  held 1, 1.5, 2.2 and 3.2 s each way it stops in 1.8 s and stays, at the row and at 1.5 times it. Ten taps end within 0.2 deg
 
 ==============================================================================
 FLOWN, 2026-12-31, DCS, the build of 18:37, the log of 20:29
@@ -36,26 +46,91 @@ The build of 18:16: 0.50 to 0.67 of left cyclic at 99 kt. sideForceCorrection[] 
 WHAT IT STANDS ON
 
 Torque    the author's order: flat pitch, then the OGE hover at no airspeed from the blades' drag with the correction at 1.00, then the speeds, then ground effect
-Blades    AH-6J Main Rotor Table, tuned from the NACA 0012 Mach Table: its drag raised below Mach 0.8, a steepening curve, 2 to 3 times the base from 4.5 to 10 deg. Shown to the author and flown, not yet approved
-Tail      NACA 0012 Mach Table, -13 to 27 deg, the author's. Center 7, halfway between them, as on the AH-64D
-Drivetrain  drivetrainDrag 0.047, for 10% at flat pitch
+Blades    AH-6J Main Rotor Table, 33 rows, the NACA 0015 from airfoilmaker.py. Its drag at Mach 0.3 is Bailey's for a built blade (Bramwell, p. 76), 0.0087 / 0.0095 / 0.0120 / 0.0171 at 0 / 4.5 / 7 / 10 deg, and the 0015's own rise with Mach on it. Then 0.0056 / 0.0139 / 0.0278 / 0.0557 / 0.0835 at 4.5 / 7 / 10 / 12.5 / 15 deg on top, every Mach, one size for the 3,000 lb hover. Its shape has no source: it grows with the load, so a pull keeps its torque, where the one flown 2027-01-01 faded from 4.5 deg. At Mach 0.3 it makes 0.015 / 0.026 / 0.045 / 0.073 / 0.119
+Tail      AH-6J Tail Rotor Table, NACA 0012 Mach Table with Bailey's drag to 10 deg. Center 7, halfway between -13 and 27, as on the AH-64D
+Drivetrain  drivetrainLoss 0.03 of the torque going through, no drivetrainDrag
+Wake on the fuselage  rotorWake[] on fuselageTop: all of the induced flow in the hover, 2 to 2.5% of the weight, which Seddon has, down to none at 70 deg of skew, which has no source
 Side force  sideForceHeight -0.555 in Arma, 0 in DCS: the center of mass's height it is fitted at
 Rigging   straight from stop to stop: MD 530F flight manual, PDF p. 111, neutral about 35% from full aft; -7 to 17 puts it at 29%
 Controls  MechanicalControls: no hydraulics, MD 530F flight manual, PDF p. 37. the lags are 0: no source gives one for rods, and with the tail at 0 to 27 they are not needed. Flown in DCS 2027-01-01 without them, the stick at its full angles: "as smooth as" the simple rotor, and the autorotation "really nice". Until then 0.05 s on the stick and 0.15 on the pedals. The pedal keys' ki is still half for it
-Front     0.742 at 0 ft: the nose at the mast's tilt at max range speed, 94 kt
+Front     0.731 at 0 ft: the nose at the mast's tilt at max range speed, 94 kt. The rows above by the same share
 Engine    spoolInertia, fuelFly and ffwdGain as flown on the AH-64D
 Keys      pidRateCommandPitch {0.025, 0.015, 0.0001}, Roll {0.025, 0.01, 0.0001}, pidAutoPedalNtt's kd 0.006: on loopbench.py at 0, 40, 70 and 94 kt, 2027-01-01, logs 49 to 59. The pitch and roll rows flown in DCS 2027-01-01 00:38: "improved", but jerky: on a release the stick goes up to 16 of its half travels a second, the author's own hand 2. The nose-to-tail row NOT FLOWN, and no logged flight behind it
-Tail      0 to 27 deg, from -13 to 27: an unboosted control system gives under load, and CR-3144 Figure II-2 (PDF p. 36) has 67% of the pedal's angle reach the OH-6A's blades. All of it off the right, so full left keeps its push: the MD 530F manual's Figure 5-5 (PDF p. 141) has 3% of pedal left at 3,572 lb, 8,000 ft, 12 C and 17 kt from the right rear. On the rig full pedal in the 3,000 lb hover is 6,830 Nm right and 6,413 left, 14,530 and 6,413 before; the hover takes 0.15 left, 80 kt 0.20 right. Flown in DCS 2027-01-01: "huge improvement"
+Tail      0 to 27 deg, from -13 to 27: an unboosted control system gives under load, and CR-3144 Figure II-2 (PDF p. 36) has 67% of the pedal's angle reach the OH-6A's blades. All of it off the right, so full left keeps its push: the MD 530F manual's Figure 5-5 (PDF p. 141) has 3% of pedal left at 3,572 lb, 8,000 ft, 12 C and 17 kt from the right rear. On the rig full pedal in the 3,000 lb hover is 6,830 Nm right and 6,413 left, 14,530 and 6,413 before; the hover takes 0.19 left, 80 kt 0.17 right since the full tune, the moments before it the older rotor's. Flown in DCS 2027-01-01: "huge improvement"
 Governor  pid[]'s limit 3.0, the AH-64D's, with ffwdGain 4. At 0.075 Nr rode up with the collective, to 101.9%. Flown in DCS 2027-01-01 01:04: 100.01% on average, 99.4 to 100.4
-Auto pedal  sized for the tail at 0 to 27 and no lag, 2027-01-01, logs 67 to 69: autoPedalCollective {1.53, 20, 0.62}, a line through the hovers at 1361, 1628 and 1792 kg: with the lever down it is 0.62 right, where about 0.34 balances. Hdg {0.0216, 0.0054, 0.0216}, Ntt {0.0231, 0.00616, 0.0089}, Aero {0.18, 0.03, 0.018, 0.65}, the pedal key {0.0154, 0.0193, 0.000154}. Flown in DCS 10:07, "feels better", and in Arma 10:37. In DCS it flew Arma's own physics logic over 50 kt until the DLL was fixed that morning: the fix NOT FLOWN in DCS
+Auto pedal  sized for the tail at 0 to 27 and no lag, 2027-01-01, logs 67 to 69: autoPedalCollective {1.67, 20, 0.724}, flown 2027-01-02, {1.61, 20, 0.688} flown 23:04, {1.53, 20, 0.62} before, a line through the hovers at 1361, 1628 and 1792 kg: with the lever down it is 0.724 right, where about 0.34 balances. Hdg {0.0216, 0.0054, 0.0216}, Ntt {0.0231, 0.00616, 0.0089}, Aero {0.18, 0.03, 0.018, 0.65}, the pedal key {0.0154, 0.0193, 0.000154}. Flown in DCS 10:07, "feels better", and in Arma 10:37. In DCS it flew Arma's own physics logic over 50 kt until the DLL was fixed that morning: the fix NOT FLOWN in DCS
 Weights   720 kg empty at FS 108.4, CG limits FS 99 to 109.5, 1,792 kg maximum, the author's workbook
 Stations  crew FS 73.5, main tank 182.0 kg at FS 96.7, pylons FS 103.5 and 100.5: the author's. CG at 1,361 kg y 0.787
-Inertia   1575.2 / 1154.1 / 1592.7, product 216.4, at 1,361 kg: the author's workbook figure for the fuselage, with the crew, the Light load and 21 kg of fuel at their arms
+Inertia   1575.2 / 1154.1 / 1592.7, product 216.4, at 1,361 kg: the author's workbook figure for the fuselage, with the crew, the Light load and 21 kg of fuel at their arms. Arma's and the rig's.
+          DCS's entry.lua takes the empty airframe's, 1246.7 / 442.3 / 961.1, product 185.4: DCS adds the fuel and stores. From 2026-12-28 to 2027-01-01 it had the loaded figures, so the stores counted twice: about 2,100 in roll, worked out by hand from the log of 2027-01-01 12:18. Put back 2027-01-01, NOT FLOWN
 Main blade  bladeMass 12.61 stands for the flapping inertia, 68.42 kg m2: CR-3144's 63.49 for the OH-6A (PDF p. 34) by radius squared. The author's archive has real blades at about 6.4 kg, provisional, which does not reach it. The 7.5 kg before gave 41, and pitch and roll damping about half the OH-6A's
 Blade chord, the tail's mass and the droop stop are the OH-6A's or borrowed: none found for the AH-6J
 
 2027-01-01 12:18, DCS, 1,627 kg. The pedal keys ask for a turn that eases in and out, inside the collective's torque limits. Left, held 2.5 s: 56 deg/s, 0.559 torque, 11.4 to 11.5 ft,
 stopped 1.6 s after. Right, 1.9 s: 56 deg/s, 0.574, 11.0 to 11.5 ft, 1.7 s. Most torque in the flight 0.585 of 0.59. In Arma the same day, 1,612 kg, 0.577. Accepted in both.
+
+THE DEPARTURE, three of them, DCS, 2027-01-01, all on the blade drag before that day's. A pull with the collective held, the torque falling to nothing, the nose still coming with the stick all but still, then yaw left and a roll left past 75 deg, and the torque back at 20 to 30 kt
+  The author, 14:32, 1,616 kg      from 104 kt, collective 0.75: 55% torque to 1% at 2.2 g, pitch rate 41 deg/s, yaw 49 left. Two pulls from 77 and 92 kt at 0.61 and 0.66 recovered, torque never under 20%
+  The DCS tester, the log of 15:09, 1,626 kg, own stick and pedals
+    from 98 kt, 0.72   51% to 7% at 2.4 g, pitch 58, yaw 53 left, 84 deg of left bank at 25 kt
+    from 100 kt, 0.78  60% to 8% at 2.3 g, pitch 57, yaw 40 left, 91 deg of left bank at 24 kt
+  The tester's pedals: 0.20 left in the hover, centered at 33 to 38 kt speeding up, 0.11 right at 80 to 98
+  What turns the nose up, the log's own moments, Nm, + nose up, the 100 kt one, from 8 deg of air from above to 11 from below: the rotor -3,900 to +4,290, its disc tilting back; the stabilizer +5,020 to
+  -3,710 at 8 deg and 88 kt, then -2,500 at 76 kt and -1,880 at 66; the front drag +1,000, the top between -1,260 and +500. The stick and the speed moved too, so it is not each part at held controls
+  The author, 14:41, to 90 kt at 0.63 to 0.65 collective, pulls to 1.9 g: no departure
+  The wind tunnel on the DLL's own code, 1,616 kg, the controls held where they trim level flight, the air's angle stepped to 20 deg, the blade drag of 2027-01-01:
+    the 0012 with its drag raised: the nose is steady to 4 deg and 1.47 g at 104 kt, 8 deg and 1.58 g at 92, 14 deg and 1.71 g at 77. Past that each degree more turns it further up, and there the lift stops rising: 1.57, 1.65 and 1.76 g at the most
+    At 104 kt from 4 to 20 deg: the rotor -3,460 to +5,900 Nm, the stabilizer +200 to -5,290 at 16 deg and then less, torque 46% to 0
+    the full tune, as it stands: steady to 16 deg at all three, 1.57 g at 104 kt, 1.58 at 92, 1.64 at 77; 1.61, 1.62 and 1.64 g at the most. By Bousman's eq. 1, mean lift 0.94, the limit is 1.58, 1.63 and 1.69. The total never goes nose up to 20 deg: -2,056, -1,233 and -1,041 Nm there. As flown 18:05, without dynamic stall: 1.53, 1.54 and 1.59 g at 16 deg
+    Its torque dips, then climbs: 104 kt 48% to 41 at 2 deg, 59 at 12 and 74 at 20; 92 kt 39 to 28 at 6, 37 and 47; 77 kt 32 to 16 at 12 and 25. The 18:07 flight's pulls on its own flight path: 71, 70 and 49% at the most, 74, 73 and 52 flown. Short of the author's 5%
+
+The NACA 0015, DCS, the log of 2027-01-01 17:13, 1,627 kg, the DLL unchanged. The author: "the torque transients we tamed are back". No departure: three pulls, the collective held, the nose to 40 to 45 up and back
+    kt    coll   torque level, least, in the pull, most   most g
+    106   0.73   48, 39, 67 to 79, 88%                    1.68
+     98   0.74   50, 37 to 41, 55 to 71, 83%              1.74
+    107   0.78   53, 42, 63 to 75, 82%                    1.70
+  Two parts. In the pull, at 1.5 to 1.7 g, the torque is 20 points or so over level for 1 to 2 s: the blades are stalled and their drag is high, as the tunnel had it. The peak comes after, as the stick goes
+  from 0.3 aft to 0.2 forward and the nose turns down at 30 to 50 deg/s. Nr 0.993 to 1.009. Most g in the flight 1.88
+
+Four elements, DCS, the log of 2027-01-01 18:07, 1,628 kg. No departure. The collective held
+    kt    coll   torque level, least, most   most g   nose
+    102   0.78   48, 42, 74                  1.71     to 43 up
+     98   0.73   46, 37, 73                  1.76     to 42 up
+     94   0.71   43, 33, 52                  1.70     to 31 up
+  The log's stick and motion flown through rotor.py give its torque to 2 points and its lift to 1,000 N or so all through the three, so the blades' angles are the flight's. In the 102 kt one
+    the lift stops at about 25,500 N, 1.6 g, from 255.2 s, with the nose still coming up at 20 deg/s. The flight path bends 7 deg/s at that g and speed, worked by hand, so the air under the aircraft goes from 4 deg above to 25 below
+    the highest angle on the disc, retreating, by element from the second out: 10, 11, 11 deg in level flight, 21, 17, 15 at 1.48 g, 44, 32, 27 at the top
+    the drag's part of the torque: 12 points in level flight, 97 at the top, 60 of them the tip element's. The air from below gives about 30 back
+    the last 10 points come as the stick goes forward: the blades' own momentum goes from 5 points less to 5 more as the nose turns from 20 deg/s up to 30 down
+
+Dynamic stall at 1.94, DCS, the log of 2027-01-01 19:32, 1,716 kg, heavier than the flights before. "definite improvement". The collective held, no departure
+    kt    coll   torque level, least and most with the stick aft, most as it comes forward   most g
+     99   0.72   46, 39 to 47, 46%                                                           1.50
+     80   0.73   49, 37 to 51, 46%                                                           1.87, a 70 deg bank
+     81   0.75   40, 38 to 46, 48%                                                           1.88, a 68 deg bank
+    103   0.74   48, 38 to 48, 46%                                                           1.69, a 75 deg bank
+  None was the straight pull to 43 deg nose up of 18:07, so the peaks are not like for like. Most torque in the flight 63%, at 895.9 s, in an upset: at 895.6 s 2.62 g, the bank 2 to 26 deg and 12 kt gone in
+    0.4 s, which is a blow from outside the flight model and not a pull
+  Two pushes, collective still, to 0.74 and 0.72 g at 77 and 79 kt: torque 45% to 43 to 46, 44 to 43 to 44. The author: it should rise with forward stick. Not found why
+
+The full tune on the induced loss, DCS, the log of 2027-01-01 23:04, 1,501 kg at its end, DLL 675AE582BA4A. The collective held
+    kt    coll   torque level, least with the stick aft, most as it comes forward   most g
+     84   0.69   44, 28, 50                                                         1.79
+     91   0.69   44, 26, 52                                                         1.85
+     73   0.69   47, 26, 47                                                         1.96, a 65 deg bank
+  The author: "the torque drop and transient is definitely worse". "The pitch response was perfect, it didn't try to flip or roll", "maybe a little touchy on the roll axis as the aircraft unloaded, but the response to input was fine"
+  The drop is STALL_DELAY_FALLING at 0.2: at 0.5 the rig's least is 32 for 23. It ends in the ground at 225.5 s, which is the 163%. Roll, read off the log: what slows a roll falls from 1.5 a second at 1 g to 0.4 under 0.6 g, and the stick's own push on it only from 200 to 155 deg/s2, so the same stick rolls it about three times as far
+  On the rig, the hard pull at its top: the air through the rotor -50 points, the blades' drag +77, level +18 and +12. Torque is what is left between them
+
+The full tune on the yawed flow, DCS, the log of 2027-01-02 00:02, 1,446 kg at its end, DLL E0C8D93B4473. The author: "we've definitely got it now i think", "i'm very happy with this". The collective held, no departure
+    kt    coll   torque level, least and most with the stick aft, most as it comes forward   most g
+    105   0.75   51, 52 to 69, 74                                                            2.06, the nose to 41
+    102   0.75   53, 44 to 56, 53                                                            1.89, a 67 deg bank
+    104   0.76   53, 46 to 58, 54                                                            1.71, a 73 deg bank
+    108   0.76   51, 41 to 60, 48                                                            1.88
+     94   0.76   44, 45 to 59, 54                                                            1.89, a 67 deg bank
+  No sag: the most it falls is 10. The 74 is the stick going from 0.46 aft to 0.13 forward of trim in 1.5 s at 41 deg nose up. Nr 0.997 to 1.004
+  Two pushes, to 0.68 and 0.71 g at 84 and 83 kt: 47% to 44 to 48, 49 to 45 to 48
 
 ==============================================================================
 OPEN

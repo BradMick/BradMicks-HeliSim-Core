@@ -39,10 +39,8 @@ void transmissionUpdate(Heli& heli) {
         if (engine.engClutch) engInputTq += engine.engOutputTq;
     }
 
-    //Drivetrain drag - gearboxes, shafting and accessories. Constant torque at the engine shaft; it
-    //only resists, so a stopped drivetrain stays stopped until the drive overcomes it.
-    double dragTq = 0.0;
-    for (const Engine& engine : heli.engines) dragTq += engine.refTq * heli.drivetrainDrag;
+    //Gearboxes, shafting and accessories, torque at the engine shaft; it only resists, so a stopped drivetrain stays stopped until the drive overcomes it.
+    double dragTq = transmissionLoss(heli, totTq);
     if (outputRpm <= 0.0) dragTq = std::min(dragTq, std::max(engInputTq - totTq, 0.0));
     totTq += dragTq;
 

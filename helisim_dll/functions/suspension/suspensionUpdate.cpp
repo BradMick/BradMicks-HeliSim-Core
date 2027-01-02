@@ -11,6 +11,8 @@ Description:
     A hold is suspWritten or suspStop, for the entry to write to the aircraft.
     rigidBodyUpdate, which runs next, lets go of a held aircraft.
 
+    A sim that moves the aircraft itself, as DCS, has its own gear: no force here.
+
 Parameters:
     heli - The helicopter [Heli]
 
@@ -46,6 +48,9 @@ void suspensionUpdate(Heli& heli) {
             && varTrue(heli, "bmkhs_" + wheels[i].lockControl + "On")
             && std::abs(suspension.wheelCastorAngle[i]) <= suspension.castorPinAngle;
     }
+
+    //The sim's own gear carries it, as DCS's: the sim says whether it is on the ground (dcsSim)
+    if (sim.movesAircraft) return;
 
     //0.0 until the frame clock has run once; the strut and grip divide by it
     const double deltaTime = heli.state.deltaTime;

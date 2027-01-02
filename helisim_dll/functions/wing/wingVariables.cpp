@@ -33,26 +33,10 @@ void wingVariables(Heli& heli, const Config& config) {
         wing.airfoil      = getText(*w, "airfoil");
         std::transform(wing.facing.begin(), wing.facing.end(), wing.facing.begin(),
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-        //What of the main rotor's induced flow reaches it, by the wake's skew and the disc's tilt aft, deg - optional
-        //One table: its header the tilts, each row the skew, the share down at each tilt, then the share aft
-        const ConfigArray wakeTable = getArray(*w, "rotorWake");
-        const auto wake = [&](bool aft) {
-            if (wakeTable.empty()) return InterpGrid{};
-            const ConfigArray* header = std::get_if<ConfigArray>(&wakeTable[0].value);
-            const std::size_t tilts   = (header && !header->empty()) ? header->size() - 1 : 0;
-            ConfigArray grid;
-            for (std::size_t r = 0; r < wakeTable.size(); ++r) {
-                const ConfigArray* cells = std::get_if<ConfigArray>(&wakeTable[r].value);
-                const std::size_t from   = (aft && r > 0) ? 1 + tilts : 1;
-                ConfigArray row;
-                if (cells && !cells->empty()) row.push_back((*cells)[0]);
-                for (std::size_t k = from; cells && k < from + tilts && k < cells->size(); ++k) row.push_back((*cells)[k]);
-                grid.push_back({row});
-            }
-            return mathBuildInterpGrid(heli, grid, "rotorWake");
-        };
-        wing.rotorWakeDown = wake(false);
-        wing.rotorWakeAft  = wake(true);
+        //What of the main rotor's induced flow reaches it - optional
+        const auto [down, aft] = rotorWakeTables(heli, *w);
+        wing.rotorWakeDown = down;
+        wing.rotorWakeAft  = aft;
         //Dynamic pressure ratio - optional, 1.0 when not declared
         wing.dynPressureRatio = isNumber(*w, "dynPressureRatio") ? getNumber(*w, "dynPressureRatio") : 1.0;
         for (const ConfigValue& panel : getArray(*w, "panels")) {

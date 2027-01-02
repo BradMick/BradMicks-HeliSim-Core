@@ -18,7 +18,7 @@ groundEffect height takes that share of the hover's torque out of ground effect:
     hubHeight    = 2.68       the hub over the skids, m: a pack with no helisim_wheels.hpp needs it
 
 flatPitch in the targets file is the torque with the collective down, on the wheels, the ground under it. It is read, not solved: the blades'
-drag about no lift sets it (airfoiltable.py --edit), and the correction and the pack's drivetrainDrag move it too.
+drag about no lift sets it (airfoiltable.py --edit), and the correction and the pack's drivetrainDrag and drivetrainLoss move it too.
 
 Run it:  set BMKHS_CONFIG=<pack>\\config\\bmkhs_config
          python python/dev/torquefit.py --targets python/dev/fits/<pack>_targets.txt --wings-level-from 40 --log <file>
@@ -56,7 +56,7 @@ def not_main(af, t, rho):
     """What the gauge reads at a trim that is not the main rotor's, %: the tail rotor's torque and the drivetrain's drag."""
     controls = af.control_outputs(t['cyc'], t['cycLR'], t['pedal'], t['coll'], t['vel'])
     tail = sum(r.settled(controls, t['vel'], [0.0, 0.0, 0.0], rho, af.rpm, af.cg, t['coll'])[3] / r.gearRatio for r in af.bet[1:])
-    return 100.0 * (tail / (af.numEngines * af.refTq) + float(E.CFG.get('drivetrainDrag', 0.0)))
+    return 100.0 * A.drivetrain(tail / (af.numEngines * af.refTq))
 
 
 def fit_torque(af, targets, gwt, rho, pa, wingsLevelFrom):
@@ -96,7 +96,7 @@ def flat_pitch(af, targets, rho):
     still = [0.0, 0.0, 0.0]
     up = hub_over_ground(af, targets)
     tq = sum(r.settled((0.0, 0.0, 0.0, 0.0), still, still, rho, af.rpm, af.cg, 0.0, up)[3] / r.gearRatio for r in af.bet)
-    return 100.0 * (tq / (af.numEngines * af.refTq) + float(E.CFG.get('drivetrainDrag', 0.0)))
+    return 100.0 * A.drivetrain(tq / (af.numEngines * af.refTq))
 
 
 def hover(af, gwt, rho, pa, x, height=None):

@@ -42,6 +42,9 @@ void fuselageVariables(Heli& heli, const Config& config) {
             [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
         set.coefTable     = configRows<4>(getArray(*p, "coefTable"));
         set.dragCoefTable = configRows<2>(getArray(*p, "dragCoefTable"));
+        const auto [down, aft] = rotorWakeTables(heli, *p);
+        set.rotorWakeDown = down;
+        set.rotorWakeAft  = aft;
         set.numElements   = numElements;
         set.chordLinePos  = chordLinePos;
         for (const ConfigValue& panel : getArray(*p, "panels")) {

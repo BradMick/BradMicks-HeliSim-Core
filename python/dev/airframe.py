@@ -98,7 +98,7 @@ def fuselage_sets(bc):
         panels = [[_sub(v, bc) for v in q] for q in p['panels']]
         facing = p['facing'].lower()
         out[p['name']] = dict(facing=facing, coefTable=p.get('coefTable', []),
-                              dragCoefTable=p.get('dragCoefTable', []), numElements=n, chordLinePos=cp,
+                              dragCoefTable=p.get('dragCoefTable', []), rotorWake=wake_grids(p), numElements=n, chordLinePos=cp,
                               panels=panels, elements=[aero_surface_group(aero_surface(panels, facing, n, cp))])
     return out
 
@@ -213,9 +213,9 @@ def fuselage_front(s, vel, rho, paFt, com, angVel=(0.0, 0.0, 0.0)):
     return aero_surface_add_force(s['elements'], [[0.0, 0.0, cd]], vel, rho, com, angVel)
 
 
-def fuselage_panels(s, vel, rho, com, angVel=(0.0, 0.0, 0.0)):
+def fuselage_panels(s, vel, rho, com, angVel=(0.0, 0.0, 0.0), downwash=(0.0, 0.0, 0.0)):
     """fn_fuselageTop, fn_fuselageSide - the set's coefTable."""
-    return aero_surface_add_force(s['elements'], s['coefTable'], vel, rho, com, angVel)
+    return aero_surface_add_force(s['elements'], s['coefTable'], vel, rho, com, angVel, downwash)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -303,7 +303,7 @@ class Airframe:
             tq += torque / r.gearRatio
         wakeOf = next((r for r in self.bet if r.type == R.MAIN), None)
         out['fuse front'] = fuselage_front(self.fus['fuselageFront'], vel, rho, paFt, self.cg, angVel)
-        out['fuse top'] = fuselage_panels(self.fus['fuselageTop'], vel, rho, self.cg, angVel)
+        out['fuse top'] = fuselage_panels(self.fus['fuselageTop'], vel, rho, self.cg, angVel, rotor_wake(self.fus['fuselageTop'], vel, wakeOf))
         out['fuse side'] = fuselage_panels(self.fus['fuselageSide'], vel, rho, self.cg, angVel)
         for w in self.wings:
             out[w['name']] = wing(w, vel, rho, self.cg, coll, angVel, wakeOf)
@@ -311,8 +311,13 @@ class Airframe:
         for f, m in out.values():
             F, M = _add(F, f), _add(M, m)
         #The drivetrain's constant drag rides on the rotors' at the gauge.
-        gauge = tq / (self.numEngines * self.refTq) + float(E.CFG.get('drivetrainDrag', 0.0))
+        gauge = drivetrain(tq / (self.numEngines * self.refTq))
         return (F, M, gauge, out) if parts else (F, M, gauge)
+
+
+def drivetrain(share):
+    """fn_transmissionLoss - the gauge's torque for what the rotors ask, both shares of the engines' 100%."""
+    return share + max(share, 0.0) * float(E.CFG.get('drivetrainLoss', 0.0)) + float(E.CFG.get('drivetrainDrag', 0.0))
 
 
 def body_state(v, pitchDeg):

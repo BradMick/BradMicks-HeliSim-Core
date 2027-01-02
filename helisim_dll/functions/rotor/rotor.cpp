@@ -76,7 +76,9 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
     //The disc's speed in its own plane, m/s
     const Vec3& velModel     = heli.state.velModelSpace;
     const double V_fwd       = vectorMagnitude(velModel - (uVec * vectorDotProduct(velModel, uVec)));
-    const double ground      = rotorGroundEffectSolver(heli, rotorIndex, rotor, pos, V_fwd);
+    const double leaves      = rotorGroundEffectSolver(heli, rotorIndex, rotor, pos, V_fwd);
+    //What of the ideal induced flow the blades meet: the ground takes some away, the losses add
+    const double ground      = leaves * rotorInducedLossSolver(heli, rotorIndex, leaves, V_fwd);
     //The pack's correction to the torque the engines supply. The air driving the rotor, there is none
     const double torqueScale = (!rotor.torqueCorrection.empty() && heli.rotorState.rotorReactionTorque[rotorIndex] > 0.0)
         ? mathLinearInterp(rotor.torqueCorrection, V_fwd)[1] : 1.0;
@@ -114,6 +116,9 @@ void rotor(Heli& heli, int rotorIndex, const Rotor& rotor) {
         const double flapAngle = cone.angle + (flap.flapCos * cosPsi) + (flap.flapSin * sinPsi);
         blade.flapRate         = cone.rate + (flap.cosRate * cosPsi) + (flap.sinRate * sinPsi)
                                + (omega * rad((flap.flapSin * cosPsi) - (flap.flapCos * sinPsi)));
+        blade.flapAngle        = rad(flapAngle);
+        blade.flapAccel        = (omega * ((flap.sinRate * cosPsi) - (flap.cosRate * sinPsi)))
+                               - (omega * omega * rad((flap.flapSin * sinPsi) + (flap.flapCos * cosPsi)));
         blade.hingePull        = (flap.pullCos * cosPsi) + (flap.pullSin * sinPsi);
 
         //Flapped about the hub, up for either way of turning

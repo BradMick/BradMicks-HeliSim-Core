@@ -22,6 +22,9 @@ struct FuselagePanelSet {
     std::vector<std::array<double, 2>> dragCoefTable;   //{pressure altitude ft, CD} - the front set
     double numElements = 0.0;                       //the aircraft's, one entry for every set
     double chordLinePos = 0.0;
+    //What of the main rotor's induced flow reaches it (rotorWakeTables) - the top set
+    InterpGrid rotorWakeDown;
+    InterpGrid rotorWakeAft;
     std::vector<std::array<Vec3, 4>> panels;        //each its four corners, in the aircraft's axes, m
     //The set acts as one: its summed area at its area-weighted center. None where it has no panels, or faces none of the six.
     std::vector<AeroElement> elements;

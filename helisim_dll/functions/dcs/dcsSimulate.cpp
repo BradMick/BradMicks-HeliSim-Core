@@ -45,10 +45,8 @@ void dcsSimulate(double dt) {
     double force[3];
     double moment[3];
     coreForces(bmkhs::DCS_HELI, force, moment, false);
-    dcs.force  = bmkhs::frameFromCore(bmkhs::Game::dcs, bmkhs::Axes::model, bmkhs::Quantity::vector,
-        bmkhs::Vec3{force[0], force[1], force[2]});
-    dcs.moment = bmkhs::frameFromCore(bmkhs::Game::dcs, bmkhs::Axes::model, bmkhs::Quantity::rotation,
-        bmkhs::Vec3{moment[0], moment[1], moment[2]});
+    dcs.force  = bmkhs::dcsVectorFromCore(heli, bmkhs::Quantity::vector, bmkhs::Vec3{force[0], force[1], force[2]});
+    dcs.moment = bmkhs::dcsVectorFromCore(heli, bmkhs::Quantity::rotation, bmkhs::Vec3{moment[0], moment[1], moment[2]});
 
     //The suspension says again for the next frame
     dcs.contact = false;

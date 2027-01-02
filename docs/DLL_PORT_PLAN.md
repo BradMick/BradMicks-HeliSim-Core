@@ -538,6 +538,8 @@ A start, then one frame:
 | Force trim, its panic, the sticky interrupt | 20008-20010 | `inputControlHandle`: `bmkhs_forceTrim`, `bmkhs_forceTrimPanic`, `bmkhs_stickyInterrupt` |
 | Engines Start, Engines Stop | 20011, 20012 | Pressed: `isEngineOn` on, or off |
 | Flight Log | 20013 | Pressed: Core's Enable Flight Log on, or off (3.17) |
+| The hold modes, beep trim, altitude beep, parking brake, tail wheel lock, flight director | 20014-20046 | `inputControlHandle`, by Arma's action names |
+| The flight director's targets | 20047-20051 | An axis, -1..1 across the target's range: `inputAnalogHandler` |
 
   A value that is not finite, or a command not listed, is ignored.
   The senses are the old AH-6J EFM's (`FlightControls.h`). 2001-2004 are DCS's own axis commands;
@@ -619,8 +621,8 @@ The thin EFM, `EFM/AH6J_LittleBird.cpp`:
   an EFM's imports depends on how DCS loads the EFM, which is not sourced; a full path does not.
 - The declarations are `HeliSim\bmkhs_ah6j_config.hpp` in the mod's folder, the parent of the
   EFM's, handed to Core at each start.
-- Core's log: after each frame, `coreLog(0)`'s lines go to `HeliSim\bmkhs_core.log`, emptied at each
-  start. It holds the flight log (3.17) and Core's errors, nothing else: no folder path, nothing
+- Core's log: after each frame, `coreLog(0)`'s lines go to `HeliSim\bmkhs_core_<date>_<time>.log`, a new
+  one each start, the last five kept (the AH-64D's is `bmkhs_core.log`, emptied at each start). It holds the flight log (3.17) and Core's errors, nothing else: no folder path, nothing
   personal, as players send it in (user, 2026-12-16). A config error names its file and line, not the
   folder (3.4). Empty, with the time of the start, is a flight with the flight log off and no errors.
 - The project, `EFM/AH6J_LittleBird.vcxproj`: x64, v143, C++20, `/MD`, Unicode, `NOMINMAX` (as
@@ -753,7 +755,8 @@ of the OH-6A's (user). Flown in DCS 2026-12-24 (user). Written by `dcsconfig.py`
 
 - Panels {0.000, -0.082, -0.516} m, 144 corners; pivots {+0.001, -0.814, +0.555} m, main {0.000, -0.019, 0.601}, tail {0.000, -4.900, 0.059}.
   FS 100 is y 0.082 and WL 49.6 is z 0.516 in that pack; its `boundingCenter` is {0.001, -0.732, 1.071}.
-- `entry.lua`'s inertia is that pack's, {1154.1, 1592.7, 1575.2, 216.4}.
+- `entry.lua`'s inertia is the empty airframe's, {442.3, 961.1, 1246.7, 185.4}: DCS adds the fuel and stores itself. The pack's `inertia[]` is the
+  loaded aircraft's, for Arma and the rig, and does not go in `entry.lua`. NOT FLOWN on the blade element rotor.
 - `trim6.py`, 1,361 kg, 0 / 40 / 80 / 100 / 130 kt: the same as the Arma pack to the last digit. The DLLs are the 10:25 build, unchanged.
 
 Fuel, 2026-12-24, flown in DCS 2026-12-25. DCS's mass has no fuel in it, and only the empty tank of a Goliath (V1.4's `FuelSystem.h`, from its own recordings), so
@@ -974,6 +977,36 @@ at its next frame.
 
 `bmkhs_helisim_core_x64.dll` at the repository's root is `helisim_dll`'s Release build, copied by hand after each one. The DCS AH-6J's is as flown.
 
+### 3.19 The AH-64D in DCS
+
+`dcs/AH-64D/`, a mod of its own, `AH-64D HeliSim`. NOT FLOWN. DCS's own shape by name (`AH-64D_bl2`), none of ED's files copied. Its blades are the shape's own: with ED's `rotor_animation` and pilot in the table DCS crashed loading the aircraft, 2027-01-01 14:22. `HeliSim/` is the
+Arma pack's settings, each file the same, and `helisim_dcs.hpp`, DCS's alone.
+
+fm.p3d is drawn sitting level on its wheels, DCS's shape on the aircraft's own reference line, 5 deg nose up of it on the ground. With the main rotor hubs together, DCS's at
+{0.317, 2.134, 0} (forward, up, right), ours against DCS's own positions, m:
+
+| | Not turned | Turned 5 deg |
+|---|---|---|
+| Tail rotor | 0.12 aft, 0.77 low | 0.15 aft, 0.04 high |
+| Tail wheel, extended | 0.19 forward, 0.79 low | 0.11 aft, 0.04 high |
+| Main wheels, extended | 0.31 forward, 0.12 low | 0.05 aft, 0.22 low |
+
+So `dcsFrame` turns and moves everything between the two: the motion, the center of mass, the loads, the force and the moment. Core's pitch in DCS is DCS's less 5.
+
+| `helisim_dcs.hpp` | |
+|---|---|
+| `dcsPitch`, `dcsOrigin[]` | The turn, deg, and DCS's origin in Arma's model frame, m |
+| `dcsBoundingCenter[]` | fm.p3d's: the pack's panels, tanks and wheels are declared about it |
+| `dcsGearHeight` | The model center over the ground on its wheels. Core's heights are the gear's, as in Arma |
+| `dcsFuelArm[]` | The forward and aft tanks by what each holds, at the center of mass's height: the pack's arms have no height |
+| `dcsHitPoints[]` | {role, hitpoint}. Without them there are no generators or hydraulics |
+
+- `entry.lua`'s center of mass is the pack's empty aircraft and two crew, {0.215, 0.479, 0.002} m, and its inertia the pack's turned 5 deg, {10860, 60636, 60160, 6940} kg m2.
+- DCS's gear carries it (`Suspension.lua`, first values). Core's wheels read only whether it is on the ground.
+- Checked with `dcsfly.py`: a hover at 7,512 kg, 84.6% torque and 0.548 collective, 84.4 and 0.546 flown the Arma way. A pitch key with the turn and without is the same flight, 5 deg apart.
+- Flown 2027-01-01, in the air, the first flight: it loads and flies. Its cockpit was empty. Since then ED's own, `Cockpit_AH-64D`, by name and for looks, for who has their module. NOT FLOWN.
+- Every control of Arma's reaches Core (`DCS_ACTIONS`, `dcsSetCommand.cpp`, 20014 to 20051), bound in `Input/actions.lua` by Arma's names. NOT FLOWN.
+- Not in: the mouse's axes, weapons, the stabilator's and sticks' animation, an options page, the whole damage list.
 ## 4. Work, in order
 1. DLL skeleton - the project and the three exports. DONE.
 2. Declaration reader - `class BMKHS_HeliSim` from the `.hpp` files. Checked by loading the OH-6A

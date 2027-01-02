@@ -21,7 +21,7 @@ void dcsEquipmentUpdate(Heli& heli) {
     for (std::size_t i = 0; i < equipment.size(); ++i) {
         DcsLoad& load = dcs.equipment[i];
         load.mass     = dcs.equipmentFitted[i] ? equipment[i].mass : 0.0;
-        load.position = frameFromCore(Game::dcs, Axes::model, Quantity::vector, equipment[i].arm);
+        load.position = dcsPositionFromCore(heli, equipment[i].arm);
     }
 }
 

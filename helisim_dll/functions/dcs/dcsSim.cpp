@@ -16,6 +16,8 @@ Returns:
 #include "functions/core/core.h"
 #include "functions/frame/frame.h"
 
+#include <algorithm>
+
 #include "functions/core/core.hpp"
 
 namespace bmkhs {
@@ -25,16 +27,29 @@ void dcsSim(Heli& heli) {
     Sim& sim       = heli.sim;
 
     //Core's rates are Arma's, left-handed (3.8); DCS's are right-handed
-    frameMotion(heli, Game::dcs, FrameMotion{dcs.position, dcs.velocity, dcs.angularVelocity * -1.0, dcs.forward, dcs.up});
+    //The pack's forward and up, where its model is drawn at another pitch than DCS's
+    const DcsPack& pack = heli.dcsPack;
+    const double c      = cosDeg(pack.pitch);
+    const double s      = sinDeg(pack.pitch);
+    frameMotion(heli, Game::dcs, FrameMotion{dcs.position, dcs.velocity, dcs.angularVelocity * -1.0, (dcs.forward * c) - (dcs.up * s), (dcs.up * c) + (dcs.forward * s)});
+    //And its origin, from DCS's. Its height is its gear's
+    const Vec3 right = vectorCrossProduct(sim.vectorDir, sim.vectorUp);
+    sim.posWorld     = sim.posWorld - (((right * pack.origin.x) + (sim.vectorDir * pack.origin.y)) + (sim.vectorUp * pack.origin.z));
+    sim.posASL       = sim.posWorld - (sim.vectorUp * pack.gearHeight);
     sim.terrainHeightASL = dcs.surfaceHeight;
     //getPos: its height above the ground under it, objects included
     sim.pos   = Vec3{sim.posASL.x, sim.posASL.y, sim.posASL.z - dcs.surfaceHeightObjects};
     sim.pitch = deg(dcs.pitch);
     sim.bank  = deg(dcs.roll);
+    if (pack.pitch != 0.0) {
+        sim.pitch = asinDeg(std::clamp(sim.vectorDir.z, -1.0, 1.0));
+        sim.bank  = atan2Deg(-right.z, sim.vectorUp.z);
+    }
 
     //DCS's suspension holds it on the ground, and DCS's physics moves it
     sim.isTouchingGround = dcs.contact;
     sim.epeContactStart  = false;
+    for (std::size_t i = 0; i < heli.suspension.wheels.size(); ++i) heli.suspension.wheelCompression[i] = dcs.contact ? heli.suspension.wheels[i].sag : -1.0;
 
     //An EFM flies the player's own aircraft
     sim.crewHasPlayer        = true;
@@ -58,7 +73,7 @@ void dcsSim(Heli& heli) {
         moment = moment + (load->position * load->mass) - (load->toldPosition * load->told);
     }
     sim.mass         = mass;
-    sim.centerOfMass = frameToCore(Game::dcs, Axes::model, Quantity::vector, mass > 0.0 ? moment * (1.0 / mass) : dcs.centerOfMass);
+    sim.centerOfMass = dcsPositionToCore(heli, mass > 0.0 ? moment * (1.0 / mass) : dcs.centerOfMass);
 }
 
 }

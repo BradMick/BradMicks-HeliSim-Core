@@ -29,7 +29,7 @@ private _engines  = _heli getVariable "bmkhs_engines";
 //Torque the rotors and the drivetrain's own drag ask of the engines, Nm at their shaft
 private _demand = 0.0;
 { _demand = _demand + _x } forEach (_heli getVariable "bmkhs_reqEngTorque");
-{ _demand = _demand + ((_x get "refTq") * (_heli getVariable "bmkhs_drivetrainDrag")) } forEach _engines;
+_demand = _demand + ([_heli, _demand] call bmkhs_fnc_transmissionLoss);
 
 //What the rotors and the drivetrain ask now over what they asked PROPCOLL_TQ_LAG ago: where the gauge is going
 private _lagged = _heli getVariable "bmkhs_propCollTqLagged";

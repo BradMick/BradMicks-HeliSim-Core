@@ -89,7 +89,7 @@ class Split(R.Rotor):
             self.table = table
         side = -1.0 if self.dir == R.CW else 1.0
         lever = thrust * self.r75 / max(omega * self.r75 + v[0] * side * math.cos(psi) + v[1] * math.sin(psi), 1.0)
-        induced, air = lever * ground * out[2] * scale, lever * v[2] * scale
+        induced, air = lever * ground * self._flow([out[2]]) * scale, lever * v[2] * scale
         for p, q in zip(PARTS, (induced, out[1] - lift, air, lift - induced - air)):
             self.parts[p] += q
         return out
@@ -149,7 +149,6 @@ def level(af, kt, gwt, rho, pa, wingsLevelFrom):
 def turns(af, kt, gs, gwt, rho, pa, wingsLevelFrom, hold, coll=None):
     t = level(af, kt, gwt, rho, pa, wingsLevelFrom)
     V, W = kt * S.A.KNOTS_TO_MPS, gwt * E.GRAVITY
-    extra = 100.0 * float(E.CFG.get('drivetrainDrag', 0.0))
     print('%.0f kt, %.0f lb. %s. %% per engine as the gauge reads' % (
         kt, gwt / T.LB_TO_KG, 'Height held on the collective' if hold else 'Collective held at %.3f' % t['coll']))
     print('    g  bank | torque | induced   drag    air   flap | coll   ft/min  stick fwd | cone  tilt aft   right | mast to the air')
@@ -186,7 +185,7 @@ def turns(af, kt, gs, gwt, rho, pa, wingsLevelFrom, hold, coll=None):
             continue
         p, tail = steady(af, (y[3], y[4], y[5], held), state(y)[0], angVel, rho)
         print('  %4.2f  %3.0f | %5.1f  |  %5.1f  %5.1f  %5.1f  %5.1f | %.2f    %+5.0f    %+.2f    | %4.1f    %+4.1f   %+4.1f |  %+5.1f' % (
-            g, math.degrees(bank), sum(p.values()) + tail + extra,
+            g, math.degrees(bank), 100.0 * S.A.drivetrain((sum(p.values()) + tail) / 100.0),
             *(p[n] for n in PARTS), held, V * math.sin(math.radians(path)) * 196.85, y[3],
             *disc(af), math.degrees(math.atan2(-state(y)[0][2], state(y)[0][1]))))
 
